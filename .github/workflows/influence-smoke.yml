@@ -1,0 +1,19 @@
+name: Live influence and agent conversations
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/observer-powers-agent-conversations]
+    paths: [.github/workflows/influence-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify direct gifts, natural commands and real two-agent speech
+        run: node influence-smoke.mjs

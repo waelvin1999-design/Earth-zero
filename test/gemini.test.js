@@ -147,3 +147,17 @@ test('Flash-Lite requests explicitly use its supported minimal thinking level', 
   await ai.generate('Hi');
   assert.equal(config.thinkingConfig.thinkingLevel,'minimal');
 });
+
+test('cancelling while the provider body is being read discards a stale decision', async () => {
+  const gate=deferred();let reading=false;
+  const controller=new AbortController();
+  const ai=createGemini({key:'secret',fetchImpl:async()=>({ok:true,json:async()=>{
+    reading=true;await gate.promise;
+    return {candidates:[{finishReason:'STOP',content:{parts:[{text:'{"action":"move","dx":1,"dy":0}'}]}}]};
+  }})});
+  const request=ai.generate('Decide','decision',{signal:controller.signal});
+  while(!reading)await Promise.resolve();
+  controller.abort();gate.resolve();
+  await assert.rejects(request,{code:'cancelled'});
+  assert.equal(ai.status().error,null);
+});

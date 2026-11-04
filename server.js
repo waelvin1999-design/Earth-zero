@@ -9,6 +9,7 @@ import { createStorage } from './storage.js';
 import { WORLD_SIZE, RAW_RESOURCES, TERRAIN_RESOURCES, terrainAt } from './world.js';
 import { founderGenome, inheritGenome, inheritEstate } from './genetics.js';
 import { initializeCivilization, civilizationAction, civilizationContext, INVENTION_PROMPT } from './civilization.js';
+import { InterventionError, interventionTargets, validateIntervention, applyIntervention, interventionPrompt } from './observer.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now, aiOptions = {}, storageProvider = null } = {}) {
@@ -16,6 +17,10 @@ const DATA = env.DATA_FILE || path.join(env.DATA_DIR || ROOT, 'earth-zero-data.j
 const ai = createGemini({ key: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || 'gemini-3.8-flash', fetchImpl, now, ...aiOptions });
 const agentTasks = new Map();
 const decisionControllers = new Map();
+const interventionsInFlight = new Map();
+const peerReplies = new Set();
+const peerReplyMessages = new Set();
+const peerStarts = new Map();
 let pendingChats = 0;
 let groupInFlight = false;
 const MAX_PENDING_CHATS = 32;
@@ -78,6 +83,9 @@ state.discoveries ||= [];
 state.colonies ||= [];
 state.conversations ||= {};
 state.groupConversations ||= [];
+state.agentConversations ||= [];
+state.interventions ||= [];
+state.giftCatalog ||= [];
 state.nextAgent ||= 0;
 for (const a of state.agents) {
   a.inventory ||= Object.fromEntries(resources.map(r => [r, 0]));
@@ -201,7 +209,8 @@ function act(a, c) {
   );
 
   if (c.reason) a.lastThought = String(c.reason).slice(0, 250);
-  if (c.goal) a.goal = String(c.goal).slice(0, 120);
+  if (a.observerGoal) a.goal = a.observerGoal;
+  else if (c.goal) a.goal = String(c.goal).slice(0, 120);
   if (typeof c.identity === 'string') a.identity = c.identity.slice(0, 200);
   if (c.opinion?.subject && c.opinion?.view) {
     a.opinions ||= {};
@@ -210,6 +219,7 @@ function act(a, c) {
   }
 
   let detail = 'observed the surroundings';
+  let speech = null;
   const advanced = civilizationAction(state, a, c, { id, now, memory, event });
   if (advanced !== null) detail = advanced;
 
@@ -234,21 +244,25 @@ function act(a, c) {
       break;
     }
 
-    case 'eat':
-      if (a.inventory.berries > 0) {
-        a.inventory.berries--;
+    case 'eat': {
+      const food = a.inventory.berries > 0 ? 'berries' : state.giftCatalog.find(g => g.category === 'food' && a.inventory[g.id] > 0)?.id;
+      if (food) {
+        a.inventory[food]--;
         a.needs.hunger = limit(a.needs.hunger - 45);
-        detail = 'ate berries';
+        detail = `ate ${state.giftCatalog.find(g => g.id === food)?.name || food}`;
       } else detail = 'searched for food';
       break;
+    }
 
-    case 'drink':
-      if (a.inventory.water > 0 || terrain(a.x, a.y) === 'water') {
-        if (a.inventory.water > 0) a.inventory.water--;
+    case 'drink': {
+      const drink = a.inventory.water > 0 ? 'water' : state.giftCatalog.find(g => g.category === 'drink' && a.inventory[g.id] > 0)?.id;
+      if (drink || terrain(a.x, a.y) === 'water') {
+        if (drink) a.inventory[drink]--;
         a.needs.thirst = limit(a.needs.thirst - 55);
         detail = 'drank water';
       } else detail = 'searched for water';
       break;
+    }
 
     case 'care':
       if (target && target.age < 18 && near(a, target)) {
@@ -272,13 +286,17 @@ function act(a, c) {
 
     case 'talk':
       if (target && near(a, target)) {
-        const message = String(c.message || 'Hello').slice(0, 220);
+        const message = String(c.message || 'Hello').trim().slice(0, 1500);
         memory(a, `I told ${target.name}: ${message}`);
         memory(target, `${a.name} told me: ${message}`);
         for (const projectId of a.knowledge) {
           if (!target.knowledge.includes(projectId)) target.knowledge.push(projectId);
         }
         for (const finding of a.discoveries) if (!target.discoveries.includes(finding)) target.discoveries.push(finding);
+        for (const knowledge of a.observerKnowledge || []) {
+          target.observerKnowledge ||= [];
+          if (!target.observerKnowledge.some(k => k.text === knowledge.text)) target.observerKnowledge.push({ ...knowledge });
+        }
         a.relationships ||= {};
         target.relationships ||= {};
         a.relationships[target.id] =
@@ -286,6 +304,9 @@ function act(a, c) {
         target.relationships[a.id] =
           limit((target.relationships[a.id] ?? 50) + 1);
         detail = `talked to ${target.name}: "${message}"`;
+        speech = { id: id(), threadId: id(), at: now(), from: a.id, to: target.id,
+          speaker: a.name, recipient: target.name, text: message, replyStatus: 'pending' };
+        state.agentConversations.push(speech);
       } else detail = 'looked for someone to talk to';
       break;
 
@@ -373,6 +394,7 @@ function act(a, c) {
   memory(a, detail);
   if (action !== 'rest') a.needs.energy = limit(a.needs.energy - 3);
   if (Math.random() < 0.13) event(`${a.name} ${detail}.`);
+  return speech;
 }
 
 function decisionPrompt(a) {
@@ -404,6 +426,7 @@ ${JSON.stringify({
     .map(p => ({...p, terrain: terrain(p.x, p.y)})),
   availableResources: TERRAIN_RESOURCES[terrain(a.x, a.y)],
   civilization: civilizationContext(state, a),
+  suppliedKnowledge: (a.observerKnowledge || []).slice(-15), observerGoal: a.observerGoal || null,
   localExploration: Array.from({length: 625}, (_, i) => `${a.x + i % 25 - 12},${a.y + Math.floor(i / 25) - 12}`).filter(key => state.explored[key]).slice(-30)
 })}
 Return ONLY JSON with:
@@ -418,6 +441,10 @@ grass fiber/berries/stone; rock stone/sand; clay clay/water; water water/sand.
 When hungry, gather berries then eat; when thirsty, find water then drink.
 Rest when energy is low. Gather materials before experimenting.
 Talk shares memories with a nearby person and builds your relationship.
+You can start conversations yourself. Choose talk with a nearby person's ID and a meaningful message.
+They can reply in their own words. Discuss your observations, plans, questions, disagreements and discoveries.
+An observer-set goal takes priority until the observer changes it. Supplied knowledge and gifts are real external help, not your own discoveries.
+Gifted food and drinks can be consumed with eat and drink. Gifted materials can be used in designs and trades by their IDs.
 Experiments require two available materials.
 care: target a nearby child and give your stored berries and water to meet their needs.
 Reproduction requires mutual independent choices by nearby adults.
@@ -432,15 +459,16 @@ async function decide() {
   // Slow people do not block others; each adult gets a turn about every 30s.
   for (let i = 0; i < adults.length; i++) {
     const a = adults[state.nextAgent++ % adults.length];
-    if (agentTasks.has(a.id) || now() - (a.lastDecision || 0) < 30000) continue;
+    if (agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
     a.lastDecision = now();
     const controller = new AbortController();
     decisionControllers.set(a.id, controller);
     return withAgent(a, async () => {
       try {
         const choice = await ai.generate(decisionPrompt(a), 'decision', { signal: controller.signal });
-        if (a.alive) act(a, choice);
+        const speech = a.alive && !controller.signal.aborted ? act(a, choice) : null;
         requireSaved(await save());
+        if (speech) void respondToPeer(speech);
       } catch (e) {
         if (e.code !== 'cancelled') console.error('Decision error:', e.code || 'unknown');
       } finally {
@@ -448,6 +476,95 @@ async function decide() {
       }
     });
   }
+}
+
+async function respondToPeer(speech) {
+  if (peerReplyMessages.has(speech.id) || speech.replyStatus === 'replied') return;
+  const a = state.agents.find(a => a.id === speech.to && a.alive);
+  const speaker = state.agents.find(a => a.id === speech.from && a.alive);
+  if (!a || !speaker || a.age < 18 || !near(a, speaker)) { speech.replyStatus = 'unavailable'; await save(); return; }
+  if (agentTasks.has(a.id) || pendingChats || peerReplies.size >= 2) { speech.replyStatus = 'busy'; await save(); return; }
+  const controller = new AbortController();
+  peerReplyMessages.add(speech.id);
+  decisionControllers.set(a.id, controller);
+  const task = withAgent(a, async () => {
+    try {
+      const result = await ai.generate(`You are ${a.name}, a simulated individual speaking to ${speaker.name}, another person in Earth Zero.
+Reply to them naturally in 1-3 sentences using your own perspective. You can disagree. This is not a conversation with the observer.
+Do not invent events. State: ${JSON.stringify({identity:a.identity,traits:a.traits,needs:a.needs,goal:a.goal,
+        memories:a.memories.slice(-12),relationships:a.relationships,civilization:civilizationContext(state,a),
+        suppliedKnowledge:(a.observerKnowledge || []).slice(-10)})}
+Recent exchanges: ${JSON.stringify(state.agentConversations.filter(m => [m.from,m.to].includes(a.id) && [m.from,m.to].includes(speaker.id)).slice(-8))}
+${speaker.name} said: ${JSON.stringify(speech.text)}
+Return ONLY JSON with reply:string and optional reflection:string.`, 'chat', { signal: controller.signal });
+      if (controller.signal.aborted) { speech.replyStatus = 'interrupted'; return; }
+      if (!a.alive || !speaker.alive || !near(a, speaker)) { speech.replyStatus = 'unavailable'; return; }
+      const reply = result.reply.trim().slice(0, 1500);
+      state.agentConversations.push({ id:id(), threadId:speech.threadId, at:now(), from:a.id, to:speaker.id,
+        speaker:a.name, recipient:speaker.name, text:reply });
+      memory(a, `I replied to ${speaker.name}: ${reply}`);
+      memory(speaker, `${a.name} replied to me: ${reply}`);
+      a.lastAction = `replied to ${speaker.name}`;
+      speech.replyStatus = 'replied';
+    } catch (e) {
+      speech.replyStatus = e.code === 'cancelled' ? 'interrupted' : 'failed';
+      if (e.code !== 'cancelled') console.error('Peer reply error:', e.code || 'unknown');
+    } finally {
+      if (decisionControllers.get(a.id) === controller) decisionControllers.delete(a.id);
+      await save();
+    }
+  });
+  peerReplies.add(task);
+  try { await task; } finally { peerReplies.delete(task); peerReplyMessages.delete(speech.id); }
+}
+
+async function startPeerConversation(body) {
+  const { requestId, from, to } = body;
+  const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
+  if (typeof requestId !== 'string' || !/^[a-zA-Z0-9-]{12,80}$/.test(requestId)) throw new InterventionError('A valid request ID is required.');
+  const previous = state.agentConversations.find(m => m.threadId === requestId);
+  if (previous) {
+    if (previous.from !== from || previous.to !== to || previous.topic !== topic) throw new InterventionError('This request ID belongs to a different conversation.',409);
+    requireSaved(await save());
+    if (previous.replyStatus === 'pending') void respondToPeer(previous);
+    return { started:true, threadId:requestId };
+  }
+  if (peerStarts.has(requestId)) {
+    const pending = peerStarts.get(requestId);
+    if (pending.from !== from || pending.to !== to || pending.topic !== topic) throw new InterventionError('This request ID belongs to a different conversation.',409);
+    return pending.task;
+  }
+  if (peerStarts.size >= 2) throw new InterventionError('Two conversations are already starting. Try again shortly.',429);
+  const a=state.agents.find(a=>a.id===from && a.alive && a.age>=18);
+  const b=state.agents.find(a=>a.id===to && a.alive && a.age>=18);
+  if (!a || !b || a===b) throw new InterventionError('Choose two different living adults.');
+  if (!near(a,b)) throw new InterventionError('Choose people within four tiles of each other, or move them closer with a world command.');
+  if (!topic || topic.length>300) throw new InterventionError('Write a topic of 1–300 characters.');
+  const task=(async()=>{
+    for(const p of [a,b]) decisionControllers.get(p.id)?.abort();
+    await Promise.allSettled([agentTasks.get(a.id),agentTasks.get(b.id)].filter(Boolean));
+    const controller=new AbortController();decisionControllers.set(a.id,controller);
+    return withAgent(a,async()=>{
+      try {
+        if(!a.alive || !b.alive || !near(a,b))throw new InterventionError('These people are no longer available nearby.');
+        const result=await ai.generate(`You are ${a.name}, a simulated individual starting a conversation with ${b.name}, another person in Earth Zero.
+The observer brought up this topic: ${JSON.stringify(topic)}. Speak to ${b.name} in your own words, in 1-3 sentences.
+Your state: ${JSON.stringify({identity:a.identity,traits:a.traits,goal:a.goal,memories:a.memories.slice(-12),civilization:civilizationContext(state,a)})}
+Do not invent events. Return ONLY JSON with reply:string.`, 'chat', {signal:controller.signal});
+        if(controller.signal.aborted)throw new InterventionError('This conversation yielded to a newer observer action.',409);
+        if(!a.alive || !b.alive || !near(a,b))throw new InterventionError('These people are no longer available nearby.');
+        const speech=act(a,{action:'talk',target:b.id,message:result.reply});
+        speech.threadId=requestId;speech.topic=topic;speech.initiatedBy='observer';
+        requireSaved(await save());
+        void respondToPeer(speech);
+        return {started:true,threadId:requestId};
+      } finally {
+        if(decisionControllers.get(a.id)===controller)decisionControllers.delete(a.id);
+      }
+    });
+  })();
+  peerStarts.set(requestId,{from,to,topic,task});
+  try{return await task;}finally{peerStarts.delete(requestId);}
 }
 
 function publicAgent(a) {
@@ -467,6 +584,8 @@ function publicState() {
     worldSize: SIZE,
     inventions: state.inventions, buildings: state.buildings, vehicles: state.vehicles,
     institutions: state.institutions, trades: state.trades.slice(-30),
+    giftCatalog: state.giftCatalog, interventions: state.interventions.slice(-20),
+    agentConversations: state.agentConversations.slice(-100),
     exploredCount: Object.keys(state.explored).length,
     modelReady: ai.status().ready,
     model: ai.status().model,
@@ -518,6 +637,7 @@ Do not claim consciousness.
 Your state:
 ${JSON.stringify({
   identity: agent.identity, traits: agent.traits,
+  inventory: agent.inventory, suppliedKnowledge: (agent.observerKnowledge || []).slice(-15),
   needs: agent.needs, goal: agent.goal, genome: agent.genome, generation: agent.generation,
   civilization: civilizationContext(state, agent),
   memories: (agent.memories || []).slice(-15),
@@ -553,6 +673,47 @@ optional identity:string, optional opinion:{subject:string,view:string}.`;
   return { reply, agent: publicAgent(agent) };
 }
 
+async function intervene(body) {
+  const requestId = body.requestId;
+  if (typeof requestId !== 'string' || !/^[a-zA-Z0-9-]{12,80}$/.test(requestId)) throw new InterventionError('A valid request ID is required.');
+  const fingerprint = crypto.createHash('sha256').update(JSON.stringify({ target:body.target, command:body.command, gift:body.gift })).digest('hex');
+  const existing = state.interventions.find(r => r.requestId === requestId);
+  if (existing) {
+    if (existing.fingerprint !== fingerprint) throw new InterventionError('This request ID belongs to a different command.', 409);
+    if (!await save()) throw new InterventionError('Changes are applied, but could not be saved. Retry this same command to save without granting twice.', 503);
+    return existing;
+  }
+  const pending = interventionsInFlight.get(requestId);
+  if (pending) {
+    if (pending.fingerprint !== fingerprint) throw new InterventionError('This request ID belongs to a different command.', 409);
+    return pending.task;
+  }
+  if (interventionsInFlight.size >= 4) throw new InterventionError('Other commands are still being interpreted. Try again shortly.', 429);
+  interventionTargets(state, body.target);
+  const task = (async () => {
+    let raw, command;
+    if (body.gift && typeof body.gift === 'object' && !Array.isArray(body.gift)) {
+      raw = [{ ...body.gift, type:'gift', targets:['all'] }];
+      command = `Give ${body.gift.quantity} ${String(body.gift.name || '').slice(0,80)}`;
+    } else {
+      command = typeof body.command === 'string' ? body.command.trim() : '';
+      if (!command || command.length > 1500) throw new InterventionError('Write a command of 1–1500 characters.');
+      const result = await ai.generate(interventionPrompt(state, command, body.target), 'intervention');
+      if (!result.operations.length) throw new InterventionError('That command cannot be represented yet. Try gifts, teaching knowledge, setting goals, restoring needs or moving people.');
+      raw = result.operations;
+    }
+    const operations = validateIntervention(state, raw, body.target);
+    // Cancel unfinished background decisions so old plans cannot undo a direct command.
+    for (const agentId of new Set(operations.flatMap(op => op.agentIds))) decisionControllers.get(agentId)?.abort();
+    const receipt = applyIntervention(state, operations, { requestId, command, id, now, memory, event });
+    receipt.fingerprint = fingerprint;
+    if (!await save()) throw new InterventionError('Changes are applied, but could not be saved. Retry this same command to save without granting twice.', 503);
+    return receipt;
+  })();
+  interventionsInFlight.set(requestId, { fingerprint, task });
+  try { return await task; } finally { interventionsInFlight.delete(requestId); }
+}
+
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript',
@@ -582,7 +743,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, apiVersion: 3, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 4, ai: ai.status(), storage: storage.status() });
     }
 
     if (url.pathname === '/api/state' && req.method === 'GET') {
@@ -595,6 +756,29 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {
         messages: agentId === 'all' ? state.groupConversations : (state.conversations[agentId] || [])
       });
+    }
+
+    if (url.pathname === '/api/agent-conversations' && req.method === 'GET') {
+      const agentId = url.searchParams.get('agentId');
+      return json(res, 200, { messages: state.agentConversations.filter(m => !agentId || agentId === 'all' || m.from === agentId || m.to === agentId) });
+    }
+
+    if (url.pathname === '/api/agent-conversations' && req.method === 'POST') {
+      const body=await readBody(req);
+      try { return json(res,200,await startPeerConversation(body)); }
+      catch(e) {
+        if(e instanceof AIError || e instanceof InterventionError)return json(res,e.status || 503,{error:e.message,code:e.code});
+        throw e;
+      }
+    }
+
+    if (url.pathname === '/api/intervene' && req.method === 'POST') {
+      const body = await readBody(req);
+      try { return json(res, 200, { receipt: await intervene(body) }); }
+      catch (e) {
+        if (e instanceof AIError || e instanceof InterventionError) return json(res, e.status || 503, { error:e.message, code:e.code });
+        throw e;
+      }
     }
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {
