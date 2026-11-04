@@ -53,12 +53,17 @@ export function killAgent(state,a,cause,context) {
   context.event(`${a.name} died: ${cause}.`);
   for(const war of state.wars.filter(w=>w.status==='active'&&[w.sideA,w.sideB].includes(a.factionId))){
     war.casualties.push({agentId:a.id,at:context.now(),cause});
-    if(!factionMembers(state,a.factionId).some(p=>p.age>=18)){
-      war.status='victory';war.winner=war.sideA===a.factionId?war.sideB:war.sideA;war.ended=context.now();
-      context.event('A war ended because one side had no surviving adult members.');
-    }
   }
+  resolveWars(state,context);
   return true;
+}
+export function resolveWars(state,context){
+  for(const war of state.wars.filter(w=>w.status==='active')){
+    const a=factionMembers(state,war.sideA).some(p=>p.age>=18),b=factionMembers(state,war.sideB).some(p=>p.age>=18);
+    if(a&&b)continue;
+    war.status=a||b?'victory':'peace';war.winner=a?war.sideA:b?war.sideB:null;war.ended=context.now();
+    context.event('A war ended because a side no longer had adult members.');
+  }
 }
 export function equipment(state,a,category) {
   const items=[...(state.giftCatalog||[]),...(state.inventions||[]).filter(p=>p.status==='tested')];

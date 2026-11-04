@@ -60,3 +60,9 @@ test('malformed backup inventory and prototype keys cannot poison a world',async
   backup.world.explored=JSON.parse('{"__proto__":{"polluted":true}}');
   assert.equal((await post('/api/save/import',backup)).status,400);assert.equal({}.polluted,undefined);
 });
+
+test('incomplete genetics cannot enter the running world through a backup',async t=>{
+  const {get,post}=await fixture(t);const backup=await (await get('/api/save/export')).json();
+  backup.world.agents[0].genome={};
+  assert.equal((await post('/api/save/import',backup)).status,400);
+});

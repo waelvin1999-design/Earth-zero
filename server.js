@@ -10,7 +10,7 @@ import { WORLD_SIZE, RAW_RESOURCES, TERRAIN_RESOURCES, terrainAt } from './world
 import { founderGenome, inheritGenome, inheritEstate } from './genetics.js';
 import { initializeCivilization, civilizationAction, civilizationContext, INVENTION_PROMPT } from './civilization.js';
 import { InterventionError, interventionTargets, validateIntervention, applyIntervention, interventionPrompt } from './observer.js';
-import { initializeWarfare, warfareAction, warfareContext, WAR_PROMPT, activeWar, killAgent, distance } from './warfare.js';
+import { initializeWarfare, warfareAction, warfareContext, WAR_PROMPT, activeWar, killAgent, distance, resolveWars } from './warfare.js';
 import {snapshot,restoreCandidate} from './snapshots.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -199,6 +199,7 @@ function advance() {
     if(a.health<=0)killAgent(state,a,'unmet survival needs',{id,now,memory,event});
   }
   runDivineOrders();
+  resolveWars(state,{now,event});
   if (timestamp - lastSave > 12000 && !backgroundSavePending) {
     backgroundSavePending = true;
     Promise.resolve(save()).finally(() => { backgroundSavePending = false; });

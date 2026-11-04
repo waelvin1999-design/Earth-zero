@@ -1,6 +1,7 @@
 import { parseWorld } from './storage.js';
 import { initializeCivilization } from './civilization.js';
 import { initializeWarfare } from './warfare.js';
+import {TRAITS} from './genetics.js';
 
 export const SAVE_FORMAT='earth-zero-save-v1';
 export const snapshot=(state,now=Date.now())=>({format:SAVE_FORMAT,savedAt:now,world:structuredClone(state)});
@@ -27,6 +28,7 @@ export function restoreCandidate(envelope) {
     if(typeof a.alive!=='boolean'||!number(a.age)||!Number.isInteger(a.x)||!Number.isInteger(a.y)||!number(a.x,0,511)||!number(a.y,0,511))bad();
     if(!object(a.needs)||!['hunger','thirst','energy'].every(k=>number(a.needs[k],0,100)))bad();
     if(!object(a.traits)||!Object.values(a.traits).every(n=>number(n,0,100))||!counts(a.inventory)||!counts(a.wallet||{}))bad();
+    if(a.genome!==undefined&&(!object(a.genome)||!TRAITS.every(k=>Array.isArray(a.genome[k])&&a.genome[k].length===2&&a.genome[k].every(n=>number(n,0,100)))))bad();
     if(!list(a.memories,m=>object(m)&&typeof m.text==='string')||!list(a.knowledge,k=>typeof k==='string')||!list(a.discoveries,k=>typeof k==='string'))bad();
     if(!object(a.relationships)||!Object.values(a.relationships).every(n=>number(n,0,100))||!object(a.opinions))bad();
     if(a.health!==undefined&&!number(a.health,0,100))bad();
@@ -40,7 +42,7 @@ export function restoreCandidate(envelope) {
   }
   if(!object(state.conversations)||!Object.values(state.conversations).every(messages=>list(messages,m=>object(m)&&typeof m.content==='string')))bad();
   if(!object(state.explored))bad();
-  if(!state.inventions.every(p=>str(p.id)&&str(p.name)&&counts(p.materials)&&Array.isArray(p.trials)))bad();
+  if(!state.inventions.every(p=>str(p.id)&&str(p.name)&&counts(p.materials)&&list(p.trials,t=>object(t)&&typeof t.success==='boolean')))bad();
   for(const k of ['buildings','vehicles'])if(!state[k].every(b=>str(b.id)&&str(b.name)&&str(b.owner)&&Number.isInteger(b.x)&&number(b.x,0,511)&&Number.isInteger(b.y)&&number(b.y,0,511)))bad();
   if(!state.institutions.every(i=>str(i.id)&&str(i.name)&&Array.isArray(i.members)))bad();
   if(!state.interventions.every(r=>str(r.requestId)&&typeof r.command==='string'&&list(r.changes,c=>typeof c==='string')))bad();

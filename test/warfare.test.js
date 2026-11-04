@@ -70,3 +70,10 @@ test('AI decisions accept warfare actions and include health, faction and battle
   await app.decide();assert.match(prompt,/Warfare is a simulated game system/);assert.match(prompt,/"health":100/);
   assert.ok(app.state.agents[0].defendingUntil>Date.now());
 });
+
+test('a war resolves when its last adult member leaves the faction',async t=>{
+  const {app}=await fixture(t,{env:{GEMINI_API_KEY:''}});const [a,b]=app.state.agents;
+  app.act(a,{action:'declare_war',target:b.id});
+  app.act(b,{action:'join_faction',factionId:a.factionId});app.advance();
+  assert.equal(app.state.wars[0].status,'victory');assert.equal(app.state.wars[0].winner,a.factionId);
+});
