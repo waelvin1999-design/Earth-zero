@@ -1,0 +1,2 @@
+# Earth-zero
+Earth ai
