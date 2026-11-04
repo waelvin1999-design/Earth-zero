@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-function parseWorld(text) {
+export function parseWorld(text) {
   const world = JSON.parse(text);
   if (!world || !Array.isArray(world.agents) || world.agents.some(a =>
     !a || typeof a.id !== 'string' || typeof a.name !== 'string')) {

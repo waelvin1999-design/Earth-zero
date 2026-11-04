@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { captureCheckpoint, encryptCheckpoint, decryptCheckpoint } from '../backup-world.mjs';
+import { captureCheckpoint, encryptCheckpoint, decryptCheckpoint, worldFromCheckpoint } from '../backup-world.mjs';
 import { fixture, createRequest } from './helpers.js';
 
 test('checkpoint captures retained histories and world identity with explicit memory limitations', async t => {
@@ -16,6 +16,12 @@ test('checkpoint captures retained histories and world identity with explicit me
   assert.match(checkpoint.limitations.join(' '), /older memories cannot be recovered/);
   assert.equal(checkpoint.conversations[a.id][0].content, 'A private message');
   assert.equal(checkpoint.groupConversations[0].text, 'A group message');
+  const imported = worldFromCheckpoint(checkpoint);
+  assert.equal(imported.agents[0].id, a.id);
+  assert.deepEqual(imported.agents[0].traits, a.traits);
+  assert.equal(imported.conversations[a.id][0].content, 'A private message');
+  assert.equal(imported.clockAnchorWorld, checkpoint.world.worldNow);
+  assert.equal(imported.model, undefined);
 });
 
 test('encrypted checkpoint keeps conversations private, round trips, and detects tampering', () => {

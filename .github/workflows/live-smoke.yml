@@ -1,0 +1,19 @@
+name: Live deployment verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/reliable-ai-and-open-civilization]
+    paths: [.github/workflows/live-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify deployed app and real Gemini conversations
+        run: node live-smoke.mjs

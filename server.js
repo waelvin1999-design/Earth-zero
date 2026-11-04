@@ -11,13 +11,14 @@ import { founderGenome, inheritGenome, inheritEstate } from './genetics.js';
 import { initializeCivilization, civilizationAction, civilizationContext, INVENTION_PROMPT } from './civilization.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now, aiOptions = {} } = {}) {
+export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now, aiOptions = {}, storageProvider = null } = {}) {
 const DATA = env.DATA_FILE || path.join(env.DATA_DIR || ROOT, 'earth-zero-data.json');
 const ai = createGemini({ key: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || 'gemini-3.8-flash', fetchImpl, now, ...aiOptions });
 const agentTasks = new Map();
 let pendingChats = 0;
 let groupInFlight = false;
 const MAX_PENDING_CHATS = 32;
+const autonomyIntervalMs = Math.max(5, Math.min(3600, Number(env.AUTONOMY_INTERVAL_SECONDS) || 5)) * 1000;
 
 const SPEED = 1440;
 const SIZE = WORLD_SIZE;
@@ -66,8 +67,8 @@ function fresh() {
   };
 }
 
-const storage = createStorage(DATA, fresh);
-const state = storage.world;
+const storage = storageProvider || createStorage(DATA, fresh);
+const state = storage.world || fresh();
 initializeCivilization(state);
 state.worldSize = SIZE;
 state.explored ||= {};
@@ -95,12 +96,19 @@ if (!Number.isFinite(state.clockAnchorReal) || !Number.isFinite(state.clockAncho
 state.clockSpeed = SPEED;
 state.version = 5;
 let lastSave = 0;
+let backgroundSavePending = false;
 
 function save() {
-  const saved = storage.save(state);
-  if (saved) lastSave = now();
-  else console.error(storage.status().error);
-  return saved;
+  const completed = saved => {
+    if (saved) lastSave = now();
+    else console.error(storage.status().error);
+    return saved;
+  };
+  const result = storage.save(state);
+  return result && typeof result.then === 'function' ? result.then(completed) : completed(result);
+}
+function requireSaved(saved) {
+  if (!saved) throw new AIError('storage', 'The reply could not be saved safely. Check the world storage status before retrying.');
 }
 
 // Serialize work for one person so overlapping chats/decisions never lose history.
@@ -177,7 +185,10 @@ function advance() {
       event(`${a.name} died from unmet survival needs.`);
     }
   }
-  if (timestamp - lastSave > 12000) save();
+  if (timestamp - lastSave > 12000 && !backgroundSavePending) {
+    backgroundSavePending = true;
+    Promise.resolve(save()).finally(() => { backgroundSavePending = false; });
+  }
 }
 
 function act(a, c) {
@@ -426,7 +437,7 @@ async function decide() {
       try {
         const choice = await ai.generate(decisionPrompt(a), 'decision');
         if (a.alive) act(a, choice);
-        save();
+        requireSaved(await save());
       } catch (e) {
         console.error('Decision error:', e.code || 'unknown');
       }
@@ -533,7 +544,7 @@ optional identity:string, optional opinion:{subject:string,view:string}.`;
       String(result.opinion.view).slice(0, 200);
   }
 
-  save();
+  requireSaved(await save());
   return { reply, agent: publicAgent(agent) };
 }
 
@@ -614,11 +625,12 @@ const server = http.createServer(async (req, res) => {
       const replies = [];
       const streaming = req.headers.accept?.includes('application/x-ndjson');
       const groupId = id();
-      const record = entry => {
+      const record = async entry => {
         state.groupConversations.push({ ...entry, groupId, at: now() });
-        save();
+        requireSaved(await save());
       };
-      record({ who: 'You', text: message });
+      try { await record({ who: 'You', text: message }); }
+      catch (e) { groupInFlight = false; throw e; }
       if (streaming) {
         res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8',
           'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
@@ -640,7 +652,7 @@ const server = http.createServer(async (req, res) => {
               error: e instanceof AIError ? e.message : 'Could not respond right now.' };
           }
           replies.push(reply);
-          record({ who: reply.name, text: reply.reply || reply.error, error: !!reply.error });
+          await record({ who: reply.name, text: reply.reply || reply.error, error: !!reply.error });
           emit({ type: 'reply', ...reply });
         }));
         if (streaming) { emit({ type: 'done', total: replies.length }); res.end(); }
@@ -696,12 +708,12 @@ const server = http.createServer(async (req, res) => {
 let timers = [];
 async function start(port = Number(env.PORT || 3000), host = '0.0.0.0') {
   advance();
-  if (!save()) throw Error('World storage must be writable before the simulation can start.');
+  if (!await save()) throw Error('World storage must be writable before the simulation can start.');
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, resolve);
   });
-  timers = [setInterval(advance, 1000), setInterval(() => { void decide(); }, 5000),
+  timers = [setInterval(advance, 1000), setInterval(() => { void decide(); }, autonomyIntervalMs),
     setInterval(() => { if (!ai.status().ready) void ai.verify(); }, 60000)];
   void ai.verify().then(() => { if (timers.length) void decide(); });
   return server.address();
@@ -709,23 +721,31 @@ async function start(port = Number(env.PORT || 3000), host = '0.0.0.0') {
 async function stop() {
   timers.forEach(clearInterval);
   timers = [];
-  save();
+  await save();
   await new Promise(resolve => server.close(resolve));
   await Promise.allSettled([...agentTasks.values()]);
-  save();
+  await save();
 }
 return { server, start, stop, state, advance, decide, act, save, publicState, ai };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const app = createApp();
-  app.start().then(address => {
-    console.log(`Earth Zero listening on ${address.port}; world clock: 1440x; survival: 1x`);
-    if (!process.env.DATA_FILE && !process.env.DATA_DIR) {
-      console.warn('Set DATA_FILE on a persistent disk to preserve progress across redeploys.');
+  async function run() {
+    let storageProvider = null;
+    if (process.env.DATABASE_URL) {
+      const { createPostgresStorage } = await import('./postgres-storage.js');
+      storageProvider = await createPostgresStorage(process.env.DATABASE_URL, { worldId: process.env.WORLD_ID || 'earth-zero' });
     }
-  }).catch(() => { console.error('Earth Zero could not start. Check world storage and port configuration.'); process.exitCode = 1; });
-  for (const signal of ['SIGTERM', 'SIGINT']) {
-    process.once(signal, () => { void app.stop().then(() => process.exit(0)); });
+    const app = createApp({ storageProvider });
+    for (const signal of ['SIGTERM', 'SIGINT']) {
+      process.once(signal, () => { void app.stop().then(() => process.exit(0)); });
+    }
+    const address = await app.start();
+    console.log(`Earth Zero listening on ${address.port}; world clock: 1440x; survival: 1x`);
+    console.log(`World storage: ${storageProvider ? 'database' : 'file'}`);
+    if (!storageProvider && !process.env.DATA_FILE && !process.env.DATA_DIR) {
+      console.warn('Use DATABASE_URL or DATA_FILE on a persistent disk to preserve progress across redeploys.');
+    }
   }
+  run().catch(() => { console.error('Earth Zero could not start. Check world storage, database, and port configuration.'); process.exitCode = 1; });
 }

@@ -4,7 +4,7 @@ A persistent AI civilization simulation with five founding adults: **Ari, Morgan
 
 ## Run
 
-Node.js 20+; no production npm dependencies:
+Node.js 20+. Run `npm install` first. The optional Neon database backend uses the pinned official serverless driver:
 
 ```sh
 GEMINI_API_KEY=your_server_side_key npm start
@@ -19,6 +19,9 @@ Open `http://localhost:3000`. `npm start` does **not** read `.env` automatically
 | `DATA_FILE` | Absolute path to the world JSON file on persistent storage. Defaults to `earth-zero-data.json` beside `server.js`. Keep your existing path if you already have data. |
 | `DATA_DIR` | Optional directory for `earth-zero-data.json` when `DATA_FILE` is unset. |
 | `PORT` | HTTP port, default 3000. Render sets this itself. |
+| `DATABASE_URL` | Optional Neon Postgres connection string. When set, the database is authoritative; startup never silently falls back to an empty local world. Keep this credential server-side. |
+| `WORLD_ID` | Optional database world key, default `earth-zero`. Keep it stable across redeploys. |
+| `AUTONOMY_INTERVAL_SECONDS` | Global decision interval, default 5 seconds, minimum 5 and maximum 3600. Set 60 or more to conserve free Gemini quota. |
 
 The old README described `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL`. Those are **not used** by this Gemini integration. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` instead. `.env.example` contains names and example paths, never a real key.
 
@@ -29,7 +32,7 @@ Google currently lists [`gemini-3.8-flash`](https://aistudio.google.com/docs/mod
 - Individual chats include that person's recent conversation, memories, traits, relationships and knowledge.
 - “Talk to Everyone” starts requests for **all living adults concurrently**. NDJSON replies appear as each person finishes; the JSON endpoint remains compatible with older clients. A slow or unavailable person does not discard other replies.
 - Work for the same person is serialized, preventing overlapping chats or decisions from losing history. Group messages and replies are saved on arrival, including partial failures and completed replies after a browser disconnects.
-- The scheduler starts one autonomous decision every five seconds, cycling fairly through available adults with at least 30 seconds between decisions per person. With five founding agents this is about ten decisions per minute, plus chats and periodic verification. Set provider spending limits accordingly. Busy agents do not block everyone else.
+- The scheduler starts one autonomous decision every five seconds by default (configurable with `AUTONOMY_INTERVAL_SECONDS`), cycling fairly through available adults with at least 30 seconds between decisions per person. With five founding agents this is about ten decisions per minute, plus chats and periodic verification. Set provider spending limits accordingly. Busy agents do not block everyone else.
 - Decisions see nearby terrain and resources, needs, inventories, relationships and known designs. They may explore, gather, eat, drink, rest, care for children, communicate, experiment, invent, build, trade, found institutions or reproduce. No action is guaranteed or assigned in advance.
 - Model errors distinguish missing configuration, invalid access/model, quota, timeout, blocked output and malformed responses. Transient failures retry once; cooldowns prevent storms. Provider bodies and credentials never go into public errors or logs.
 
@@ -68,9 +71,17 @@ This repository cannot inspect or change your private Render environment from Gi
 
 Android Chrome and other modern Chromium browsers support the responsive interface, touch map and installable PWA shell. The shell can load offline, but live state and AI conversations require a network connection; an offline page shows connection status as unknown. Actual Android-device testing is still advisable.
 
+## Free Render persistence with Neon
+
+A free Render service can use a separate Neon Free database for durable world state. Set `DATABASE_URL` on Render only after the database is created on a verified **Free** account/project. Free plans have usage limits and do not make Render run while asleep. This integration does not enable billing or provision resources by itself.
+
+The application uses a single `earth_zero_worlds` row per `WORLD_ID`, retaining the preceding snapshot in `previous_state`. Saves are serialized and use an optimistic revision check so an older process cannot overwrite newer progress. Completed chat replies wait for successful persistence. An ambiguous network response is checked against its unique write ID to avoid duplicate commits. Database failures and invalid stored data stop startup or report a storage error; there is no automatic fresh-world fallback when `DATABASE_URL` is configured.
+
+Before switching an existing world to an empty database, import the desired checkpoint explicitly. Otherwise the empty database starts a new set of founders. Keep the database URL out of GitHub, browser code, screenshots and logs. The API exposes only the storage backend and health metadata.
+
 ## Free-hosting checkpoint recovery
 
-The free Render service cannot keep local files across restarts and does not offer a shell for exporting the JSON file. `backup-world.mjs` can capture the public API and retained individual/group conversations. This is a **limited checkpoint**, not a full disk backup: the old API exposes only the latest 20 memories per person. It cannot recover older memories or files already lost in an earlier redeploy.
+Without an external database, the free Render service cannot keep local files across restarts and does not offer a shell for exporting the JSON file. `backup-world.mjs` can capture the public API and retained individual/group conversations. This is a **limited checkpoint**, not a full disk backup: the old API exposes only the latest 20 memories per person. It cannot recover older memories or files already lost in an earlier redeploy.
 
 The `Encrypted world checkpoint` workflow encrypts the checkpoint with AES-256-GCM and an RSA-OAEP-wrapped random key before saving an artifact or printing transport chunks. Only the public encryption key is committed. Keep the matching private recovery key outside GitHub and download it for safekeeping; without it the encrypted backup cannot be recovered. Never commit the private key or plaintext world data.
 

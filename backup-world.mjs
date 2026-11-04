@@ -2,6 +2,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCipheriv, createDecipheriv, publicEncrypt, privateDecrypt, randomBytes, constants } from 'node:crypto';
+import { parseWorld } from './storage.js';
+
+export function worldFromCheckpoint(checkpoint) {
+  if (checkpoint.format !== 'earth-zero-public-checkpoint-v1') throw Error('Unrecognized public checkpoint.');
+  const source = checkpoint.world;
+  if (!source || !Number.isFinite(source.started) || !Number.isFinite(source.now) || !Number.isFinite(source.worldNow)) throw Error('Checkpoint clock data is incomplete.');
+  const world = structuredClone(source);
+  world.clockAnchorReal = source.now;
+  world.clockAnchorWorld = source.worldNow;
+  world.lastTick = source.now;
+  world.clockSpeed = 1440;
+  world.conversations = structuredClone(checkpoint.conversations);
+  world.groupConversations = structuredClone(checkpoint.groupConversations);
+  world.nextAgent ||= 0;
+  for (const key of ['now','worldNow','timeScale','modelReady','model','ai','storage','simulation','tiles','exploredCount']) delete world[key];
+  for (const a of world.agents || []) delete a.memoryCount;
+  return parseWorld(JSON.stringify(world));
+}
 
 export async function captureCheckpoint(base, { fetchImpl = fetch, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const origin = new URL(base);

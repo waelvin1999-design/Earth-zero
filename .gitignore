@@ -5,3 +5,5 @@ data/
 .env.*
 !.env.example
 test-results/
+*private-key*.pem
+*checkpoint*.json
