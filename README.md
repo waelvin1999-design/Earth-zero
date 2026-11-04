@@ -68,6 +68,20 @@ This repository cannot inspect or change your private Render environment from Gi
 
 Android Chrome and other modern Chromium browsers support the responsive interface, touch map and installable PWA shell. The shell can load offline, but live state and AI conversations require a network connection; an offline page shows connection status as unknown. Actual Android-device testing is still advisable.
 
+## Free-hosting checkpoint recovery
+
+The free Render service cannot keep local files across restarts and does not offer a shell for exporting the JSON file. `backup-world.mjs` can capture the public API and retained individual/group conversations. This is a **limited checkpoint**, not a full disk backup: the old API exposes only the latest 20 memories per person. It cannot recover older memories or files already lost in an earlier redeploy.
+
+The `Encrypted world checkpoint` workflow encrypts the checkpoint with AES-256-GCM and an RSA-OAEP-wrapped random key before saving an artifact or printing transport chunks. Only the public encryption key is committed. Keep the matching private recovery key outside GitHub and download it for safekeeping; without it the encrypted backup cannot be recovered. Never commit the private key or plaintext world data.
+
+To decrypt a downloaded artifact locally:
+
+```sh
+node backup-world.mjs decrypt world-checkpoint.encrypted.json /private/path/recovery-key.pem /private/path/world-checkpoint.json
+```
+
+This utility captures data only; it does not reset, restore, or deploy the service. The free plan still sleeps when idle, and the current deployed Gemini project must have available quota for AI replies.
+
 ## Tests
 
 ```sh

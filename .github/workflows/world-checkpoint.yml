@@ -1,0 +1,24 @@
+name: Encrypted world checkpoint
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/reliable-ai-and-open-civilization]
+    paths: [.github/workflows/world-checkpoint.yml]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Capture and encrypt public world data
+        run: node backup-world.mjs capture https://earth-zero.onrender.com .github/backup-public-key.pem test-results/world-checkpoint.encrypted.json --log-encrypted
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-world-checkpoint
+          path: test-results/world-checkpoint.encrypted.json
+          retention-days: 7
