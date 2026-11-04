@@ -28,11 +28,12 @@ async function main() {
   console.log('INFLUENCE_LIVE_API_VERSION=4');
   const ari=world.agents.find(a=>a.name==='Ari'&&a.alive),morgan=world.agents.find(a=>a.name==='Morgan'&&a.alive);
   if(!ari||!morgan)throw Error('Founders unavailable.');
-  const gift={requestId:crypto.randomUUID(),target:ari.id,gift:{name:'Observer test token',category:'item',quantity:1}};
+  const giftName='Observer test token '+crypto.randomUUID().slice(0,8);
+  const gift={requestId:crypto.randomUUID(),target:ari.id,gift:{name:giftName,category:'item',quantity:1}};
   const receipt=await post('/api/intervene',gift);
   await post('/api/intervene',gift);
   let state=(await api('/api/state')).data;
-  const token=state.giftCatalog.find(g=>g.name==='Observer test token');
+  const token=state.giftCatalog.find(g=>g.name===giftName);
   if(!receipt.receipt?.changes?.length||!token||state.agents.find(a=>a.id===ari.id).inventory[token.id]!==1)throw Error('Quick gift/idempotency verification failed.');
   console.log('INFLUENCE_LIVE_QUICK_GIFT_AND_RETRY=true');
   await post('/api/intervene',{requestId:crypto.randomUUID(),target:'all',command:'Move only Ari and Morgan to world coordinates x=12, y=12. Give Ari exactly 2 berries. Do not change anyone else.'});
