@@ -134,9 +134,8 @@ function move(a, x, y) {
 
 function advance() {
   const now = Date.now();
-  const minutes = Math.max(0, (now - state.lastTick) / 60000);
-  state.lastTick = now;
-
+  
+  const minutes = Math.max(0, (now - state.lastTick) / 60000) * 1440;
   for (const a of [...state.agents]) {
     if (!a.alive) continue;
 
