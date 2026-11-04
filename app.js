@@ -9,6 +9,12 @@ let sending = false;
 let localGroupMessages = [];
 let receivedAt = 0;
 let historyRequest = 0;
+let influencing = false;
+let interventionRetry = null;
+let fullPeerHistory = null;
+let startingPeer = false;
+let peerRetry = null;
+const requestId = () => globalThis.crypto?.randomUUID?.() || 'command-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const mapView = createMap($('mapCanvas'), { onSelect: agent => {
   if (sending || agent.age < 18) return;
   selected = agent.id; setMode('one');
@@ -67,6 +73,7 @@ function renderAgents() {
       <p><b>Last action:</b> ${escapeHTML(a.lastAction || '')}</p>
       <p><b>Thought:</b> ${escapeHTML(a.lastThought || '')}</p>
       <p><b>Memories:</b> ${a.memoryCount ?? (a.memories || []).length} · <b>Known designs:</b> ${(a.knowledge || []).length}</p>
+      <p class="inventory"><b>Inventory:</b> ${Object.entries(a.inventory || {}).filter(([,n]) => n > 0).map(([key,n]) => `${escapeHTML(world.giftCatalog?.find(g => g.id === key)?.name || key)} × ${n}`).join(' · ') || 'Empty'}</p>
       <p><b>Hunger:</b> ${Math.round(a.needs?.hunger || 0)}
       · <b>Thirst:</b> ${Math.round(a.needs?.thirst || 0)}
       · <b>Energy:</b> ${Math.round(a.needs?.energy || 0)}</p>
@@ -109,6 +116,22 @@ function renderEvents() {
 }
 
 function updatePicker() {
+  const options = world.agents.filter(a => a.alive).map(a => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}</option>`).join('');
+  for (const id of ['influenceTarget','peerFilter']) {
+    const previous = $(id).value || 'all';
+    $(id).innerHTML = `<option value="all">${id === 'influenceTarget' ? 'Everyone living' : 'Everyone'}</option>` + options;
+    $(id).value = previous === 'all' || world.agents.some(a => a.alive && a.id === previous) ? previous : 'all';
+  }
+  const adults = world.agents.filter(a => a.alive && a.age >= 18);
+  const adultOptions = adults.map(a => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}</option>`).join('');
+  for (const id of ['peerFrom','peerTo']) {
+    const old = $(id).value;
+    $(id).innerHTML = adultOptions;
+    const first = adults.find(a => a.id === $('peerFrom').value) || adults[0];
+    const fallback = id === 'peerFrom' ? adults[0] : adults.filter(a => a !== first).sort((a,b) =>
+      Math.abs(a.x-first.x)+Math.abs(a.y-first.y)-Math.abs(b.x-first.x)-Math.abs(b.y-first.y))[0];
+    $(id).value = adults.some(a => a.id === old) ? old : fallback?.id || '';
+  }
   if (sending) return;
   const living = world.agents.filter(a => a.alive && a.age >= 18);
   const old = selected;
@@ -125,6 +148,67 @@ function updatePicker() {
   if (old !== selected && mode === 'one') {
     loadHistory();
   }
+}
+
+function renderInfluence() {
+  $('interventionLog').innerHTML = (world.interventions || []).slice(-8).reverse().map(r =>
+    `<details><summary>${escapeHTML(r.command)} · ${r.changes.length} changes</summary>${r.changes.map(c => `<p>${escapeHTML(c)}</p>`).join('')}</details>`).join('');
+  const recent = world.agentConversations || [];
+  if (fullPeerHistory) {
+    const byId = new Map([...fullPeerHistory,...recent].map(m => [m.id,m]));
+    fullPeerHistory = [...byId.values()].sort((a,b) => a.at - b.at);
+  }
+  const filter = $('peerFilter').value || 'all';
+  const messages = (fullPeerHistory || recent).filter(m => filter === 'all' || m.from === filter || m.to === filter);
+  const box = $('peerHistory');
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 60;
+  const oldTop = box.scrollTop;
+  const status = {pending:'Waiting for a reply…',busy:'Recipient was busy',unavailable:'Recipient unavailable',failed:'Reply unavailable — AI error',interrupted:'Reply interrupted by an observer command or chat'};
+  box.innerHTML = messages.map(m => `<div class="message"><strong>${escapeHTML(m.speaker)} → ${escapeHTML(m.recipient)}</strong>${escapeHTML(m.text)}<small>${escapeHTML(new Date(m.at).toLocaleTimeString())}${status[m.replyStatus] ? ' · ' + status[m.replyStatus] : ''}</small></div>`).join('') || '<p class="muted">No conversations yet. People will speak when they choose to talk to someone nearby.</p>';
+  box.scrollTop = atBottom ? box.scrollHeight : oldTop;
+}
+
+async function changeWorld(quickGift = false) {
+  if (influencing) return;
+  const payload = { target:$('influenceTarget').value || 'all' };
+  if (quickGift) payload.gift = { name:$('giftName').value.trim(), quantity:Number($('giftQuantity').value),
+    category:$('giftCategory').value, medium:$('giftMedium').value, description:$('giftDescription').value.trim() };
+  else {
+    payload.command = $('worldCommand').value.trim();
+    if (!payload.command) { $('influenceStatus').textContent = 'Write what you want to change.'; return; }
+  }
+  const serialized = JSON.stringify(payload);
+  if (!interventionRetry || interventionRetry.serialized !== serialized) interventionRetry = {
+    serialized, requestId:requestId()
+  };
+  payload.requestId = interventionRetry.requestId;
+  influencing = true;
+  $('commandBtn').disabled = true; $('giftBtn').disabled = true;
+  $('influenceStatus').textContent = quickGift ? 'Giving your gift…' : 'Gemini is interpreting your command…';
+  try {
+    const result = await api('/api/intervene', { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload) });
+    $('influenceStatus').textContent = result.receipt.changes.join('\n');
+    interventionRetry = null;
+    await refresh();
+  } catch (e) { $('influenceStatus').textContent = e.message; }
+  finally { influencing = false; $('commandBtn').disabled = false; $('giftBtn').disabled = false; }
+}
+
+async function startTheirConversation() {
+  if(startingPeer)return;
+  const payload={from:$('peerFrom').value,to:$('peerTo').value,topic:$('peerTopic').value.trim()};
+  const serialized=JSON.stringify(payload);
+  if(!peerRetry || peerRetry.serialized!==serialized)peerRetry={serialized,requestId:requestId()};
+  payload.requestId=peerRetry.requestId;
+  startingPeer=true;$('peerStartBtn').disabled=true;
+  $('peerStartStatus').textContent='Starting their conversation…';
+  try {
+    await api('/api/agent-conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    $('peerStartStatus').textContent='Conversation started. Their lines appear below as they arrive.';
+    peerRetry=null;
+    await refresh();
+  } catch(e){$('peerStartStatus').textContent=e.message;}
+  finally{startingPeer=false;$('peerStartBtn').disabled=false;}
 }
 
 function showMessages(messages) {
@@ -310,6 +394,7 @@ async function refresh() {
     renderAgents();
     renderEvents();
     updatePicker();
+    renderInfluence();
   } catch (e) {
     $('status').textContent = 'Connection error: ' + e.message;
     $('aiStatus').textContent = 'Unknown (offline)';
@@ -325,6 +410,20 @@ $('agentSelect').onchange = () => {
 };
 
 $('sendBtn').onclick = sendMessage;
+$('commandBtn').onclick = () => changeWorld(false);
+$('giftBtn').onclick = () => changeWorld(true);
+$('supplyExample').onclick = () => { $('worldCommand').value = 'Give every selected person 100 berries and 100 water'; };
+$('goalExample').onclick = () => { $('worldCommand').value = 'Set their goal to talk to nearby people and work together to build a settlement'; };
+$('shipExample').onclick = () => { $('worldCommand').value = 'Give each selected person one wooden sailing ship for water travel'; };
+$('peerFilter').onchange = renderInfluence;
+$('peerStartBtn').onclick = startTheirConversation;
+$('peerHistoryBtn').onclick = async () => {
+  try {
+    fullPeerHistory = (await api('/api/agent-conversations')).messages;
+    renderInfluence();
+    $('peerHistoryBtn').textContent = 'Full history loaded';
+  } catch (e) { $('peerHistoryBtn').textContent = e.message; }
+};
 
 $('clearBtn').onclick = () => {
   if (mode === 'all') {

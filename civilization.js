@@ -19,7 +19,9 @@ export function civilizationContext(state, agent) {
     vehicles: state.vehicles.filter(v => v.owner === agent.id),
     offers: state.tradeOffers.filter(o => o.status === 'open' && (o.to === agent.id || o.from === agent.id)).slice(-12),
     institutions: state.institutions.slice(-15).map(i => ({ ...i, members: i.members.map(id => state.agents.find(a => a.id === id)?.name) })),
-    wallet: agent.wallet
+    wallet: agent.wallet,
+    gifts: (state.giftCatalog || []).filter(g => agent.inventory[g.id] > 0 ||
+      [...state.buildings, ...state.vehicles].some(b => b.projectId === g.id && b.owner === agent.id)).slice(-25)
   };
 }
 
@@ -32,7 +34,8 @@ export function civilizationAction(state, a, c, { id, now, memory, event }) {
     if (!Array.isArray(raw)) return items;
     for (const entry of raw.slice(0, 8)) {
       const name = clean(typeof entry === 'string' ? entry : entry?.item, 80);
-      if (RAW_RESOURCES.includes(name) || state.inventions.some(p => p.id === name && p.status === 'tested')) {
+      if (RAW_RESOURCES.includes(name) || state.inventions.some(p => p.id === name && p.status === 'tested') ||
+          state.giftCatalog?.some(g => g.id === name && !['structure','vehicle'].includes(g.category))) {
         items[name] = (items[name] || 0) + count(typeof entry === 'object' ? entry.quantity : 1);
       }
     }

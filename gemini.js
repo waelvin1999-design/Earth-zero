@@ -46,7 +46,7 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { temperature: kind === 'probe' ? 0 : 0.85, maxOutputTokens: 4096,
+              generationConfig: { temperature: kind === 'probe' ? 0 : kind === 'intervention' ? 0.1 : 0.85, maxOutputTokens: 4096,
                 responseMimeType: 'application/json',
                 ...(model === 'gemini-3.8-flash' ? { thinkingConfig: { thinkingLevel: 'low' } }
                   : model === 'gemini-3.5-flash-lite' ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) }
@@ -77,6 +77,7 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
         let data;
         try { data = await response.json(); }
         catch { throw new AIError('invalid_response', 'Gemini returned an unreadable response. Please try again.'); }
+        if (signal?.aborted) throw cancelled();
         const candidate = data.candidates?.[0];
         if (data.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
           throw new AIError('blocked', 'Gemini could not answer this message. Please rephrase it.');
@@ -89,7 +90,7 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
         try { result = JSON.parse(text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')); }
         catch { throw new AIError('invalid_response', 'Gemini returned invalid JSON. Please try again.'); }
         const valid = result && typeof result === 'object' && !Array.isArray(result) &&
-          (kind === 'probe' ? result.ok === true : kind === 'decision'
+          (kind === 'probe' ? result.ok === true : kind === 'intervention' ? Array.isArray(result.operations) && result.operations.length <= 12 : kind === 'decision'
             ? ['observe','explore','move','gather','eat','drink','rest','care','talk','experiment','settle','reproduce',...CIVILIZATION_ACTIONS].includes(result.action)
             : typeof result.reply === 'string' && !!result.reply.trim());
         if (!valid) throw new AIError('invalid_response', 'Gemini returned an incomplete answer. Please try again.');

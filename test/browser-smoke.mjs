@@ -11,6 +11,10 @@ const app = createApp({ env: { DATA_FILE: path.join(dir, 'world.json'), GEMINI_A
   fetchImpl: async (_, options) => {
     const prompt = JSON.parse(options.body).contents[0].parts[0].text;
     if (prompt.includes('"ok":true')) return response({ ok:true });
+    if (prompt.includes('Translate an observer')) return response({operations:[
+      {type:'gift',category:'resource',name:'wood',quantity:25},
+      {type:'move',x:12,y:12}
+    ]});
     const name = prompt.match(/You are (\w+),/)?.[1] || 'Agent';
     await new Promise(resolve => setTimeout(resolve, name === 'Sage' ? 30 : 900));
     return response({ reply: `${name} remembers the river 🌊. <script>untrusted</script>` });
@@ -66,11 +70,40 @@ try {
     await page.locator('#everyoneBtn').click();
     await page.waitForFunction(()=>document.querySelectorAll('#chatHistory .message').length===6);
     await page.locator('#worldMap').screenshot({path:`test-results/map-${width}.png`});
+    await page.locator('#worldCommand').fill('Give everyone 25 wood and move them to (12,12)');
+    await page.locator('#commandBtn').click();
+    await page.waitForFunction(()=>document.getElementById('influenceStatus').textContent.includes('25 wood'));
+    assert.equal(app.state.agents[0].inventory.wood,25*(1+[320,360,412,1280].indexOf(width)));
+    await page.locator('#influencePanel details').first().locator('summary').click();
+    await page.locator('#giftName').fill('Bread <script>gift</script>');
+    await page.locator('#giftCategory').selectOption('food');
+    await page.locator('#giftQuantity').fill('2');
+    await page.locator('#giftBtn').click();
+    await page.waitForFunction(()=>document.getElementById('influenceStatus').textContent.includes('2 Bread'));
+    assert.equal(await page.locator('#agents script').count(),0);
+    await page.locator('#peerPanel details summary').click();
+    await page.locator('#peerFrom').selectOption({label:'Ari'});
+    await page.locator('#peerTo').selectOption({label:'Morgan'});
+    await page.locator('#peerTopic').fill('Where should we explore?');
+    await page.locator('#peerStartBtn').click();
+    await page.waitForFunction(()=>document.querySelectorAll('#peerHistory .message').length>=2);
+    await page.waitForFunction(()=>!document.getElementById('peerHistory').textContent.includes('Waiting for a reply'));
+    assert.ok((await page.locator('#peerHistory').textContent()).includes('Morgan'));
+    assert.equal(await page.locator('#peerHistory script').count(),0);
+    await page.locator('#peerFilter').selectOption({label:'Sage'});
+    assert.equal(await page.locator('#peerHistory .message').count(),0);
+    await page.locator('#peerFilter').selectOption('all');
+    await page.locator('#peerHistoryBtn').click();
+    await page.waitForFunction(()=>document.getElementById('peerHistoryBtn').textContent==='Full history loaded');
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelectorAll('#peerHistory .message').length>=2);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'new controls fit '+width);
     assert.deepEqual(errors,[],'no browser exceptions');
     assert.equal((await page.content()).includes('browser-test-only-secret'),false);
-    console.log(`PASS ${width}px: layout, zoom, individual chat, streaming group, history, safe output`);
+    console.log(`PASS ${width}px: layout, zoom, chats, direct commands, custom gifts, peer conversations, history, safe output`);
     // Each viewport starts with a clean group display; previous state is tested above.
     app.state.groupConversations=[];
+    app.state.agentConversations=[];
     await context.close();
   }
 } finally {
