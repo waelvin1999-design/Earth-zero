@@ -1,4 +1,5 @@
 import { CIVILIZATION_ACTIONS } from './civilization.js';
+import { WAR_ACTIONS } from './warfare.js';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
@@ -91,7 +92,7 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
         catch { throw new AIError('invalid_response', 'Gemini returned invalid JSON. Please try again.'); }
         const valid = result && typeof result === 'object' && !Array.isArray(result) &&
           (kind === 'probe' ? result.ok === true : kind === 'intervention' ? Array.isArray(result.operations) && result.operations.length <= 12 : kind === 'decision'
-            ? ['observe','explore','move','gather','eat','drink','rest','care','talk','experiment','settle','reproduce',...CIVILIZATION_ACTIONS].includes(result.action)
+            ? ['observe','explore','move','gather','eat','drink','rest','care','talk','experiment','settle','reproduce',...CIVILIZATION_ACTIONS,...WAR_ACTIONS].includes(result.action)
             : typeof result.reply === 'string' && !!result.reply.trim());
         if (!valid) throw new AIError('invalid_response', 'Gemini returned an incomplete answer. Please try again.');
         lastSuccess = now();

@@ -10,6 +10,8 @@ import { WORLD_SIZE, RAW_RESOURCES, TERRAIN_RESOURCES, terrainAt } from './world
 import { founderGenome, inheritGenome, inheritEstate } from './genetics.js';
 import { initializeCivilization, civilizationAction, civilizationContext, INVENTION_PROMPT } from './civilization.js';
 import { InterventionError, interventionTargets, validateIntervention, applyIntervention, interventionPrompt } from './observer.js';
+import { initializeWarfare, warfareAction, warfareContext, WAR_PROMPT, activeWar, killAgent, distance } from './warfare.js';
+import {snapshot,restoreCandidate} from './snapshots.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now, aiOptions = {}, storageProvider = null } = {}) {
@@ -23,6 +25,7 @@ const peerReplyMessages = new Set();
 const peerStarts = new Map();
 let pendingChats = 0;
 let groupInFlight = false;
+let restoring = false;
 const MAX_PENDING_CHATS = 32;
 const autonomyIntervalMs = Math.max(5, Math.min(3600, Number(env.AUTONOMY_INTERVAL_SECONDS) || 5)) * 1000;
 
@@ -39,7 +42,7 @@ const terrain = terrainAt;
 function createPerson(name, age = 20, parents = []) {
   return {
     id: id(), name, age, parents, created: now(), ageAtEpoch: age, ageEpoch: now(), generation: 0,
-    knowledge: [], wallet: {},
+    knowledge: [], wallet: {}, health:100, invulnerable:false, factionId:null,
     x: 8 + rand(6), y: 8 + rand(6),
     traits: {
       curiosity: 20 + rand(61),
@@ -76,6 +79,7 @@ function fresh() {
 const storage = storageProvider || createStorage(DATA, fresh);
 const state = storage.world || fresh();
 initializeCivilization(state);
+initializeWarfare(state);
 state.worldSize = SIZE;
 state.explored ||= {};
 state.events ||= [];
@@ -152,6 +156,7 @@ function worldNow() {
 }
 
 function advance() {
+  if(restoring)return;
   const timestamp = now();
   // Survival stays at real-time speed.
   const minutes = limit((timestamp - (state.lastTick ?? timestamp)) / 60000, 0, 10);
@@ -188,12 +193,12 @@ function advance() {
       a.pregnancy = null;
     }
 
-    if (a.needs.hunger >= 100 || a.needs.thirst >= 100) {
-      a.alive = false;
-      inheritEstate(state, a, memory);
-      event(`${a.name} died from unmet survival needs.`);
-    }
+    const damage=minutes*((a.needs.hunger>=100?4:0)+(a.needs.thirst>=100?6:0));
+    if(!a.invulnerable)a.health=limit(a.health-damage);
+    if(!damage && a.needs.hunger<60 && a.needs.thirst<60 && a.needs.energy>30 && timestamp-(a.lastInjuredAt||0)>60000)a.health=limit(a.health+minutes*0.15);
+    if(a.health<=0)killAgent(state,a,'unmet survival needs',{id,now,memory,event});
   }
+  runDivineOrders();
   if (timestamp - lastSave > 12000 && !backgroundSavePending) {
     backgroundSavePending = true;
     Promise.resolve(save()).finally(() => { backgroundSavePending = false; });
@@ -201,6 +206,7 @@ function advance() {
 }
 
 function act(a, c) {
+  if(!a.alive)return null;
   const action = String(c.action || 'observe').toLowerCase();
   const target = state.agents.find(b =>
     b.alive && b.id !== a.id &&
@@ -220,7 +226,9 @@ function act(a, c) {
 
   let detail = 'observed the surroundings';
   let speech = null;
-  const advanced = civilizationAction(state, a, c, { id, now, memory, event });
+  const combat = warfareAction(state,a,{...c,action},{id,now,memory,event});
+  if(combat!==null)detail=combat;
+  const advanced = combat===null ? civilizationAction(state, a, c, { id, now, memory, event }) : null;
   if (advanced !== null) detail = advanced;
 
   switch (action) {
@@ -281,6 +289,7 @@ function act(a, c) {
 
     case 'rest':
       a.needs.energy = limit(a.needs.energy + 30);
+      if(a.needs.hunger<80 && a.needs.thirst<80)a.health=limit(a.health+3);
       detail = 'rested';
       break;
 
@@ -397,6 +406,38 @@ function act(a, c) {
   return speech;
 }
 
+function runDivineOrders() {
+  for(const a of state.agents){
+    const order=a.divineOrder;
+    if(!order || !a.alive || agentTasks.has(a.id) || now()<(order.nextAt||0))continue;
+    order.nextAt=now()+5000;
+    let target=state.agents.find(b=>b.id===order.target&&b.alive);
+    if(order.action==='attack'&&!target){
+      target=state.agents.filter(b=>b.alive&&b.age>=18&&activeWar(state,a.factionId,b.factionId)).sort((x,y)=>distance(a,x)-distance(a,y))[0];
+      if(target)order.target=target.id;
+    }
+    if(['attack','retreat','talk'].includes(order.action) && !target){a.divineOrder=null;continue;}
+    if(order.action==='attack'){
+      if(!activeWar(state,a.factionId,target.factionId)){a.divineOrder=null;continue;}
+      if(distance(a,target)>2){act(a,{action:'move',dx:Math.sign(target.x-a.x),dy:Math.sign(target.y-a.y)});continue;}
+      if(now()<(a.nextAttackAt||0))continue;
+      if(a.needs.energy<8){act(a,{action:'rest'});continue;}
+    }
+    if(order.action==='talk'&&distance(a,target)>4){act(a,{action:'move',dx:Math.sign(target.x-a.x),dy:Math.sign(target.y-a.y)});continue;}
+    const speech=act(a,order);
+    if(speech){speech.initiatedBy='observer';void respondToPeer(speech);}
+    if(!order.repeat)a.divineOrder=null;
+  }
+}
+
+function divineFamily(a,b) {
+  const carrier=[a,b].sort((a,b)=>a.id.localeCompare(b.id))[0];
+  carrier.pregnancy={other:carrier===a?b.id:a.id,due:now()+60000,source:'observer'};
+  a.reproductionIntent=null;b.reproductionIntent=null;
+  memory(a,`The observer decreed that ${b.name} and I will have a child.`);
+  memory(b,`The observer decreed that ${a.name} and I will have a child.`);
+}
+
 function decisionPrompt(a) {
   const others = state.agents.filter(b => b.alive && b.id !== a.id)
     .map(b => ({
@@ -426,7 +467,7 @@ ${JSON.stringify({
     .map(p => ({...p, terrain: terrain(p.x, p.y)})),
   availableResources: TERRAIN_RESOURCES[terrain(a.x, a.y)],
   civilization: civilizationContext(state, a),
-  suppliedKnowledge: (a.observerKnowledge || []).slice(-15), observerGoal: a.observerGoal || null,
+  suppliedKnowledge: (a.observerKnowledge || []).slice(-15), observerGoal: a.observerGoal || null, warfare:warfareContext(state,a),
   localExploration: Array.from({length: 625}, (_, i) => `${a.x + i % 25 - 12},${a.y + Math.floor(i / 25) - 12}`).filter(key => state.explored[key]).slice(-30)
 })}
 Return ONLY JSON with:
@@ -448,10 +489,13 @@ Gifted food and drinks can be consumed with eat and drink. Gifted materials can 
 Experiments require two available materials.
 care: target a nearby child and give your stored berries and water to meet their needs.
 Reproduction requires mutual independent choices by nearby adults.
-${INVENTION_PROMPT}`;
+${INVENTION_PROMPT}
+${WAR_PROMPT}`;
 }
 
 async function decide() {
+  if(restoring)return;
+  runDivineOrders();
   const health = ai.status();
   if (!health.configured || health.retryAt) return;
   const adults = state.agents.filter(a => a.alive && a.age >= 18);
@@ -459,7 +503,7 @@ async function decide() {
   // Slow people do not block others; each adult gets a turn about every 30s.
   for (let i = 0; i < adults.length; i++) {
     const a = adults[state.nextAgent++ % adults.length];
-    if (agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
+    if (a.divineOrder || agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
     a.lastDecision = now();
     const controller = new AbortController();
     decisionControllers.set(a.id, controller);
@@ -483,7 +527,7 @@ async function respondToPeer(speech) {
   const a = state.agents.find(a => a.id === speech.to && a.alive);
   const speaker = state.agents.find(a => a.id === speech.from && a.alive);
   if (!a || !speaker || a.age < 18 || !near(a, speaker)) { speech.replyStatus = 'unavailable'; await save(); return; }
-  if (agentTasks.has(a.id) || pendingChats || peerReplies.size >= 2) { speech.replyStatus = 'busy'; await save(); return; }
+  if (a.divineOrder || agentTasks.has(a.id) || pendingChats || peerReplies.size >= 2) { speech.replyStatus = 'busy'; await save(); return; }
   const controller = new AbortController();
   peerReplyMessages.add(speech.id);
   decisionControllers.set(a.id, controller);
@@ -492,7 +536,7 @@ async function respondToPeer(speech) {
       const result = await ai.generate(`You are ${a.name}, a simulated individual speaking to ${speaker.name}, another person in Earth Zero.
 Reply to them naturally in 1-3 sentences using your own perspective. You can disagree. This is not a conversation with the observer.
 Do not invent events. State: ${JSON.stringify({identity:a.identity,traits:a.traits,needs:a.needs,goal:a.goal,
-        memories:a.memories.slice(-12),relationships:a.relationships,civilization:civilizationContext(state,a),
+        memories:a.memories.slice(-12),relationships:a.relationships,civilization:civilizationContext(state,a),warfare:warfareContext(state,a),
         suppliedKnowledge:(a.observerKnowledge || []).slice(-10)})}
 Recent exchanges: ${JSON.stringify(state.agentConversations.filter(m => [m.from,m.to].includes(a.id) && [m.from,m.to].includes(speaker.id)).slice(-8))}
 ${speaker.name} said: ${JSON.stringify(speech.text)}
@@ -585,6 +629,7 @@ function publicState() {
     inventions: state.inventions, buildings: state.buildings, vehicles: state.vehicles,
     institutions: state.institutions, trades: state.trades.slice(-30),
     giftCatalog: state.giftCatalog, interventions: state.interventions.slice(-20),
+    factions:state.factions,wars:state.wars,battles:state.battles.slice(-60),divinePeace:!!state.divinePeace,
     agentConversations: state.agentConversations.slice(-100),
     exploredCount: Object.keys(state.explored).length,
     modelReady: ai.status().ready,
@@ -605,13 +650,13 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function readBody(req) {
+function readBody(req,maxBytes=16000) {
   return new Promise((resolve, reject) => {
     let text = '';
     let size = 0;
     req.on('data', chunk => {
       size += chunk.length;
-      if (size > 16000) {
+      if (size > maxBytes) {
         reject(new AIError('bad_request', 'Request too large', 413));
         return;
       }
@@ -636,7 +681,7 @@ You may disagree with the observer. Do not fabricate world events.
 Do not claim consciousness.
 Your state:
 ${JSON.stringify({
-  identity: agent.identity, traits: agent.traits,
+  identity: agent.identity, traits: agent.traits, warfare:warfareContext(state,agent),
   inventory: agent.inventory, suppliedKnowledge: (agent.observerKnowledge || []).slice(-15),
   needs: agent.needs, goal: agent.goal, genome: agent.genome, generation: agent.generation,
   civilization: civilizationContext(state, agent),
@@ -676,7 +721,7 @@ optional identity:string, optional opinion:{subject:string,view:string}.`;
 async function intervene(body) {
   const requestId = body.requestId;
   if (typeof requestId !== 'string' || !/^[a-zA-Z0-9-]{12,80}$/.test(requestId)) throw new InterventionError('A valid request ID is required.');
-  const fingerprint = crypto.createHash('sha256').update(JSON.stringify({ target:body.target, command:body.command, gift:body.gift })).digest('hex');
+  const fingerprint = crypto.createHash('sha256').update(JSON.stringify({ target:body.target, command:body.command, gift:body.gift, operation:body.operation })).digest('hex');
   const existing = state.interventions.find(r => r.requestId === requestId);
   if (existing) {
     if (existing.fingerprint !== fingerprint) throw new InterventionError('This request ID belongs to a different command.', 409);
@@ -689,23 +734,28 @@ async function intervene(body) {
     return pending.task;
   }
   if (interventionsInFlight.size >= 4) throw new InterventionError('Other commands are still being interpreted. Try again shortly.', 429);
-  interventionTargets(state, body.target);
+  interventionTargets(state, body.target,{includeDead:true});
   const task = (async () => {
     let raw, command;
-    if (body.gift && typeof body.gift === 'object' && !Array.isArray(body.gift)) {
+    if(body.operation && typeof body.operation==='object' && !Array.isArray(body.operation)){
+      raw=[{...body.operation,targets:body.operation.targets||['all']}];command=`Divine ${String(body.operation.type||'command').slice(0,40)}`;
+    } else if (body.gift && typeof body.gift === 'object' && !Array.isArray(body.gift)) {
       raw = [{ ...body.gift, type:'gift', targets:['all'] }];
       command = `Give ${body.gift.quantity} ${String(body.gift.name || '').slice(0,80)}`;
     } else {
       command = typeof body.command === 'string' ? body.command.trim() : '';
       if (!command || command.length > 1500) throw new InterventionError('Write a command of 1–1500 characters.');
       const result = await ai.generate(interventionPrompt(state, command, body.target), 'intervention');
-      if (!result.operations.length) throw new InterventionError('That command cannot be represented yet. Try gifts, teaching knowledge, setting goals, restoring needs or moving people.');
+      if (!result.operations.length) throw new InterventionError('Unsupported command. Try giving or removing items, healing, protection, revival, enforced orders, war, peace or starting a family.');
       raw = result.operations;
     }
     const operations = validateIntervention(state, raw, body.target);
     // Cancel unfinished background decisions so old plans cannot undo a direct command.
-    for (const agentId of new Set(operations.flatMap(op => op.agentIds))) decisionControllers.get(agentId)?.abort();
-    const receipt = applyIntervention(state, operations, { requestId, command, id, now, memory, event });
+    const globalConflict=operations.some(op=>['war','peace','faction'].includes(op.type));
+    const affected=globalConflict?state.agents.map(a=>a.id):operations.flatMap(op=>[...op.agentIds,op.partnerId,op.enemyId].filter(Boolean));
+    for (const agentId of new Set(affected)) decisionControllers.get(agentId)?.abort();
+    const receipt = applyIntervention(state, operations, { requestId, command, id, now, memory, event, family:divineFamily });
+    for(const agentId of affected){const a=state.agents.find(a=>a.id===agentId);if(a?.divineOrder)a.divineOrder.nextAt=Math.max(a.divineOrder.nextAt||0,now()+1000);}
     receipt.fingerprint = fingerprint;
     if (!await save()) throw new InterventionError('Changes are applied, but could not be saved. Retry this same command to save without granting twice.', 503);
     return receipt;
@@ -741,9 +791,41 @@ function chat(agent, message) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if(restoring && req.method==='POST')return json(res,409,{error:'A backup is being restored. Please wait.'});
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, apiVersion: 4, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 5, ai: ai.status(), storage: storage.status() });
+    }
+
+    if(url.pathname==='/api/save' && req.method==='POST'){
+      advance();
+      if(!await save())return json(res,503,{error:'The world could not be saved. Download a backup to preserve the current state.'});
+      return json(res,200,{savedAt:now(),storage:storage.status(),backend:env.DATABASE_URL?'database':'file'});
+    }
+
+    if(url.pathname==='/api/save/export' && req.method==='GET'){
+      advance();
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="earth-zero-save.json"','Cache-Control':'no-store'});
+      return res.end(JSON.stringify(snapshot(state,now())));
+    }
+
+    if(url.pathname==='/api/save/import' && req.method==='POST'){
+      const envelope=await readBody(req,10*1024*1024);
+      let candidate;
+      try{candidate=restoreCandidate(envelope);}catch{return json(res,400,{error:'Invalid or incompatible Earth Zero backup. The current world was left unchanged.'});}
+      if(pendingChats||groupInFlight||interventionsInFlight.size||peerStarts.size)return json(res,409,{error:'Wait for pending chats and commands to finish before restoring a backup.'});
+      restoring=true;
+      try{
+        for(const controller of decisionControllers.values())controller.abort();
+        await Promise.allSettled([...agentTasks.values(),...peerReplies]);
+        candidate.worldSize=SIZE;candidate.clockSpeed=SPEED;candidate.lastTick=now();
+        for(const a of candidate.agents)if(a.divineOrder)a.divineOrder.nextAt=now()+1000;
+        // Save the validated replacement before exposing it to any request.
+        if(!await storage.save(candidate))return json(res,503,{error:'The backup could not be saved. The current world was left unchanged.'});
+        for(const key of Object.keys(state))delete state[key];
+        Object.assign(state,candidate);lastSave=now();
+        return json(res,200,{restored:true,savedAt:now(),agents:state.agents.length});
+      }finally{restoring=false;}
     }
 
     if (url.pathname === '/api/state' && req.method === 'GET') {
@@ -917,7 +999,7 @@ async function stop() {
   await Promise.allSettled([...agentTasks.values()]);
   await save();
 }
-return { server, start, stop, state, advance, decide, act, save, publicState, ai };
+return { server, start, stop, state, advance, decide, act, save, publicState, ai,runDivineOrders };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

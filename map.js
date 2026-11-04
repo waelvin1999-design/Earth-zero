@@ -84,7 +84,8 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {} } = {
       const r = Math.max(4,Math.min(7,6*camera.zoom));
       ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(p.x,p.y+2,r*1.6,r*0.65,0,0,Math.PI*2); ctx.fill();
       ctx.fillStyle=color; ctx.beginPath(); ctx.arc(p.x,p.y-8,r,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle='#fff'; ctx.lineWidth=1.3; ctx.stroke();
+      ctx.strokeStyle=a.invulnerable?'#a9eaff':(world.wars || []).some(w=>w.status==='active'&&[w.sideA,w.sideB].includes(a.factionId))?'#ff735f':'#fff'; ctx.lineWidth=a.invulnerable?3:1.3; ctx.stroke();
+      if(camera.zoom>0.2){ctx.fillStyle='#16262b';ctx.fillRect(p.x-9,p.y+5,18,3);ctx.fillStyle=(a.health ?? 100)<40?'#ef907a':'#85dca5';ctx.fillRect(p.x-9,p.y+5,18*Math.max(0,Math.min(100,a.health ?? 100))/100,3);}
       if (camera.zoom > 0.25) {
         ctx.font='600 11px system-ui'; const w=ctx.measureText(a.name).width+12;
         ctx.fillStyle='#081c2ddd'; ctx.fillRect(p.x-w/2,p.y-32,w,16);

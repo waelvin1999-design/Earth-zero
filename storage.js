@@ -7,7 +7,7 @@ export function parseWorld(text) {
     !a || typeof a.id !== 'string' || typeof a.name !== 'string')) {
     throw Error('Invalid world data');
   }
-  for (const key of ['events','discoveries','colonies','groupConversations','inventions','buildings','vehicles','tradeOffers','trades','institutions']) {
+  for (const key of ['events','discoveries','colonies','groupConversations','agentConversations','interventions','giftCatalog','inventions','buildings','vehicles','tradeOffers','trades','institutions','factions','wars','battles']) {
     if (world[key] !== undefined && !Array.isArray(world[key])) throw Error('Invalid world collection');
   }
   for (const key of ['conversations','explored']) {

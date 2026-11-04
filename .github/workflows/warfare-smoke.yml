@@ -1,0 +1,19 @@
+name: Live warfare and god powers
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/warfare-god-mode-saves]
+    paths: [.github/workflows/warfare-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify removal, protected combat, peace, health, full saves and natural god commands
+        run: node warfare-smoke.mjs

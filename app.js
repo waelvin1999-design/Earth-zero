@@ -70,6 +70,11 @@ function renderAgents() {
       <p class="agent-meta">Age ${Math.floor(a.age)} · Generation ${a.generation || 0} · (${a.x}, ${a.y})</p>
       <p>${escapeHTML(a.identity || '')}</p>
       <p><b>Goal:</b> ${escapeHTML(a.goal || '')}</p>
+      <p><b>Health:</b> ${Math.round(a.health ?? (a.alive ? 100 : 0))}/100 ${a.invulnerable ? ' · Divine protection' : ''}</p>
+      <div class="health-track" role="meter" aria-label="Health of ${escapeHTML(a.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.max(0,Math.min(100,Math.round(a.health ?? 100)))}"><div class="health-fill ${(a.health ?? 100) < 40 ? 'hurt' : ''}" style="width:${Math.max(0,Math.min(100,a.health ?? 100))}%"></div></div>
+      ${a.factionId ? `<p><b>Faction:</b> ${escapeHTML(world.factions?.find(f => f.id === a.factionId)?.name || 'Unknown')}</p>` : ''}
+      ${a.divineOrder ? `<p class="god-badge">Divine order: ${escapeHTML(a.divineOrder.action)} ${escapeHTML(world.agents.find(b => b.id === a.divineOrder.target)?.name || '')}</p>` : ''}
+      ${!a.alive && a.causeOfDeath ? `<p>${escapeHTML(a.causeOfDeath)}</p>` : ''}
       <p><b>Last action:</b> ${escapeHTML(a.lastAction || '')}</p>
       <p><b>Thought:</b> ${escapeHTML(a.lastThought || '')}</p>
       <p><b>Memories:</b> ${a.memoryCount ?? (a.memories || []).length} · <b>Known designs:</b> ${(a.knowledge || []).length}</p>
@@ -106,6 +111,10 @@ function renderEvents() {
 
   $('inventions').innerHTML = (world.inventions || []).slice(-12).reverse().map(p => `<div class="invention"><b>${escapeHTML(p.name)}</b><span class="badge">${p.status === 'tested' ? 'Tested prototype' : 'Untested design'}</span><p>${escapeHTML(p.description || p.principle)}</p><small>${escapeHTML(p.category)} · ${p.trials.length} trials</small></div>`).join('') || '<p class="muted">Ideas will appear here as people propose and test them.</p>';
   $('economy').innerHTML = `<p><b>${(world.trades || []).length}</b> recent completed trades · <b>${(world.buildings || []).length}</b> buildings · <b>${(world.vehicles || []).length}</b> vehicles</p>` + (world.institutions || []).map(i => `<p><b>${escapeHTML(i.name)}</b> · ${i.members.length} members<br><small>${escapeHTML(i.rules)}</small></p>`).join('');
+  const factionName=id=>world.factions?.find(f=>f.id===id)?.name || 'Unknown faction';
+  $('factions').innerHTML=(world.factions || []).map(f=>`<p><b>${escapeHTML(f.name)}</b> · ${world.agents.filter(a=>a.alive&&a.factionId===f.id).map(a=>escapeHTML(a.name)).join(', ') || 'No living members'}</p>`).join('') || '<p class="muted">No factions yet.</p>';
+  $('wars').innerHTML=(world.divinePeace?'<p class="god-badge">Divine peace is enforced. Agents cannot declare new wars.</p>':'')+(world.wars || []).slice(-10).reverse().map(w=>`<div class="war-card"><b>${escapeHTML(factionName(w.sideA))} vs ${escapeHTML(factionName(w.sideB))}</b><p>${escapeHTML(w.status)} · ${(w.casualties || []).length} casualties${w.divinePeace?' · Divine peace':''}</p><small>${escapeHTML(w.reason || '')}</small></div>`).join('');
+  $('battles').innerHTML=(world.battles || []).slice(-15).reverse().map(b=>`<p>${escapeHTML(world.agents.find(a=>a.id===b.attacker)?.name || 'Unknown')} → ${escapeHTML(world.agents.find(a=>a.id===b.defender)?.name || 'Unknown')}: ${Math.round(b.damage)} damage · ${Math.round(b.health)} health remaining</p>`).join('') || '<p class="muted">No combat yet.</p>';
 
   $('colonies').innerHTML =
     '<b>Settlements</b>' +
@@ -116,15 +125,15 @@ function renderEvents() {
 }
 
 function updatePicker() {
-  const options = world.agents.filter(a => a.alive).map(a => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}</option>`).join('');
+  const options = world.agents.map(a => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}${a.alive?'':' (deceased)'}</option>`).join('');
   for (const id of ['influenceTarget','peerFilter']) {
     const previous = $(id).value || 'all';
-    $(id).innerHTML = `<option value="all">${id === 'influenceTarget' ? 'Everyone living' : 'Everyone'}</option>` + options;
-    $(id).value = previous === 'all' || world.agents.some(a => a.alive && a.id === previous) ? previous : 'all';
+    $(id).innerHTML = '<option value="all">Everyone</option>' + options;
+    $(id).value = previous === 'all' || world.agents.some(a => a.id === previous) ? previous : 'all';
   }
   const adults = world.agents.filter(a => a.alive && a.age >= 18);
   const adultOptions = adults.map(a => `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}</option>`).join('');
-  for (const id of ['peerFrom','peerTo']) {
+  for (const id of ['peerFrom','peerTo','godOther']) {
     const old = $(id).value;
     $(id).innerHTML = adultOptions;
     const first = adults.find(a => a.id === $('peerFrom').value) || adults[0];
@@ -168,11 +177,16 @@ function renderInfluence() {
   box.scrollTop = atBottom ? box.scrollHeight : oldTop;
 }
 
-async function changeWorld(quickGift = false) {
+async function changeWorld(quickGift = false, operation = null) {
   if (influencing) return;
   const payload = { target:$('influenceTarget').value || 'all' };
-  if (quickGift) payload.gift = { name:$('giftName').value.trim(), quantity:Number($('giftQuantity').value),
-    category:$('giftCategory').value, medium:$('giftMedium').value, description:$('giftDescription').value.trim() };
+  if(operation)payload.operation=operation;
+  else if (quickGift) {
+    const item={ name:$('giftName').value.trim(), quantity:Number($('giftQuantity').value),
+      category:$('giftCategory').value, medium:$('giftMedium').value, description:$('giftDescription').value.trim() };
+    if($('giftAction').value==='take')payload.operation={...item,type:'remove',quantity:$('takeAll').checked?'all':item.quantity};
+    else payload.gift=item;
+  }
   else {
     payload.command = $('worldCommand').value.trim();
     if (!payload.command) { $('influenceStatus').textContent = 'Write what you want to change.'; return; }
@@ -183,15 +197,61 @@ async function changeWorld(quickGift = false) {
   };
   payload.requestId = interventionRetry.requestId;
   influencing = true;
-  $('commandBtn').disabled = true; $('giftBtn').disabled = true;
-  $('influenceStatus').textContent = quickGift ? 'Giving your gift…' : 'Gemini is interpreting your command…';
+  $('commandBtn').disabled = true; $('giftBtn').disabled = true;$('godBtn').disabled=true;
+  $('influenceStatus').textContent = quickGift || operation ? 'Applying your divine change…' : 'Gemini is interpreting your command…';
   try {
     const result = await api('/api/intervene', { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload) });
     $('influenceStatus').textContent = result.receipt.changes.join('\n');
     interventionRetry = null;
     await refresh();
   } catch (e) { $('influenceStatus').textContent = e.message; }
-  finally { influencing = false; $('commandBtn').disabled = false; $('giftBtn').disabled = false; }
+  finally { influencing = false; $('commandBtn').disabled = false; $('giftBtn').disabled = false;$('godBtn').disabled=false; }
+}
+
+function useGodPower() {
+  const power=$('godPower').value,other=$('godOther').value;
+  const operations={
+    health:{type:'health',value:Number($('godValue').value)},needs:{type:'needs',values:{hunger:0,thirst:0,energy:100}},
+    protect:{type:'protect',value:true},unprotect:{type:'protect',value:false},revive:{type:'revive'},release:{type:'release'},
+    war:{type:'war',enemy:other,enforce:true},peace:{type:'peace'},attack:{type:'order',action:'attack',target:other,repeat:true},
+    family:{type:'family',partner:other},faction:{type:'faction',name:$('godFaction').value.trim()}
+  };
+  return changeWorld(false,operations[power]);
+}
+
+async function saveWorld() {
+  $('saveBtn').disabled=true;
+  try {
+    const result=await api('/api/save',{method:'POST'});
+    $('saveStatus').textContent='Saved '+new Date(result.savedAt).toLocaleTimeString()+(result.backend==='file'?' to server storage. Download a backup to protect progress from free-host restarts.':' to the database.');
+  }catch(e){$('saveStatus').textContent=e.message;}
+  finally{$('saveBtn').disabled=false;}
+}
+async function downloadWorld() {
+  $('exportBtn').disabled=true;
+  try {
+    const backup=await api('/api/save/export');
+    const blob=new Blob([JSON.stringify(backup)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='earth-zero-'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.json';
+    document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    $('saveStatus').textContent='Backup downloaded with the complete world, memories, conversations and discoveries. Keep it to restore after a restart.';
+  }catch(e){$('saveStatus').textContent=e.message;}
+  finally{$('exportBtn').disabled=false;}
+}
+async function restoreWorld(file) {
+  if(!file)return;
+  if(file.size>10*1024*1024){$('saveStatus').textContent='Choose an Earth Zero backup smaller than 10 MB.';return;}
+  if(!confirm('Replace the current world with this backup? Download the current world first if you want to keep it.'))return;
+  $('importBtn').disabled=true;
+  try {
+    const envelope=JSON.parse(await file.text());
+    await api('/api/save/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(envelope)});
+    historyRequest++;fullPeerHistory=null;localGroupMessages=[];interventionRetry=null;peerRetry=null;selected='';
+    await refresh();await loadHistory();mapView.focus();
+    $('saveStatus').textContent='Backup restored and saved. People, memories and histories are back.';
+  }catch(e){$('saveStatus').textContent=e.message;}
+  finally{$('importBtn').disabled=false;$('importFile').value='';}
 }
 
 async function startTheirConversation() {
@@ -412,9 +472,22 @@ $('agentSelect').onchange = () => {
 $('sendBtn').onclick = sendMessage;
 $('commandBtn').onclick = () => changeWorld(false);
 $('giftBtn').onclick = () => changeWorld(true);
+$('godBtn').onclick=useGodPower;
+$('giftAction').onchange=()=>{$('giftBtn').textContent=$('giftAction').value==='take'?'Take away now':'Give now';};
+$('saveBtn').onclick=saveWorld;
+$('exportBtn').onclick=downloadWorld;
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=()=>restoreWorld($('importFile').files[0]);
+$('divineSpeakBtn').onclick=()=>{
+  $('worldCommand').value=$('message').value;
+  $('influenceTarget').value=mode==='all'?'all':selected;
+  $('influencePanel').scrollIntoView({behavior:'smooth'});changeWorld(false);
+};
 $('supplyExample').onclick = () => { $('worldCommand').value = 'Give every selected person 100 berries and 100 water'; };
 $('goalExample').onclick = () => { $('worldCommand').value = 'Set their goal to talk to nearby people and work together to build a settlement'; };
 $('shipExample').onclick = () => { $('worldCommand').value = 'Give each selected person one wooden sailing ship for water travel'; };
+$('warExample').onclick=()=>{$('worldCommand').value='Start a war between Ari and Morgan and enforce battle orders on both sides';};
+$('peaceExample').onclick=()=>{$('worldCommand').value='End all wars, enforce peace, and release everyone from attack orders';};
 $('peerFilter').onchange = renderInfluence;
 $('peerStartBtn').onclick = startTheirConversation;
 $('peerHistoryBtn').onclick = async () => {
