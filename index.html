@@ -3,20 +3,22 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
 <meta name="theme-color" content="#07172a">
 <title>Earth Zero</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07172a;color:#edf5ff;font-family:Arial,sans-serif}
-header{padding:20px 16px;background:#102440;border-bottom:1px solid #284363}
+body{overflow-wrap:anywhere;margin:0;background:#07172a;color:#edf5ff;font-family:Arial,sans-serif}
+header{padding:20px max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left));background:#102440;border-bottom:1px solid #284363}
 h1{margin:0;font-size:27px}
 h2{font-size:18px;margin:0 0 12px}
 small,.muted{color:#9bb0c9}
 main{max-width:1050px;margin:auto;padding:14px;display:grid;gap:14px}
-.panel{background:#102440;border:1px solid #294360;border-radius:15px;padding:15px}
+.panel{min-width:0;background:#102440;border:1px solid #294360;border-radius:15px;padding:15px}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#172f4d;border-radius:10px;padding:12px}
+.stat{min-width:0;background:#172f4d;border-radius:10px;padding:12px}
 .stat strong{display:block;font-size:21px;color:#72dfbd}
 #map{display:grid;grid-template-columns:repeat(22,1fr);gap:1px;background:#051322;padding:5px;border-radius:10px;overflow:hidden}
 .tile{aspect-ratio:1;border-radius:2px;position:relative}
@@ -30,7 +32,10 @@ main{max-width:1050px;margin:auto;padding:14px;display:grid;gap:14px}
 .agent h3{margin:0 0 6px;font-size:16px}
 .agent p{margin:5px 0;font-size:13px}
 .agent.dead{opacity:.5}
-button,select,textarea{font:inherit}
+button,select,textarea{font:inherit;font-size:16px;min-height:44px}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #72dfbd;outline-offset:3px}
+#chatHistory{overscroll-behavior:contain}
+@media(max-width:380px){main{padding:8px}.panel{padding:10px}.stat{padding:8px}.stat strong{font-size:18px}}
 button{background:#2a7de1;color:white;border:0;border-radius:9px;padding:11px 14px;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.55}
 button.secondary{background:#284767}
@@ -51,13 +56,42 @@ footer{text-align:center;color:#8097b1;font-size:12px;padding:18px}
 main{grid-template-columns:1fr 1fr}
 .full{grid-column:1/-1}
 }
+
+:root{color-scheme:dark;scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at top left,#193c3b 0,transparent 55%),#091b26;color:#edf2e6;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#112f35dd,#0b202ddd);padding-top:28px;border-color:#3b5558}
+h1{font-size:clamp(30px,5vw,42px);letter-spacing:-1.5px;margin:5px 0 8px}
+.eyebrow{text-transform:uppercase;font-size:10px;letter-spacing:2px;color:#a3c9b6;margin-bottom:8px;font-weight:700}
+nav{display:flex;gap:20px;flex-wrap:wrap;margin-top:20px}nav a{color:#e6d6a5;text-underline-offset:5px;font-size:14px;min-height:32px}
+main{max-width:1200px;padding:18px;gap:18px}
+.panel{background:linear-gradient(135deg,#18363be8,#122b36e8);border:1px solid #48666166;box-shadow:0 8px 28px #0002;border-radius:18px;padding:20px;scroll-margin-top:16px}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2{font-size:20px;letter-spacing:-.3px}
+.stat{background:#24464a88}.stat strong{color:#dfcb91;font-size:22px}.stats{gap:12px}
+button{background:#b8d3b5;color:#102a2c;border:1px solid #d5e1cb44;font-weight:650;transition:background .15s}
+button:hover{background:#d0e2c7}button.secondary{background:#25454e;color:#e6ede0}button.active{background:#b8d3b5;color:#102a2c}
+select,textarea{background:#0d242f;border-color:#4d6d6b;line-height:1.5}
+.agent{background:#23414988;border-color:#4c696866}.agent-meta{color:#bdc9ad;font-size:11px!important}
+.message{background:#24444a}.message.you{background:#325a55}.message strong{color:#e2ce9a}.muted,small{color:#adbfba}
+.map-frame{position:relative;overflow:hidden;border-radius:12px;border:1px solid #5b776a55;background:#0d2430}
+#mapCanvas{display:block;width:100%;height:460px;touch-action:none;cursor:grab;outline-offset:-4px}#mapCanvas:active{cursor:grabbing}
+.map-compass{position:absolute;top:16px;right:18px;color:#e5ddba;font-size:13px;pointer-events:none}
+.map-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.map-controls button{padding:9px 13px}.map-controls output{font-size:12px;min-width:38px;text-align:center}
+.map-hint{font-size:12px}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:11px;color:#bbccc1}
+.badge{display:inline-block;flex-shrink:0;background:#44645777;border:1px solid #94b49144;color:#dbd9b3;border-radius:20px;padding:6px 9px;font-size:10px}
+.invention{padding:12px 0;border-top:1px solid #4d686655}.invention .badge{margin-left:8px}.invention p{font-size:13px;color:#c2d0c8}
+@media(min-width:800px){.stats{grid-template-columns:repeat(4,1fr)}#agents{max-height:490px;overflow:auto}}
+@media(max-width:600px){#mapCanvas{height:350px}main{padding:10px}.panel{padding:14px}.panel-heading{align-items:flex-start}.panel-heading .badge{display:none}.map-controls{gap:6px}.map-controls button{font-size:13px}h2{font-size:18px}.stat strong{font-size:20px}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
+<div class="eyebrow">A living world · An open experiment</div>
 <h1>🌍 Earth Zero</h1>
 <small>Five beginnings. An evolving simulated world.</small>
-<div id="status">Connecting to the world...</div>
+<div id="status" role="status">Connecting to the world...</div>
+<nav><a href="#worldMap">Explore world</a><a href="#conversationPanel">Talk to people</a><a href="#civilizationPanel">Civilization</a></nav>
 </header>
 
 <main>
@@ -83,10 +117,12 @@ main{grid-template-columns:1fr 1fr}
 </div>
 </section>
 
-<section class="panel">
-<h2>World map</h2>
-<div id="map"></div>
-<p class="muted">Yellow dots represent living individuals.</p>
+<section class="panel full" id="worldMap">
+<div class="panel-heading"><div><div class="eyebrow">512 × 512 tiles</div><h2>A world waiting to be discovered</h2></div><span class="badge">2.5D terrain</span></div>
+<div class="map-frame"><canvas id="mapCanvas" tabindex="0" aria-label="Isometric world map. Drag to pan, pinch or use plus and minus to zoom. Arrow keys pan; Home finds the people."></canvas><div class="map-compass" aria-hidden="true">N ↗</div></div>
+<div class="map-controls"><button id="zoomOut" class="secondary" aria-label="Zoom out">−</button><output id="zoomLevel">100%</output><button id="zoomIn" class="secondary" aria-label="Zoom in">+</button><button id="focusAgents" class="secondary">Find people</button><button id="overview" class="secondary">Whole world</button></div>
+<p class="muted map-hint">Drag to explore · Pinch or scroll to zoom · Tap a person to talk</p>
+<div class="legend"><span>🟢 Woodland & grassland</span><span>🔵 Water</span><span>⛰ Highlands</span><span>● People</span></div>
 </section>
 
 <section class="panel">
@@ -94,7 +130,8 @@ main{grid-template-columns:1fr 1fr}
 <div id="agents">Loading people...</div>
 </section>
 
-<section class="panel full">
+<section class="panel full" id="conversationPanel">
+<div class="eyebrow">Every perspective is their own</div>
 <h2>Conversations</h2>
 <p class="muted">
 Speak to one person or address everyone at once.
@@ -119,7 +156,7 @@ Talk to One
 Individual conversation
 </div>
 
-<div id="chatHistory"></div>
+<div id="chatHistory" role="log" aria-live="polite" aria-label="Conversation"></div>
 
 <label for="message">Your message</label>
 <textarea id="message" placeholder="Write anything you want to say..."></textarea>
@@ -131,7 +168,7 @@ Clear displayed messages
 </button>
 </div>
 
-<div id="chatStatus" class="muted"></div>
+<div id="chatStatus" class="muted" role="status"></div>
 </section>
 
 <section class="panel">
@@ -139,324 +176,20 @@ Clear displayed messages
 <div id="events"></div>
 </section>
 
-<section class="panel">
+<section class="panel" id="civilizationPanel">
+<div class="eyebrow">From ideas to civilization</div>
 <h2>Discoveries and settlements</h2>
 <div id="discoveries"></div>
 <div id="colonies" style="margin-top:14px"></div>
 </section>
+<section class="panel"><h2>Invention workshop</h2><p class="muted">Proposals become discoveries through resource-backed trials. Results use an abstract engineering model.</p><div id="inventions"></div></section>
+<section class="panel"><h2>Trade & institutions</h2><p class="muted">People choose what to exchange and which institutions to join.</p><div id="economy"></div></section>
 </main>
 
 <footer>
 Earth Zero — experimental AI civilization simulation
 </footer>
 
-<script>
-const $ = id => document.getElementById(id);
-
-let world = null;
-let selected = '';
-let mode = 'one';
-let sending = false;
-let localGroupMessages = [];
-
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, c => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
-  }[c]));
-}
-
-async function api(url, options) {
-  const response = await fetch(url, {
-    cache: 'no-store',
-    ...options
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || 'Server error');
-  }
-  return data;
-}
-
-function formatTime(value) {
-  return new Date(value).toLocaleString('en-GB', {
-    day:'numeric',
-    month:'short',
-    year:'numeric',
-    hour:'2-digit',
-    minute:'2-digit',
-    second:'2-digit',
-    timeZone:'UTC'
-  }) + ' UTC';
-}
-
-function renderMap() {
-  if (!world?.tiles) return;
-  const occupied = new Set(
-    world.agents.filter(a => a.alive).map(a => `${a.x},${a.y}`)
-  );
-  const html = [];
-
-  world.tiles.forEach((row, y) => {
-    row.forEach((type, x) => {
-      const person = occupied.has(`${x},${y}`);
-      html.push(
-        `<div class="tile ${escapeHTML(type)}" title="${x},${y} ${escapeHTML(type)}">` +
-        (person ? '<div class="person"></div>' : '') +
-        '</div>'
-      );
-    });
-  });
-
-  $('map').innerHTML = html.join('');
-}
-
-function renderAgents() {
-  if (!world) return;
-  $('agents').innerHTML = world.agents.map(a => `
-    <div class="agent ${a.alive ? '' : 'dead'}">
-      <h3>${escapeHTML(a.name)} ${a.alive ? '🟢' : '⚫'}</h3>
-      <p>${escapeHTML(a.identity || '')}</p>
-      <p><b>Goal:</b> ${escapeHTML(a.goal || '')}</p>
-      <p><b>Last action:</b> ${escapeHTML(a.lastAction || '')}</p>
-      <p><b>Thought:</b> ${escapeHTML(a.lastThought || '')}</p>
-      <p><b>Memories:</b> ${(a.memories || []).length}</p>
-      <p><b>Hunger:</b> ${Math.round(a.needs?.hunger || 0)}
-      · <b>Thirst:</b> ${Math.round(a.needs?.thirst || 0)}
-      · <b>Energy:</b> ${Math.round(a.needs?.energy || 0)}</p>
-      ${a.pregnancy ? '<p>👶 Expecting a child</p>' : ''}
-    </div>
-  `).join('');
-}
-
-function renderEvents() {
-  $('events').innerHTML = (world.events || []).map(e => `
-    <div class="event">
-      <small>${escapeHTML(new Date(e.at).toLocaleTimeString())}</small>
-      <div>${escapeHTML(e.text)}</div>
-    </div>
-  `).join('') || '<p class="muted">No events yet.</p>';
-
-  $('discoveries').innerHTML =
-    '<b>Discoveries</b>' +
-    ((world.discoveries || []).length
-      ? world.discoveries.slice(-10).reverse()
-          .map(d => `<p>${escapeHTML(d.agent)}: ${escapeHTML(d.finding)}</p>`)
-          .join('')
-      : '<p class="muted">None yet.</p>');
-
-  $('colonies').innerHTML =
-    '<b>Settlements</b>' +
-    ((world.colonies || []).length
-      ? world.colonies.map(c =>
-          `<p>🏘️ ${escapeHTML(c.name)}</p>`).join('')
-      : '<p class="muted">None yet.</p>');
-}
-
-function updatePicker() {
-  const living = world.agents.filter(a => a.alive && a.age >= 18);
-  const old = selected;
-  if (!living.some(a => a.id === selected)) {
-    selected = living[0]?.id || '';
-  }
-
-  $('agentSelect').innerHTML = living.map(a =>
-    `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}</option>`
-  ).join('');
-
-  $('agentSelect').value = selected;
-
-  if (old !== selected && mode === 'one') {
-    loadHistory();
-  }
-}
-
-function showMessages(messages) {
-  $('chatHistory').innerHTML = messages.map(m => `
-    <div class="message ${m.who === 'You' ? 'you' : ''} ${m.error ? 'error' : ''}">
-      <strong>${escapeHTML(m.who)}</strong>
-      ${escapeHTML(m.text)}
-    </div>
-  `).join('');
-
-  $('chatHistory').scrollTop = $('chatHistory').scrollHeight;
-}
-
-async function loadHistory() {
-  if (mode !== 'one' || !selected) {
-    if (mode === 'one') showMessages([]);
-    return;
-  }
-
-  const current = selected;
-
-  try {
-    const data = await api(
-      '/api/history?agentId=' + encodeURIComponent(current)
-    );
-
-    if (mode !== 'one' || selected !== current) return;
-
-    const agent = world?.agents.find(a => a.id === current);
-    const messages = (data.messages || []).map(m => ({
-      who: m.role === 'user' ? 'You' : (agent?.name || 'Agent'),
-      text: m.content
-    }));
-
-    showMessages(messages);
-  } catch (e) {
-    $('chatStatus').textContent = e.message;
-  }
-}
-
-function setMode(next) {
-  if (sending) return;
-
-  mode = next;
-
-  $('individualBtn').className =
-    next === 'one' ? 'active' : 'secondary';
-  $('everyoneBtn').className =
-    next === 'all' ? 'active' : 'secondary';
-
-  $('singlePicker').style.display =
-    next === 'one' ? 'block' : 'none';
-
-  $('conversationTitle').textContent =
-    next === 'one' ? 'Individual conversation' : 'Group conversation';
-
-  $('sendBtn').textContent =
-    next === 'one' ? 'Speak' : 'Speak to Everyone';
-
-  $('chatStatus').textContent = '';
-
-  if (next === 'one') {
-    loadHistory();
-  } else {
-    showMessages(localGroupMessages);
-  }
-}
-
-async function sendMessage() {
-  if (sending) return;
-
-  const message = $('message').value.trim();
-  if (!message) return;
-
-  sending = true;
-  $('sendBtn').disabled = true;
-  $('chatStatus').textContent = 'Waiting for Gemini...';
-
-  try {
-    if (mode === 'all') {
-      localGroupMessages.push({ who: 'You', text: message });
-      showMessages(localGroupMessages);
-
-      const data = await api('/api/chat-all', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message })
-      });
-
-      for (const r of data.replies || []) {
-        localGroupMessages.push({
-          who: r.name,
-          text: r.reply || r.error || 'No response',
-          error: !!r.error
-        });
-      }
-
-      showMessages(localGroupMessages);
-      $('chatStatus').textContent =
-        `${(data.replies || []).length} people contacted.`;
-    } else {
-      if (!selected) throw new Error('No living adult selected');
-
-      const data = await api('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agentId: selected,
-          message
-        })
-      });
-
-      await loadHistory();
-      $('chatStatus').textContent = 'Reply received.';
-    }
-
-    $('message').value = '';
-    refresh();
-  } catch (e) {
-    $('chatStatus').textContent = 'Connection error: ' + e.message;
-
-    if (mode === 'all') {
-      localGroupMessages.push({
-        who: 'System',
-        text: e.message,
-        error: true
-      });
-      showMessages(localGroupMessages);
-    }
-  } finally {
-    sending = false;
-    $('sendBtn').disabled = false;
-  }
-}
-
-async function refresh() {
-  try {
-    world = await api('/api/state');
-
-    $('population').textContent =
-      world.agents.filter(a => a.alive).length;
-
-    $('aiStatus').textContent =
-      world.modelReady ? 'Connected' : 'Not configured';
-
-    $('clock').textContent =
-      formatTime(world.worldNow || world.now);
-
-    $('status').textContent =
-      `World running · ${world.agents.length} total people`;
-
-    renderMap();
-    renderAgents();
-    renderEvents();
-    updatePicker();
-  } catch (e) {
-    $('status').textContent = 'Connection error: ' + e.message;
-  }
-}
-
-$('individualBtn').onclick = () => setMode('one');
-$('everyoneBtn').onclick = () => setMode('all');
-
-$('agentSelect').onchange = () => {
-  selected = $('agentSelect').value;
-  loadHistory();
-};
-
-$('sendBtn').onclick = sendMessage;
-
-$('clearBtn').onclick = () => {
-  if (mode === 'all') {
-    localGroupMessages = [];
-    showMessages([]);
-  } else {
-    // Individual chat history is stored on the server.
-    showMessages([]);
-  }
-};
-
-refresh().then(() => {
-  if (mode === 'one') loadHistory();
-});
-
-setInterval(refresh, 10000);
-</script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

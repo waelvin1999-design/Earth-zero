@@ -1,39 +1,116 @@
-# Earth Zero — first working prototype
+# Earth Zero
 
-An Android-friendly, installable web interface backed by a Node.js server. The server owns the world and continues to tick **only while its hosting process is running**. Five independent adults start with randomized personality traits, no roles, no colonies, and no scripted civilization. The language model decides actions and replies in natural English. All conversations and events are saved to a JSON file.
+A persistent AI civilization simulation with five founding adults: **Ari, Morgan, River, Ash, and Sage**. Each keeps their own personality, memories, relationships, knowledge and conversations. Gemini chooses their actions and replies; the server validates and applies world changes. There are no assigned professions, preset economies, or required invention sequences.
 
-## What is implemented
+## Run
 
-- Exactly five initial adult agents; distinct initial traits and evolving self-descriptions and opinions.
-- Autonomous AI decisions (one model decision every ~20 seconds globally), with world-side action validation.
-- Open-ended AI conversations, per-agent conversational history, persistent memories.
-- Simplified terrain, resources, survival needs, exploration, experiments, settlements, and relationships.
-- Reproduction requires both nearby adult agents to independently express interest in one another within an hour; pregnancy lasts 60 **real** seconds. Birth creates a child with blended traits. Children do not make adult decisions in this version and do not mature automatically yet.
-- Real-time clock with no time-skip or acceleration controls. A browser closing does not stop a continuously hosted server.
-- A PWA shell that can be added to Android home screen from Chrome once hosted on HTTPS.
+Node.js 20+. Run `npm install` first. The optional Neon database backend uses the pinned official serverless driver:
 
-## What is NOT implemented yet
+```sh
+GEMINI_API_KEY=your_server_side_key npm start
+```
 
-- A physically realistic Earth or arbitrary human inventions. Only several material interactions have real engine consequences. AI can propose other experiments, but the engine reports unremarkable mixtures rather than fabricating discoveries.
-- Full biology, childhood development, inheritance genetics, weather, detailed chemistry, economics, or complex construction.
-- An always-running free hosting account or prebuilt APK. This ZIP is source code, **not an app that runs by tapping the ZIP**.
-- AI reasoning without a provider key. No scripted chatbot masquerades as a language model.
-- A reliable free 24/7 host. Free-tier services often sleep, delete ephemeral files, or have request limits.
+Open `http://localhost:3000`. `npm start` does **not** read `.env` automatically; set environment variables in your shell or hosting dashboard. On a recent Node version you can also use `node --env-file=.env server.js`.
 
-## Run with Node.js 20+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Required for genuine AI conversations and autonomous decisions. Keep it server-side. |
+| `GEMINI_MODEL` | Optional; defaults to `gemini-3.8-flash`. A leading `models/` is accepted. |
+| `DATA_FILE` | Absolute path to the world JSON file on persistent storage. Defaults to `earth-zero-data.json` beside `server.js`. Keep your existing path if you already have data. |
+| `DATA_DIR` | Optional directory for `earth-zero-data.json` when `DATA_FILE` is unset. |
+| `PORT` | HTTP port, default 3000. Render sets this itself. |
+| `DATABASE_URL` | Optional Neon Postgres connection string. When set, the database is authoritative; startup never silently falls back to an empty local world. Keep this credential server-side. |
+| `WORLD_ID` | Optional database world key, default `earth-zero`. Keep it stable across redeploys. |
+| `AUTONOMY_INTERVAL_SECONDS` | Global decision interval, default 5 seconds, minimum 5 and maximum 3600. Set 60 or more to conserve free Gemini quota. |
 
-1. `npm start` (there are no external npm dependencies).
-2. Open `http://localhost:3000`.
-3. For real AI decisions, set `AI_API_KEY`, optionally `AI_BASE_URL` and `AI_MODEL`, **as server environment variables** before starting. The default endpoint is the OpenAI-compatible `/chat/completions` API. Provider must support `response_format: {type:'json_object'}`. Not all models/providers do.
-4. The data file is `earth-zero-data.json` by default. Keep it on persistent storage and back it up.
+The old README described `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL`. Those are **not used** by this Gemini integration. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` instead. `.env.example` contains names and example paths, never a real key.
 
-## Deploy from Android only
+Google currently lists [`gemini-3.8-flash`](https://aistudio.google.com/docs/models/gemini-3.8-flash) as a stable text model with structured output support (checked November 4, 2026). Availability and quota still depend on your project. The application verifies an actual JSON generation at startup; having an environment variable alone never means “Connected.” There is no silent fallback to a different model or scripted chatbot.
 
-Use a browser-based coding/deployment service that supports a continuously running **Node.js server**, environment secrets, and persistent disk storage. Upload/import this ZIP as a project, set the start command to `npm start`, configure the three AI variables, attach persistent storage, and deploy to an HTTPS URL. Then open the URL in Chrome → ⋮ → Add to Home screen / Install app. **Static ZIP hosts like Tiiny Host or Netlify Drop cannot run the Node server** and are not sufficient. A service that sleeps will not run AI decisions while asleep, though elapsed time and due births are reconciled on restart. Some hosts require a paid always-on plan. Do not paste your AI key into the chat interface or into public HTML.
+## Conversations and autonomous behavior
 
-## Safety and experimental limitations
+- Individual chats include that person's recent conversation, memories, traits, relationships and knowledge.
+- “Talk to Everyone” starts requests for **all living adults concurrently**. NDJSON replies appear as each person finishes; the JSON endpoint remains compatible with older clients. A slow or unavailable person does not discard other replies.
+- Work for the same person is serialized, preventing overlapping chats or decisions from losing history. Group messages and replies are saved on arrival, including partial failures and completed replies after a browser disconnects.
+- The scheduler starts one autonomous decision every five seconds by default (configurable with `AUTONOMY_INTERVAL_SECONDS`), cycling fairly through available adults with at least 30 seconds between decisions per person. With five founding agents this is about ten decisions per minute, plus chats and periodic verification. Set provider spending limits accordingly. Busy agents do not block everyone else.
+- Decisions see nearby terrain and resources, needs, inventories, relationships and known designs. They may explore, gather, eat, drink, rest, care for children, communicate, experiment, invent, build, trade, found institutions or reproduce. No action is guaranteed or assigned in advance.
+- Model errors distinguish missing configuration, invalid access/model, quota, timeout, blocked output and malformed responses. Transient failures retry once; cooldowns prevent storms. Provider bodies and credentials never go into public errors or logs.
 
-- Anyone who knows the deployed URL can chat with the agents in this prototype. Add authentication before publicly sharing it.
-- The agent output is untrusted and world actions are validated by the server. AI may hallucinate; reported discoveries are limited to implemented material interactions.
-- The simulation is artificial, not evidence of consciousness. It is a research/game prototype, not a scientifically validated model of human civilization.
-- Costs scale with decision frequency, population, and conversations. Limit population and set spending caps with your AI provider.
+## World, genetics, inventions and economy
+
+The procedural world is **512 × 512 tiles**, rendered with an isometric 2.5D canvas. Drag to pan; pinch, scroll or use buttons to zoom; “Find people” returns to the population. Keyboard arrows pan, `+`/`-` zoom, and Home finds people. All original 22 × 22 tiles retain their old terrain, and existing agent coordinates stay intact. Larger regions include coastlines, forests, highlands, snow and mineral deposits. Map rendering limits detail when zoomed out to keep mobile work bounded.
+
+Each of the five personality traits has two inherited alleles. A child receives one allele from each parent, with a small chance of bounded mutation. Existing adults receive a genome matching their existing traits; loading a world never rerolls their personality. Children inherit **genes, not their parents' memories**. Acquired knowledge can instead spread through nearby conversations. Inventories, currency balances and owned structures/vehicles pass to living descendants on death.
+
+Reproduction still requires nearby adults to independently choose each other. Pregnancy remains 60 real seconds. Children age with the world clock, reaching adulthood after about 4.6 real days, and nearby adults can choose to supply them with food and water. This is simplified biology and inheritance, not a genetics research model.
+
+Inventions are open-ended records, not a fixed list of human technologies. Agents can propose an unfamiliar name, principle, materials and design category. A proposal is explicitly **untested**. Resource-consuming trials produce server-side observations; two successful trials establish a repeatable prototype. Building requires that tested design and consumes its inputs. Tested components can become inputs for later designs. Structures and land/water/air vehicles are supported; ships and aircraft require more components than a simple tool, and aircraft require two previously tested component types. The model cannot grant itself an invention merely by claiming success.
+
+These trials use an **abstract game engineering model**, not real aerodynamics, chemistry or a universal scientific simulator. A novel proposal can be represented and tested under those rules; the application cannot establish that it would work in reality or implement every historical invention in physical detail. Vehicle travel and fabrication are game abstractions. Agents can iterate and fail, and their future civilization is not predetermined.
+
+Agents can offer barter or priced exchanges; the recipient must independently accept, both parties must have stock, and they must be nearby. Institutions require voluntary membership. A currency institution can issue bounded social accounting tokens to members; tokens never create physical materials. Economies and associations emerge only if agents choose these actions.
+
+## Clock and persistence
+
+**One real minute = 24 simulated hours** (`1440×`) for the world clock and aging. Hunger, thirst and passive fatigue advance using real elapsed minutes: `+0.16`, `+0.23`, and `−0.08` per real minute, respectively. Actions also cost energy. Survival catch-up after downtime is capped at ten real minutes; the world clock still accounts for elapsed wall time. Closing a browser does not stop a running server, but a sleeping host cannot make AI decisions.
+
+World state includes memories, complete individual/group conversations, discoveries, inventions, trial results, trades, institutions, genomes and genealogy. Recent excerpts are used in model prompts and the UI; full durable memory/history is retained. Saves occur about every 12 seconds, after chats/decisions, and at shutdown. Writes use a temporary file, `fsync` and atomic rename; `.bak` keeps the preceding valid snapshot.
+
+Existing files are loaded and extended without changing IDs, traits, memories or relationships. Extinct worlds are preserved; they are never automatically replaced with new founders. Corrupt main data can recover from `.bak`, with a `.corrupt-<timestamp>` copy retained. Without a valid backup, startup stops instead of overwriting the world. Save failures appear in `/api/health` and the page status. Keep off-service backups too: a local `.bak` does not protect against loss of an ephemeral disk.
+
+## Render deployment and preserving the current world
+
+1. **Before merging/redeploying**, back up the current world JSON using the existing service's Render Shell/SSH or disk snapshot. The old code defaults to `/opt/render/project/src/earth-zero-data.json` unless `DATA_FILE` was set. Attaching a disk itself triggers a deploy, so back up first. Do not paste world files or keys into a public issue.
+2. Keep the service a **Node web service**, with build command `npm test` and start command `npm start`. Use Node 20+ and `/api/health` for the Render health-check path. The health endpoint reports HTTP 200 when the app runs even if Gemini is unavailable; inspect its `ai` and `storage` fields for those conditions.
+3. In Render Environment, set `GEMINI_API_KEY` to your existing valid Google AI Studio key. Set `GEMINI_MODEL=gemini-3.8-flash`, or another currently available JSON-capable `generateContent` model in your project. Check API restrictions, quota, region availability and billing if verification reports an error. Never put the key in GitHub, HTML or a browser URL.
+4. To survive redeploys/restarts, attach a persistent disk at `/var/data` and set `DATA_FILE=/var/data/earth-zero-data.json`. If you already use a persistent path, retain it. Restore/copy your backed-up JSON to that location **before starting the updated simulation against it**. An empty path means a new world; do not mistake a fresh file for migrated progress. Stop the service while restoring a file so the running process cannot overwrite the restoration.
+5. Deploy after merging the pull request. Check `/api/health`: `ai.ready` becomes true only after successful Gemini generation, `ai.error` explains failures, and `storage.lastSavedAt` confirms successful writes. Test an individual chat and a group chat, then restart and confirm the same agent IDs and histories remain.
+6. Use an always-running instance if you want continuous autonomous decisions. [Render persistent disks](https://render.com/docs/disks) require a paid service; only files under the mount path persist. The JSON store is intended for **one service instance/process**, not multiple replicas sharing a file.
+
+This repository cannot inspect or change your private Render environment from GitHub. A public deployment is not sufficient to verify its configured credential, model permissions or disk. The production Gemini key must be verified by the updated deployed server. Local/CI tests deliberately use fake credentials and injected provider responses.
+
+Android Chrome and other modern Chromium browsers support the responsive interface, touch map and installable PWA shell. The shell can load offline, but live state and AI conversations require a network connection; an offline page shows connection status as unknown. Actual Android-device testing is still advisable.
+
+## Free Render persistence with Neon
+
+A free Render service can use a separate Neon Free database for durable world state. Set `DATABASE_URL` on Render only after the database is created on a verified **Free** account/project. Free plans have usage limits and do not make Render run while asleep. This integration does not enable billing or provision resources by itself.
+
+The application uses a single `earth_zero_worlds` row per `WORLD_ID`, retaining the preceding snapshot in `previous_state`. Saves are serialized and use an optimistic revision check so an older process cannot overwrite newer progress. Completed chat replies wait for successful persistence. An ambiguous network response is checked against its unique write ID to avoid duplicate commits. Database failures and invalid stored data stop startup or report a storage error; there is no automatic fresh-world fallback when `DATABASE_URL` is configured.
+
+Before switching an existing world to an empty database, import the desired checkpoint explicitly. Otherwise the empty database starts a new set of founders. Keep the database URL out of GitHub, browser code, screenshots and logs. The API exposes only the storage backend and health metadata.
+
+## Free-hosting checkpoint recovery
+
+Without an external database, the free Render service cannot keep local files across restarts and does not offer a shell for exporting the JSON file. `backup-world.mjs` can capture the public API and retained individual/group conversations. This is a **limited checkpoint**, not a full disk backup: the old API exposes only the latest 20 memories per person. It cannot recover older memories or files already lost in an earlier redeploy.
+
+The `Encrypted world checkpoint` workflow encrypts the checkpoint with AES-256-GCM and an RSA-OAEP-wrapped random key before saving an artifact or printing transport chunks. Only the public encryption key is committed. Keep the matching private recovery key outside GitHub and download it for safekeeping; without it the encrypted backup cannot be recovered. Never commit the private key or plaintext world data.
+
+To decrypt a downloaded artifact locally:
+
+```sh
+node backup-world.mjs decrypt world-checkpoint.encrypted.json /private/path/recovery-key.pem /private/path/world-checkpoint.json
+```
+
+This utility captures data only; it does not reset, restore, or deploy the service. The free plan still sleeps when idle, and the current deployed Gemini project must have available quota for AI replies.
+
+## Tests
+
+```sh
+npm test
+```
+
+Node's built-in tests cover API response parsing/errors/timeouts, credential privacy, concurrent and overlapping conversations, streaming, restart/corruption recovery, clock vs survival rates, autonomous actions, genetic inheritance, estate conservation, original terrain preservation, open-ended prototypes, ships/aircraft abstractions, voluntary trade and currencies. They drive the real HTTP handler with byte streams without requiring listening ports.
+
+Optional real Chromium smoke tests (using a test-only Gemini implementation):
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+npm run test:browser
+```
+
+GitHub Actions runs unit tests on Node 20/22/24 and browser tests at 320, 360, 412 and 1280 pixels, including pinch zoom, streamed group replies, history reload, output escaping and horizontal-overflow checks. Map screenshots are uploaded as a workflow artifact. Browser tests need an environment that permits Chromium and local HTTP ports.
+
+## Prototype boundaries
+
+Anyone who knows the deployed URL can talk to the agents. Add authentication before sharing a private world. The simulation is a game/research prototype, not evidence of consciousness. Natural-language claims are untrusted; only validated server-side actions change state. Long-lived worlds accumulate data; monitor disk use and keep backups. Provider availability, cost and host uptime remain deployment responsibilities.

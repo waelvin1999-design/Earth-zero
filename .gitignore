@@ -1,0 +1,9 @@
+node_modules/
+earth-zero-data.json*
+data/
+.env
+.env.*
+!.env.example
+test-results/
+*private-key*.pem
+*checkpoint*.json
