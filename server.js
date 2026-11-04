@@ -459,7 +459,7 @@ async function decide() {
   // Slow people do not block others; each adult gets a turn about every 30s.
   for (let i = 0; i < adults.length; i++) {
     const a = adults[state.nextAgent++ % adults.length];
-    if (agentTasks.has(a.id) || now() - (a.lastDecision || 0) < 30000) continue;
+    if (agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
     a.lastDecision = now();
     const controller = new AbortController();
     decisionControllers.set(a.id, controller);

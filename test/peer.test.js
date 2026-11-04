@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createApp} from '../server.js';
-import {fixture,response,until} from './helpers.js';
+import {fixture,response,until,deferred} from './helpers.js';
 
 test('autonomous talk produces a genuine reply, both memories, filterable history and durable records', async t=>{
   let peerPrompt;
@@ -94,4 +94,21 @@ test('retrying a peer conversation after a save failure preserves the first line
   assert.equal((await post('/api/agent-conversations',body)).status,200);
   await until(()=>app.state.agentConversations.length===2);
   assert.equal(calls,2);
+});
+
+test('a requested conversation reserves both participants while its first line is generated',async t=>{
+  const gate=deferred();let opening=false,decisionName;
+  const {app,post}=await fixture(t,{fetchImpl:async(_,options)=>{
+    const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+    if(prompt.includes('starting a conversation')){opening=true;await gate.promise;return response({reply:'Let us explore.'});}
+    if(prompt.includes('autonomous simulated individual')){decisionName=prompt.match(/You are (\w+)/)[1];return response({action:'observe'});}
+    return response({reply:'Agreed, let us explore.'});
+  }});
+  const [a,b]=app.state.agents;b.x=a.x;b.y=a.y;
+  const start=post('/api/agent-conversations',{requestId:'peer-reservation-01',from:a.id,to:b.id,topic:'Exploration'});
+  await until(()=>opening);
+  await app.decide();
+  assert.equal(decisionName,'River');
+  gate.resolve();assert.equal((await start).status,200);
+  await until(()=>app.state.agentConversations.length===2);
 });
