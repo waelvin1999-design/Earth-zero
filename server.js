@@ -653,19 +653,21 @@ function json(res, status, data) {
 
 function readBody(req,maxBytes=16000) {
   return new Promise((resolve, reject) => {
-    let text = '';
+    const chunks=[];
     let size = 0;
     req.on('data', chunk => {
       size += chunk.length;
       if (size > maxBytes) {
+        chunks.length=0;
         reject(new AIError('bad_request', 'Request too large', 413));
         return;
       }
-      text += chunk;
+      chunks.push(Buffer.from(chunk));
     });
     req.on('end', () => {
+      if(size>maxBytes)return;
       try {
-        const body = JSON.parse(text || '{}');
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error();
         resolve(body);
       } catch { reject(new AIError('bad_request', 'Invalid JSON object', 400)); }

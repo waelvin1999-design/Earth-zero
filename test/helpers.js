@@ -40,7 +40,7 @@ export async function fixture(t, options = {}) {
 export function createRequest(app) {
   return async (input, options = {}) => {
     const url = new URL(input);
-    const req = Readable.from(options.body ? [Buffer.from(options.body)] : []);
+    const req = Readable.from(options.bodyChunks || (options.body ? [Buffer.from(options.body)] : []));
     req.url = url.pathname + url.search;
     req.method = options.method || 'GET';
     req.headers = Object.fromEntries(new Headers(options.headers).entries());

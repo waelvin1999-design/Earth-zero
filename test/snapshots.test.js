@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createApp} from '../server.js';
-import {fixture,response,deferred,until} from './helpers.js';
+import {fixture,response,deferred,until,createRequest} from './helpers.js';
 
 test('manual save, full export and restore preserve complete memories, history, health, war and IDs without secrets',async t=>{
   const {app,get,post,file}=await fixture(t,{now:()=>1000000});
@@ -65,4 +65,15 @@ test('incomplete genetics cannot enter the running world through a backup',async
   const {get,post}=await fixture(t);const backup=await (await get('/api/save/export')).json();
   backup.world.agents[0].genome={};
   assert.equal((await post('/api/save/import',backup)).status,400);
+});
+
+test('backup restoration preserves Unicode even when network chunks split every UTF-8 character',async t=>{
+  const {app,get}=await fixture(t);const backup=await (await get('/api/save/export')).json();
+  const memory='A river 🌊, a world 🌍, العربية and 日本語';
+  backup.world.agents[0].memories.push({text:memory,at:Date.now()});
+  const bytes=Buffer.from(JSON.stringify(backup));
+  const request=createRequest(app);
+  const result=await request(new URL('http://earth-zero.test/api/save/import'),{method:'POST',
+    headers:{'Content-Type':'application/json'},bodyChunks:Array.from(bytes,b=>Buffer.from([b]))});
+  assert.equal(result.status,200);assert.equal(app.state.agents[0].memories.at(-1).text,memory);
 });
