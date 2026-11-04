@@ -477,7 +477,7 @@ $('giftAction').onchange=()=>{$('giftBtn').textContent=$('giftAction').value==='
 $('saveBtn').onclick=saveWorld;
 $('exportBtn').onclick=downloadWorld;
 $('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=()=>restoreWorld($('importFile').files[0]);
+$('importFile').onchange=()=>{const file=$('importFile').files[0];$('importFile').value='';restoreWorld(file);};
 $('divineSpeakBtn').onclick=()=>{
   $('worldCommand').value=$('message').value;
   $('influenceTarget').value=mode==='all'?'all':selected;

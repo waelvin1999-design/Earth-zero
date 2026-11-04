@@ -133,6 +133,10 @@ try {
     assert.equal(JSON.stringify(backup).includes('browser-test-only-secret'),false);
     const savedWood=backup.world.agents[0].inventory.wood;
     app.state.agents[0].inventory.wood+=999;
+    page.once('dialog',dialog=>dialog.dismiss());
+    await page.locator('#importFile').setInputFiles({name:'world.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+    assert.equal(app.state.agents[0].inventory.wood,savedWood+999,'cancelled restore leaves the world intact');
+    assert.equal(await page.locator('#importFile').inputValue(),'','same backup can be selected again after cancelling');
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('#importFile').setInputFiles({name:'world.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
     await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.startsWith('Backup restored'));
