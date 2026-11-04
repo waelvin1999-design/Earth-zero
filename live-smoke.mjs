@@ -2,7 +2,7 @@
 const base = 'https://earth-zero.onrender.com';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function api(route, options = {}) {
-  return fetch(base + route, { cache: 'no-store', signal: AbortSignal.timeout(60000), ...options });
+  return fetch(base + route, { cache: 'no-store', signal: AbortSignal.timeout(150000), ...options });
 }
 async function main() {
   let health, world;
@@ -13,12 +13,12 @@ async function main() {
       const w = await api('/api/state');
       if (h.ok && w.ok) {
         health = await h.json(); world = await w.json();
-        if (health.running && world.worldSize === 512 && health.ai?.state !== 'checking') break;
+        if (health.running && world.worldSize === 512 && health.apiVersion >= 3 && health.ai?.state !== 'checking') break;
       }
     } catch { /* A deploy or cold start may temporarily interrupt HTTP. */ }
     await pause(5000);
   }
-  if (!health?.running || world?.worldSize !== 512) throw Error('Updated application did not become live within the verification window.');
+  if (!health?.running || !(health.apiVersion >= 3) || world?.worldSize !== 512) throw Error('Updated application did not become live within the verification window.');
   console.log('LIVE_APPLICATION_READY=true');
   console.log('LIVE_WORLD_SIZE=' + world.worldSize);
   console.log('LIVE_AI_STATE=' + health.ai.state);

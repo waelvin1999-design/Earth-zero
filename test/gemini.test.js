@@ -119,3 +119,31 @@ test('ignore thought parts, accept fenced JSON, and reject truncated/blocked out
     await assert.rejects(bad.generate('hello'), { code });
   }
 });
+
+test('intentional cancellation yields without retries or damaging verified Gemini health', async () => {
+  let calls=0,abortSignal;
+  const ai=createGemini({key:'secret',fetchImpl:async(_,options)=>{
+    calls++;
+    if(calls===1)return response({reply:'Verified'});
+    abortSignal=options.signal;
+    return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(options.signal.reason),{once:true}));
+  }});
+  await ai.generate('Hi');
+  const controller=new AbortController();
+  const work=ai.generate('Decide','decision',{signal:controller.signal});
+  assert.ok(abortSignal);
+  controller.abort();
+  await assert.rejects(work,{code:'cancelled'});
+  assert.equal(calls,2);
+  assert.equal(ai.status().ready,true);
+  assert.equal(ai.status().retryAt,null);
+});
+
+test('Flash-Lite requests explicitly use its supported minimal thinking level', async () => {
+  let config;
+  const ai=createGemini({key:'secret',model:'gemini-3.5-flash-lite',fetchImpl:async(_,options)=>{
+    config=JSON.parse(options.body).generationConfig;return response({reply:'Hello'});
+  }});
+  await ai.generate('Hi');
+  assert.equal(config.thinkingConfig.thinkingLevel,'minimal');
+});

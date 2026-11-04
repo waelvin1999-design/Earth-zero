@@ -194,3 +194,25 @@ test('API validation, safe errors, and private data files cannot be downloaded',
   assert.equal((await post('/api/chat', { message: 'x'.repeat(17000) })).status, 413);
   assert.equal(JSON.stringify(await (await get('/api/health')).json()).includes('test-key-never-expose'), false);
 });
+
+test('an individual chat preempts a slow autonomous decision for that person', async t => {
+  let decisionStarted=false,decisionAborted=false;
+  const {app,post}=await fixture(t,{fetchImpl:async(_,options)=>{
+    const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+    if(prompt.includes('autonomous simulated individual')){
+      decisionStarted=true;
+      return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>{
+        decisionAborted=true;reject(options.signal.reason);
+      },{once:true}));
+    }
+    return response({reply:'I can talk right away.'});
+  }});
+  const work=app.decide();
+  await until(()=>decisionStarted);
+  const res=await post('/api/chat',{agentId:app.state.agents[0].id,message:'Hello'});
+  assert.equal(res.status,200);
+  assert.equal((await res.json()).reply,'I can talk right away.');
+  assert.equal(decisionAborted,true);
+  await work;
+  assert.equal(app.ai.status().ready,true);
+});
