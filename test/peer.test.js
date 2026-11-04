@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {createApp} from '../server.js';
 import {fixture,response,until} from './helpers.js';
 
@@ -79,4 +80,18 @@ test('observer can start a real two-person exchange once, and retries cannot reu
   assert.equal((await post('/api/agent-conversations',{...body,to:c.id})).status,409);
   b.x=400;
   assert.equal((await post('/api/agent-conversations',{...body,requestId:'peer-start-000002'})).status,400);
+});
+
+test('retrying a peer conversation after a save failure preserves the first line and generates one reply',async t=>{
+  let calls=0;
+  const {app,post,file}=await fixture(t,{fetchImpl:async()=>{calls++;return response({reply:'Let us find water.'});}});
+  const [a,b]=app.state.agents;b.x=a.x;b.y=a.y;
+  const body={requestId:'peer-save-retry-001',from:a.id,to:b.id,topic:'Find water'};
+  fs.mkdirSync(file+'.tmp');
+  assert.equal((await post('/api/agent-conversations',body)).status,503);
+  assert.equal(app.state.agentConversations.length,1);
+  fs.rmdirSync(file+'.tmp');
+  assert.equal((await post('/api/agent-conversations',body)).status,200);
+  await until(()=>app.state.agentConversations.length===2);
+  assert.equal(calls,2);
 });

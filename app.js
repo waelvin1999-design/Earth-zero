@@ -164,7 +164,7 @@ function renderInfluence() {
   const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 60;
   const oldTop = box.scrollTop;
   const status = {pending:'Waiting for a reply…',busy:'Recipient was busy',unavailable:'Recipient unavailable',failed:'Reply unavailable — AI error',interrupted:'Reply interrupted by an observer command or chat'};
-  box.innerHTML = messages.map(m => `<div class="message"><strong>${escapeHTML(m.speaker)} → ${escapeHTML(m.recipient)}</strong>${escapeHTML(m.text)}<small>${escapeHTML(new Date(m.at).toLocaleTimeString())}${status[m.replyStatus] ? ' · ' + status[m.replyStatus] : ''}</small></div>`).join('') || '<p class="muted">No conversations yet. People will speak when they choose to talk to someone nearby.</p>';
+  box.innerHTML = messages.map(m => `<div class="message"><strong>${escapeHTML(m.speaker)} → ${escapeHTML(m.recipient)}</strong>${escapeHTML(m.text)}<small>${escapeHTML(new Date(m.at).toLocaleTimeString())}${m.initiatedBy === 'observer' ? ' · Topic from you' : ''}${status[m.replyStatus] ? ' · ' + status[m.replyStatus] : ''}</small></div>`).join('') || '<p class="muted">No conversations yet. People will speak when they choose to talk to someone nearby.</p>';
   box.scrollTop = atBottom ? box.scrollHeight : oldTop;
 }
 

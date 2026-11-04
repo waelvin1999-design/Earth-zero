@@ -19,6 +19,7 @@ const agentTasks = new Map();
 const decisionControllers = new Map();
 const interventionsInFlight = new Map();
 const peerReplies = new Set();
+const peerReplyMessages = new Set();
 const peerStarts = new Map();
 let pendingChats = 0;
 let groupInFlight = false;
@@ -478,11 +479,13 @@ async function decide() {
 }
 
 async function respondToPeer(speech) {
+  if (peerReplyMessages.has(speech.id) || speech.replyStatus === 'replied') return;
   const a = state.agents.find(a => a.id === speech.to && a.alive);
   const speaker = state.agents.find(a => a.id === speech.from && a.alive);
   if (!a || !speaker || a.age < 18 || !near(a, speaker)) { speech.replyStatus = 'unavailable'; await save(); return; }
   if (agentTasks.has(a.id) || pendingChats || peerReplies.size >= 2) { speech.replyStatus = 'busy'; await save(); return; }
   const controller = new AbortController();
+  peerReplyMessages.add(speech.id);
   decisionControllers.set(a.id, controller);
   const task = withAgent(a, async () => {
     try {
@@ -512,7 +515,7 @@ Return ONLY JSON with reply:string and optional reflection:string.`, 'chat', { s
     }
   });
   peerReplies.add(task);
-  try { await task; } finally { peerReplies.delete(task); }
+  try { await task; } finally { peerReplies.delete(task); peerReplyMessages.delete(speech.id); }
 }
 
 async function startPeerConversation(body) {
@@ -522,6 +525,8 @@ async function startPeerConversation(body) {
   const previous = state.agentConversations.find(m => m.threadId === requestId);
   if (previous) {
     if (previous.from !== from || previous.to !== to || previous.topic !== topic) throw new InterventionError('This request ID belongs to a different conversation.',409);
+    requireSaved(await save());
+    if (previous.replyStatus === 'pending') void respondToPeer(previous);
     return { started:true, threadId:requestId };
   }
   if (peerStarts.has(requestId)) {
