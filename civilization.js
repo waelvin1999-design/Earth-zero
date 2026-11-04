@@ -50,7 +50,7 @@ export function civilizationAction(state, a, c, { id, now, memory, event }) {
       const duplicate = state.inventions.find(p => p.creator === a.id && p.name.toLowerCase() === name.toLowerCase() && sameMaterials(p.materials, materials));
       if (duplicate) return `reconsidered the design of ${duplicate.name}`;
       if (state.inventions.filter(p => p.creator === a.id && p.status === 'proposed').length >= 10) return 'needed to test existing ideas before proposing more';
-      const category = ['tool','material','structure','vehicle','idea'].includes(c.category) ? c.category : 'tool';
+      const category = ['tool','material','structure','vehicle','idea','weapon','armor'].includes(c.category) ? c.category : 'tool';
       const project = { id: id(), creator: a.id, name, principle, description: clean(c.description, 500), category,
         medium: category === 'vehicle' && ['land','water','air'].includes(c.medium) ? c.medium : 'land',
         materials, status: 'proposed', trials: [], created: now() };
@@ -173,7 +173,7 @@ export const INVENTION_PROMPT = `
 You can propose any invention, including unfamiliar ideas; there is no assigned technology tree.
 An idea is not a proven discovery. Iterate through resource-backed tests and fabrication.
 Additional actions (all IDs refer to your context):
-invent: name, principle, description, category:tool|material|structure|vehicle|idea,
+invent: name, principle, description, category:tool|material|structure|vehicle|idea|weapon|armor,
   medium:land|water|air for vehicles, materials:[{item:resource-or-tested-project-id,quantity:integer}].
 test: projectId, method. Each test consumes the design's materials; two successful trials verify it.
 build: projectId. Consumes materials; creates an item, building, or vehicle only from a tested design.

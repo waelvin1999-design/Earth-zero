@@ -81,6 +81,7 @@ select,textarea{background:#0d242f;border-color:#4d6d6b;line-height:1.5}
 .badge{display:inline-block;flex-shrink:0;background:#44645777;border:1px solid #94b49144;color:#dbd9b3;border-radius:20px;padding:6px 9px;font-size:10px}
 .invention{padding:12px 0;border-top:1px solid #4d686655}.invention .badge{margin-left:8px}.invention p{font-size:13px;color:#c2d0c8}
 .gift-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.gift-grid label{min-width:0}.gift-grid input,.gift-grid select{margin-top:5px}.example{font-size:13px;padding:9px}.intervention-log{max-height:250px;overflow:auto}.peer-log{max-height:420px;overflow:auto;overscroll-behavior:contain}.peer-log .message small{display:block;font-size:11px;margin-top:6px}.panel details{margin-top:12px}.inventory{font-size:12px!important}
+.health-track{height:7px;background:#071a22;border-radius:8px;overflow:hidden}.health-fill{height:100%;background:#76d1a0}.health-fill.hurt{background:#f19c7d}.war-card{border-left:3px solid #d89077;padding:9px 12px;margin:10px 0;background:#233b40}.check-label{display:flex;align-items:center;gap:9px}.check-label input{width:20px;min-height:22px}.god-badge{color:#efdc9c;font-weight:700}.save-note{font-size:12px}#influenceStatus{white-space:pre-wrap}
 @media(min-width:800px){.stats{grid-template-columns:repeat(4,1fr)}#agents{max-height:490px;overflow:auto}}
 @media(max-width:600px){#mapCanvas{height:350px}main{padding:10px}.panel{padding:14px}.panel-heading{align-items:flex-start}.panel-heading .badge{display:none}.map-controls{gap:6px}.map-controls button{font-size:13px}h2{font-size:18px}.stat strong{font-size:20px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
@@ -92,7 +93,7 @@ select,textarea{background:#0d242f;border-color:#4d6d6b;line-height:1.5}
 <h1>🌍 Earth Zero</h1>
 <small>Five beginnings. An evolving simulated world.</small>
 <div id="status" role="status">Connecting to the world...</div>
-<nav><a href="#worldMap">Explore world</a><a href="#influencePanel">Change the world</a><a href="#conversationPanel">Talk to people</a><a href="#peerPanel">Their conversations</a><a href="#civilizationPanel">Civilization</a></nav>
+<nav><a href="#worldMap">Explore world</a><a href="#influencePanel">God mode</a><a href="#warPanel">Warfare</a><a href="#conversationPanel">Talk to people</a><a href="#peerPanel">Their conversations</a><a href="#civilizationPanel">Civilization</a></nav>
 </header>
 
 <main>
@@ -116,6 +117,8 @@ select,textarea{background:#0d242f;border-color:#4d6d6b;line-height:1.5}
 <strong id="aiStatus">Checking</strong>
 </div>
 </div>
+<div class="controls"><button id="saveBtn" type="button">Save world</button><button id="exportBtn" class="secondary" type="button">Download backup</button><button id="importBtn" class="secondary" type="button">Restore backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+<p id="saveStatus" class="muted save-note" role="status">Server saves use your configured storage. Download a backup to keep progress if the free host resets.</p>
 </section>
 
 <section class="panel full" id="worldMap">
@@ -132,11 +135,11 @@ select,textarea{background:#0d242f;border-color:#4d6d6b;line-height:1.5}
 </section>
 
 <section class="panel full" id="influencePanel">
-<div class="eyebrow">Your words change their world</div>
-<h2>Influence & gifts</h2>
-<p class="muted">Give things, teach knowledge, set a goal, restore needs or move people. Commands change the world directly. Gifts are recorded as help from you.</p>
+<div class="eyebrow">Your words are divine decrees</div>
+<h2>God mode</h2>
+<p class="muted">Give or take possessions, heal, protect, revive, create families, command war or peace, and enforce actions. Divine orders run without Gemini and override autonomous choices until you release them.</p>
 <label for="influenceTarget">Who receives the change?</label>
-<select id="influenceTarget"><option value="all">Everyone living</option></select>
+<select id="influenceTarget"><option value="all">Everyone</option></select>
 <label for="worldCommand">What should happen?</label>
 <textarea id="worldCommand" maxlength="1500" placeholder="Give everyone 100 wood and 50 water..."></textarea>
 <div class="controls"><button id="commandBtn" type="button">Make it happen</button></div>
@@ -144,21 +147,37 @@ select,textarea{background:#0d242f;border-color:#4d6d6b;line-height:1.5}
 <button class="secondary example" id="supplyExample" type="button">Give food & water</button>
 <button class="secondary example" id="goalExample" type="button">Set a shared goal</button>
 <button class="secondary example" id="shipExample" type="button">Give a ship</button>
+<button class="secondary example" id="warExample" type="button">Command a war</button>
+<button class="secondary example" id="peaceExample" type="button">Enforce peace</button>
 </div>
 <details><summary>Quick gift · works without Gemini</summary>
 <p class="muted">Give any named item directly. Structures and vehicles appear at each recipient's position; other gifts enter their inventory.</p>
 <div class="gift-grid">
+<label for="giftAction">Action<select id="giftAction"><option value="give">Give</option><option value="take">Take away</option></select></label>
 <label for="giftName">Name<input id="giftName" maxlength="80" value="wood" placeholder="Wood, seeds, telescope..."></label>
 <label for="giftQuantity">Quantity<input id="giftQuantity" type="number" min="1" max="1000000" step="1" value="100" inputmode="numeric"></label>
-<label for="giftCategory">Kind<select id="giftCategory"><option value="resource">World resource</option><option value="item">Custom item</option><option value="material">Material</option><option value="tool">Tool</option><option value="food">Food</option><option value="drink">Drink</option><option value="structure">Building</option><option value="vehicle">Vehicle</option></select></label>
+<label for="giftCategory">Kind<select id="giftCategory"><option value="resource">World resource</option><option value="item">Custom item</option><option value="material">Material</option><option value="tool">Tool</option><option value="food">Food</option><option value="drink">Drink</option><option value="structure">Building</option><option value="vehicle">Vehicle</option><option value="weapon">Weapon</option><option value="armor">Armor</option></select></label>
 <label for="giftMedium">Vehicle travel<select id="giftMedium"><option value="land">Land</option><option value="water">Water</option><option value="air">Air</option></select></label>
 </div>
+<label class="check-label" for="takeAll"><input id="takeAll" type="checkbox">Take all matching possessions when taking away</label>
 <label for="giftDescription">Description (optional)</label><textarea id="giftDescription" maxlength="500" placeholder="What is this gift?" style="min-height:60px"></textarea>
 <button id="giftBtn" type="button">Give now</button>
+</details>
+<details><summary>Divine powers · works without Gemini</summary>
+<div class="gift-grid">
+<label for="godPower">Power<select id="godPower"><option value="health">Set health</option><option value="needs">Restore food, water & energy</option><option value="protect">Grant protection</option><option value="unprotect">Remove protection</option><option value="revive">Revive the dead</option><option value="release">Release from orders</option><option value="war">Force war and battle orders</option><option value="peace">Enforce peace</option><option value="attack">Enforce attack order</option><option value="family">Start a pregnancy</option><option value="faction">Assign a faction</option></select></label>
+<label for="godValue">Health (0–100)<input id="godValue" type="number" min="0" max="100" value="100" inputmode="numeric"></label>
+<label for="godOther">Opponent or family partner<select id="godOther"></select></label>
+<label for="godFaction">Faction name<input id="godFaction" maxlength="60" placeholder="Sun clan"></label>
+</div>
+<p class="muted">Choose recipients above. War and attack need an opposing adult outside your selection. Family needs one selected adult and a different adult partner. Zero health causes death. Protection blocks combat and survival damage.</p>
+<button id="godBtn" type="button">Apply divine power</button>
 </details>
 <p id="influenceStatus" role="status" class="muted"></p>
 <div id="interventionLog" class="intervention-log" aria-label="Recent world changes"></div>
 </section>
+
+<section class="panel full" id="warPanel"><div class="eyebrow">Conflict has consequences</div><h2>Warfare & health</h2><p class="muted">Factions can fight, defend, retreat, negotiate peace and capture undefended buildings. Weapons and armor affect damage. Zero health causes death; inherited possessions pass to descendants.</p><div id="factions"></div><div id="wars"></div><h3>Recent battles</h3><div id="battles"></div></section>
 
 <section class="panel full" id="peerPanel">
 <div class="eyebrow">Listen to their world</div><h2>Their conversations</h2>
@@ -207,6 +226,7 @@ Individual conversation
 
 <div class="controls">
 <button id="sendBtn" type="button">Speak</button>
+<button id="divineSpeakBtn" class="secondary" type="button">Apply as divine command</button>
 <button id="clearBtn" class="secondary" type="button">
 Clear displayed messages
 </button>
