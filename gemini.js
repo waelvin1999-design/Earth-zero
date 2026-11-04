@@ -13,7 +13,7 @@ export class AIError extends Error {
 // Only fixed, actionable messages leave this module. Provider bodies and keys
 // must never reach public responses or logs (providers may echo credentials).
 export function createGemini({ key = '', model = 'gemini-3.8-flash',
-  fetchImpl = fetch, now = Date.now, timeoutMs = 20000,
+  fetchImpl = fetch, now = Date.now, timeoutMs = 45000,
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   key = key.trim();
   model = model.trim().replace(/^models\//, '') || 'gemini-3.8-flash';
@@ -31,11 +31,14 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
       retryAt: cooldownUntil > now() ? cooldownUntil : null };
   }
 
-  async function generate(prompt, kind = 'chat') {
+  async function generate(prompt, kind = 'chat', { signal } = {}) {
+    const cancelled = () => new AIError('cancelled', 'Autonomous work yielded to a conversation.', 499);
+    if (signal?.aborted) throw cancelled();
     if (!key) throw new AIError('missing_key', 'Set GEMINI_API_KEY in the server environment.');
     if (now() < cooldownUntil) throw error || new AIError('cooldown', 'Gemini is recovering from a recent error. Please retry shortly.');
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
+        if (signal?.aborted) throw cancelled();
         let response;
         try {
           response = await fetchImpl(ENDPOINT + encodeURIComponent(model) + ':generateContent', {
@@ -45,11 +48,13 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
               contents: [{ role: 'user', parts: [{ text: prompt }] }],
               generationConfig: { temperature: kind === 'probe' ? 0 : 0.85, maxOutputTokens: 4096,
                 responseMimeType: 'application/json',
-                ...(model === 'gemini-3.8-flash' ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
+                ...(model === 'gemini-3.8-flash' ? { thinkingConfig: { thinkingLevel: 'low' } }
+                  : model === 'gemini-3.5-flash-lite' ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) }
             }),
-            signal: AbortSignal.timeout(timeoutMs)
+            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs)
           });
         } catch (cause) {
+          if (signal?.aborted) throw cancelled();
           if (attempt === 0) { await sleep(500); continue; }
           throw new AIError(cause?.name === 'TimeoutError' || cause?.name === 'AbortError' ? 'timeout' : 'network',
             'Gemini could not be reached in time. Please try again.');
@@ -94,6 +99,7 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
         return result;
       }
     } catch (cause) {
+      if (signal?.aborted || cause?.code === 'cancelled') throw cancelled();
       error = cause instanceof AIError ? cause : new AIError('provider', 'Gemini is temporarily unavailable. Please try again.');
       // Back off background work as well as chats, rather than hammering a bad key/model.
       if (error.code !== 'blocked') cooldownUntil = Math.max(cooldownUntil, now() + 30000);

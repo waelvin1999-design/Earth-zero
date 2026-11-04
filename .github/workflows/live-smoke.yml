@@ -2,7 +2,7 @@ name: Live deployment verification
 on:
   workflow_dispatch:
   push:
-    branches: [fix/reliable-ai-and-open-civilization]
+    branches: [fix/reliable-ai-and-open-civilization, fix/chat-priority-timeouts]
     paths: [.github/workflows/live-smoke.yml]
 permissions:
   contents: read

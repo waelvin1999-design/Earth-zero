@@ -15,6 +15,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now
 const DATA = env.DATA_FILE || path.join(env.DATA_DIR || ROOT, 'earth-zero-data.json');
 const ai = createGemini({ key: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || 'gemini-3.8-flash', fetchImpl, now, ...aiOptions });
 const agentTasks = new Map();
+const decisionControllers = new Map();
 let pendingChats = 0;
 let groupInFlight = false;
 const MAX_PENDING_CHATS = 32;
@@ -433,13 +434,17 @@ async function decide() {
     const a = adults[state.nextAgent++ % adults.length];
     if (agentTasks.has(a.id) || now() - (a.lastDecision || 0) < 30000) continue;
     a.lastDecision = now();
+    const controller = new AbortController();
+    decisionControllers.set(a.id, controller);
     return withAgent(a, async () => {
       try {
-        const choice = await ai.generate(decisionPrompt(a), 'decision');
+        const choice = await ai.generate(decisionPrompt(a), 'decision', { signal: controller.signal });
         if (a.alive) act(a, choice);
         requireSaved(await save());
       } catch (e) {
-        console.error('Decision error:', e.code || 'unknown');
+        if (e.code !== 'cancelled') console.error('Decision error:', e.code || 'unknown');
+      } finally {
+        if (decisionControllers.get(a.id) === controller) decisionControllers.delete(a.id);
       }
     });
   }
@@ -563,6 +568,7 @@ const allowed = new Set([
 
 function chat(agent, message) {
   if (pendingChats >= MAX_PENDING_CHATS) throw new AIError('busy', 'Too many conversations are pending. Try again shortly.', 429);
+  decisionControllers.get(agent.id)?.abort();
   pendingChats++;
   const task = withAgent(agent, () => {
     if (!agent.alive) throw new AIError('agent_unavailable', 'This person is no longer living.', 409);
@@ -576,7 +582,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 3, ai: ai.status(), storage: storage.status() });
     }
 
     if (url.pathname === '/api/state' && req.method === 'GET') {
@@ -721,6 +727,7 @@ async function start(port = Number(env.PORT || 3000), host = '0.0.0.0') {
 async function stop() {
   timers.forEach(clearInterval);
   timers = [];
+  for (const controller of decisionControllers.values()) controller.abort();
   await save();
   await new Promise(resolve => server.close(resolve));
   await Promise.allSettled([...agentTasks.values()]);
