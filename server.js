@@ -4,33 +4,35 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createGemini, AIError } from './gemini.js';
+import { createStorage } from './storage.js';
+import { WORLD_SIZE, RAW_RESOURCES, TERRAIN_RESOURCES, terrainAt } from './world.js';
+import { founderGenome, inheritGenome, inheritEstate } from './genetics.js';
+import { initializeCivilization, civilizationAction, civilizationContext, INVENTION_PROMPT } from './civilization.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3000);
-const DATA = process.env.DATA_FILE || path.join(ROOT, 'earth-zero-data.json');
-const KEY = process.env.GEMINI_API_KEY || '';
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now, aiOptions = {} } = {}) {
+const DATA = env.DATA_FILE || path.join(env.DATA_DIR || ROOT, 'earth-zero-data.json');
+const ai = createGemini({ key: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || 'gemini-3.8-flash', fetchImpl, now, ...aiOptions });
+const agentTasks = new Map();
+let pendingChats = 0;
+let groupInFlight = false;
+const MAX_PENDING_CHATS = 32;
+
 const SPEED = 1440;
-const SIZE = 22;
+const SIZE = WORLD_SIZE;
 const names = ['Ari', 'Morgan', 'River', 'Ash', 'Sage'];
-const resources = ['wood', 'stone', 'water', 'clay', 'fiber', 'berries', 'sand'];
+const resources = RAW_RESOURCES;
 const rand = n => Math.floor(Math.random() * n);
 const limit = (n, a = 0, b = 100) => Math.max(a, Math.min(b, n));
 const id = () => crypto.randomUUID().slice(0, 8);
 
-function terrain(x, y) {
-  let h = (x * 928371 + y * 19423 + x * y * 1277 + 8173) >>> 0;
-  h ^= h << 13;
-  h ^= h >>> 17;
-  h ^= h << 5;
-  const z = (h >>> 0) % 100;
-  return z < 13 ? 'water' : z < 39 ? 'forest' :
-    z < 53 ? 'rock' : z < 61 ? 'clay' : 'grass';
-}
+const terrain = terrainAt;
 
 function createPerson(name, age = 20, parents = []) {
   return {
-    id: id(), name, age, parents, created: Date.now(),
+    id: id(), name, age, parents, created: now(), ageAtEpoch: age, ageEpoch: now(), generation: 0,
+    knowledge: [], wallet: {},
     x: 8 + rand(6), y: 8 + rand(6),
     traits: {
       curiosity: 20 + rand(61),
@@ -53,68 +55,74 @@ function createPerson(name, age = 20, parents = []) {
 }
 
 function fresh() {
-  const now = Date.now();
+  const timestamp = now();
   return {
-    version: 4, started: now, lastTick: now,
-    clockAnchorReal: now, clockAnchorWorld: now,
-    clockSpeed: SPEED,
+    version: 5, started: timestamp, lastTick: timestamp,
+    clockAnchorReal: timestamp, clockAnchorWorld: timestamp,
+    clockSpeed: SPEED, worldSize: SIZE, explored: {},
     agents: names.map(n => createPerson(n)),
-    events: [{ at: now, text: 'Five people awaken in a new world.' }],
+    events: [{ at: timestamp, text: 'Five people awaken in a new world.' }],
     discoveries: [], colonies: [], conversations: {}, nextAgent: 0
   };
 }
 
-let state;
-try {
-  state = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-} catch {
-  state = fresh();
-}
-if (!Array.isArray(state.agents)) state = fresh();
+const storage = createStorage(DATA, fresh);
+const state = storage.world;
+initializeCivilization(state);
+state.worldSize = SIZE;
+state.explored ||= {};
 state.events ||= [];
 state.discoveries ||= [];
 state.colonies ||= [];
 state.conversations ||= {};
+state.groupConversations ||= [];
 state.nextAgent ||= 0;
-
-if (!Number.isFinite(state.clockAnchorReal)) {
-  state.clockAnchorReal = Date.now();
-  state.clockAnchorWorld = Date.now();
+for (const a of state.agents) {
+  a.inventory ||= Object.fromEntries(resources.map(r => [r, 0]));
+  a.memories ||= [];
+  a.relationships ||= {};
+  a.opinions ||= {};
+  a.discoveries ||= [];
+  a.genome ||= founderGenome(a.traits || {});
+  a.ageAtEpoch ??= a.age;
+  a.ageEpoch ??= now();
+  a.generation ||= 0;
+}
+if (!Number.isFinite(state.clockAnchorReal) || !Number.isFinite(state.clockAnchorWorld)) {
+  state.clockAnchorReal = now();
+  state.clockAnchorWorld = Number.isFinite(state.started) ? state.started : now();
 }
 state.clockSpeed = SPEED;
-
-// Start a new generation only when everybody has died.
-if (state.agents.length && state.agents.every(a => !a.alive)) {
-  state = fresh();
-  state.events.unshift({
-    at: Date.now(),
-    text: 'A new generation begins after the previous population died.'
-  });
-}
-
-let busy = false;
+state.version = 5;
 let lastSave = 0;
 
 function save() {
-  try {
-    fs.mkdirSync(path.dirname(DATA), { recursive: true });
-    fs.writeFileSync(DATA + '.tmp', JSON.stringify(state));
-    fs.renameSync(DATA + '.tmp', DATA);
-    lastSave = Date.now();
-  } catch (e) {
-    console.error('Save error:', e.message);
-  }
+  const saved = storage.save(state);
+  if (saved) lastSave = now();
+  else console.error(storage.status().error);
+  return saved;
+}
+
+// Serialize work for one person so overlapping chats/decisions never lose history.
+// Different people remain independent and can call Gemini concurrently.
+function withAgent(agent, task) {
+  const previous = agentTasks.get(agent.id) || Promise.resolve();
+  const current = previous.catch(() => {}).then(task);
+  agentTasks.set(agent.id, current);
+  const cleanup = () => { if (agentTasks.get(agent.id) === current) agentTasks.delete(agent.id); };
+  current.then(cleanup, cleanup);
+  return current;
 }
 
 function event(text) {
-  state.events.unshift({ at: Date.now(), text });
+  state.events.unshift({ at: now(), text });
   state.events = state.events.slice(0, 150);
 }
 
 function memory(a, text) {
   a.memories ||= [];
-  a.memories.push({ at: Date.now(), text });
-  a.memories = a.memories.slice(-45);
+  a.memories.push({ at: now(), text });
+  // Keep durable memories; prompts and public views use bounded excerpts.
 }
 
 function near(a, b) {
@@ -123,24 +131,25 @@ function near(a, b) {
 
 function worldNow() {
   return state.clockAnchorWorld +
-    (Date.now() - state.clockAnchorReal) * SPEED;
+    (now() - state.clockAnchorReal) * SPEED;
 }
 
 function advance() {
-  const now = Date.now();
+  const timestamp = now();
   // Survival stays at real-time speed.
-  const minutes = limit((now - (state.lastTick || now)) / 60000, 0, 10);
-  state.lastTick = now;
+  const minutes = limit((timestamp - (state.lastTick ?? timestamp)) / 60000, 0, 10);
+  state.lastTick = timestamp;
 
   for (const a of [...state.agents]) {
     if (!a.alive) continue;
+    a.age = a.ageAtEpoch + Math.max(0, timestamp - a.ageEpoch) * SPEED / (365.25 * 86400000);
 
     a.needs ||= { hunger: 20, thirst: 20, energy: 85 };
     a.needs.hunger = limit(a.needs.hunger + minutes * 0.16);
     a.needs.thirst = limit(a.needs.thirst + minutes * 0.23);
     a.needs.energy = limit(a.needs.energy - minutes * 0.08);
 
-    if (a.pregnancy && now >= a.pregnancy.due) {
+    if (a.pregnancy && timestamp >= a.pregnancy.due) {
       const other = state.agents.find(p => p.id === a.pregnancy.other);
       const baby = createPerson(
         'Child-' + (state.agents.length + 1),
@@ -151,12 +160,9 @@ function advance() {
       baby.y = a.y;
       baby.identity = 'I am new to this world.';
 
-      for (const t of Object.keys(baby.traits)) {
-        baby.traits[t] = limit(Math.round(
-          ((a.traits[t] || 50) + (other?.traits[t] || 50)) / 2
-          + rand(21) - 10
-        ));
-      }
+      const inherited = inheritGenome(a, other || a);
+      Object.assign(baby, inherited);
+      baby.generation = Math.max(a.generation || 0, other?.generation || 0) + 1;
 
       state.agents.push(baby);
       memory(a, `My child ${baby.name} was born.`);
@@ -167,50 +173,11 @@ function advance() {
 
     if (a.needs.hunger >= 100 || a.needs.thirst >= 100) {
       a.alive = false;
+      inheritEstate(state, a, memory);
       event(`${a.name} died from unmet survival needs.`);
     }
   }
-  if (now - lastSave > 12000) save();
-}
-
-async function gemini(prompt) {
-  if (!KEY) throw Error('GEMINI_API_KEY is missing');
-
-  const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': KEY
-      },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.85,
-          responseMimeType: 'application/json'
-        }
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      const text = data.candidates?.[0]?.content?.parts
-        ?.map(p => p.text || '').join('');
-      if (!text) throw Error('Gemini returned no response');
-      return JSON.parse(text);
-    }
-
-    const detail = (await response.text()).slice(0, 300);
-    if ([429, 503].includes(response.status) && attempt === 0) {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      continue;
-    }
-    throw Error(`Gemini ${response.status}: ${detail}`);
-  }
+  if (timestamp - lastSave > 12000) save();
 }
 
 function act(a, c) {
@@ -231,12 +198,14 @@ function act(a, c) {
   }
 
   let detail = 'observed the surroundings';
+  const advanced = civilizationAction(state, a, c, { id, now, memory, event });
+  if (advanced !== null) detail = advanced;
 
   switch (action) {
     case 'move':
     case 'explore':
-      a.x = limit(a.x + (Number(c.dx) || rand(3) - 1), 0, SIZE - 1);
-      a.y = limit(a.y + (Number(c.dy) || rand(3) - 1), 0, SIZE - 1);
+      a.x = limit(a.x + (Number.isFinite(c.dx) ? Math.round(limit(c.dx, -1, 1)) : rand(3) - 1), 0, SIZE - 1);
+      a.y = limit(a.y + (Number.isFinite(c.dy) ? Math.round(limit(c.dy, -1, 1)) : rand(3) - 1), 0, SIZE - 1);
       a.x = Math.round(a.x);
       a.y = Math.round(a.y);
       detail = `explored (${a.x}, ${a.y})`;
@@ -244,13 +213,7 @@ function act(a, c) {
 
     case 'gather': {
       const type = String(c.material || 'wood').toLowerCase();
-      const available = {
-        forest: ['wood', 'fiber', 'berries'],
-        rock: ['stone', 'sand'],
-        clay: ['clay', 'water'],
-        grass: ['fiber', 'berries', 'stone'],
-        water: ['water', 'sand']
-      }[terrain(a.x, a.y)];
+      const available = TERRAIN_RESOURCES[terrain(a.x, a.y)];
 
       if (available.includes(type)) {
         a.inventory[type] = (a.inventory[type] || 0) + 1;
@@ -275,6 +238,21 @@ function act(a, c) {
       } else detail = 'searched for water';
       break;
 
+    case 'care':
+      if (target && target.age < 18 && near(a, target)) {
+        const helped = [];
+        for (const [resource, need, amount] of [['berries','hunger',45], ['water','thirst',55]]) {
+          if (a.inventory[resource] > 0 && target.needs[need] > 10) {
+            a.inventory[resource]--;
+            target.needs[need] = limit(target.needs[need] - amount);
+            helped.push(resource);
+          }
+        }
+        detail = helped.length ? `cared for ${target.name} using ${helped.join(' and ')}` : `needed food or water to care for ${target.name}`;
+        memory(target, `${a.name} ${detail}.`);
+      } else detail = 'looked for a nearby child to care for';
+      break;
+
     case 'rest':
       a.needs.energy = limit(a.needs.energy + 30);
       detail = 'rested';
@@ -285,12 +263,16 @@ function act(a, c) {
         const message = String(c.message || 'Hello').slice(0, 220);
         memory(a, `I told ${target.name}: ${message}`);
         memory(target, `${a.name} told me: ${message}`);
+        for (const projectId of a.knowledge) {
+          if (!target.knowledge.includes(projectId)) target.knowledge.push(projectId);
+        }
+        for (const finding of a.discoveries) if (!target.discoveries.includes(finding)) target.discoveries.push(finding);
         a.relationships ||= {};
         target.relationships ||= {};
         a.relationships[target.id] =
-          limit((a.relationships[target.id] || 50) + 1);
+          limit((a.relationships[target.id] ?? 50) + 1);
         target.relationships[a.id] =
-          limit((target.relationships[a.id] || 50) + 1);
+          limit((target.relationships[a.id] ?? 50) + 1);
         detail = `talked to ${target.name}: "${message}"`;
       } else detail = 'looked for someone to talk to';
       break;
@@ -323,7 +305,7 @@ function act(a, c) {
         if (!a.discoveries.includes(finding)) {
           a.discoveries.push(finding);
           state.discoveries.push({
-            agent: a.name, finding, at: Date.now()
+            agent: a.name, finding, at: now()
           });
           event(`${a.name} discovered ${finding}.`);
         }
@@ -341,7 +323,7 @@ function act(a, c) {
           colony = {
             id: id(),
             name: String(c.name || `${a.name}'s settlement`).slice(0, 50),
-            x: a.x, y: a.y, founder: a.id, created: Date.now()
+            x: a.x, y: a.y, founder: a.id, created: now()
           };
           state.colonies.push(colony);
           event(`${a.name} founded ${colony.name}.`);
@@ -355,15 +337,15 @@ function act(a, c) {
     case 'reproduce':
       if (target && a.age >= 18 && target.age >= 18 &&
           near(a, target) && !a.pregnancy && !target.pregnancy) {
-        a.reproductionIntent = { target: target.id, at: Date.now() };
+        a.reproductionIntent = { target: target.id, at: now() };
 
         if (target.reproductionIntent?.target === a.id &&
-            Date.now() - target.reproductionIntent.at < 3600000) {
+            now() - target.reproductionIntent.at < 3600000) {
           const carrier = [a, target].sort((x, y) =>
             x.id.localeCompare(y.id))[0];
           carrier.pregnancy = {
             other: carrier.id === a.id ? target.id : a.id,
-            due: Date.now() + 60000
+            due: now() + 60000
           };
           a.reproductionIntent = null;
           target.reproductionIntent = null;
@@ -374,6 +356,7 @@ function act(a, c) {
       break;
   }
 
+  state.explored[`${a.x},${a.y}`] ||= { by: a.id, at: now() };
   a.lastAction = detail;
   memory(a, detail);
   if (action !== 'rest') a.needs.energy = limit(a.needs.energy - 3);
@@ -383,9 +366,10 @@ function act(a, c) {
 function decisionPrompt(a) {
   const others = state.agents.filter(b => b.alive && b.id !== a.id)
     .map(b => ({
-      id: b.id, name: b.name,
+      id: b.id, name: b.name, age: b.age, needs: b.needs,
       distance: Math.abs(b.x - a.x) + Math.abs(b.y - a.y),
-      relationship: a.relationships?.[b.id] || 50
+      position: [b.x, b.y],
+      relationship: a.relationships?.[b.id] ?? 50
     }));
 
   return `You are ${a.name}, an autonomous simulated individual in Earth Zero.
@@ -401,47 +385,63 @@ ${JSON.stringify({
   traits: a.traits, needs: a.needs, inventory: a.inventory,
   position: [a.x, a.y], terrain: terrain(a.x, a.y),
   goal: a.goal, memories: (a.memories || []).slice(-12),
-  opinions: a.opinions, discoveries: a.discoveries, others
+  opinions: a.opinions, discoveries: a.discoveries, others,
+  surroundings: Array.from({length: 9}, (_, i) => ({
+    x: a.x + i % 3 - 1, y: a.y + Math.floor(i / 3) - 1
+  })).filter(p => p.x >= 0 && p.x < SIZE && p.y >= 0 && p.y < SIZE)
+    .map(p => ({...p, terrain: terrain(p.x, p.y)})),
+  availableResources: TERRAIN_RESOURCES[terrain(a.x, a.y)],
+  civilization: civilizationContext(state, a),
+  localExploration: Array.from({length: 625}, (_, i) => `${a.x + i % 25 - 12},${a.y + Math.floor(i / 25) - 12}`).filter(key => state.explored[key]).slice(-30)
 })}
 Return ONLY JSON with:
-action: observe|explore|move|gather|eat|drink|rest|talk|experiment|settle|reproduce
+action: observe|explore|move|gather|eat|drink|rest|care|talk|experiment|settle|reproduce or the invention/economy actions below
 reason: string
 goal: string
 Optional: identity, opinion:{subject,view}, target, message,
 material, materials, dx, dy, name.
+Movement dx and dy are each -1, 0 or 1. Zero means stay on that axis.
+Gather only what exists on your current tile: forest wood/fiber/berries;
+grass fiber/berries/stone; rock stone/sand; clay clay/water; water water/sand.
+When hungry, gather berries then eat; when thirsty, find water then drink.
+Rest when energy is low. Gather materials before experimenting.
+Talk shares memories with a nearby person and builds your relationship.
 Experiments require two available materials.
-Reproduction requires mutual independent choices by nearby adults.`;
+care: target a nearby child and give your stored berries and water to meet their needs.
+Reproduction requires mutual independent choices by nearby adults.
+${INVENTION_PROMPT}`;
 }
 
 async function decide() {
-  if (busy || !KEY) return;
-  busy = true;
-  try {
-    const adults = state.agents.filter(a => a.alive && a.age >= 18);
-    if (!adults.length) return;
-
+  const health = ai.status();
+  if (!health.configured || health.retryAt) return;
+  const adults = state.agents.filter(a => a.alive && a.age >= 18);
+  // A fair round-robin scheduler starts at most one decision every 5 seconds.
+  // Slow people do not block others; each adult gets a turn about every 30s.
+  for (let i = 0; i < adults.length; i++) {
     const a = adults[state.nextAgent++ % adults.length];
-    if (Date.now() - a.lastDecision < 15000) return;
-
-    a.lastDecision = Date.now();
-    const choice = await gemini(decisionPrompt(a));
-    act(a, choice);
-    save();
-  } catch (e) {
-    console.error('Decision error:', e.message);
-  } finally {
-    busy = false;
+    if (agentTasks.has(a.id) || now() - (a.lastDecision || 0) < 30000) continue;
+    a.lastDecision = now();
+    return withAgent(a, async () => {
+      try {
+        const choice = await ai.generate(decisionPrompt(a), 'decision');
+        if (a.alive) act(a, choice);
+        save();
+      } catch (e) {
+        console.error('Decision error:', e.code || 'unknown');
+      }
+    });
   }
 }
 
 function publicAgent(a) {
-  return { ...a, memories: (a.memories || []).slice(-20) };
+  return { ...a, memoryCount: (a.memories || []).length, memories: (a.memories || []).slice(-20) };
 }
 
 function publicState() {
   return {
     started: state.started,
-    now: Date.now(),
+    now: now(),
     worldNow: worldNow(),
     timeScale: SPEED,
     agents: state.agents.map(publicAgent),
@@ -449,11 +449,16 @@ function publicState() {
     discoveries: state.discoveries.slice(-30),
     colonies: state.colonies,
     worldSize: SIZE,
-    modelReady: !!KEY,
-    model: KEY ? MODEL : null,
+    inventions: state.inventions, buildings: state.buildings, vehicles: state.vehicles,
+    institutions: state.institutions, trades: state.trades.slice(-30),
+    exploredCount: Object.keys(state.explored).length,
+    modelReady: ai.status().ready,
+    model: ai.status().model,
+    ai: ai.status(),
+    storage: storage.status(),
     simulation: '24 simulated hours per real minute. Survival is real-time. Pregnancy is 60 real seconds.',
-    tiles: Array.from({ length: SIZE }, (_, y) =>
-      Array.from({ length: SIZE }, (_, x) => terrain(x, y)))
+    tiles: Array.from({ length: 22 }, (_, y) =>
+      Array.from({ length: 22 }, (_, x) => terrain(x, y)))
   };
 }
 
@@ -468,16 +473,21 @@ function json(res, status, data) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let text = '';
+    let size = 0;
     req.on('data', chunk => {
-      text += chunk;
-      if (text.length > 16000) {
-        reject(Error('Request too large'));
-        req.destroy();
+      size += chunk.length;
+      if (size > 16000) {
+        reject(new AIError('bad_request', 'Request too large', 413));
+        return;
       }
+      text += chunk;
     });
     req.on('end', () => {
-      try { resolve(JSON.parse(text || '{}')); }
-      catch { reject(Error('Invalid JSON')); }
+      try {
+        const body = JSON.parse(text || '{}');
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error();
+        resolve(body);
+      } catch { reject(new AIError('bad_request', 'Invalid JSON object', 400)); }
     });
     req.on('error', reject);
   });
@@ -492,7 +502,8 @@ Do not claim consciousness.
 Your state:
 ${JSON.stringify({
   identity: agent.identity, traits: agent.traits,
-  needs: agent.needs, goal: agent.goal,
+  needs: agent.needs, goal: agent.goal, genome: agent.genome, generation: agent.generation,
+  civilization: civilizationContext(state, agent),
   memories: (agent.memories || []).slice(-15),
   opinions: agent.opinions, discoveries: agent.discoveries,
   relationships: agent.relationships
@@ -502,14 +513,14 @@ Observer says: ${JSON.stringify(message)}
 Return ONLY JSON with reply:string, reflection:string,
 optional identity:string, optional opinion:{subject:string,view:string}.`;
 
-  const result = await gemini(prompt);
-  const reply = String(result.reply || 'I am thinking.').slice(0, 1400);
+  const result = await ai.generate(prompt);
+  const reply = result.reply.trim().slice(0, 4000);
 
   state.conversations[agent.id] = [
-    ...history,
-    { role: 'user', content: message },
-    { role: 'assistant', content: reply }
-  ].slice(-16);
+    ...(state.conversations[agent.id] || []),
+    { role: 'user', content: message, at: now() },
+    { role: 'assistant', content: reply, at: now() }
+  ];
 
   memory(agent, `Observer: ${message.slice(0, 200)}. I replied: ${reply.slice(0, 200)}. ${String(result.reflection || '').slice(0, 150)}`);
 
@@ -536,12 +547,26 @@ const mime = {
 };
 const allowed = new Set([
   'index.html', 'icon.svg', 'manifest.json',
-  'sw.js', 'style.css', 'app.js'
+  'sw.js', 'style.css', 'app.js', 'world.js', 'map.js'
 ]);
+
+function chat(agent, message) {
+  if (pendingChats >= MAX_PENDING_CHATS) throw new AIError('busy', 'Too many conversations are pending. Try again shortly.', 429);
+  pendingChats++;
+  const task = withAgent(agent, () => {
+    if (!agent.alive) throw new AIError('agent_unavailable', 'This person is no longer living.', 409);
+    return chatWithAgent(agent, message);
+  });
+  return task.finally(() => { pendingChats--; });
+}
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+
+    if (url.pathname === '/api/health' && req.method === 'GET') {
+      return json(res, 200, { running: true, ai: ai.status(), storage: storage.status() });
+    }
 
     if (url.pathname === '/api/state' && req.method === 'GET') {
       advance();
@@ -551,26 +576,26 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/history' && req.method === 'GET') {
       const agentId = url.searchParams.get('agentId');
       return json(res, 200, {
-        messages: state.conversations[agentId] || []
+        messages: agentId === 'all' ? state.groupConversations : (state.conversations[agentId] || [])
       });
     }
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {
       const body = await readBody(req);
       const agent = state.agents.find(a =>
-        a.id === body.agentId && a.alive
+        a.id === body.agentId && a.alive && a.age >= 18
       );
       if (!agent) return json(res, 404, { error: 'Agent not found' });
-      if (!KEY) return json(res, 503, { error: 'Gemini key missing' });
+      if (!ai.status().configured) return json(res, 503, { error: 'Set GEMINI_API_KEY in the server environment.', code: 'missing_key' });
 
       const message = String(body.message || '').trim().slice(0, 1200);
       if (!message) return json(res, 400, { error: 'Empty message' });
 
       try {
-        return json(res, 200, await chatWithAgent(agent, message));
+        return json(res, 200, await chat(agent, message));
       } catch (e) {
-        console.error('Chat error:', e.message);
-        return json(res, 503, { error: 'Gemini unavailable. Try again.' });
+        console.error('Chat error:', e.code || 'unknown');
+        return json(res, e.status || 503, { error: e instanceof AIError ? e.message : 'Conversation unavailable. Try again.', code: e.code || 'unavailable' });
       }
     }
 
@@ -579,30 +604,49 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const message = String(body.message || '').trim().slice(0, 1200);
       if (!message) return json(res, 400, { error: 'Empty message' });
-      if (!KEY) return json(res, 503, { error: 'Gemini key missing' });
+      if (!ai.status().configured) return json(res, 503, { error: 'Set GEMINI_API_KEY in the server environment.', code: 'missing_key' });
 
+      if (groupInFlight || pendingChats >= MAX_PENDING_CHATS) {
+        return json(res, 429, { error: 'A group conversation is already pending. Try again shortly.' });
+      }
+      groupInFlight = true;
       const agents = state.agents.filter(a => a.alive && a.age >= 18);
       const replies = [];
-
-      for (const agent of agents) {
-        try {
-          const result = await chatWithAgent(agent, message);
-          replies.push({
-            id: agent.id,
-            name: agent.name,
-            reply: result.reply
-          });
-        } catch (e) {
-          console.error('Group chat error:', agent.name, e.message);
-          replies.push({
-            id: agent.id,
-            name: agent.name,
-            error: 'Could not respond right now.'
-          });
-        }
+      const streaming = req.headers.accept?.includes('application/x-ndjson');
+      const groupId = id();
+      const record = entry => {
+        state.groupConversations.push({ ...entry, groupId, at: now() });
+        save();
+      };
+      record({ who: 'You', text: message });
+      if (streaming) {
+        res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
+        res.flushHeaders();
       }
-
-      return json(res, 200, { replies });
+      const emit = entry => {
+        if (streaming && !res.destroyed) res.write(JSON.stringify(entry) + '\n');
+      };
+      emit({ type: 'start', total: agents.length });
+      try {
+        await Promise.all(agents.map(async agent => {
+          let reply;
+          try {
+            const result = await chat(agent, message);
+            reply = { id: agent.id, name: agent.name, reply: result.reply };
+          } catch (e) {
+            console.error('Group chat error:', agent.name, e.code || 'unknown');
+            reply = { id: agent.id, name: agent.name,
+              error: e instanceof AIError ? e.message : 'Could not respond right now.' };
+          }
+          replies.push(reply);
+          record({ who: reply.name, text: reply.reply || reply.error, error: !!reply.error });
+          emit({ type: 'reply', ...reply });
+        }));
+        if (streaming) { emit({ type: 'done', total: replies.length }); res.end(); }
+        else json(res, 200, { replies });
+      } finally { groupInFlight = false; }
+      return;
     }
 
     if (url.pathname.startsWith('/api/')) {
@@ -636,26 +680,52 @@ const server = http.createServer(async (req, res) => {
     }
 
     res.writeHead(200, {
+      'Cache-Control': relative === 'sw.js' || relative === 'index.html' ? 'no-cache' : 'public, max-age=3600',
       'Content-Type': mime[path.extname(file)] ||
         'application/octet-stream'
     });
     res.end(fs.readFileSync(file));
   } catch (e) {
-    console.error('Server error:', e.message);
+    console.error('Server error:', e.code || e.name);
     if (!res.headersSent) {
-      json(res, 500, { error: 'Server error' });
+      json(res, e instanceof AIError ? e.status : 500, { error: e instanceof AIError ? e.message : 'Server error' });
     } else res.end();
   }
 });
 
-advance();
-save();
-setInterval(advance, 10000);
-setInterval(decide, 30000);
+let timers = [];
+async function start(port = Number(env.PORT || 3000), host = '0.0.0.0') {
+  advance();
+  if (!save()) throw Error('World storage must be writable before the simulation can start.');
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, resolve);
+  });
+  timers = [setInterval(advance, 1000), setInterval(() => { void decide(); }, 5000),
+    setInterval(() => { if (!ai.status().ready) void ai.verify(); }, 60000)];
+  void ai.verify().then(() => { if (timers.length) void decide(); });
+  return server.address();
+}
+async function stop() {
+  timers.forEach(clearInterval);
+  timers = [];
+  save();
+  await new Promise(resolve => server.close(resolve));
+  await Promise.allSettled([...agentTasks.values()]);
+  save();
+}
+return { server, start, stop, state, advance, decide, act, save, publicState, ai };
+}
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Earth Zero listening on ${PORT}`);
-  console.log(`Gemini configured: ${!!KEY}`);
-  console.log(`AI model: ${MODEL}`);
-  console.log('World clock: 1440x; survival: 1x');
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const app = createApp();
+  app.start().then(address => {
+    console.log(`Earth Zero listening on ${address.port}; world clock: 1440x; survival: 1x`);
+    if (!process.env.DATA_FILE && !process.env.DATA_DIR) {
+      console.warn('Set DATA_FILE on a persistent disk to preserve progress across redeploys.');
+    }
+  }).catch(() => { console.error('Earth Zero could not start. Check world storage and port configuration.'); process.exitCode = 1; });
+  for (const signal of ['SIGTERM', 'SIGINT']) {
+    process.once(signal, () => { void app.stop().then(() => process.exit(0)); });
+  }
+}
