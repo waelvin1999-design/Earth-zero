@@ -545,7 +545,7 @@ refresh().then(() => {
   if (mode === 'one') loadHistory();
 });
 
-setInterval(refresh, 10000);
+setInterval(refresh, 3000);
 
 setInterval(() => {
   const clock=worldClock.read();
