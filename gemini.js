@@ -132,15 +132,21 @@ function createModelGemini({ key = '', model = 'gemini-3.8-flash',
       .finally(() => { checking = false; probe = null; });
     return probe;
   }
-  return { generate, verify, status };
+  function timedOut(){
+    error=new AIError('timeout','Gemini did not answer in time. Local work continues; please try again.');
+    cooldownUntil=Math.max(cooldownUntil,now()+60000);
+    return error;
+  }
+  return { generate, verify, status, timedOut };
 }
 
 // Background planning has a separate allowance so idle worlds cannot consume
 // every free request. Interactive chats still fan out concurrently across adults.
 export function createGemini(options={}) {
-  const {now=Date.now,model='gemini-3.8-flash',fallbackModels=[],backgroundDailyLimit=20,usage={}}=options;
+  const {now=Date.now,model='gemini-3.8-flash',fallbackModels=[],backgroundDailyLimit=20,requestTimeoutMs=90000,usage={}}=options;
   const models=[...new Set([model,...(Array.isArray(fallbackModels)?fallbackModels:String(fallbackModels).split(','))]
     .map(m=>m.trim().replace(/^models\//,'')).filter(Boolean))].slice(0,4);
+  if(!models.length)models.push('gemini-3.8-flash');
   usage.models ||= {};
   const clients=models.map(m=>createModelGemini({...options,model:m,quota:usage.models[m] ||= {}}));
   let active=0,checking=false,probe;
@@ -162,7 +168,7 @@ export function createGemini(options={}) {
       if(!budget())throw new AIError('background_budget','Background planning paused to reserve free Gemini quota for conversations. Local work continues.',429);
       usage.background=(usage.background||0)+1;
     }
-    const deadline=AbortSignal.timeout(options.priority==='background'||kind==='decision'?45000:90000);
+    const deadline=AbortSignal.timeout(Math.min(requestTimeoutMs,options.priority==='background'||kind==='decision'?45000:90000));
     const signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
     let failure;
     const order=[active,...clients.map((_,index)=>index).filter(index=>index!==active)];
@@ -170,7 +176,7 @@ export function createGemini(options={}) {
       const client=clients[index],health=client.status();
       if(health.retryAt){const code=health.error?.code||'cooldown';failure ||= new AIError(code,health.error?.message||'Gemini is recovering. Please retry shortly.',code==='rate_limit'?429:503);continue;}
       try{const result=await client.generate(prompt,kind,{...options,signal});active=index;return result;}
-      catch(e){if(deadline.aborted&&!options.signal?.aborted)throw new AIError('timeout','Gemini did not answer in time. Local work continues; please try again.');failure=e;if(!['rate_limit','model','provider','timeout','network'].includes(e.code))throw e;}
+      catch(e){if(deadline.aborted&&!options.signal?.aborted)throw client.timedOut();failure=e;if(!['rate_limit','model','provider','timeout','network'].includes(e.code))throw e;}
     }
     throw failure;
   }

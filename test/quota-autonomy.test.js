@@ -79,3 +79,16 @@ test('an impossible blocked design is retained while local outage work chooses a
   assert.equal(app.state.vehicles.length,0);assert.ok(app.state.buildings.length>0);
   assert.ok(a.suspendedWorkPlans.length>0);
 });
+
+test('an overall deadline is a real provider timeout, while human cancellations preserve verification',async()=>{
+  let calls=0;
+  const ai=createGemini({key:'secret',requestTimeoutMs:20,timeoutMs:200,fetchImpl:async(_,o)=>{
+    if(++calls===1)return response({reply:'Verified'});
+    return new Promise((_,reject)=>o.signal.addEventListener('abort',()=>reject(o.signal.reason),{once:true}));
+  }});
+  await ai.generate('hi');assert.equal(ai.status().ready,true);
+  const keepAlive=setTimeout(()=>{},300);
+  try{await assert.rejects(ai.generate('wait'),{code:'timeout'});}finally{clearTimeout(keepAlive);}
+  assert.equal(ai.status().ready,false);assert.equal(ai.status().error.code,'timeout');
+  assert.ok(ai.status().retryAt>Date.now());
+});
