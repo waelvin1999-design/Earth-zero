@@ -1,4 +1,5 @@
 import { createMap } from './map.js';
+import { createWorldClock } from './clock.js';
 
 const $ = id => document.getElementById(id);
 
@@ -7,7 +8,8 @@ let selected = '';
 let mode = 'one';
 let sending = false;
 let localGroupMessages = [];
-let receivedAt = 0;
+const worldClock=createWorldClock();
+let refreshSequence=0;
 let historyRequest = 0;
 let influencing = false;
 let interventionRetry = null;
@@ -39,6 +41,7 @@ function escapeHTML(value) {
 async function api(url, options) {
   const response = await fetch(url, {
     cache: 'no-store',
+    signal:AbortSignal.timeout(url==='/api/state'?15000:120000),
     ...options
   });
   const data = await response.json();
@@ -435,22 +438,24 @@ async function sendMessage() {
 }
 
 async function refresh() {
+  const sequence=++refreshSequence,sentAt=performance.now();
   try {
-    world = await api('/api/state');
-    receivedAt = Date.now();
+    const next = await api('/api/state');
+    if(!worldClock.sync(next,sequence,sentAt))return;
+    world=next;
 
     $('population').textContent =
       world.agents.filter(a => a.alive).length;
 
     $('aiStatus').textContent =
-      world.modelReady ? 'Connected' : ({ checking: 'Verifying…', error: 'Unavailable', unverified: 'Not verified', unconfigured: 'Not configured' }[world.ai?.state] || 'Not verified');
-    $('aiStatus').title = world.ai?.error?.message || '';
+      world.modelReady ? 'Connected' : world.ai?.error?.code==='rate_limit' ? 'Quota paused' : ({ checking: 'Verifying…', error: 'Unavailable', unverified: 'Not verified', unconfigured: 'Not configured' }[world.ai?.state] || 'Not verified');
+    $('aiStatus').title = (world.ai?.error?.message || '')+(world.ai?.retryAt?` Retry after ${new Date(world.ai.retryAt).toLocaleTimeString()}.`:'');
 
     $('clock').textContent =
-      formatTime(world.worldNow || world.now);
+      formatTime(worldClock.read().time);
 
     $('status').textContent =
-      `World running · ${world.agents.length} total people` + (world.ai?.error ? ` · ${world.ai.error.message}` : '') + (world.storage?.error ? ` · ${world.storage.error}` : '');
+      `World running · ${world.agents.length} total people · Local work continues during AI outages` + (world.ai?.error ? ` · ${world.ai.error.message}` : '') + (world.storage?.error ? ` · ${world.storage.error}` : '');
 
     renderMap();
     renderAgents();
@@ -458,6 +463,7 @@ async function refresh() {
     updatePicker();
     renderInfluence();
   } catch (e) {
+    if(sequence!==refreshSequence)return;
     $('status').textContent = 'Connection error: ' + e.message;
     $('aiStatus').textContent = 'Unknown (offline)';
   }
@@ -517,7 +523,8 @@ refresh().then(() => {
 setInterval(refresh, 10000);
 
 setInterval(() => {
-  if (world && receivedAt) $('clock').textContent = formatTime(world.worldNow + (Date.now() - receivedAt) * world.timeScale);
+  const clock=worldClock.read();
+  if(clock){$('clock').textContent=formatTime(clock.time);$('dayProgress').textContent=`Day ${clock.day} · next day in ${clock.secondsToDay}s`;}
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); if (!sending) loadHistory(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

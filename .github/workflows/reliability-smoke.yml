@@ -1,0 +1,19 @@
+name: Live clock, conversations and construction
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/quota-autonomy-world-clock]
+    paths: [.github/workflows/reliability-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preserve the live world and verify the deployed fixes
+        run: node reliability-smoke.mjs

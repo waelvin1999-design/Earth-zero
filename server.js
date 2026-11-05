@@ -13,12 +13,11 @@ import { InterventionError, interventionTargets, validateIntervention, applyInte
 import { initializeWarfare, warfareAction, warfareContext, WAR_PROMPT, activeWar, killAgent, distance, resolveWars } from './warfare.js';
 import {snapshot,restoreCandidate} from './snapshots.js';
 import {agentPerspective,perceived,perceivedText,resolvePerceivedIds} from './perspective.js';
-import {adoptPlan,workStep,PLANNING_PROMPT} from './autonomy.js';
+import {adoptPlan,workStep,chooseLocalPlan,PLANNING_PROMPT} from './autonomy.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now, aiOptions = {}, storageProvider = null } = {}) {
 const DATA = env.DATA_FILE || path.join(env.DATA_DIR || ROOT, 'earth-zero-data.json');
-const ai = createGemini({ key: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || 'gemini-3.8-flash', fetchImpl, now, ...aiOptions });
 const agentTasks = new Map();
 const decisionControllers = new Map();
 const interventionsInFlight = new Map();
@@ -110,6 +109,10 @@ if (!Number.isFinite(state.clockAnchorReal) || !Number.isFinite(state.clockAncho
   state.clockAnchorWorld = Number.isFinite(state.started) ? state.started : now();
 }
 state.clockSpeed = SPEED;
+state.aiUsage ||= {};
+const ai = createGemini({ key: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || 'gemini-3.8-flash',
+  fallbackModels:env.GEMINI_FALLBACK_MODELS||'',backgroundDailyLimit:Math.max(1,Number(env.AI_BACKGROUND_DAILY_LIMIT)||20),
+  usage:state.aiUsage,fetchImpl,now,...aiOptions });
 state.version = 5;
 let lastSave = 0;
 let backgroundSavePending = false;
@@ -448,6 +451,7 @@ function runAutonomousWork(){
   if(restoring)return;
   for(const a of state.agents){
     if(agentTasks.has(a.id)||[...peerStarts.values()].some(p=>p.from===a.id||p.to===a.id))continue;
+    if(env.LOCAL_AUTONOMY!=='false'&&(!ai.status().configured || ai.status().retryAt || ai.status().backgroundRemaining===0))chooseLocalPlan(state,a,now());
     const speech=workStep(state,a,{now:now(),act,intervalMs:workIntervalMs});
     if(speech)void respondToPeer(speech);
   }
@@ -520,7 +524,7 @@ async function decide() {
   if(restoring)return;
   runDivineOrders();
   const health = ai.status();
-  if (!health.configured || health.retryAt) return;
+  if (!health.configured || health.retryAt || health.backgroundRemaining===0 || pendingChats) return;
   const adults = state.agents.filter(a => a.alive && a.age >= 18);
   const urgent=adults.find(a=>a.observerGoal&&!a.workPlan&&!a.divineOrder&&!agentTasks.has(a.id)&&now()-(a.lastDecision||0)>=30000);
   // A fair round-robin scheduler starts at most one decision every 5 seconds.
@@ -552,6 +556,7 @@ async function respondToPeer(speech) {
   const speaker = state.agents.find(a => a.id === speech.from && a.alive);
   if (!a || !speaker || a.age < 18 || !near(a, speaker)) { speech.replyStatus = 'unavailable'; await save(); return; }
   if (a.divineOrder || agentTasks.has(a.id) || pendingChats || peerReplies.size >= 2) { speech.replyStatus = 'busy'; await save(); return; }
+  if(ai.status().backgroundRemaining===0&&speech.initiatedBy!=='observer'){speech.replyStatus='quota_paused';await save();return;}
   const controller = new AbortController();
   peerReplyMessages.add(speech.id);
   decisionControllers.set(a.id, controller);
@@ -563,7 +568,7 @@ Use your observations; do not invent events or explanations for unknown causes.
 Your state: ${JSON.stringify(perspective(a))}
 Recent exchanges: ${JSON.stringify(perceived(state.agentConversations.filter(m=>[m.from,m.to].includes(a.id)&&[m.from,m.to].includes(speaker.id)).slice(-8)))}
 ${speaker.name} said: ${JSON.stringify(perceivedText(speech.text))}
-Return ONLY JSON with reply:string and optional reflection:string.`, 'chat', {signal:controller.signal}));
+Return ONLY JSON with reply:string and optional reflection:string.`, 'chat', {signal:controller.signal,priority:speech.initiatedBy==='observer'?'interactive':'background'}));
       if (controller.signal.aborted) { speech.replyStatus = 'interrupted'; return; }
       if (!a.alive || !speaker.alive || !near(a, speaker)) { speech.replyStatus = 'unavailable'; return; }
       const reply = result.reply.trim().slice(0, 1500);
@@ -639,10 +644,12 @@ function publicAgent(a) {
 }
 
 function publicState() {
+  const timestamp=now();
   return {
     started: state.started,
-    now: now(),
-    worldNow: worldNow(),
+    now: timestamp,
+    worldNow: state.clockAnchorWorld+(timestamp-state.clockAnchorReal)*SPEED,
+    clock: { anchorWorld:state.clockAnchorWorld, anchorReal:state.clockAnchorReal, realDayMs:60000 },
     timeScale: SPEED,
     agents: state.agents.map(publicAgent),
     events: state.events.slice(0, 40),
@@ -787,7 +794,7 @@ const mime = {
 };
 const allowed = new Set([
   'index.html', 'icon.svg', 'manifest.json',
-  'sw.js', 'style.css', 'app.js', 'world.js', 'map.js'
+  'sw.js', 'style.css', 'app.js', 'world.js', 'map.js', 'clock.js'
 ]);
 
 function chat(agent, message) {
@@ -807,7 +814,7 @@ const server = http.createServer(async (req, res) => {
     if(restoring && req.method==='POST')return json(res,409,{error:'A backup is being restored. Please wait.'});
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, apiVersion: 8, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 9, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
     }
 
     if(url.pathname==='/api/save' && req.method==='POST'){
@@ -831,7 +838,7 @@ const server = http.createServer(async (req, res) => {
       try{
         for(const controller of decisionControllers.values())controller.abort();
         await Promise.allSettled([...agentTasks.values(),...peerReplies]);
-        candidate.worldSize=SIZE;candidate.clockSpeed=SPEED;candidate.lastTick=now();
+        candidate.worldSize=SIZE;candidate.clockSpeed=SPEED;candidate.lastTick=now();candidate.aiUsage=state.aiUsage;
         for(const a of candidate.agents)if(a.divineOrder)a.divineOrder.nextAt=now()+1000;
         // Save the validated replacement before exposing it to any request.
         if(!await storage.save(candidate))return json(res,503,{error:'The backup could not be saved. The current world was left unchanged.'});
@@ -1003,13 +1010,13 @@ async function start(port = Number(env.PORT || 3000), host = '0.0.0.0') {
     server.once('error', reject);
     server.listen(port, host, resolve);
   });
-  timers = [setInterval(advance, 1000), setInterval(() => { void decide(); }, autonomyIntervalMs),
-    setInterval(() => { if (!ai.status().ready) void ai.verify(); }, 60000)];
-  void ai.verify().then(async()=>{
+  timers = [setInterval(advance, 1000), setInterval(() => { void decide(); }, autonomyIntervalMs)];
+  // Real decisions verify Gemini; repeated health probes would spend the free quota.
+  void (async()=>{
     let remaining=Math.min(5,state.agents.filter(a=>a.alive&&a.age>=18).length);
     const worker=async()=>{while(timers.length&&remaining-->0)await decide();};
     await Promise.all([worker(),worker()]);
-  });
+  })();
   return server.address();
 }
 async function stop() {

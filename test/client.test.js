@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {createWorldClock} from '../clock.js';
 import { fixture, createRequest, response, until } from './helpers.js';
 
 function client(fetchImpl) {
@@ -13,10 +14,10 @@ function client(fetchImpl) {
   };
   const context = vm.createContext({
     document:{getElementById:element,addEventListener(){}}, navigator:{},
-    fetch:fetchImpl, TextDecoder, Date, setInterval(){}, console,
+    fetch:fetchImpl, TextDecoder, Date, AbortSignal, performance,createWorldClock, setInterval(){}, console,
     createMap:()=>({update(){},zoomIn(){},zoomOut(){},focus(){},overview(){}})
   });
-  const source = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/,'');
+  const source = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/gm,'');
   vm.runInContext(source,context);
   return {context,element};
 }

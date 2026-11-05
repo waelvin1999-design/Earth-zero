@@ -13,14 +13,15 @@ export class AIError extends Error {
 
 // Only fixed, actionable messages leave this module. Provider bodies and keys
 // must never reach public responses or logs (providers may echo credentials).
-export function createGemini({ key = '', model = 'gemini-3.8-flash',
-  fetchImpl = fetch, now = Date.now, timeoutMs = 45000,
+function createModelGemini({ key = '', model = 'gemini-3.8-flash',
+  quota = {}, fetchImpl = fetch, now = Date.now, timeoutMs = 45000,
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   key = key.trim();
   model = model.trim().replace(/^models\//, '') || 'gemini-3.8-flash';
   let lastSuccess = null;
-  let error = null;
-  let cooldownUntil = 0;
+  let error = Number(quota.until)>now()?new AIError('rate_limit','Gemini quota is paused. Local work continues; retry after the quota resets.',429):null;
+  let cooldownUntil = Number(quota.until) || 0;
+  let rateFailures = Number(quota.failures) || 0;
   let checking = false;
   let probe;
 
@@ -62,12 +63,24 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
         }
         if (!response.ok) {
           // Consume the body without logging it, even if it is not JSON.
-          await response.text();
+          const body = await response.text();
           const code = response.status;
           if (code === 429) {
-            const retry = Number(response.headers.get('retry-after'));
-            cooldownUntil = now() + Math.max(30000, Math.min(300000, (retry || 30) * 1000));
-            throw new AIError('rate_limit', 'Gemini quota or rate limit reached. Check Google AI Studio quota/billing and retry later.', 429);
+            // Inspect only quota classes and retry durations; never expose provider text.
+            let details=[];try{const value=JSON.parse(body).error?.details;if(Array.isArray(value))details=value.filter(d=>d&&typeof d==='object');}catch{}
+            const daily=details.some(d=>Array.isArray(d.violations)&&d.violations.some(v=>/perday|per_day|daily/i.test(String(v.quotaId)+' '+String(v.quotaMetric))));
+            const delay=details.map(d=>Number(String(d.retryDelay||'').replace(/s$/,''))).find(n=>n>0)||0;
+            const header=response.headers.get('retry-after');
+            const retry=Number(header)||(header?Math.max(0,(Date.parse(header)-now())/1000):0)||delay;
+            rateFailures++;
+            // RPD resets at midnight Pacific. Find the next date boundary, including DST.
+            const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format;
+            let reset=now()+60000;
+            if(daily){const today=date(now());while(date(reset)===today)reset+=60000;}
+            const backoff=Math.min(3600000,30000*2**Math.min(rateFailures-1,7));
+            cooldownUntil=daily?reset:now()+Math.max(backoff,Math.min(86400000,retry*1000));
+            Object.assign(quota,{until:cooldownUntil,failures:rateFailures});
+            throw new AIError('rate_limit', 'Gemini quota or rate limit reached. Local work continues; try chatting after the quota resets.', 429);
           }
           if ([500, 502, 503, 504].includes(code) && attempt === 0) { await sleep(1000); continue; }
           if ([401, 403].includes(code)) throw new AIError('credentials', 'Gemini rejected access. Check GEMINI_API_KEY and its API restrictions in Render.');
@@ -98,6 +111,8 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
         lastSuccess = now();
         error = null;
         cooldownUntil = 0;
+        rateFailures = 0;
+        Object.assign(quota,{until:0,failures:0});
         return result;
       }
     } catch (cause) {
@@ -117,5 +132,59 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
       .finally(() => { checking = false; probe = null; });
     return probe;
   }
-  return { generate, verify, status };
+  function timedOut(){
+    error=new AIError('timeout','Gemini did not answer in time. Local work continues; please try again.');
+    cooldownUntil=Math.max(cooldownUntil,now()+60000);
+    return error;
+  }
+  return { generate, verify, status, timedOut };
+}
+
+// Background planning has a separate allowance so idle worlds cannot consume
+// every free request. Interactive chats still fan out concurrently across adults.
+export function createGemini(options={}) {
+  const {now=Date.now,model='gemini-3.8-flash',fallbackModels=[],backgroundDailyLimit=20,requestTimeoutMs=90000,usage={}}=options;
+  const models=[...new Set([model,...(Array.isArray(fallbackModels)?fallbackModels:String(fallbackModels).split(','))]
+    .map(m=>m.trim().replace(/^models\//,'')).filter(Boolean))].slice(0,4);
+  if(!models.length)models.push('gemini-3.8-flash');
+  usage.models ||= {};
+  const clients=models.map(m=>createModelGemini({...options,model:m,quota:usage.models[m] ||= {}}));
+  let active=0,checking=false,probe;
+  const budget=()=>{
+    const day=new Date(now()).toISOString().slice(0,10);
+    if(usage.day!==day){usage.day=day;usage.background=0;}
+    return Math.max(0,backgroundDailyLimit-(usage.background||0));
+  };
+  function status(){
+    const result=clients[active].status(),available=clients.some(c=>!c.status().retryAt);
+    const retries=clients.map(c=>c.status().retryAt).filter(Boolean);
+    return {...result,checking,state:checking?'checking':result.state,
+      retryAt:available?null:Math.min(...retries),backgroundRemaining:budget(),backgroundDailyLimit};
+  }
+  async function generate(prompt,kind='chat',options={}){
+    if(options.signal?.aborted)throw new AIError('cancelled','Autonomous work yielded to a conversation.',499);
+    const background=kind==='decision'||options.priority==='background';
+    if(background){
+      if(!budget())throw new AIError('background_budget','Background planning paused to reserve free Gemini quota for conversations. Local work continues.',429);
+      usage.background=(usage.background||0)+1;
+    }
+    const deadline=AbortSignal.timeout(Math.min(requestTimeoutMs,options.priority==='background'||kind==='decision'?45000:90000));
+    const signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
+    let failure;
+    const order=[active,...clients.map((_,index)=>index).filter(index=>index!==active)];
+    for(const index of order){
+      const client=clients[index],health=client.status();
+      if(health.retryAt){const code=health.error?.code||'cooldown';failure ||= new AIError(code,health.error?.message||'Gemini is recovering. Please retry shortly.',code==='rate_limit'?429:503);continue;}
+      try{const result=await client.generate(prompt,kind,{...options,signal});active=index;return result;}
+      catch(e){if(deadline.aborted&&!options.signal?.aborted)throw client.timedOut();failure=e;if(!['rate_limit','model','provider','timeout','network'].includes(e.code))throw e;}
+    }
+    throw failure;
+  }
+  function verify(){
+    if(probe||!status().configured)return probe||Promise.resolve();
+    checking=true;
+    probe=generate('Return only JSON: {"ok":true}','probe').catch(()=>{}).finally(()=>{checking=false;probe=null;});
+    return probe;
+  }
+  return {generate,verify,status};
 }
