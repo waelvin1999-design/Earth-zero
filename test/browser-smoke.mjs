@@ -33,6 +33,7 @@ try {
     await page.goto(base);
     await page.locator('#agents .agent').first().waitFor();
     assert.equal(await page.locator('#agents .agent').count(),5);
+    await page.waitForFunction(()=>/Day \d+ · next day in \d+s/.test(document.getElementById('dayProgress').textContent));
     if(width===320) assert.equal(await page.locator('#aiStatus').textContent(),'Not verified');
     await app.ai.verify();
     await page.reload();

@@ -21,7 +21,7 @@ export const until = async predicate => {
 export async function fixture(t, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'earth-test-'));
   const file = path.join(dir, 'world.json');
-  const app = createApp({ ...options, env: { DATA_FILE: file, GEMINI_API_KEY: 'test-key-never-expose', ...options.env } });
+  const app = createApp({ ...options, env: { DATA_FILE: file, GEMINI_API_KEY: 'test-key-never-expose', LOCAL_AUTONOMY:'false', ...options.env } });
   const base = 'http://earth-zero.test';
   const request = createRequest(app);
   const get = route => request(new URL(route, base));

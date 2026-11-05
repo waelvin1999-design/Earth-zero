@@ -16,6 +16,9 @@ Open `http://localhost:3000`. `npm start` does **not** read `.env` automatically
 | --- | --- |
 | `GEMINI_API_KEY` | Required for genuine AI conversations and autonomous decisions. Keep it server-side. |
 | `GEMINI_MODEL` | Optional; defaults to `gemini-3.8-flash`. A leading `models/` is accepted. |
+| `GEMINI_FALLBACK_MODELS` | Optional comma-separated models available to the same Google project, tried after model/quota/provider failures. No extra keys or paid resources are created. |
+| `AI_BACKGROUND_DAILY_LIMIT` | Background planning/replies per UTC day, default 20. Human chats and manually started conversations have priority. Persists with the world. |
+| `LOCAL_AUTONOMY` | Default enabled; set `false` to disable local outage planning. |
 | `DATA_FILE` | Absolute path to the world JSON file on persistent storage. Defaults to `earth-zero-data.json` beside `server.js`. Keep your existing path if you already have data. |
 | `DATA_DIR` | Optional directory for `earth-zero-data.json` when `DATA_FILE` is unset. |
 | `PORT` | HTTP port, default 3000. Render sets this itself. |
@@ -25,16 +28,16 @@ Open `http://localhost:3000`. `npm start` does **not** read `.env` automatically
 
 The old README described `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL`. Those are **not used** by this Gemini integration. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` instead. `.env.example` contains names and example paths, never a real key.
 
-Google currently lists [`gemini-3.8-flash`](https://aistudio.google.com/docs/models/gemini-3.8-flash) as a stable text model with structured output support (checked November 4, 2026). Availability and quota still depend on your project. The application verifies an actual JSON generation at startup; having an environment variable alone never means “Connected.” There is no silent fallback to a different model or scripted chatbot.
+Google currently lists [`gemini-3.8-flash`](https://aistudio.google.com/docs/models/gemini-3.8-flash) as a stable text model with structured output support (checked November 4, 2026). Availability and quota still depend on your project. The application verifies actual JSON generations, including startup decisions; having an environment variable alone never means “Connected.” Only explicitly configured `GEMINI_FALLBACK_MODELS` are attempted after quota/model/provider failures, with the actual verified model shown in status. No scripted reply impersonates Gemini.
 
 ## Conversations and autonomous behavior
 
 - Individual chats include that person's recent conversation, memories, traits, relationships and knowledge.
 - “Talk to Everyone” starts requests for **all living adults concurrently**. NDJSON replies appear as each person finishes; the JSON endpoint remains compatible with older clients. A slow or unavailable person does not discard other replies.
 - Human conversations with the same person are serialized to preserve history. An incoming conversation cancels an unfinished autonomous model request for that person, so a slow background decision does not block the user. Interrupted decisions do not mark Gemini as disconnected or create fictional actions. Group messages and replies are saved on arrival, including partial failures and completed replies after a browser disconnects.
-- The scheduler starts one autonomous decision every five seconds by default (configurable with `AUTONOMY_INTERVAL_SECONDS`), cycling fairly through available adults with at least 30 seconds between decisions per person. With five founding agents this is about ten decisions per minute, plus chats and periodic verification. Set provider spending limits accordingly. Busy agents do not block everyone else.
-- Decisions see nearby terrain and resources, needs, inventories, relationships and known designs. They may explore, gather, eat, drink, rest, care for children, communicate, experiment, invent, build, trade, found institutions or reproduce. No action is guaranteed or assigned in advance.
-- Model errors distinguish missing configuration, invalid access/model, quota, timeout, blocked output and malformed responses. Transient failures retry once; cooldowns prevent storms. Provider bodies and credentials never go into public errors or logs.
+- The scheduler starts one autonomous decision every five seconds by default (configurable with `AUTONOMY_INTERVAL_SECONDS`), cycling fairly through available adults with at least 30 seconds between decisions per person. Background planning and autonomous peer replies share a persisted daily allowance (20 by default), reserving the remaining provider quota for human conversations. Actual decisions verify the connection; periodic generation probes no longer consume idle quota. Busy agents do not block everyone else.
+- Decisions see nearby terrain and resources, needs, inventories, relationships and known designs. They may explore, gather, eat, drink, rest, care for children, communicate, experiment, invent, build, trade, found institutions or reproduce. During API outages a small local survival policy can explore, gather, experiment, share findings and supplies, resume known prototypes, and attempt a bound-frame shelter after discovering binding. These local choices use the same actual inventory, trials and construction rules. Novel language-based designs and conversations still require available Gemini quota; this is an abstract game, not an unrestricted physics or invention simulator.
+- Model errors distinguish missing configuration, invalid access/model, quota, timeout, blocked output and malformed responses. Transient failures retry once; per-model cooldowns prevent storms. Daily quota failures wait until midnight Pacific; minute-limit retries back off exponentially and honor provider retry hints. Exhausting all configured free models still prevents genuine chats until quota returns. Provider bodies and credentials never go into public errors or logs.
 
 ## Secret influence and faster autonomous work
 
@@ -154,3 +157,5 @@ GitHub Actions runs unit tests on Node 20/22/24 and browser tests at 320, 360, 4
 ## Prototype boundaries
 
 Anyone who knows the deployed URL can talk to the agents. Add authentication before sharing a private world. The simulation is a game/research prototype, not evidence of consciousness. Natural-language claims are untrusted; only validated server-side actions change state. Long-lived worlds accumulate data; monitor disk use and keep backups. Provider availability, cost and host uptime remain deployment responsibilities.
+
+The world clock exposes a stable anchor and renders from browser monotonic elapsed time: exactly 86,400 simulated seconds per 60 real seconds. Day number and the real-second countdown show this directly. Delayed polls cannot rewind the display, and foregrounding an Android tab resynchronizes it. Hunger, thirst and energy continue to use real elapsed time.
