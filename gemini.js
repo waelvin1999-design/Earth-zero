@@ -74,7 +74,7 @@ function createModelGemini({ key = '', model = 'gemini-3.8-flash',
             const retry=Number(header)||(header?Math.max(0,(Date.parse(header)-now())/1000):0)||delay;
             rateFailures++;
             // RPD resets at midnight Pacific. Find the next date boundary, including DST.
-            const date=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+            const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format;
             let reset=now()+60000;
             if(daily){const today=date(now());while(date(reset)===today)reset+=60000;}
             const backoff=Math.min(3600000,30000*2**Math.min(rateFailures-1,7));
