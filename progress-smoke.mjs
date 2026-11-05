@@ -5,10 +5,27 @@ async function api(path,body){
   const data=await r.json();if(!r.ok)throw Error('HTTP '+r.status+' at '+path);return data;
 }
 async function main(){
-  let ready=false;
+  let ready=false,transfer=null,oldStarted=null,lastCapture=0;
   const deadline=Date.now()+9*60000;
-  while(Date.now()<deadline){try{if((await api('/api/health')).apiVersion>=7){ready=true;break;}}catch{}await pause(5000);}
+  while(Date.now()<deadline){
+    try{
+      const health=await api('/api/health');
+      if(health.apiVersion>=8){ready=true;break;}
+      // Hold a native backup in this private process during the free-host handoff.
+      // Never log or upload plaintext world data. Refresh until traffic switches.
+      if(health.apiVersion>=7&&Date.now()-lastCapture>15000){
+        const candidate=await api('/api/save/export');lastCapture=Date.now();
+        if(oldStarted===null)oldStarted=candidate.world.started;
+        if(candidate.world.started===oldStarted)transfer=candidate;
+      }
+    }catch{}
+    await pause(5000);
+  }
   if(!ready)throw Error('New application did not become live.');
+  if(transfer){
+    await api('/api/save/import',transfer);
+    console.log('PROGRESS_LIVE_WORLD_HANDOFF=true');
+  }
   let state=await api('/api/state');const a=state.agents.find(a=>a.alive&&a.name==='Ari');if(!a)throw Error('Founder unavailable.');
   const marker='PRIVATE-CONTROL-'+crypto.randomUUID();
   await api('/api/intervene',{requestId:crypto.randomUUID(),target:a.id,gift:{name:'Smooth red pebble',category:'item',quantity:1,description:marker}});

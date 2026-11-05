@@ -44,7 +44,7 @@ export function nearestResource(state,a,material,radius=32) {
   return null;
 }
 const matchingProject=(state,a,step)=>state.inventions.filter(p=>a.knowledge.includes(p.id)&&
-  (p.id===step.projectId||p.name.toLowerCase()===String(step.projectName||'').toLowerCase())).at(-1);
+  (p.id===step.projectId||p.name.toLowerCase()===String(step.projectName||step.projectId||'').trim().toLowerCase())).at(-1);
 
 // Choose one bounded physical step. Nothing is granted or fabricated here.
 export function workStep(state,a,{now,act,intervalMs=5000}) {
@@ -79,10 +79,24 @@ export function workStep(state,a,{now,act,intervalMs=5000}) {
   if(a.needs.energy<30 || (a.recovering && a.needs.energy<80)){a.recovering=true;return perform({action:'rest'});}
   a.recovering=false;
   if(plan?.status==='blocked'&&now-(plan.blockedAt||0)>=30000)plan.status='working';
+  const followDesign=()=>{
+    if(!plan)return false;
+    const project=state.inventions.filter(p=>p.creator===a.id&&p.source!=='observer'&&p.created>=plan.startedAt&&
+      !state.buildings.some(b=>b.projectId===p.id)&&!state.vehicles.some(v=>v.projectId===p.id)&&!(a.inventory[p.id]>0)).at(-1);
+    if(!project)return false;
+    adoptPlan(a,[{action:'test',projectId:project.id},{action:'build',projectId:project.id}],`test and build ${project.name}`,now);
+    return true;
+  };
+  if(plan?.status==='completed'){followDesign();return null;}
   if(!plan||plan.status!=='working')return null;
   const step=plan.steps[plan.index];
   if(!step){plan.status='completed';plan.completedAt=now;return null;}
-  const advance=()=>{plan.index++;plan.remaining=0;plan.blocked=null;if(plan.index>=plan.steps.length){plan.status='completed';plan.completedAt=now;}};
+  const advance=()=>{plan.index++;plan.remaining=0;plan.blocked=null;if(plan.index>=plan.steps.length){plan.status='completed';plan.completedAt=now;followDesign();}};
+  const finishTesting=project=>{
+    const last=plan.index===plan.steps.length-1;advance();
+    const exists=state.buildings.some(b=>b.projectId===project.id)||state.vehicles.some(v=>v.projectId===project.id)||(a.inventory[project.id]||0)>0;
+    if(last&&a.workPlan===plan&&!exists)adoptPlan(a,[{action:'build',projectId:project.id}],`build ${project.name}`,now);
+  };
   const block=reason=>{plan.status='blocked';plan.blocked=reason;plan.blockedAt=now;};
   const ensureMaterials=(materials,depth=0)=>{
     if(depth>5){blocked='This component chain is too complex; I need to revise the design.';return false;}
@@ -107,7 +121,7 @@ export function workStep(state,a,{now,act,intervalMs=5000}) {
   if(['test','build'].includes(step.action)){
     const p=matchingProject(state,a,step);
     if(!p){block('I need to design or learn this project first.');return null;}
-    if(step.action==='test' && p.status==='tested'){advance();return null;}
+    if(step.action==='test' && p.status==='tested'){finishTesting(p);return null;}
     if(step.action==='build' && p.status!=='tested'){
       // Complete the same resource-backed trials before fabricating anything.
       const composites=Object.keys(p.materials).filter(k=>!RAW_RESOURCES.includes(k)).length;
@@ -120,7 +134,7 @@ export function workStep(state,a,{now,act,intervalMs=5000}) {
     if(p.status!=='tested'){
       perform({action:'test',projectId:p.id,method:step.method||'Check the assembly under repeated practical use.'});
       if(p.trials.at(-1)?.observation.includes('lacked sufficient components'))block('The design needs more components.');
-      if(p.status==='tested'&&step.action==='test')advance();
+      if(p.status==='tested'&&step.action==='test')finishTesting(p);
     }else{perform({action:'build',projectId:p.id});plan.remaining=(plan.remaining||step.quantity)-1;if(plan.remaining<=0)advance();}
     return null;
   }

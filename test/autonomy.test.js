@@ -70,3 +70,30 @@ test('saved plans blocked by the old item/material mismatch recover without eras
   for(let i=0;i<80&&a.workPlan.status!=='completed';i++){time+=5001;app.runAutonomousWork();}
   assert.equal(a.workPlan.status,'completed');assert.equal(a.inventory.wood,2);
 });
+
+test('a real provider-style plan ending at a proposal continues through trials and construction',async t=>{
+  let time=1000000;const {app}=await fixture(t,{now:()=>time,env:{GEMINI_API_KEY:''}});const a=app.state.agents[0];
+  adoptPlan(a,[{action:'invent',name:'Small roof',principle:'Bind wood and fiber into a roof',category:'structure',purpose:'shelter',materials:{wood:2,fiber:1}}],'establish shelter',time);
+  const random=Math.random;Math.random=()=>0;
+  try{for(let i=0;i<150&&!app.state.buildings.length;i++){time+=5001;app.advance();}}finally{Math.random=random;}
+  assert.equal(app.state.buildings.length,1);assert.equal(app.state.inventions[0].trials.length,2);
+  for(let i=0;i<10;i++){time+=5001;app.advance();}assert.equal(app.state.buildings.length,1,'does not duplicate a completed prototype');
+});
+
+test('provider names placed in projectId resolve only to designs the person actually knows',async t=>{
+  let time=1000000;const {app}=await fixture(t,{now:()=>time,env:{GEMINI_API_KEY:''}});const a=app.state.agents[0];
+  app.act(a,{action:'invent',name:'Lean-to Shelter',principle:'A roof of bound wood',category:'structure',purpose:'shelter',materials:['wood','wood','fiber']});
+  adoptPlan(a,[{action:'test',projectId:'Lean-to Shelter'},{action:'build',projectId:'Lean-to Shelter'}],'finish the shelter',time);
+  const random=Math.random;Math.random=()=>0;
+  try{for(let i=0;i<150&&!app.state.buildings.length;i++){time+=5001;app.advance();}}finally{Math.random=random;}
+  assert.equal(app.state.buildings.length,1);assert.equal(app.state.inventions[0].status,'tested');
+});
+
+test('a later plan ending with tests of an older design fabricates its first prototype',async t=>{
+  let time=1000000;const {app}=await fixture(t,{now:()=>time,env:{GEMINI_API_KEY:''}});const a=app.state.agents[0];
+  app.act(a,{action:'invent',name:'Existing roof',principle:'Bind a wooden roof',category:'structure',purpose:'shelter',materials:['wood','wood','fiber']});
+  time+=60000;adoptPlan(a,[{action:'test',projectId:'Existing roof'}],'test my earlier shelter',time);
+  const random=Math.random;Math.random=()=>0;
+  try{for(let i=0;i<150&&!app.state.buildings.length;i++){time+=5001;app.advance();}}finally{Math.random=random;}
+  assert.equal(app.state.buildings.length,1);assert.equal(app.state.inventions[0].status,'tested');
+});
