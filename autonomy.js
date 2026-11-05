@@ -5,6 +5,19 @@ const ACTIONS=new Set(['observe','explore','move','gather','eat','drink','rest',
   'form_faction','join_faction','declare_war','offer_peace','accept_peace','attack','defend','retreat','claim']);
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const count=v=>Number.isSafeInteger(v)?Math.max(1,Math.min(30,v)):1;
+export function normalizeStep(raw){
+  if(!raw||typeof raw!=='object')return raw;
+  const s={...(raw.parameters||raw.params||{}),...raw};
+  s.action=String(s.action||s.type||'').trim().toLowerCase();
+  s.material=s.material??s.item??s.resource;
+  if(typeof s.material==='string')s.material=s.material.trim().toLowerCase();
+  s.quantity=count(Number(s.quantity??s.amount??s.count??1));
+  s.projectId=s.projectId??s.designId??(typeof s.project==='string'?s.project:undefined);
+  s.projectName=s.projectName??s.designName??(typeof s.project==='string'?s.project:undefined);
+  if(s.materials&&!Array.isArray(s.materials)&&typeof s.materials==='object')s.materials=Object.entries(s.materials).map(([item,quantity])=>({item,quantity}));
+  if(Array.isArray(s.materials))s.materials=s.materials.map(m=>m&&typeof m==='object'?{...m,item:m.item??m.material??m.resource,quantity:m.quantity??m.amount??1}:m);
+  return Object.fromEntries(Object.entries(s).filter(([,value])=>value!==undefined));
+}
 export function validWorkPlan(plan){
   return !!plan&&typeof plan==='object'&&Array.isArray(plan.steps)&&plan.steps.length>0&&plan.steps.length<=12&&
     plan.steps.every(s=>s&&ACTIONS.has(s.action)&&Number.isSafeInteger(s.quantity)&&s.quantity>=1&&s.quantity<=30)&&
@@ -13,8 +26,10 @@ export function validWorkPlan(plan){
 }
 
 export function adoptPlan(a,steps,goal,now) {
-  if(!Array.isArray(steps)||!steps.length||steps.length>12||steps.some(s=>!s||!ACTIONS.has(s.action)))return false;
-  a.workPlan={goal:clean(goal,180)||a.goal,steps:structuredClone(steps).map(s=>({...s,quantity:count(s.quantity)})),
+  if(!Array.isArray(steps)||!steps.length||steps.length>12)return false;
+  const normalized=structuredClone(steps).map(normalizeStep);
+  if(normalized.some(s=>!s||!ACTIONS.has(s.action)))return false;
+  a.workPlan={goal:clean(goal,180)||a.goal,steps:normalized,
     index:0,remaining:0,status:'working',startedAt:now,nextAt:now+1000,completedActions:0,blocked:null};
   return true;
 }
@@ -35,6 +50,12 @@ const matchingProject=(state,a,step)=>state.inventions.filter(p=>a.knowledge.inc
 export function workStep(state,a,{now,act,intervalMs=5000}) {
   if(!a.alive||a.age<18||a.divineOrder)return null;
   const plan=a.workPlan;
+  if(plan?.steps){
+    plan.steps=plan.steps.map(normalizeStep);
+    if(plan.status==='blocked'&&plan.blocked==='I need a known raw material to gather.'&&RAW_RESOURCES.includes(plan.steps[plan.index]?.material)){
+      plan.status='working';plan.blocked=null;
+    }
+  }
   if(now<(a.nextWorkAt||0))return null;
   a.nextWorkAt=now+intervalMs;
   const perform=choice=>{const speech=act(a,choice);if(plan)plan.completedActions++;return speech;};
@@ -147,6 +168,7 @@ If you want shelter, propose your own structure design with purpose:"shelter", a
 There is no predetermined building recipe, profession or technology tree. Other designs and goals are welcome.
 Return action:"plan", goal:string, steps:[up to 12 ordinary actions]. Each step may have quantity:1..30.
 Gather steps accumulate that many units. The work loop finds nearby terrain and gathers one real unit per step.
+Use material:"wood" (or another resource) on gather steps; do not omit the resource field.
 Invent steps use the invention fields below. Later test/build steps may use projectName to refer to your design by name.
 Testing/building automatically gathers missing raw materials and makes known tested components; materials are consumed normally.
 Do not add unnecessary large gather steps when test/build already obtains what it needs.

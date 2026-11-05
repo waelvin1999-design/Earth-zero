@@ -139,9 +139,9 @@ test('intentional cancellation yields without retries or damaging verified Gemin
   assert.equal(ai.status().retryAt,null);
 });
 
-test('Flash-Lite requests explicitly use its supported minimal thinking level', async () => {
+for(const model of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite'])test(`${model} requests explicitly use its supported minimal thinking level`, async () => {
   let config;
-  const ai=createGemini({key:'secret',model:'gemini-3.5-flash-lite',fetchImpl:async(_,options)=>{
+  const ai=createGemini({key:'secret',model,fetchImpl:async(_,options)=>{
     config=JSON.parse(options.body).generationConfig;return response({reply:'Hello'});
   }});
   await ai.generate('Hi');

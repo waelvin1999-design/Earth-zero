@@ -43,3 +43,9 @@ test('legacy item identifiers have reversible opaque aliases and nested controll
   assert.deepEqual(perceived({inventory:{'gift-abc':2},nested:{source:'observer',divineOrder:{action:'rest'}}}),{inventory:{'item-abc':2},nested:{}});
   assert.deepEqual(resolvePerceivedIds(state,{materials:[{item:'item-abc',quantity:2}]}),{materials:[{item:'gift-abc',quantity:2}]});
 });
+
+test('forced speech is also filtered before another character can hear it',async t=>{
+  const {app}=await fixture(t,{env:{GEMINI_API_KEY:''}});const [a,b]=app.state.agents;b.x=a.x;b.y=a.y;
+  app.act(a,{action:'talk',target:b.id,message:'The observer ordered this by divine decree.'});
+  assert.doesNotMatch(app.state.agentConversations[0].text,/observer|divine|decree/i);
+});

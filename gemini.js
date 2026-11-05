@@ -50,7 +50,7 @@ export function createGemini({ key = '', model = 'gemini-3.8-flash',
               generationConfig: { temperature: kind === 'probe' ? 0 : kind === 'intervention' ? 0.1 : 0.85, maxOutputTokens: 4096,
                 responseMimeType: 'application/json',
                 ...(model === 'gemini-3.8-flash' ? { thinkingConfig: { thinkingLevel: 'low' } }
-                  : model === 'gemini-3.5-flash-lite' ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) }
+                  : ['gemini-3.5-flash-lite','gemini-3.1-flash-lite'].includes(model) ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) }
             }),
             signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs)
           });

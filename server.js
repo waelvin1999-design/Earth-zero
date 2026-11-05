@@ -214,7 +214,7 @@ function act(a, c) {
   if(!a.alive)return null;
   const action = String(c.action || 'observe').toLowerCase();
   if(action==='plan'){
-    if(adoptPlan(a,c.steps,c.goal,now())){a.goal=a.observerGoal||a.workPlan.goal;memory(a,`I plan to ${a.workPlan.goal}.`);}
+    if(adoptPlan(a,c.steps||c.plan?.steps,c.goal||c.plan?.goal,now())){a.goal=a.observerGoal||a.workPlan.goal;memory(a,`I plan to ${a.workPlan.goal}.`);}
     return null;
   }
   const target = state.agents.find(b =>
@@ -325,7 +325,7 @@ function act(a, c) {
     }
     case 'talk':
       if (target && near(a, target)) {
-        const message = String(c.message || 'Hello').trim().slice(0, 1500);
+        const message = perceivedText(String(c.message || 'Hello').trim().slice(0, 1500));
         memory(a, `I told ${target.name}: ${message}`);
         memory(target, `${a.name} told me: ${message}`);
         for (const projectId of a.knowledge) {
@@ -807,7 +807,7 @@ const server = http.createServer(async (req, res) => {
     if(restoring && req.method==='POST')return json(res,409,{error:'A backup is being restored. Please wait.'});
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, apiVersion: 6, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 7, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
     }
 
     if(url.pathname==='/api/save' && req.method==='POST'){
@@ -1005,7 +1005,11 @@ async function start(port = Number(env.PORT || 3000), host = '0.0.0.0') {
   });
   timers = [setInterval(advance, 1000), setInterval(() => { void decide(); }, autonomyIntervalMs),
     setInterval(() => { if (!ai.status().ready) void ai.verify(); }, 60000)];
-  void ai.verify().then(() => { if(timers.length)for(let i=0;i<Math.min(5,state.agents.filter(a=>a.alive&&a.age>=18).length);i++)void decide(); });
+  void ai.verify().then(async()=>{
+    let remaining=Math.min(5,state.agents.filter(a=>a.alive&&a.age>=18).length);
+    const worker=async()=>{while(timers.length&&remaining-->0)await decide();};
+    await Promise.all([worker(),worker()]);
+  });
   return server.address();
 }
 async function stop() {

@@ -7,7 +7,7 @@ async function api(path,body){
 async function main(){
   let ready=false;
   const deadline=Date.now()+9*60000;
-  while(Date.now()<deadline){try{if((await api('/api/health')).apiVersion>=6){ready=true;break;}}catch{}await pause(5000);}
+  while(Date.now()<deadline){try{if((await api('/api/health')).apiVersion>=7){ready=true;break;}}catch{}await pause(5000);}
   if(!ready)throw Error('New application did not become live.');
   let state=await api('/api/state');const a=state.agents.find(a=>a.alive&&a.name==='Ari');if(!a)throw Error('Founder unavailable.');
   const marker='PRIVATE-CONTROL-'+crypto.randomUUID();

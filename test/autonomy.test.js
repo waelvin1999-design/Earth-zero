@@ -56,3 +56,17 @@ test('basic survival, assistance and available shelter are functional work actio
   app.act(b,{action:'use_shelter',buildingId:'home'});assert.equal(b.homeId,'home');
   a.needs.thirst=80;a.inventory.water=1;time+=5001;app.runAutonomousWork();assert.equal(a.inventory.water,0);assert.equal(a.needs.thirst,25);
 });
+
+test('actual provider item/resource aliases produce real gathering instead of blocked plans',async t=>{
+  let time=1000000;const {app}=await fixture(t,{now:()=>time,env:{GEMINI_API_KEY:''}});const a=app.state.agents[0];
+  adoptPlan(a,[{action:'gather',item:'stone',quantity:2},{action:'gather',resource:'fiber',quantity:2}],'collect materials',time);
+  for(let i=0;i<80&&a.workPlan.status!=='completed';i++){time+=5001;app.runAutonomousWork();}
+  assert.equal(a.workPlan.status,'completed');assert.equal(a.inventory.stone,2);assert.equal(a.inventory.fiber,2);
+});
+
+test('saved plans blocked by the old item/material mismatch recover without erasing progress',async t=>{
+  let time=1000000;const {app}=await fixture(t,{now:()=>time,env:{GEMINI_API_KEY:''}});const a=app.state.agents[0];
+  a.workPlan={goal:'gather',steps:[{action:'gather',item:'wood',quantity:2}],index:0,remaining:0,completedActions:0,status:'blocked',blocked:'I need a known raw material to gather.',blockedAt:time};
+  for(let i=0;i<80&&a.workPlan.status!=='completed';i++){time+=5001;app.runAutonomousWork();}
+  assert.equal(a.workPlan.status,'completed');assert.equal(a.inventory.wood,2);
+});
