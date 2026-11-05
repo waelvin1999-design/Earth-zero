@@ -197,6 +197,7 @@ You may choose a single ordinary action if a plan is not useful right now. Suppl
 // learn through the same gathering, experiment, trial and construction rules.
 // This is a small survival policy, not a technology tree or a simulated AI reply.
 export function chooseLocalPlan(state,a,now) {
+  const localPlan=(...args)=>{const chosen=adoptPlan(...args);if(chosen)a.workPlan.origin='local';return chosen;};
   if(!a.alive||a.age<18||a.divineOrder||a.workPlan?.status==='working')return false;
   if(a.workPlan?.status==='blocked'){
     if(now-(a.workPlan.blockedSince||a.workPlan.blockedAt||now)<60000)return false;
@@ -208,34 +209,34 @@ export function chooseLocalPlan(state,a,now) {
     (p.medium!=='air'||Object.keys(p.materials).filter(m=>!RAW_RESOURCES.includes(m)).length>=2);
   const unbuilt=state.inventions.find(p=>feasible(p)&&a.knowledge.includes(p.id)&&p.source!=='observer'&&
     !state.buildings.some(b=>b.projectId===p.id)&&!state.vehicles.some(v=>v.projectId===p.id)&&!(a.inventory[p.id]>0)&&p.trials.length<16);
-  if(unbuilt)return adoptPlan(a,[{action:'test',projectId:unbuilt.id},{action:'build',projectId:unbuilt.id}],`finish ${unbuilt.name}`,now);
+  if(unbuilt)return localPlan(a,[{action:'test',projectId:unbuilt.id},{action:'build',projectId:unbuilt.id}],`finish ${unbuilt.name}`,now);
   const home=state.buildings.find(b=>b.purpose==='shelter'&&
     state.agents.filter(p=>p.alive&&p.homeId===b.id).length<(b.capacity||1)&&
     (!a.factionId||state.agents.find(p=>p.id===b.owner)?.factionId===a.factionId));
-  if(!a.homeId&&home)return adoptPlan(a,[{action:'move',dx:Math.sign(home.x-a.x),dy:Math.sign(home.y-a.y)},
+  if(!a.homeId&&home)return localPlan(a,[{action:'move',dx:Math.sign(home.x-a.x),dy:Math.sign(home.y-a.y)},
     {action:'use_shelter',buildingId:home.id}],`find a place in ${home.name}`,now);
   const collaborator=state.agents.find(b=>b.id!==a.id&&b.alive&&b.workPlan?.status==='working'&&
     b.workPlan.steps.some(s=>['test','build'].includes(s.action))&&
     Object.entries(a.inventory).some(([m,n])=>n>2&&RAW_RESOURCES.includes(m)));
   if(collaborator&&a.traits.cooperation>60){
     const material=Object.keys(a.inventory).find(m=>RAW_RESOURCES.includes(m)&&a.inventory[m]>2);
-    return adoptPlan(a,[{action:'assist',target:collaborator.id,material,quantity:1}],'share surplus with a collaborator',now);
+    return localPlan(a,[{action:'assist',target:collaborator.id,material,quantity:1}],'share surplus with a collaborator',now);
   }
   if(!a.homeId && a.discoveries.includes('a rough binding')){
     const amount=2+Math.floor((a.traits.caution||50)/40);
-    return adoptPlan(a,[{action:'invent',name:`${a.name}'s bound-frame shelter`,category:'structure',purpose:'shelter',
+    return localPlan(a,[{action:'invent',name:`${a.name}'s bound-frame shelter`,category:'structure',purpose:'shelter',
       principle:'Use the binding I observed to hold a supporting frame together; test whether it shelters me.',
       materials:[{item:'wood',quantity:amount},{item:'fiber',quantity:1}]},
       {action:'test',projectName:`${a.name}'s bound-frame shelter`},{action:'build',projectName:`${a.name}'s bound-frame shelter`}],
     'try a shelter based on my experiments',now);
   }
   const available=RAW_RESOURCES.filter(m=>!['water','berries'].includes(m)&&nearestResource(state,a,m,12));
-  if(available.length<2)return adoptPlan(a,[{action:'explore'}],'look for useful materials',now);
+  if(available.length<2)return localPlan(a,[{action:'explore'}],'look for useful materials',now);
   const neighbour=state.agents.find(b=>b.alive&&b.id!==a.id&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)<=4);
   const finding=a.discoveries.find(f=>neighbour&&!neighbour.discoveries.includes(f));
-  if(finding&&a.traits.sociability>=40)return adoptPlan(a,[{action:'talk',target:neighbour.id,message:`I observed ${finding}. What have you learned?`}],'share an observation with someone nearby',now);
+  if(finding&&a.traits.sociability>=40)return localPlan(a,[{action:'talk',target:neighbour.id,message:`I observed ${finding}. What have you learned?`}],'share an observation with someone nearby',now);
   const pair=!a.homeId&&available.includes('wood')&&available.includes('fiber')?['wood','fiber']:
     [...available].sort(()=>Math.random()-.5).slice(0,2);
-  return adoptPlan(a,[...pair.map(material=>({action:'gather',material,quantity:2})),
+  return localPlan(a,[...pair.map(material=>({action:'gather',material,quantity:2})),
     {action:'experiment',materials:pair},{action:'explore'}],'collect, compare and experiment with local materials',now);
 }

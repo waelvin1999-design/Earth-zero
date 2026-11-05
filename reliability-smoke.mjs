@@ -6,11 +6,11 @@ async function request(path,body,headers={}){
 async function api(path,body){const r=await request(path,body);if(!r.ok)throw Error('HTTP '+r.status+' at '+path);return r.json();}
 async function main(){
   let ready=false,transfer=null,oldStarted=null,lastCapture=0;
-  const deadline=Date.now()+10*60000;
+  const deadline=Date.now()+30*60000;
   while(Date.now()<deadline){
     try{
       const h=await api('/api/health');
-      if(h.apiVersion>=9){ready=true;break;}
+      if(h.apiVersion>=10){ready=true;break;}
       if(Date.now()-lastCapture>15000){
         const candidate=await api('/api/save/export');lastCapture=Date.now();
         if(oldStarted===null)oldStarted=candidate.world.started;
@@ -19,7 +19,7 @@ async function main(){
     }catch{}
     await pause(5000);
   }
-  if(!ready)throw Error('Version 9 did not become live.');
+  if(!ready)throw Error('Version 10 did not become live.');
   if(transfer){await api('/api/save/import',transfer);console.log('RELIABILITY_WORLD_HANDOFF=true');}
   let world=await api('/api/state');
   for(const name of ['Ari','Morgan','River','Ash','Sage'])if(!world.agents.some(a=>a.name===name))throw Error('Founder missing.');

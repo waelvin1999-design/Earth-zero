@@ -2,14 +2,14 @@ name: Live clock, conversations and construction
 on:
   workflow_dispatch:
   push:
-    branches: [fix/quota-autonomy-world-clock]
+    branches: [fix/continuous-work-mobile-updates]
     paths: [.github/workflows/reliability-smoke.yml]
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 24
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

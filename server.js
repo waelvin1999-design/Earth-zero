@@ -451,7 +451,7 @@ function runAutonomousWork(){
   if(restoring)return;
   for(const a of state.agents){
     if(agentTasks.has(a.id)||[...peerStarts.values()].some(p=>p.from===a.id||p.to===a.id))continue;
-    if(env.LOCAL_AUTONOMY!=='false'&&(!ai.status().configured || ai.status().retryAt || ai.status().backgroundRemaining===0))chooseLocalPlan(state,a,now());
+    if(env.LOCAL_AUTONOMY!=='false')chooseLocalPlan(state,a,now());
     const speech=workStep(state,a,{now:now(),act,intervalMs:workIntervalMs});
     if(speech)void respondToPeer(speech);
   }
@@ -531,7 +531,7 @@ async function decide() {
   // Slow people do not block others; each adult gets a turn about every 30s.
   for (let i = 0; i < adults.length; i++) {
     const a = i===0&&urgent?urgent:adults[state.nextAgent++ % adults.length];
-    if (a.divineOrder || a.workPlan?.status==='working' || agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
+    if (a.divineOrder || (a.workPlan?.status==='working'&&a.workPlan.origin!=='local') || agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
     a.lastDecision = now();
     const controller = new AbortController();
     decisionControllers.set(a.id, controller);
@@ -814,7 +814,7 @@ const server = http.createServer(async (req, res) => {
     if(restoring && req.method==='POST')return json(res,409,{error:'A backup is being restored. Please wait.'});
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, apiVersion: 9, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 10, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
     }
 
     if(url.pathname==='/api/save' && req.method==='POST'){
