@@ -20,6 +20,11 @@ const app = createApp({ env: { DATA_FILE: path.join(dir, 'world.json'), GEMINI_A
     return response({ reply: `${name} remembers the river 🌊. <script>untrusted</script>` });
   }
 });
+// A real, unbuilt proposal exposes the imported trial-progress UI without
+// background gathering changing the exact inventory assertions below.
+app.act(app.state.agents[0],{action:'invent',name:'Bound-frame roof',principle:'Bind a frame with fiber',category:'structure',purpose:'shelter',materials:['wood','wood','fiber']});
+app.state.agents[0].workPlan=null;
+app.state.inventions[0].trials.push({at:Date.now(),success:true,observation:'Assembly held'},{at:Date.now(),success:false,observation:'Joint slipped'});
 let browser;
 try {
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
@@ -33,6 +38,10 @@ try {
     await page.goto(base);
     await page.locator('#agents .agent').first().waitFor();
     assert.equal(await page.locator('#agents .agent').count(),5);
+    assert.ok((await page.locator('.agent-meta').first().textContent()).includes('Adult'));
+    assert.equal(await page.locator('.agent-activity').count(),5);
+    assert.equal(await page.locator('#inventions [role=progressbar]').first().getAttribute('aria-valuenow'),'1');
+    assert.ok((await page.locator('#inventions').textContent()).includes('1/2 successful trials'));
     await page.waitForFunction(()=>/Day \d+ · next day in \d+s/.test(document.getElementById('dayProgress').textContent));
     if(width===320) assert.equal(await page.locator('#aiStatus').textContent(),'Not verified');
     await app.ai.verify();
@@ -42,6 +51,9 @@ try {
     const before=await page.locator('#zoomLevel').textContent();
     await page.locator('#zoomIn').click();
     assert.notEqual(await page.locator('#zoomLevel').textContent(),before);
+    await page.locator('#zoomIn').click();
+    const detailImage=await page.locator('#mapCanvas').screenshot({path:`test-results/map-detail-${width}.png`});
+    if(width===320&&process.env.EXPORT_MAP_PREVIEW==='true')console.log('MAP_PREVIEW_BASE64='+detailImage.toString('base64'));
     await page.locator('#overview').click();
     assert.ok(parseInt(await page.locator('#zoomLevel').textContent())<10);
     await page.locator('#focusAgents').click();

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {createWorldClock} from '../clock.js';
+import {lifeStage,describeAction} from '../presentation.js';
 import { fixture, createRequest, response, until } from './helpers.js';
 
 function client(fetchImpl) {
@@ -14,7 +15,7 @@ function client(fetchImpl) {
   };
   const context = vm.createContext({
     document:{getElementById:element,addEventListener(){}}, navigator:{},
-    fetch:fetchImpl, TextDecoder, Date, AbortSignal, performance,createWorldClock, setInterval(){}, console,
+    fetch:fetchImpl, TextDecoder, Date, AbortSignal, performance,createWorldClock,lifeStage,describeAction, setInterval(){}, console,
     createMap:()=>({update(){},zoomIn(){},zoomOut(){},focus(){},overview(){}})
   });
   const source = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8').replace(/^import[^\n]+\n/gm,'');
@@ -77,4 +78,19 @@ test('offline refresh clears a previously connected display', async t => {
   await until(()=>element('aiStatus').textContent==='Connected');
   offline=true;await context.refresh();
   assert.equal(element('aiStatus').textContent,'Unknown (offline)');
+});
+
+test('imported activity, life stages and prototype progress display real data safely',async t=>{
+  const {app}=await fixture(t);const a=app.state.agents[0];
+  a.ageAtEpoch=61;a.lastAction={type:'gather',resource:'wood <script>unsafe</script>'};
+  app.act(a,{action:'invent',name:'Roof <img src=x>',principle:'Bind wood',category:'structure',purpose:'shelter',materials:['wood','wood','fiber']});
+  a.workPlan=null;a.lastAction={type:'gather',resource:'wood <script>unsafe</script>'};
+  app.state.inventions[0].trials.push({success:true,observation:'Held <script>unsafe</script>'},{success:false,observation:'Failed'});
+  const request=createRequest(app);const {element}=client((url,o)=>request(new URL(url,'http://earth-zero.test'),o));
+  await until(()=>element('inventions').innerHTML.includes('1/2 successful trials'));
+  assert.match(element('agents').innerHTML,/Elder/);
+  assert.match(element('agents').innerHTML,/Gathering wood &lt;script&gt;/);
+  assert.match(element('inventions').innerHTML,/width:50%/);
+  assert.match(element('inventions').innerHTML,/aria-valuenow="1"/);
+  assert.doesNotMatch(element('inventions').innerHTML,/<script>|<img/);
 });

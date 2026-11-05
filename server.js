@@ -794,7 +794,7 @@ const mime = {
 };
 const allowed = new Set([
   'index.html', 'icon.svg', 'manifest.json',
-  'sw.js', 'style.css', 'app.js', 'world.js', 'map.js', 'clock.js'
+  'sw.js', 'style.css', 'app.js', 'world.js', 'map.js', 'clock.js', 'presentation.js'
 ]);
 
 function chat(agent, message) {
@@ -814,7 +814,7 @@ const server = http.createServer(async (req, res) => {
     if(restoring && req.method==='POST')return json(res,409,{error:'A backup is being restored. Please wait.'});
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, apiVersion: 10, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 11, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
     }
 
     if(url.pathname==='/api/save' && req.method==='POST'){

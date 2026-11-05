@@ -33,3 +33,37 @@ test('map paints bounded terrain and supports zoom, full-world overview, pan and
   listeners.keydown({key:'Home',preventDefault(){}});assert.equal(zoom,100);
   const finalDraw=polygons;await until(()=>polygons>finalDraw);
 });
+
+test('movement animates actual positions, labels real activity, and stops drawing while idle',t=>{
+  const globals={window:globalThis.window,ResizeObserver:globalThis.ResizeObserver,requestAnimationFrame:globalThis.requestAnimationFrame};
+  t.after(()=>Object.assign(globalThis,globals));
+  globalThis.window={devicePixelRatio:1,matchMedia:()=>({matches:false})};
+  globalThis.ResizeObserver=class{constructor(callback){this.callback=callback;}observe(){this.callback([{contentRect:{width:320,height:350}}]);}};
+  let time=0,queue=[],x,labels=[];
+  globalThis.requestAnimationFrame=callback=>{queue.push(callback);return queue.length;};
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:t=>({width:t.length*6}),
+    ellipse:(cx)=>{x=cx;},fillText:text=>labels.push(text)},{get:(target,key)=>key in target?target[key]:()=>{}});
+  const canvas={getContext:()=>ctx,addEventListener(){},getBoundingClientRect:()=>({left:0,top:0})};
+  const map=createMap(canvas,{now:()=>time});
+  const w={started:1,worldSize:512,agents:[{id:'ari',name:'Ari',alive:true,x:10,y:10,lastAction:'gathered wood'}]};
+  const render=()=>{const callbacks=queue;queue=[];for(const fn of callbacks)fn();};
+  map.update(w);render();const start=x;
+  assert.ok(labels.includes('gathered wood'));assert.equal(queue.length,0);
+  map.update({...w,agents:[{...w.agents[0],x:14,lastAction:'explored (14, 10)'}]});render();
+  assert.equal(x,start);time=350;render();const middle=x;
+  assert.ok(middle>start);time=700;render();assert.ok(x>middle);assert.equal(queue.length,0);
+  assert.equal(w.agents[0].x,10,'animation never changes simulation coordinates');
+});
+
+test('zooming in adds terrain detail instead of replacing it with larger regions',t=>{
+  const globals={window:globalThis.window,ResizeObserver:globalThis.ResizeObserver,requestAnimationFrame:globalThis.requestAnimationFrame};
+  t.after(()=>Object.assign(globalThis,globals));globalThis.window={devicePixelRatio:1};
+  globalThis.ResizeObserver=class{constructor(fn){this.fn=fn;}observe(){this.fn([{contentRect:{width:320,height:350}}]);}};
+  let queue=[],labels=[];globalThis.requestAnimationFrame=fn=>{queue.push(fn);return queue.length;};
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:t=>({width:t.length*6}),fillText:text=>labels.push(text)}, {get:(t,k)=>k in t?t[k]:()=>{}});
+  const map=createMap({getContext:()=>ctx,addEventListener(){}});
+  const render=()=>{const jobs=queue;queue=[];for(const fn of jobs)fn();};
+  map.update({worldSize:512,agents:[{name:'Ari',alive:true,x:10,y:10}]});render();
+  map.overview();render();assert.ok(labels.at(-1).includes('Regional view'));
+  map.focus();for(let i=0;i<5;i++)map.zoomIn();render();assert.ok(labels.at(-1).includes('Terrain view'));
+});

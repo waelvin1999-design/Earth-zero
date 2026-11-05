@@ -10,7 +10,7 @@ async function main(){
   while(Date.now()<deadline){
     try{
       const h=await api('/api/health');
-      if(h.apiVersion>=10){ready=true;break;}
+      if(h.apiVersion>=11){ready=true;break;}
       if(Date.now()-lastCapture>15000){
         const candidate=await api('/api/save/export');lastCapture=Date.now();
         if(oldStarted===null)oldStarted=candidate.world.started;
@@ -19,11 +19,17 @@ async function main(){
     }catch{}
     await pause(5000);
   }
-  if(!ready)throw Error('Version 10 did not become live.');
+  if(!ready)throw Error('Version 11 did not become live.');
   if(transfer){await api('/api/save/import',transfer);console.log('RELIABILITY_WORLD_HANDOFF=true');}
   let world=await api('/api/state');
   for(const name of ['Ari','Morgan','River','Ash','Sage'])if(!world.agents.some(a=>a.name===name))throw Error('Founder missing.');
   console.log('RELIABILITY_FOUNDERS_PRESERVED=true');
+  const html=await (await request('/')).text();
+  const client=await (await request('/app.js')).text();
+  const map=await (await request('/map.js')).text();
+  const labels=await (await request('/presentation.js')).text();
+  if(!html.includes('/app.js?v=11')||!client.includes('successful trials')||!map.includes('chunkCache')||!labels.includes('Exploring nearby'))throw Error('Imported graphics/activity assets are not live.');
+  console.log('RELIABILITY_IMPORTED_UPDATES_LIVE=true');
   const start=world;
   // Sleep is in a CI worker; the interactive assistant remains available.
   await pause(60000);world=await api('/api/state');

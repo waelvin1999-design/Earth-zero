@@ -161,3 +161,5 @@ Anyone who knows the deployed URL can talk to the agents. Add authentication bef
 The world clock exposes a stable anchor and renders from browser monotonic elapsed time: exactly 86,400 simulated seconds per 60 real seconds. Day number and the real-second countdown show this directly. Delayed polls cannot rewind the display, and foregrounding an Android tab resynchronizes it. Hunger, thirst and energy continue to use real elapsed time.
 
 Physical work continues between model turns, including while Gemini is healthy. Model decisions can replace local plans; existing model-chosen construction plans continue uninterrupted. The Android app shell revalidates scripts and uses a versioned entry point so the clock and controls update promptly after deployment.
+
+Imported visual updates add stable terrain detail when zooming in, bounded tile caches, smooth movement between real agent positions, activity captions, life-stage labels and resource-backed prototype trial progress. Reduced-motion preferences disable movement interpolation. These display changes preserve the existing simulation, eligibility rules, conversation routes, hidden controls and save format.

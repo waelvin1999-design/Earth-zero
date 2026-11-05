@@ -1,5 +1,5 @@
-const CACHE = 'earth-zero-v7';
-const SHELL = ['/', '/app.js', '/clock.js', '/map.js', '/world.js', '/manifest.json', '/icon.svg'];
+const CACHE = 'earth-zero-v8';
+const SHELL = ['/', '/app.js', '/clock.js', '/presentation.js', '/map.js', '/world.js', '/manifest.json', '/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})))).then(() => self.skipWaiting()));
 });
