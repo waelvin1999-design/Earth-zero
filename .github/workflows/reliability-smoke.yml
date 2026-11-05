@@ -2,7 +2,7 @@ name: Live clock, conversations and construction
 on:
   workflow_dispatch:
   push:
-    branches: [fix/continuous-work-mobile-updates]
+    branches: [fix/import-map-activity-updates]
     paths: [.github/workflows/reliability-smoke.yml]
 permissions:
   contents: read
