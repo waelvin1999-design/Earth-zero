@@ -1,0 +1,19 @@
+name: Live secret influence and autonomous housing
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/secret-influence-autonomous-work]
+    paths: [.github/workflows/progress-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify hidden controls and observe real AI-designed, resource-backed construction
+        run: node progress-smoke.mjs

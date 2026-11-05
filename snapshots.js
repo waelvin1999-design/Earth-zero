@@ -2,6 +2,7 @@ import { parseWorld } from './storage.js';
 import { initializeCivilization } from './civilization.js';
 import { initializeWarfare } from './warfare.js';
 import {TRAITS} from './genetics.js';
+import {validWorkPlan} from './autonomy.js';
 
 export const SAVE_FORMAT='earth-zero-save-v1';
 export const snapshot=(state,now=Date.now())=>({format:SAVE_FORMAT,savedAt:now,world:structuredClone(state)});
@@ -34,6 +35,7 @@ export function restoreCandidate(envelope) {
     if(a.health!==undefined&&!number(a.health,0,100))bad();
     if(!number(a.ageAtEpoch)||!number(a.ageEpoch))bad();
     if(a.divineOrder && (!object(a.divineOrder)||!['attack','defend','retreat','gather','explore','rest','talk'].includes(a.divineOrder.action)))bad();
+    if(a.workPlan && !validWorkPlan(a.workPlan))bad();
     if(a.pregnancy && (!object(a.pregnancy)||!str(a.pregnancy.other)||!number(a.pregnancy.due)))bad();
   }
   for(const k of ['started','lastTick','clockAnchorReal','clockAnchorWorld'])if(!number(state[k]))bad();

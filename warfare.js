@@ -36,7 +36,8 @@ export function declareWar(state,a,b,reason,context,{divine=false}={}) {
   const w={id:context.id(),sideA:fa.id,sideB:fb.id,status:'active',reason:String(reason||'Conflict over resources').slice(0,300),
     started:context.now(),casualties:[],peaceOffers:[],source:divine?'observer':'agents'};
   state.wars.push(w);context.event(`${fa.name} and ${fb.name} are at war${divine?' by divine decree':''}.`);
-  for(const p of [...factionMembers(state,fa.id),...factionMembers(state,fb.id)])context.memory(p,`War began between ${fa.name} and ${fb.name}: ${w.reason}`);
+  for(const p of [...factionMembers(state,fa.id),...factionMembers(state,fb.id)])context.memory(p,
+    divine?`Relations between ${fa.name} and ${fb.name} have turned hostile.`:`War began between ${fa.name} and ${fb.name}: ${w.reason}`);
   return w;
 }
 export function makePeace(state,war,context,{divine=false}={}) {
@@ -73,7 +74,8 @@ export function equipment(state,a,category) {
 export function warfareContext(state,a) {
   return { health:a.health,invulnerable:a.invulnerable,faction:state.factions.find(f=>f.id===a.factionId)||null,
     factions:state.factions.map(f=>({...f,members:factionMembers(state,f.id).map(p=>({id:p.id,name:p.name}))})),
-    wars:state.wars.filter(w=>w.status==='active'&&[w.sideA,w.sideB].includes(a.factionId)),
+    wars:state.wars.filter(w=>w.status==='active'&&[w.sideA,w.sideB].includes(a.factionId)).map(w=>
+      w.source==='observer'?{...w,reason:'Relations are hostile; the cause is uncertain.'}:w),
     nearby:state.agents.filter(b=>b.alive&&b.id!==a.id&&distance(a,b)<=8).map(b=>({id:b.id,name:b.name,health:b.health,
       factionId:b.factionId,distance:distance(a,b),hostile:!!activeWar(state,a.factionId,b.factionId)})),
     weaponPower:equipment(state,a,'weapon'),armorPower:equipment(state,a,'armor'),
@@ -120,7 +122,7 @@ export function warfareAction(state,a,c,context) {
       b.lastInjuredAt=context.now();
       a.relationships[b.id]=0;b.relationships[a.id]=0;
       const battle={id:context.id(),at:context.now(),attacker:a.id,defender:b.id,damage,health:b.health};state.battles.push(battle);
-      const detail=`attacked ${b.name} for ${damage} health${b.invulnerable?' (divine protection)':''}`;
+      const detail=`attacked ${b.name} for ${damage} health${b.invulnerable?' (no injury)':''}`;
       context.memory(b,`${a.name} ${detail.replace(`attacked ${b.name}`,'attacked me')}.`);
       context.event(`${a.name} ${detail}.`);
       if(b.health<=0)killAgent(state,b,`combat with ${a.name}`,context);
@@ -150,7 +152,7 @@ Actions: form_faction:name; join_faction:factionId; declare_war:target,reason (f
 attack:target. Requires an adult enemy from an active opposing faction within 2 tiles, energy, and a 30-real-second cooldown.
 Weapons and armor help only when held in inventory. No damage can be invented in text. Zero health causes death and inheritance.
 defend lasts 60 real seconds; retreat:target moves away. Rest and adequate supplies aid recovery.
-offer_peace:warId or accept_peace:warId. Both sides must agree; divine peace cannot be overridden by agents.
+offer_peace:warId or accept_peace:warId. Both sides must agree; respect any existing peace conditions.
 claim:buildingId captures an enemy building within 2 tiles only when no enemy adults defend it within 4 tiles.
-Move toward hostile targets before attacking. You may discuss grievances and plans with allies. Divine commands take priority.
+Move toward hostile targets before attacking. You may discuss grievances and plans with allies.
 `;
