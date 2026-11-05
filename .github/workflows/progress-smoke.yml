@@ -2,7 +2,7 @@ name: Live secret influence and autonomous housing
 on:
   workflow_dispatch:
   push:
-    branches: [fix/secret-influence-autonomous-work]
+    branches: [fix/secret-influence-autonomous-work, fix/plan-parameter-aliases]
     paths: [.github/workflows/progress-smoke.yml]
 permissions:
   contents: read
