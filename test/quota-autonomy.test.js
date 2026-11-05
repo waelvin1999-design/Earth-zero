@@ -92,3 +92,18 @@ test('an overall deadline is a real provider timeout, while human cancellations 
   assert.equal(ai.status().ready,false);assert.equal(ai.status().error.code,'timeout');
   assert.ok(ai.status().retryAt>Date.now());
 });
+
+test('healthy Gemini does not leave agents idle between model turns, and can replace local plans',async t=>{
+  let time=1000000,calls=0;
+  const {app}=await fixture(t,{now:()=>time,env:{LOCAL_AUTONOMY:'true'},fetchImpl:async(_,o)=>{
+    calls++;return response(JSON.parse(o.body).contents[0].parts[0].text==='hi'?{reply:'Verified'}:{action:'plan',goal:'a new idea',steps:[{action:'observe'}]});
+  }});
+  await app.ai.generate('hi');assert.equal(app.ai.status().ready,true);
+  app.runAutonomousWork();const a=app.state.agents[0];
+  assert.equal(a.workPlan.status,'working');assert.equal(a.workPlan.origin,'local');
+  const before=a.workPlan.completedActions;
+  for(let i=0;i<5;i++){time+=5001;app.runAutonomousWork();}
+  assert.ok(a.workPlan.completedActions>before);
+  await app.decide();assert.equal(calls,2);assert.equal(a.workPlan.goal,'a new idea');
+  assert.notEqual(a.workPlan.origin,'local');
+});

@@ -7,7 +7,7 @@ import { createApp } from '../server.js';
 import { response } from './helpers.js';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'earth-browser-'));
-const app = createApp({ env: { DATA_FILE: path.join(dir, 'world.json'), GEMINI_API_KEY: 'browser-test-only-secret' },
+const app = createApp({ env: { DATA_FILE: path.join(dir, 'world.json'), GEMINI_API_KEY: 'browser-test-only-secret', LOCAL_AUTONOMY:'false' },
   fetchImpl: async (_, options) => {
     const prompt = JSON.parse(options.body).contents[0].parts[0].text;
     if (prompt.includes('"ok":true')) return response({ ok:true });
