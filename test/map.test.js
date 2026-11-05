@@ -67,3 +67,23 @@ test('zooming in adds terrain detail instead of replacing it with larger regions
   map.overview();render();assert.ok(labels.at(-1).includes('Regional view'));
   map.focus();for(let i=0;i<5;i++)map.zoomIn();render();assert.ok(labels.at(-1).includes('Terrain view'));
 });
+
+test('crowded activity labels remain inside the phone viewport and select the correct person',t=>{
+  const globals={window:globalThis.window,ResizeObserver:globalThis.ResizeObserver,requestAnimationFrame:globalThis.requestAnimationFrame};
+  t.after(()=>Object.assign(globalThis,globals));globalThis.window={devicePixelRatio:1};
+  globalThis.ResizeObserver=class{constructor(fn){this.fn=fn;}observe(){this.fn([{contentRect:{width:320,height:350}}]);}};
+  let queue=[],rects=[],selected;const events={};
+  globalThis.requestAnimationFrame=fn=>{queue.push(fn);return queue.length;};
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:t=>({width:t.length*6}),
+    fillRect:(x,y,w,h)=>{if(ctx.fillStyle==='#081c2dee')rects.push({x,y,w,h});}}, {get:(o,k)=>k in o?o[k]:()=>{}});
+  const canvas={getContext:()=>ctx,addEventListener:(n,fn)=>{events[n]=fn;},setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0})};
+  const agents=['Ari','Morgan','River','Ash','Sage'].map((name,i)=>({id:String(i),name,alive:true,x:10,y:10,lastAction:'gathered wood'}));
+  const map=createMap(canvas,{onSelect:a=>{selected=a.id;}});map.update({worldSize:512,agents});
+  const jobs=queue;queue=[];jobs.forEach(fn=>fn());assert.equal(rects.length,5);
+  for(let i=0;i<rects.length;i++){
+    const r=rects[i];assert.ok(r.x>=0&&r.y>=0&&r.x+r.w<=320&&r.y+r.h<=350);
+    for(const q of rects.slice(0,i))assert.ok(r.x>=q.x+q.w||q.x>=r.x+r.w||r.y>=q.y+q.h||q.y>=r.y+r.h,'label rectangles do not overlap');
+    const event={pointerId:1,clientX:r.x+r.w/2,clientY:r.y+5,type:'pointerup'};
+    events.pointerdown(event);events.pointerup(event);assert.equal(selected,String(i));
+  }
+});
