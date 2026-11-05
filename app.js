@@ -1,4 +1,4 @@
-import { createMap } from './map.js';
+import { createMap } from './map.js?v=11';
 import {lifeStage,describeAction} from './presentation.js';
 import { createWorldClock } from './clock.js';
 
