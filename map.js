@@ -30,7 +30,7 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {}, now 
     if(chunkCache.size>128)chunkCache.delete(chunkCache.keys().next().value);
     return tiles;
   }
-  let previous, moved = 0, frame;
+  let previous, moved = 0, frame, hitLabels=[];
   const iso = (x, y, z = 0) => ({ x: width / 2 + (x - camera.x - y + camera.y) * 18 * camera.zoom,
     y: height / 2 + (x - camera.x + y - camera.y) * 9 * camera.zoom - z * camera.zoom });
   const unproject = (x, y) => ({ x: camera.x + (x - width / 2) / (36 * camera.zoom) + (y - height / 2) / (18 * camera.zoom),
@@ -110,7 +110,7 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {}, now 
       const p = iso(v.x+0.5,v.y+0.5,relief(v.x,v.y));
       ctx.font = '18px sans-serif'; ctx.fillText(v.medium === 'air' ? '✈' : v.medium === 'water' ? '⛵' : '⚙',p.x,p.y);
     }
-    const time=now();let animating=false;
+    const time=now(),labels=[];let animating=false;
     const agents = world.agents.filter(a=>a.alive).sort((a,b)=>{const p=position(a,time),q=position(b,time);return p.x+p.y-q.x-q.y;});
     for (let i=0;i<agents.length;i++) {
       const a=agents[i],point=position(a,time),p=iso(point.x+0.5,point.y+0.5,point.z);
@@ -125,14 +125,27 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {}, now 
       ctx.fillStyle=color; ctx.beginPath(); ctx.arc(p.x,p.y-8,r,0,Math.PI*2); ctx.fill();
       ctx.strokeStyle=a.invulnerable?'#a9eaff':(world.wars || []).some(w=>w.status==='active'&&[w.sideA,w.sideB].includes(a.factionId))?'#ff735f':'#fff'; ctx.lineWidth=a.invulnerable?3:1.3; ctx.stroke();
       if(camera.zoom>0.2){ctx.fillStyle='#16262b';ctx.fillRect(p.x-9,p.y+5,18,3);ctx.fillStyle=(a.health ?? 100)<40?'#ef907a':'#85dca5';ctx.fillRect(p.x-9,p.y+5,18*Math.max(0,Math.min(100,a.health ?? 100))/100,3);}
-      if (camera.zoom > 0.25) {
-        const activity=describeAction(a.lastAction),caption=activity.length>25?activity.slice(0,24)+'…':activity;
-        const detailed=camera.zoom>0.65;
-        ctx.font='600 11px system-ui';const w=Math.min(180,Math.max(ctx.measureText(a.name).width,detailed?ctx.measureText(caption).width:0)+12);
-        ctx.fillStyle='#081c2ddd';ctx.fillRect(p.x-w/2,p.y-(detailed?45:32),w,detailed?30:16);
-        ctx.textAlign='center';ctx.fillStyle='#fff5df';ctx.fillText(a.name,p.x,p.y-(detailed?33:20),168);
-        if(detailed){ctx.font='10px system-ui';ctx.fillStyle='#b8dbc7';ctx.fillText(caption,p.x,p.y-20,168);}ctx.textAlign='left';
+      if(camera.zoom>0.25&&p.x>=0&&p.x<=width&&p.y>=0&&p.y<=height)labels.push({a,p,color});
+    }
+    hitLabels=[];
+    for(const {a,p,color} of labels){
+      const activity=describeAction(a.lastAction),caption=activity.length>25?activity.slice(0,24)+'…':activity;
+      const detailed=camera.zoom>0.65,h=detailed?30:16;
+      ctx.font='600 11px system-ui';const w=Math.min(width-8,180,Math.max(ctx.measureText(a.name).width,detailed?ctx.measureText(caption).width:0)+12);
+      const left=Math.max(4,Math.min(width-w-4,p.x-w/2)),preferred=p.y-(detailed?45:32);
+      let top;
+      for(let i=0;i<16;i++){
+        const offset=i===0?0:Math.ceil(i/2)*(h+4)*(i%2?-1:1),candidate=preferred+offset;
+        if(candidate<4||candidate+h>height-28)continue;
+        if(!hitLabels.some(r=>left<r.left+r.w+3&&left+w+3>r.left&&candidate<r.top+r.h+3&&candidate+h+3>r.top)){top=candidate;break;}
       }
+      if(top===undefined)continue;
+      const center=left+w/2;
+      ctx.strokeStyle='#a1c4b977';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y-10);ctx.lineTo(center,top+h);ctx.stroke();
+      ctx.fillStyle='#081c2dee';ctx.fillRect(left,top,w,h);
+      ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(a.name,center,top+12,w-10);
+      if(detailed){ctx.font='10px system-ui';ctx.fillStyle='#b8dbc7';ctx.fillText(caption,center,top+25,w-10);}ctx.textAlign='left';
+      hitLabels.push({a,left,top,w,h});
     }
     if(animating)draw();
     ctx.fillStyle='#d4e3dfbb';ctx.font='11px system-ui';ctx.fillText(`${world.worldSize} × ${world.worldSize} · ${step > 1 ? 'Regional view' : 'Terrain view'}`,14,height-16);
@@ -165,7 +178,9 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {}, now 
   });
   function release(e) {
     if(pointers.size===1&&moved<6&&e.type==='pointerup') {
-      const p=point(e);const candidates=(world?.agents||[]).filter(a=>a.alive).map(a=>{const q=position(a);return {a,p:iso(q.x+0.5,q.y+0.5,q.z)};});
+      const p=point(e),label=[...hitLabels].reverse().find(r=>p.x>=r.left&&p.x<=r.left+r.w&&p.y>=r.top&&p.y<=r.top+r.h);
+      if(label){onSelect(label.a);pointers.delete(e.pointerId);previous=gesture();return;}
+      const candidates=(world?.agents||[]).filter(a=>a.alive).map(a=>{const q=position(a);return {a,p:iso(q.x+0.5,q.y+0.5,q.z)};});
       candidates.sort((a,b)=>Math.hypot(a.p.x-p.x,a.p.y-p.y)-Math.hypot(b.p.x-p.x,b.p.y-p.y));
       if(candidates[0]&&Math.hypot(candidates[0].p.x-p.x,candidates[0].p.y-8-p.y)<30)onSelect(candidates[0].a);
     }
