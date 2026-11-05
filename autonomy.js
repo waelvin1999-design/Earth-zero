@@ -1,0 +1,158 @@
+import {RAW_RESOURCES,TERRAIN_RESOURCES,terrainAt} from './world.js';
+
+const ACTIONS=new Set(['observe','explore','move','gather','eat','drink','rest','care','talk','experiment','settle','reproduce',
+  'invent','test','build','assist','use_shelter','offer_trade','accept_trade','found_institution','join_institution','issue_currency','travel',
+  'form_faction','join_faction','declare_war','offer_peace','accept_peace','attack','defend','retreat','claim']);
+const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const count=v=>Number.isSafeInteger(v)?Math.max(1,Math.min(30,v)):1;
+export function validWorkPlan(plan){
+  return !!plan&&typeof plan==='object'&&Array.isArray(plan.steps)&&plan.steps.length>0&&plan.steps.length<=12&&
+    plan.steps.every(s=>s&&ACTIONS.has(s.action)&&Number.isSafeInteger(s.quantity)&&s.quantity>=1&&s.quantity<=30)&&
+    Number.isSafeInteger(plan.index)&&plan.index>=0&&plan.index<=plan.steps.length&&
+    ['working','blocked','completed'].includes(plan.status)&&Number.isSafeInteger(plan.remaining)&&plan.remaining>=0&&plan.remaining<=30;
+}
+
+export function adoptPlan(a,steps,goal,now) {
+  if(!Array.isArray(steps)||!steps.length||steps.length>12||steps.some(s=>!s||!ACTIONS.has(s.action)))return false;
+  a.workPlan={goal:clean(goal,180)||a.goal,steps:structuredClone(steps).map(s=>({...s,quantity:count(s.quantity)})),
+    index:0,remaining:0,status:'working',startedAt:now,nextAt:now+1000,completedActions:0,blocked:null};
+  return true;
+}
+export function nearestResource(state,a,material,radius=32) {
+  for(let r=0;r<=radius;r++)for(let dx=-r;dx<=r;dx++){
+    const dy=r-Math.abs(dx);
+    for(const offset of dy===0?[0]:[dy,-dy]){
+      const x=a.x+dx,y=a.y+offset;
+      if(x>=0&&y>=0&&x<state.worldSize&&y<state.worldSize&&TERRAIN_RESOURCES[terrainAt(x,y)].includes(material))return {x,y};
+    }
+  }
+  return null;
+}
+const matchingProject=(state,a,step)=>state.inventions.filter(p=>a.knowledge.includes(p.id)&&
+  (p.id===step.projectId||p.name.toLowerCase()===String(step.projectName||'').toLowerCase())).at(-1);
+
+// Choose one bounded physical step. Nothing is granted or fabricated here.
+export function workStep(state,a,{now,act,intervalMs=5000}) {
+  if(!a.alive||a.age<18||a.divineOrder)return null;
+  const plan=a.workPlan;
+  if(now<(a.nextWorkAt||0))return null;
+  a.nextWorkAt=now+intervalMs;
+  const perform=choice=>{const speech=act(a,choice);if(plan)plan.completedActions++;return speech;};
+  const moveTo=p=>perform({action:'move',dx:Math.sign(p.x-a.x),dy:Math.sign(p.y-a.y)});
+  let blocked=null;
+  const gather=material=>{
+    const p=nearestResource(state,a,material);
+    if(!p){blocked=`No nearby source of ${material}; I need to explore or trade.`;return false;}
+    if(p.x!==a.x||p.y!==a.y)moveTo(p);else perform({action:'gather',material});
+    return true;
+  };
+  // Basic survival continues without spending an API request for every sip/rest.
+  if(a.needs.thirst>=55){
+    if(a.inventory.water>0||terrainAt(a.x,a.y)==='water'||state.giftCatalog?.some(g=>g.category==='drink'&&a.inventory[g.id]>0))return perform({action:'drink'});
+    if(gather('water'))return null;
+  }
+  if(a.needs.hunger>=55){
+    if(a.inventory.berries>0||state.giftCatalog?.some(g=>g.category==='food'&&a.inventory[g.id]>0))return perform({action:'eat'});
+    if(gather('berries'))return null;
+  }
+  if(a.needs.energy<30 || (a.recovering && a.needs.energy<80)){a.recovering=true;return perform({action:'rest'});}
+  a.recovering=false;
+  if(plan?.status==='blocked'&&now-(plan.blockedAt||0)>=30000)plan.status='working';
+  if(!plan||plan.status!=='working')return null;
+  const step=plan.steps[plan.index];
+  if(!step){plan.status='completed';plan.completedAt=now;return null;}
+  const advance=()=>{plan.index++;plan.remaining=0;plan.blocked=null;if(plan.index>=plan.steps.length){plan.status='completed';plan.completedAt=now;}};
+  const block=reason=>{plan.status='blocked';plan.blocked=reason;plan.blockedAt=now;};
+  const ensureMaterials=(materials,depth=0)=>{
+    if(depth>5){blocked='This component chain is too complex; I need to revise the design.';return false;}
+    for(const [item,quantity] of Object.entries(materials))if((a.inventory[item]||0)<quantity){
+      if(RAW_RESOURCES.includes(item)){gather(item);return false;}
+      const component=state.inventions.find(p=>p.id===item&&p.status==='tested'&&a.knowledge.includes(p.id));
+      if(!component){blocked=`I need to trade for or discover a source of ${item}.`;return false;}
+      if(['structure','vehicle'].includes(component.category)){blocked='I need a portable component rather than consuming a building or vehicle.';return false;}
+      if(!ensureMaterials(component.materials,depth+1))return false;
+      perform({action:'build',projectId:component.id});return false;
+    }
+    return true;
+  };
+  if(step.action==='gather'){
+    if(!RAW_RESOURCES.includes(step.material)){block('I need a known raw material to gather.');return null;}
+    const before=a.inventory[step.material]||0;
+    gather(step.material);
+    if(blocked){block(blocked);return null;}
+    if((a.inventory[step.material]||0)>before){plan.remaining=(plan.remaining||step.quantity)-1;if(plan.remaining<=0)advance();}
+    return null;
+  }
+  if(['test','build'].includes(step.action)){
+    const p=matchingProject(state,a,step);
+    if(!p){block('I need to design or learn this project first.');return null;}
+    if(step.action==='test' && p.status==='tested'){advance();return null;}
+    if(step.action==='build' && p.status!=='tested'){
+      // Complete the same resource-backed trials before fabricating anything.
+      const composites=Object.keys(p.materials).filter(k=>!RAW_RESOURCES.includes(k)).length;
+      const units=Object.values(p.materials).reduce((sum,n)=>sum+n,0);
+      if(units<(p.category==='vehicle'?(p.medium==='air'?8:p.medium==='water'?4:3):p.category==='structure'?3:1)||
+        (p.category==='vehicle'&&p.medium==='air'&&composites<2)){block('The design needs more components before it can work.');return null;}
+    }
+    if(p.trials.length>=16&&p.status!=='tested'){block('Repeated trials failed; I need to revise this design.');return null;}
+    if(!ensureMaterials(p.materials)){if(blocked)block(blocked);return null;}
+    if(p.status!=='tested'){
+      perform({action:'test',projectId:p.id,method:step.method||'Check the assembly under repeated practical use.'});
+      if(p.trials.at(-1)?.observation.includes('lacked sufficient components'))block('The design needs more components.');
+      if(p.status==='tested'&&step.action==='test')advance();
+    }else{perform({action:'build',projectId:p.id});plan.remaining=(plan.remaining||step.quantity)-1;if(plan.remaining<=0)advance();}
+    return null;
+  }
+  if(step.action==='assist'){
+    const target=state.agents.find(b=>b.alive&&(b.id===step.target||b.name===step.target));
+    if(!target){block('My collaborator is unavailable.');return null;}
+    if(!a.inventory[step.material]){gather(step.material);if(blocked)block(blocked);return null;}
+    if(Math.abs(a.x-target.x)+Math.abs(a.y-target.y)>4){moveTo(target);return null;}
+  }
+  let choice=step;
+  if(step.action==='assist')choice={...step,quantity:Math.min(10,plan.remaining||step.quantity)};
+  if(['talk','care','reproduce'].includes(step.action)){
+    const target=state.agents.find(b=>b.alive&&(b.id===step.target||b.name===step.target));
+    if(!target){block('The person I wanted to approach is unavailable.');return null;}
+    if(Math.abs(a.x-target.x)+Math.abs(a.y-target.y)>4){moveTo(target);return null;}
+  }
+  if(step.action==='experiment'){
+    const inputs=Array.isArray(step.materials)?step.materials:[];
+    if(inputs.length<2||inputs.some(m=>!RAW_RESOURCES.includes(m))){block('I need at least two known raw materials for this experiment.');return null;}
+    const materials={};for(const m of inputs)materials[m]=(materials[m]||0)+1;
+    if(!ensureMaterials(materials)){if(blocked)block(blocked);return null;}
+  }
+  if(step.action==='use_shelter'&&!step.buildingId){
+    const p=matchingProject(state,a,step);
+    const building=state.buildings.find(b=>b.purpose==='shelter'&&(b.owner===a.id||b.projectId===p?.id));
+    if(!building){block('I need an available shelter first.');return null;}
+    if(Math.abs(a.x-building.x)+Math.abs(a.y-building.y)>4){moveTo(building);return null;}
+    choice={...step,buildingId:building.id};
+  }
+  const stockBefore=step.action==='assist'?(a.inventory[step.material]||0):0;
+  const speech=perform(choice);
+  if(step.action==='invent'&&!state.inventions.some(p=>a.knowledge.includes(p.id)&&p.name.toLowerCase()===String(step.name||'').toLowerCase())){block('I need a viable design using known materials.');return speech;}
+  if(step.action==='use_shelter'&&!a.homeId){block('The shelter is unavailable or full.');return speech;}
+  plan.remaining=(plan.remaining||step.quantity)-(step.action==='assist'?stockBefore-(a.inventory[step.material]||0):1);
+  if(step.action==='assist'&&stockBefore===(a.inventory[step.material]||0)){block('I could not transfer these supplies.');return speech;}
+  if(plan.remaining<=0)advance();
+  return speech;
+}
+
+export const PLANNING_PROMPT=`
+Choose a useful goal of your own and a concrete short work plan rather than an unrelated action every turn.
+Prefer affordable early prototypes with roughly 3-6 total raw material units. Large batches can stall progress.
+Consider food, water, shelter, cooperation and tools before elaborate ambitions. A settlement marker is not a house.
+If you want shelter, propose your own structure design with purpose:"shelter", actual local materials, then test and build it.
+There is no predetermined building recipe, profession or technology tree. Other designs and goals are welcome.
+Return action:"plan", goal:string, steps:[up to 12 ordinary actions]. Each step may have quantity:1..30.
+Gather steps accumulate that many units. The work loop finds nearby terrain and gathers one real unit per step.
+Invent steps use the invention fields below. Later test/build steps may use projectName to refer to your design by name.
+Testing/building automatically gathers missing raw materials and makes known tested components; materials are consumed normally.
+Do not add unnecessary large gather steps when test/build already obtains what it needs.
+Trials can fail. A plan cannot make an unproven design succeed by assertion. Revise blocked or infeasible designs.
+assist:target,material,quantity shares actual supplies with a nearby person. use_shelter:buildingId moves into an available nearby shelter.
+Plan progress and other people's intentions are in your context. Coordinate instead of endlessly repeating vague exploration.
+Check existing homes and completed projects. Once housed, improve useful tools, cooperate, investigate something new or help others instead of duplicating the same house forever.
+You may choose a single ordinary action if a plan is not useful right now. Supply a concrete reason.
+`;

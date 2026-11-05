@@ -20,8 +20,9 @@ export function civilizationContext(state, agent) {
     offers: state.tradeOffers.filter(o => o.status === 'open' && (o.to === agent.id || o.from === agent.id)).slice(-12),
     institutions: state.institutions.slice(-15).map(i => ({ ...i, members: i.members.map(id => state.agents.find(a => a.id === id)?.name) })),
     wallet: agent.wallet,
-    gifts: (state.giftCatalog || []).filter(g => agent.inventory[g.id] > 0 ||
+    items: (state.giftCatalog || []).filter(g => agent.inventory[g.id] > 0 ||
       [...state.buildings, ...state.vehicles].some(b => b.projectId === g.id && b.owner === agent.id)).slice(-25)
+      .map(g=>({id:g.id,name:g.name,category:g.category,medium:g.medium,power:g.power}))
   };
 }
 
@@ -53,7 +54,7 @@ export function civilizationAction(state, a, c, { id, now, memory, event }) {
       const category = ['tool','material','structure','vehicle','idea','weapon','armor'].includes(c.category) ? c.category : 'tool';
       const project = { id: id(), creator: a.id, name, principle, description: clean(c.description, 500), category,
         medium: category === 'vehicle' && ['land','water','air'].includes(c.medium) ? c.medium : 'land',
-        materials, status: 'proposed', trials: [], created: now() };
+        materials, purpose:clean(c.purpose,60).toLowerCase()||'other', status: 'proposed', trials: [], created: now() };
       state.inventions.push(project);
       a.knowledge.push(project.id);
       memory(a, `I designed ${name}. It is an untested idea: ${principle}`);
@@ -89,8 +90,10 @@ export function civilizationAction(state, a, c, { id, now, memory, event }) {
       if (!has(a, project.materials)) return `lacked materials to build ${project.name}`;
       consume(a, project.materials);
       if (project.category === 'structure') {
-        const building = { id: id(), projectId: project.id, name: project.name, x: a.x, y: a.y, owner: a.id, created: now() };
+        const building = { id: id(), projectId: project.id, name: project.name, x: a.x, y: a.y, owner: a.id, created: now(),
+          purpose:project.purpose||'other',capacity:Math.max(1,Math.min(8,Math.floor(Object.values(project.materials).reduce((s,n)=>s+n,0)/2))) };
         state.buildings.push(building);
+        if(building.purpose==='shelter')a.homeId=building.id;
       } else if (project.category === 'vehicle') {
         state.vehicles.push({ id: id(), projectId: project.id, name: project.name, medium: project.medium, x: a.x, y: a.y, owner: a.id });
       } else a.inventory[project.id] = (a.inventory[project.id] || 0) + 1;
@@ -174,6 +177,7 @@ You can propose any invention, including unfamiliar ideas; there is no assigned 
 An idea is not a proven discovery. Iterate through resource-backed tests and fabrication.
 Additional actions (all IDs refer to your context):
 invent: name, principle, description, category:tool|material|structure|vehicle|idea|weapon|armor,
+  optional purpose:shelter|storage|workshop|other for structures,
   medium:land|water|air for vehicles, materials:[{item:resource-or-tested-project-id,quantity:integer}].
 test: projectId, method. Each test consumes the design's materials; two successful trials verify it.
 build: projectId. Consumes materials; creates an item, building, or vehicle only from a tested design.

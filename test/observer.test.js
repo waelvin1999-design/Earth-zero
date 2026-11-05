@@ -17,7 +17,7 @@ test('quick gifts work without Gemini, are idempotent, preserve personalities an
   for(let i=0;i<before.length;i++) {
     assert.deepEqual(app.state.agents[i].traits,before[i].traits);
     assert.deepEqual(app.state.agents[i].relationships,before[i].relationships);
-    assert.match(app.state.agents[i].memories.at(-1).text,/observer/);
+    assert.doesNotMatch(app.state.agents[i].memories.at(-1).text,/observer|divine/i);
   }
   const reload=createApp({env:{DATA_FILE:file}});
   t.after(()=>reload.stop());

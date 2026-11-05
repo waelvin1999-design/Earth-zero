@@ -73,7 +73,9 @@ function renderAgents() {
       <p><b>Health:</b> ${Math.round(a.health ?? (a.alive ? 100 : 0))}/100 ${a.invulnerable ? ' · Divine protection' : ''}</p>
       <div class="health-track" role="meter" aria-label="Health of ${escapeHTML(a.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.max(0,Math.min(100,Math.round(a.health ?? 100)))}"><div class="health-fill ${(a.health ?? 100) < 40 ? 'hurt' : ''}" style="width:${Math.max(0,Math.min(100,a.health ?? 100))}%"></div></div>
       ${a.factionId ? `<p><b>Faction:</b> ${escapeHTML(world.factions?.find(f => f.id === a.factionId)?.name || 'Unknown')}</p>` : ''}
-      ${a.divineOrder ? `<p class="god-badge">Divine order: ${escapeHTML(a.divineOrder.action)} ${escapeHTML(world.agents.find(b => b.id === a.divineOrder.target)?.name || '')}</p>` : ''}
+      ${a.divineOrder ? `<p class="god-badge">Hidden order: ${escapeHTML(a.divineOrder.action)} ${escapeHTML(world.agents.find(b => b.id === a.divineOrder.target)?.name || '')}</p>` : ''}
+      ${a.workPlan ? `<p><b>Own plan:</b> ${escapeHTML(a.workPlan.goal)}<br><small>${escapeHTML(a.workPlan.status)} · Step ${Math.min(a.workPlan.index+1,a.workPlan.steps.length)}/${a.workPlan.steps.length} · ${a.workPlan.completedActions || 0} actions${a.workPlan.blocked?' · '+escapeHTML(a.workPlan.blocked):''}</small></p>` : ''}
+      ${a.homeId ? `<p><b>Home:</b> ${escapeHTML(world.buildings?.find(b=>b.id===a.homeId)?.name || 'Shelter')}</p>` : ''}
       ${!a.alive && a.causeOfDeath ? `<p>${escapeHTML(a.causeOfDeath)}</p>` : ''}
       <p><b>Last action:</b> ${escapeHTML(a.lastAction || '')}</p>
       <p><b>Thought:</b> ${escapeHTML(a.lastThought || '')}</p>
@@ -109,7 +111,7 @@ function renderEvents() {
           .join('')
       : '<p class="muted">None yet.</p>');
 
-  $('inventions').innerHTML = (world.inventions || []).slice(-12).reverse().map(p => `<div class="invention"><b>${escapeHTML(p.name)}</b><span class="badge">${p.status === 'tested' ? 'Tested prototype' : 'Untested design'}</span><p>${escapeHTML(p.description || p.principle)}</p><small>${escapeHTML(p.category)} · ${p.trials.length} trials</small></div>`).join('') || '<p class="muted">Ideas will appear here as people propose and test them.</p>';
+  $('inventions').innerHTML = (world.inventions || []).slice(-12).reverse().map(p => `<div class="invention"><b>${escapeHTML(p.name)}</b><span class="badge">${p.status === 'tested' ? 'Tested prototype' : 'Untested design'}</span><p>${escapeHTML(p.description || p.principle)}</p><small>${escapeHTML(p.category)} · ${p.trials.length} trials · ${(world.buildings || []).filter(b=>b.projectId===p.id).length+(world.vehicles || []).filter(b=>b.projectId===p.id).length+world.agents.reduce((n,a)=>n+(a.inventory[p.id]||0),0)} built</small></div>`).join('') || '<p class="muted">Ideas will appear here as people propose and test them.</p>';
   $('economy').innerHTML = `<p><b>${(world.trades || []).length}</b> recent completed trades · <b>${(world.buildings || []).length}</b> buildings · <b>${(world.vehicles || []).length}</b> vehicles</p>` + (world.institutions || []).map(i => `<p><b>${escapeHTML(i.name)}</b> · ${i.members.length} members<br><small>${escapeHTML(i.rules)}</small></p>`).join('');
   const factionName=id=>world.factions?.find(f=>f.id===id)?.name || 'Unknown faction';
   $('factions').innerHTML=(world.factions || []).map(f=>`<p><b>${escapeHTML(f.name)}</b> · ${world.agents.filter(a=>a.alive&&a.factionId===f.id).map(a=>escapeHTML(a.name)).join(', ') || 'No living members'}</p>`).join('') || '<p class="muted">No factions yet.</p>';

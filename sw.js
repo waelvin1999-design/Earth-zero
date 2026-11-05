@@ -1,4 +1,4 @@
-const CACHE = 'earth-zero-v4';
+const CACHE = 'earth-zero-v5';
 const SHELL = ['/', '/app.js', '/map.js', '/world.js', '/manifest.json', '/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

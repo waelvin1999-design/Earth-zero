@@ -8,7 +8,7 @@ test('autonomous talk produces a genuine reply, both memories, filterable histor
   let peerPrompt;
   const {app,get,file}=await fixture(t,{fetchImpl:async(_,options)=>{
     const p=JSON.parse(options.body).contents[0].parts[0].text;
-    if(p.includes('autonomous simulated individual')) return response({action:'talk',target:'Morgan',message:'Where should we find water?'});
+    if(p.includes('autonomous individual')) return response({action:'talk',target:'Morgan',message:'Where should we find water?'});
     peerPrompt=p;
     return response({reply:'Let us check the low ground near the trees.'});
   }});
@@ -41,7 +41,7 @@ test('distant speech does not create a fictional conversation',async t=>{
 test('peer provider errors keep the first message and mark the missing reply explicitly',async t=>{
   const {app}=await fixture(t,{fetchImpl:async(_,options)=>{
     const p=JSON.parse(options.body).contents[0].parts[0].text;
-    return p.includes('autonomous simulated individual') ? response({action:'talk',target:'Morgan',message:'Hello Morgan'}) : response('{}');
+    return p.includes('autonomous individual') ? response({action:'talk',target:'Morgan',message:'Hello Morgan'}) : response('{}');
   }});
   const [a,b]=app.state.agents;b.x=a.x;b.y=a.y;
   await app.decide();
@@ -53,7 +53,7 @@ test('human chat cancels a pending peer reply without losing the opening speech'
   let started=false,aborted=false;
   const {app,post}=await fixture(t,{fetchImpl:async(_,options)=>{
     const p=JSON.parse(options.body).contents[0].parts[0].text;
-    if(p.includes('autonomous simulated individual'))return response({action:'talk',target:'Morgan',message:'Can you help?'});
+    if(p.includes('autonomous individual'))return response({action:'talk',target:'Morgan',message:'Can you help?'});
     if(p.includes('another person in Earth Zero')){
       started=true;
       return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>{aborted=true;reject(options.signal.reason);},{once:true}));
@@ -101,7 +101,7 @@ test('a requested conversation reserves both participants while its first line i
   const {app,post}=await fixture(t,{fetchImpl:async(_,options)=>{
     const prompt=JSON.parse(options.body).contents[0].parts[0].text;
     if(prompt.includes('starting a conversation')){opening=true;await gate.promise;return response({reply:'Let us explore.'});}
-    if(prompt.includes('autonomous simulated individual')){decisionName=prompt.match(/You are (\w+)/)[1];return response({action:'observe'});}
+    if(prompt.includes('autonomous individual')){decisionName=prompt.match(/You are (\w+)/)[1];return response({action:'observe'});}
     return response({reply:'Agreed, let us explore.'});
   }});
   const [a,b]=app.state.agents;b.x=a.x;b.y=a.y;

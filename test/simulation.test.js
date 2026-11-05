@@ -199,7 +199,7 @@ test('an individual chat preempts a slow autonomous decision for that person', a
   let decisionStarted=false,decisionAborted=false;
   const {app,post}=await fixture(t,{fetchImpl:async(_,options)=>{
     const prompt=JSON.parse(options.body).contents[0].parts[0].text;
-    if(prompt.includes('autonomous simulated individual')){
+    if(prompt.includes('autonomous individual')){
       decisionStarted=true;
       return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>{
         decisionAborted=true;reject(options.signal.reason);

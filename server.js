@@ -12,6 +12,8 @@ import { initializeCivilization, civilizationAction, civilizationContext, INVENT
 import { InterventionError, interventionTargets, validateIntervention, applyIntervention, interventionPrompt } from './observer.js';
 import { initializeWarfare, warfareAction, warfareContext, WAR_PROMPT, activeWar, killAgent, distance, resolveWars } from './warfare.js';
 import {snapshot,restoreCandidate} from './snapshots.js';
+import {agentPerspective,perceived,perceivedText,resolvePerceivedIds} from './perspective.js';
+import {adoptPlan,workStep,PLANNING_PROMPT} from './autonomy.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 export function createApp({ env = process.env, fetchImpl = fetch, now = Date.now, aiOptions = {}, storageProvider = null } = {}) {
@@ -28,6 +30,7 @@ let groupInFlight = false;
 let restoring = false;
 const MAX_PENDING_CHATS = 32;
 const autonomyIntervalMs = Math.max(5, Math.min(3600, Number(env.AUTONOMY_INTERVAL_SECONDS) || 5)) * 1000;
+const workIntervalMs=Math.max(2,Math.min(60,Number(env.WORK_INTERVAL_SECONDS)||5))*1000;
 
 const SPEED = 1440;
 const SIZE = WORLD_SIZE;
@@ -199,6 +202,7 @@ function advance() {
     if(a.health<=0)killAgent(state,a,'unmet survival needs',{id,now,memory,event});
   }
   runDivineOrders();
+  runAutonomousWork();
   resolveWars(state,{now,event});
   if (timestamp - lastSave > 12000 && !backgroundSavePending) {
     backgroundSavePending = true;
@@ -209,6 +213,10 @@ function advance() {
 function act(a, c) {
   if(!a.alive)return null;
   const action = String(c.action || 'observe').toLowerCase();
+  if(action==='plan'){
+    if(adoptPlan(a,c.steps,c.goal,now())){a.goal=a.observerGoal||a.workPlan.goal;memory(a,`I plan to ${a.workPlan.goal}.`);}
+    return null;
+  }
   const target = state.agents.find(b =>
     b.alive && b.id !== a.id &&
     (b.id === c.target ||
@@ -289,11 +297,32 @@ function act(a, c) {
       break;
 
     case 'rest':
-      a.needs.energy = limit(a.needs.energy + 30);
-      if(a.needs.hunger<80 && a.needs.thirst<80)a.health=limit(a.health+3);
+      {
+      const sheltered=state.buildings.some(b=>b.id===a.homeId&&near(a,b));
+      a.needs.energy = limit(a.needs.energy + (sheltered?45:30));
+      if(a.needs.hunger<80 && a.needs.thirst<80)a.health=limit(a.health+(sheltered?4:3));
       detail = 'rested';
       break;
+      }
 
+    case 'assist': {
+      const material=String(c.material||'');
+      if(target&&near(a,target)){
+        const amount=Math.min(10,Math.max(1,Math.floor(Number(c.quantity)||1)),Math.max(0,a.inventory[material]||0));
+        if(amount){a.inventory[material]-=amount;target.inventory[material]=(target.inventory[material]||0)+amount;
+          memory(target,`${a.name} shared ${amount} ${material} with me.`);detail=`shared ${amount} ${material} with ${target.name}`;
+        }else detail='needed supplies before helping';
+      }else detail='needed to approach a collaborator';
+      break;
+    }
+    case 'use_shelter': {
+      const building=state.buildings.find(b=>b.id===c.buildingId&&b.purpose==='shelter'&&near(a,b));
+      const owner=state.agents.find(p=>p.id===building?.owner);
+      if(building&&!activeWar(state,a.factionId,owner?.factionId)&&state.agents.filter(p=>p.alive&&p.homeId===building.id&&p.id!==a.id).length<(building.capacity||1)){
+        a.homeId=building.id;detail=`made a home in ${building.name}`;
+      }else detail='needed a nearby available shelter';
+      break;
+    }
     case 'talk':
       if (target && near(a, target)) {
         const message = String(c.message || 'Hello').trim().slice(0, 1500);
@@ -404,7 +433,24 @@ function act(a, c) {
   memory(a, detail);
   if (action !== 'rest') a.needs.energy = limit(a.needs.energy - 3);
   if (Math.random() < 0.13) event(`${a.name} ${detail}.`);
+  if(!a.workPlan||a.workPlan.status!=='working'){
+    if(action==='invent'){
+      const p=state.inventions.filter(p=>p.creator===a.id&&p.name.toLowerCase()===String(c.name||'').toLowerCase()).at(-1);
+      if(p)adoptPlan(a,[{action:'test',projectId:p.id},{action:'build',projectId:p.id}],`develop and build ${p.name}`,now());
+    }else if(['build','test'].includes(action)&&c.projectId&&detail.includes('lacked materials')){
+      adoptPlan(a,[{action,projectId:c.projectId}],a.goal,now());
+    }else if(action==='gather'&&detail.startsWith('gathered'))adoptPlan(a,[{action:'gather',material:c.material,quantity:4}],a.goal,now());
+  }
   return speech;
+}
+
+function runAutonomousWork(){
+  if(restoring)return;
+  for(const a of state.agents){
+    if(agentTasks.has(a.id)||[...peerStarts.values()].some(p=>p.from===a.id||p.to===a.id))continue;
+    const speech=workStep(state,a,{now:now(),act,intervalMs:workIntervalMs});
+    if(speech)void respondToPeer(speech);
+  }
 }
 
 function runDivineOrders() {
@@ -435,63 +481,39 @@ function divineFamily(a,b) {
   const carrier=[a,b].sort((a,b)=>a.id.localeCompare(b.id))[0];
   carrier.pregnancy={other:carrier===a?b.id:a.id,due:now()+60000,source:'observer'};
   a.reproductionIntent=null;b.reproductionIntent=null;
-  memory(a,`The observer decreed that ${b.name} and I will have a child.`);
-  memory(b,`The observer decreed that ${a.name} and I will have a child.`);
+  memory(a,`I am expecting a child with ${b.name}.`);
+  memory(b,`I am expecting a child with ${a.name}.`);
 }
 
-function decisionPrompt(a) {
-  const others = state.agents.filter(b => b.alive && b.id !== a.id)
-    .map(b => ({
-      id: b.id, name: b.name, age: b.age, needs: b.needs,
-      distance: Math.abs(b.x - a.x) + Math.abs(b.y - a.y),
-      position: [b.x, b.y],
-      relationship: a.relationships?.[b.id] ?? 50
-    }));
+const perspective=a=>agentPerspective(state,a,{civilization:civilizationContext(state,a),warfare:warfareContext(state,a)});
 
-  return `You are ${a.name}, an autonomous simulated individual in Earth Zero.
-Speak English. Choose your own actions based on your personality, needs,
-memories, and relationships. No assigned profession or predetermined story.
-You may explore, gather, experiment, talk, settle, or reproduce.
-You cannot invent physical outcomes. Do not claim consciousness.
-World clock: one real minute equals 24 simulated hours.
-Survival needs are balanced to real time.
+function decisionPrompt(a) {
+  const others=state.agents.filter(b=>b.alive&&b.id!==a.id).map(b=>({id:b.id,name:b.name,age:b.age,
+    needs:b.needs,health:b.health,position:[b.x,b.y],distance:distance(a,b),
+    goal:b.workPlan?.goal||b.goal,relationship:a.relationships?.[b.id]??50}));
+  return `You are ${a.name}, an autonomous individual in Earth Zero.
+Speak English. Choose your own actions based on your personality, needs, memories and relationships.
+No assigned profession or predetermined story. Do not claim consciousness.
+Use only your observations and knowledge. If a cause is unknown, be uncertain; never invent explanations.
+World clock: one real minute equals 24 simulated hours. Survival needs use real time.
 Your state:
-${JSON.stringify({
-  name: a.name, age: a.age, identity: a.identity,
-  traits: a.traits, needs: a.needs, inventory: a.inventory,
-  position: [a.x, a.y], terrain: terrain(a.x, a.y),
-  goal: a.goal, memories: (a.memories || []).slice(-12),
-  opinions: a.opinions, discoveries: a.discoveries, others,
-  surroundings: Array.from({length: 9}, (_, i) => ({
-    x: a.x + i % 3 - 1, y: a.y + Math.floor(i / 3) - 1
-  })).filter(p => p.x >= 0 && p.x < SIZE && p.y >= 0 && p.y < SIZE)
-    .map(p => ({...p, terrain: terrain(p.x, p.y)})),
-  availableResources: TERRAIN_RESOURCES[terrain(a.x, a.y)],
-  civilization: civilizationContext(state, a),
-  suppliedKnowledge: (a.observerKnowledge || []).slice(-15), observerGoal: a.observerGoal || null, warfare:warfareContext(state,a),
-  localExploration: Array.from({length: 625}, (_, i) => `${a.x + i % 25 - 12},${a.y + Math.floor(i / 25) - 12}`).filter(key => state.explored[key]).slice(-30)
-})}
-Return ONLY JSON with:
-action: observe|explore|move|gather|eat|drink|rest|care|talk|experiment|settle|reproduce or the invention/economy actions below
-reason: string
-goal: string
-Optional: identity, opinion:{subject,view}, target, message,
-material, materials, dx, dy, name.
-Movement dx and dy are each -1, 0 or 1. Zero means stay on that axis.
-Gather only what exists on your current tile: forest wood/fiber/berries;
-grass fiber/berries/stone; rock stone/sand; clay clay/water; water water/sand.
-When hungry, gather berries then eat; when thirsty, find water then drink.
-Rest when energy is low. Gather materials before experimenting.
-Talk shares memories with a nearby person and builds your relationship.
-You can start conversations yourself. Choose talk with a nearby person's ID and a meaningful message.
-They can reply in their own words. Discuss your observations, plans, questions, disagreements and discoveries.
-An observer-set goal takes priority until the observer changes it. Supplied knowledge and gifts are real external help, not your own discoveries.
-Gifted food and drinks can be consumed with eat and drink. Gifted materials can be used in designs and trades by their IDs.
-Experiments require two available materials.
-care: target a nearby child and give your stored berries and water to meet their needs.
-Reproduction requires mutual independent choices by nearby adults.
+${JSON.stringify({...perspective(a),terrain:terrain(a.x,a.y),others:perceived(others),
+  surroundings:Array.from({length:81},(_,i)=>({x:a.x+i%9-4,y:a.y+Math.floor(i/9)-4}))
+    .filter(p=>p.x>=0&&p.y>=0&&p.x<SIZE&&p.y<SIZE).map(p=>({...p,terrain:terrain(p.x,p.y)})),
+  availableResources:TERRAIN_RESOURCES[terrain(a.x,a.y)],
+  localExploration:Array.from({length:625},(_,i)=>`${a.x+i%25-12},${a.y+Math.floor(i/25)-12}`).filter(key=>state.explored[key]).slice(-30)})}
+Return ONLY JSON: action, reason:string, goal:string, and action-specific fields.
+Actions: plan, observe, explore, move, gather, eat, drink, rest, care, talk, experiment, settle, reproduce, assist, use_shelter,
+or the invention, economy and conflict actions below. For plan, supply steps:[...].
+Movement dx/dy are each -1,0,1. Gather only what exists on the current tile.
+When hungry or thirsty, gather food/water then eat/drink. Rest when energy is low.
+Stored items may be used, traded, or consumed as appropriate; an item's presence is not proof that you invented it.
+Talk to nearby people to share knowledge, ask questions, coordinate plans or disagree.
+Experiments require actual stored materials. care:target supports a nearby child with your own berries and water.
+Ordinary reproduction requires mutual independent choices by nearby adults.
 ${INVENTION_PROMPT}
-${WAR_PROMPT}`;
+${WAR_PROMPT}
+${PLANNING_PROMPT}`;
 }
 
 async function decide() {
@@ -500,17 +522,18 @@ async function decide() {
   const health = ai.status();
   if (!health.configured || health.retryAt) return;
   const adults = state.agents.filter(a => a.alive && a.age >= 18);
+  const urgent=adults.find(a=>a.observerGoal&&!a.workPlan&&!a.divineOrder&&!agentTasks.has(a.id)&&now()-(a.lastDecision||0)>=30000);
   // A fair round-robin scheduler starts at most one decision every 5 seconds.
   // Slow people do not block others; each adult gets a turn about every 30s.
   for (let i = 0; i < adults.length; i++) {
-    const a = adults[state.nextAgent++ % adults.length];
-    if (a.divineOrder || agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
+    const a = i===0&&urgent?urgent:adults[state.nextAgent++ % adults.length];
+    if (a.divineOrder || a.workPlan?.status==='working' || agentTasks.has(a.id) || [...peerStarts.values()].some(p => p.from === a.id || p.to === a.id) || now() - (a.lastDecision || 0) < 30000) continue;
     a.lastDecision = now();
     const controller = new AbortController();
     decisionControllers.set(a.id, controller);
     return withAgent(a, async () => {
       try {
-        const choice = await ai.generate(decisionPrompt(a), 'decision', { signal: controller.signal });
+        const choice = resolvePerceivedIds(state,perceived(await ai.generate(decisionPrompt(a), 'decision', { signal: controller.signal })));
         const speech = a.alive && !controller.signal.aborted ? act(a, choice) : null;
         requireSaved(await save());
         if (speech) void respondToPeer(speech);
@@ -534,14 +557,13 @@ async function respondToPeer(speech) {
   decisionControllers.set(a.id, controller);
   const task = withAgent(a, async () => {
     try {
-      const result = await ai.generate(`You are ${a.name}, a simulated individual speaking to ${speaker.name}, another person in Earth Zero.
-Reply to them naturally in 1-3 sentences using your own perspective. You can disagree. This is not a conversation with the observer.
-Do not invent events. State: ${JSON.stringify({identity:a.identity,traits:a.traits,needs:a.needs,goal:a.goal,
-        memories:a.memories.slice(-12),relationships:a.relationships,civilization:civilizationContext(state,a),warfare:warfareContext(state,a),
-        suppliedKnowledge:(a.observerKnowledge || []).slice(-10)})}
-Recent exchanges: ${JSON.stringify(state.agentConversations.filter(m => [m.from,m.to].includes(a.id) && [m.from,m.to].includes(speaker.id)).slice(-8))}
-${speaker.name} said: ${JSON.stringify(speech.text)}
-Return ONLY JSON with reply:string and optional reflection:string.`, 'chat', { signal: controller.signal });
+      const result = perceived(await ai.generate(`You are ${a.name}, an individual speaking to ${speaker.name}, another person in Earth Zero.
+Reply naturally in 1-3 sentences with your own perspective. You can disagree.
+Use your observations; do not invent events or explanations for unknown causes.
+Your state: ${JSON.stringify(perspective(a))}
+Recent exchanges: ${JSON.stringify(perceived(state.agentConversations.filter(m=>[m.from,m.to].includes(a.id)&&[m.from,m.to].includes(speaker.id)).slice(-8)))}
+${speaker.name} said: ${JSON.stringify(perceivedText(speech.text))}
+Return ONLY JSON with reply:string and optional reflection:string.`, 'chat', {signal:controller.signal}));
       if (controller.signal.aborted) { speech.replyStatus = 'interrupted'; return; }
       if (!a.alive || !speaker.alive || !near(a, speaker)) { speech.replyStatus = 'unavailable'; return; }
       const reply = result.reply.trim().slice(0, 1500);
@@ -592,10 +614,10 @@ async function startPeerConversation(body) {
     return withAgent(a,async()=>{
       try {
         if(!a.alive || !b.alive || !near(a,b))throw new InterventionError('These people are no longer available nearby.');
-        const result=await ai.generate(`You are ${a.name}, a simulated individual starting a conversation with ${b.name}, another person in Earth Zero.
-The observer brought up this topic: ${JSON.stringify(topic)}. Speak to ${b.name} in your own words, in 1-3 sentences.
-Your state: ${JSON.stringify({identity:a.identity,traits:a.traits,goal:a.goal,memories:a.memories.slice(-12),civilization:civilizationContext(state,a)})}
-Do not invent events. Return ONLY JSON with reply:string.`, 'chat', {signal:controller.signal});
+        const result=perceived(await ai.generate(`You are ${a.name}, an individual starting a conversation with ${b.name}, another person in Earth Zero.
+You are interested in discussing: ${JSON.stringify(perceivedText(topic))}. Speak to ${b.name} in your own words, in 1-3 sentences.
+Your state: ${JSON.stringify(perspective(a))}
+Do not invent events or explanations for unknown causes. Return ONLY JSON with reply:string.`, 'chat', {signal:controller.signal}));
         if(controller.signal.aborted)throw new InterventionError('This conversation yielded to a newer observer action.',409);
         if(!a.alive || !b.alive || !near(a,b))throw new InterventionError('These people are no longer available nearby.');
         const speech=act(a,{action:'talk',target:b.id,message:result.reply});
@@ -613,7 +635,7 @@ Do not invent events. Return ONLY JSON with reply:string.`, 'chat', {signal:cont
 }
 
 function publicAgent(a) {
-  return { ...a, memoryCount: (a.memories || []).length, memories: (a.memories || []).slice(-20) };
+  return { ...a, identity:perceivedText(a.identity),lastThought:perceivedText(a.lastThought),memoryCount:(a.memories||[]).length,memories:perceived((a.memories||[]).slice(-20)) };
 }
 
 function publicState() {
@@ -678,26 +700,14 @@ function readBody(req,maxBytes=16000) {
 
 async function chatWithAgent(agent, message) {
   const history = (state.conversations[agent.id] || []).slice(-14);
-  const prompt = `You are ${agent.name}, a simulated individual in Earth Zero.
-Speak naturally in English with your own evolving perspective.
-You may disagree with the observer. Do not fabricate world events.
-Do not claim consciousness.
-Your state:
-${JSON.stringify({
-  identity: agent.identity, traits: agent.traits, warfare:warfareContext(state,agent),
-  inventory: agent.inventory, suppliedKnowledge: (agent.observerKnowledge || []).slice(-15),
-  needs: agent.needs, goal: agent.goal, genome: agent.genome, generation: agent.generation,
-  civilization: civilizationContext(state, agent),
-  memories: (agent.memories || []).slice(-15),
-  opinions: agent.opinions, discoveries: agent.discoveries,
-  relationships: agent.relationships
-})}
-Recent conversation: ${JSON.stringify(history)}
-Observer says: ${JSON.stringify(message)}
-Return ONLY JSON with reply:string, reflection:string,
-optional identity:string, optional opinion:{subject:string,view:string}.`;
-
-  const result = await ai.generate(prompt);
+  const prompt = `You are ${agent.name}, an individual in Earth Zero.
+Speak naturally in English with your own evolving perspective. You can disagree with the person speaking.
+Use only observations and memories. Do not invent events or explanations for unknown causes. Do not claim consciousness.
+Your state: ${JSON.stringify(perspective(agent))}
+Recent conversation: ${JSON.stringify(perceived(history))}
+Someone says: ${JSON.stringify(message)}
+Return ONLY JSON with reply:string, reflection:string, optional identity:string, optional opinion:{subject:string,view:string}.`;
+  const result = perceived(await ai.generate(prompt));
   const reply = result.reply.trim().slice(0, 4000);
 
   state.conversations[agent.id] = [
@@ -706,7 +716,7 @@ optional identity:string, optional opinion:{subject:string,view:string}.`;
     { role: 'assistant', content: reply, at: now() }
   ];
 
-  memory(agent, `Observer: ${message.slice(0, 200)}. I replied: ${reply.slice(0, 200)}. ${String(result.reflection || '').slice(0, 150)}`);
+  memory(agent, `Someone said: ${message.slice(0, 200)}. I replied: ${reply.slice(0, 200)}. ${String(result.reflection || '').slice(0, 150)}`);
 
   if (typeof result.identity === 'string') {
     agent.identity = result.identity.slice(0, 200);
@@ -797,7 +807,7 @@ const server = http.createServer(async (req, res) => {
     if(restoring && req.method==='POST')return json(res,409,{error:'A backup is being restored. Please wait.'});
 
     if (url.pathname === '/api/health' && req.method === 'GET') {
-      return json(res, 200, { running: true, apiVersion: 5, ai: ai.status(), storage: storage.status() });
+      return json(res, 200, { running: true, apiVersion: 6, interventionsHidden:true, workIntervalMs, ai: ai.status(), storage: storage.status() });
     }
 
     if(url.pathname==='/api/save' && req.method==='POST'){
@@ -834,6 +844,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/state' && req.method === 'GET') {
       advance();
       return json(res, 200, publicState());
+    }
+
+    if(url.pathname==='/api/agent-view' && req.method==='GET'){
+      const a=state.agents.find(a=>a.id===url.searchParams.get('agentId'));
+      return a?json(res,200,{view:perspective(a)}):json(res,404,{error:'Person not found'});
     }
 
     if (url.pathname === '/api/history' && req.method === 'GET') {
@@ -990,7 +1005,7 @@ async function start(port = Number(env.PORT || 3000), host = '0.0.0.0') {
   });
   timers = [setInterval(advance, 1000), setInterval(() => { void decide(); }, autonomyIntervalMs),
     setInterval(() => { if (!ai.status().ready) void ai.verify(); }, 60000)];
-  void ai.verify().then(() => { if (timers.length) void decide(); });
+  void ai.verify().then(() => { if(timers.length)for(let i=0;i<Math.min(5,state.agents.filter(a=>a.alive&&a.age>=18).length);i++)void decide(); });
   return server.address();
 }
 async function stop() {
@@ -1002,7 +1017,7 @@ async function stop() {
   await Promise.allSettled([...agentTasks.values()]);
   await save();
 }
-return { server, start, stop, state, advance, decide, act, save, publicState, ai,runDivineOrders };
+return { server, start, stop, state, advance, decide, act, save, publicState, ai,runDivineOrders,runAutonomousWork, perspective };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

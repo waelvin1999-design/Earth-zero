@@ -123,6 +123,9 @@ try {
     await page.locator('#godBtn').click();
     await page.waitForFunction(()=>document.getElementById('wars').textContent.includes('Divine peace is enforced'));
     assert.equal(app.state.agents[0].divineOrder,null);
+    const agentView=await (await page.request.get(base+'/api/agent-view?agentId='+app.state.agents[0].id)).json();
+    assert.doesNotMatch(JSON.stringify(agentView),/observer|divine|fingerprint|requestId|initiatedBy|invulnerable/i,'character view excludes the control dashboard');
+    assert.ok((await page.locator('#influencePanel').textContent()).includes('Always secret'));
     await page.locator('#saveBtn').click();
     await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.startsWith('Saved '));
     const downloaded=page.waitForEvent('download');

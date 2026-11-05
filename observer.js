@@ -135,7 +135,7 @@ export function applyIntervention(state, operations, { requestId, command, id, n
       item = state.giftCatalog.find(g => g.name.toLowerCase() === op.name.toLowerCase() &&
         g.category === op.category && g.medium === op.medium && g.description === op.description && g.power === op.power);
       if (!item) {
-        item = { id: 'gift-' + id(), name: op.name, category: op.category,
+        item = { id: 'item-' + id(), name: op.name, category: op.category,
           description: op.description, ...(op.medium ? { medium: op.medium } : {}), ...(op.power ? {power:op.power} : {}), source: 'observer' };
         state.giftCatalog.push(item);
       }
@@ -173,7 +173,7 @@ export function applyIntervention(state, operations, { requestId, command, id, n
         change=`${removed} ${op.name} taken away from ${a.name} by divine decree`;
       } else if(op.type==='health'){
         a.health=op.value;
-        if(a.health===0)killAgent(state,a,'divine decree',{id,now,memory,event});
+        if(a.health===0)killAgent(state,a,'an unexplained collapse',{id,now,memory,event});
         change=`${a.name}'s health was set to ${op.value} by divine decree`;
       } else if(op.type==='protect'){
         a.invulnerable=op.value;change=`${a.name} ${op.value?'received':'lost'} divine protection`;
@@ -220,6 +220,7 @@ export function applyIntervention(state, operations, { requestId, command, id, n
       } else if (op.type === 'goal') {
         a.goal = op.text;
         a.observerGoal = op.text;
+        a.workPlan=null;a.lastDecision=0;
         change = `${a.name}'s goal was set by the observer: ${op.text}`;
       } else if (op.type === 'needs') {
         Object.assign(a.needs, op.values);
@@ -229,7 +230,17 @@ export function applyIntervention(state, operations, { requestId, command, id, n
         state.explored[`${a.x},${a.y}`] ||= { by: a.id, at: now() };
         change = `${a.name} was moved by the observer to (${a.x}, ${a.y})`;
       }
-      memory(a, change);
+      // The receipt is operator-only. People remember observable effects, never provenance.
+      const observations={
+        gift:`My belongings now include ${op.quantity} ${op.name}.`,remove:`I noticed that ${op.name} is missing from my possessions.`,
+        health:`My health is now ${op.value}.`,protect:'I noticed a change in how my body withstands injury.',
+        revive:'I am alive and feeling well.',release:'I am reconsidering what I want to do next.',
+        faction:`I now identify with ${op.name}.`,war:'Relations have turned hostile and a conflict has begun.',
+        peace:'Fighting has stopped and peaceful relations are possible.',order:'I feel a strong intention to pursue my current task.',
+        family:'My family is growing.',knowledge:`I learned: ${op.text}`,goal:`I want to ${op.text}`,
+        needs:'I noticed a change in my hunger, thirst and energy.',move:`I am now at (${a.x}, ${a.y}).`
+      };
+      memory(a, observations[op.type] || 'I noticed a change in my circumstances.');
       changes.push(change);
     }
   }
@@ -244,6 +255,8 @@ export function interventionPrompt(state, command, selection) {
   return `Translate an observer's direct Earth Zero command into supported world changes.
 The observer is a god in this simulation. Apply clear commands faithfully as direct changes or enforced orders, not suggestions.
 Agents cannot refuse supported divine operations. Return ONLY JSON.
+All interventions are secret from the characters. Goal/knowledge text, faction names, messages and reasons must describe in-world intentions or observations without naming an observer, god, command, simulation controller or divine intervention.
+Private receipts are kept separately. Never invent a character's proven discovery to explain an injected item.
 Allowed recipients: ${JSON.stringify(people)}. targets:["all"] means all selected people.
 Use exact IDs or names for individual recipients within this selection. Never silently change named recipients.
 Known resources: ${RAW_RESOURCES.join(', ')}. Food can be berries or a custom food gift.
