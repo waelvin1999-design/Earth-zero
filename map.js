@@ -37,7 +37,7 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {} } = {
   const camera = { x: 11, y: 11, zoom: 1 };
   const pointers = new Map();
   let previous, moved = 0, frame;
-  let mini = null, miniFor = 0, miniDrag = false;
+  let mini = null, miniFor = 0, miniPointer = null;
   const iso = (x, y, z = 0) => ({ x: width / 2 + (x - camera.x - y + camera.y) * 18 * camera.zoom,
     y: height / 2 + (x - camera.x + y - camera.y) * 9 * camera.zoom - z * camera.zoom });
   const unproject = (x, y) => ({ x: camera.x + (x - width / 2) / (36 * camera.zoom) + (y - height / 2) / (18 * camera.zoom),
@@ -105,16 +105,20 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {} } = {
   // ---- Minimap ----
   const miniSize = () => width < 500 ? 88 : 120;
   const miniRect = () => { const s = miniSize(); return { x: width - s - 12, y: height - s - 12, s }; };
-  const inMini = p => { const r = miniRect(); return p.x >= r.x && p.x <= r.x + r.s && p.y >= r.y && p.y <= r.y + r.s; };
+  const inMini = p => { if (width < 260) return false; const r = miniRect(); return p.x >= r.x && p.x <= r.x + r.s && p.y >= r.y && p.y <= r.y + r.s; };
   function buildMini() {
+    miniFor = world.worldSize;
+    mini = null;
+    if (typeof document === 'undefined') return; // no DOM (e.g. tests): skip the minimap
     const n = 128, k = world.worldSize / n;
-    mini = document.createElement('canvas'); mini.width = mini.height = n;
-    const m = mini.getContext('2d');
+    const layer = document.createElement('canvas'); layer.width = layer.height = n;
+    const m = layer.getContext && layer.getContext('2d');
+    if (!m) return;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = Math.floor(i * k), y = Math.floor(j * k), t = terrainAt(x, y);
       m.fillStyle = palette(t, levelAt(t, x, y))[0]; m.fillRect(i, j, 1, 1);
     }
-    miniFor = world.worldSize;
+    mini = layer;
   }
   function miniJump(p) {
     const r = miniRect(), size = world.worldSize;
@@ -131,11 +135,11 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {} } = {
     for (const b of world.buildings || []) ctx.fillRect(r.x + b.x * sc - 1, r.y + b.y * sc - 1, 2, 2);
     ctx.fillStyle = '#ffffff';
     for (const a of world.agents.filter(a => a.alive)) { ctx.beginPath(); ctx.arc(r.x + a.x * sc, r.y + a.y * sc, 1.8, 0, Math.PI * 2); ctx.fill(); }
-    const clamp = v => Math.max(0, Math.min(world.worldSize, v));
     const view = [[0,0],[width,0],[width,height],[0,height]].map(([x, y]) => unproject(x, y));
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.s, r.s); ctx.clip(); // keep the view box inside the minimap
     ctx.beginPath();
-    view.forEach((c, i) => { const px = r.x + clamp(c.x) * sc, py = r.y + clamp(c.y) * sc; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
-    ctx.closePath(); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 1.2; ctx.stroke();
+    view.forEach((c, i) => { const px = r.x + c.x * sc, py = r.y + c.y * sc; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.closePath(); ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
   }
 
   function render() {
@@ -193,8 +197,10 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {} } = {
     }
     // Soft vignette for depth
     const vg = ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*0.45,width/2,height/2,Math.max(width,height)*0.75);
-    vg.addColorStop(0,'#00000000'); vg.addColorStop(1,'#0000004d');
-    ctx.fillStyle = vg; ctx.fillRect(0,0,width,height);
+    if (vg && vg.addColorStop) {
+      vg.addColorStop(0,'#00000000'); vg.addColorStop(1,'#0000004d');
+      ctx.fillStyle = vg; ctx.fillRect(0,0,width,height);
+    }
     drawMini();
     ctx.fillStyle='#d4e3dfbb';ctx.font='11px system-ui';ctx.fillText(`${world.worldSize} × ${world.worldSize} · ${step > 1 ? 'Regional view' : 'Terrain view'}`,14,height-16);
   }
@@ -216,13 +222,14 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {} } = {
     return p.length>1 ? {x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)} : p[0];
   }
   canvas.addEventListener('pointerdown',e=>{
+    if(miniPointer!==null)return; // a finger is already steering the minimap
     canvas.setPointerCapture(e.pointerId);const p=point(e);pointers.set(e.pointerId,p);
-    if(world&&pointers.size===1&&inMini(p)){miniDrag=true;miniJump(p);return;}
+    if(world&&mini&&pointers.size===1&&inMini(p)){miniPointer=e.pointerId;miniJump(p);return;}
     previous=gesture();moved=0;
   });
   canvas.addEventListener('pointermove',e=>{
+    if(miniPointer!==null){if(e.pointerId===miniPointer)miniJump(point(e));return;}
     if(!pointers.has(e.pointerId))return;
-    if(miniDrag){const p=point(e);pointers.set(e.pointerId,p);miniJump(p);return;}
     pointers.set(e.pointerId,point(e));const current=gesture();
     const dx=current.x-previous.x,dy=current.y-previous.y;moved+=Math.abs(dx)+Math.abs(dy);
     camera.x-=dx/(36*camera.zoom)+dy/(18*camera.zoom);camera.y+=dx/(36*camera.zoom)-dy/(18*camera.zoom);
@@ -230,7 +237,7 @@ export function createMap(canvas, { onSelect = () => {}, onZoom = () => {} } = {
     previous=current;draw();
   });
   function release(e) {
-    if(miniDrag){miniDrag=false;pointers.delete(e.pointerId);previous=gesture();return;}
+    if(miniPointer!==null){if(e.pointerId===miniPointer){miniPointer=null;pointers.delete(e.pointerId);previous=gesture();}return;}
     if(pointers.size===1&&moved<6&&e.type==='pointerup') {
       const p=point(e);const candidates=(world?.agents||[]).filter(a=>a.alive).map(a=>({a,p:iso(a.x+0.5,a.y+0.5,relief(a.x,a.y))}));
       candidates.sort((a,b)=>Math.hypot(a.p.x-p.x,a.p.y-p.y)-Math.hypot(b.p.x-p.x,b.p.y-p.y));
