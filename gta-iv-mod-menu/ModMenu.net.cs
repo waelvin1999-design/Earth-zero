@@ -14,6 +14,11 @@
 //    NumPad3 (hold)    vehicle instant brake (when enabled)
 //    Space             super jump            (when enabled)
 //    No-clip: W/S move, Space/Ctrl up/down, Shift faster
+//
+//  PS5 / Xbox controller (Steam Input or DS4Windows):
+//    L1 + D-pad Right  open / close menu
+//    D-pad             move / change value (hold to repeat)
+//    Cross / Circle    select / back
 // ============================================================================
 
 using System;
@@ -21,10 +26,133 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using System.Runtime.InteropServices;
 using GTA;
+using GTA.Native;
 
 namespace EZModMenu
 {
+    // ------------------------------------------------------------- controller
+    // Reads the gamepad through XInput. A PS5 DualSense shows up here when Steam
+    // Input is on for GTA IV (Steam translates it into an XInput pad), or when a
+    // tool such as DS4Windows / DualSenseX is emulating an Xbox controller.
+    [StructLayout(LayoutKind.Sequential)]
+    public struct XInputGamepad
+    {
+        public ushort Buttons;
+        public byte LeftTrigger, RightTrigger;
+        public short ThumbLX, ThumbLY, ThumbRX, ThumbRY;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct XInputState
+    {
+        public uint PacketNumber;
+        public XInputGamepad Gamepad;
+    }
+
+    public static class Pad
+    {
+        // XInput bit masks, named after the PlayStation buttons they map to
+        public const int DPadUp = 0x0001, DPadDown = 0x0002, DPadLeft = 0x0004, DPadRight = 0x0008,
+                         Options = 0x0010, Share = 0x0020, L3 = 0x0040, R3 = 0x0080,
+                         L1 = 0x0100, R1 = 0x0200, Cross = 0x1000, Circle = 0x2000,
+                         Square = 0x4000, Triangle = 0x8000;
+        // pseudo buttons for the analog triggers
+        public const int L2 = 0x10000, R2 = 0x20000;
+
+        [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
+        static extern int Get14(int index, ref XInputState state);
+        [DllImport("xinput1_3.dll", EntryPoint = "XInputGetState")]
+        static extern int Get13(int index, ref XInputState state);
+        [DllImport("xinput9_1_0.dll", EntryPoint = "XInputGetState")]
+        static extern int Get910(int index, ref XInputState state);
+
+        static int library; // 0 = 1_4, 1 = 1_3, 2 = 9_1_0, 3 = none available
+        public static bool Available { get { return library < 3; } }
+
+        static int Get(int index, ref XInputState s)
+        {
+            while (library < 3)
+            {
+                try
+                {
+                    if (library == 0) return Get14(index, ref s);
+                    if (library == 1) return Get13(index, ref s);
+                    return Get910(index, ref s);
+                }
+                catch (DllNotFoundException) { library++; }
+                catch (EntryPointNotFoundException) { library++; }
+            }
+            return -1;
+        }
+
+        static int pad = -1, nextScan;
+
+        // Buttons held on the first connected controller (0 if none). Asking XInput about
+        // empty slots is slow, so with no controller we only look again every 2 seconds.
+        public static int Read()
+        {
+            XInputState s = new XInputState();
+            if (pad >= 0 && Get(pad, ref s) == 0) return Buttons(s);
+            pad = -1;
+            if (Environment.TickCount < nextScan) return 0;
+            nextScan = Environment.TickCount + 2000;
+            for (int i = 0; i < 4; i++)
+            {
+                if (Get(i, ref s) != 0) continue;
+                pad = i;
+                return Buttons(s);
+            }
+            return 0;
+        }
+
+        static int Buttons(XInputState s)
+        {
+            int b = s.Gamepad.Buttons;
+            if (s.Gamepad.LeftTrigger > 100) b |= L2;
+            if (s.Gamepad.RightTrigger > 100) b |= R2;
+            return b;
+        }
+
+        public static int Parse(string name)
+        {
+            switch (name.Trim().ToLower())
+            {
+                case "dpadup": case "up": return DPadUp;
+                case "dpaddown": case "down": return DPadDown;
+                case "dpadleft": case "left": return DPadLeft;
+                case "dpadright": case "right": return DPadRight;
+                case "options": case "start": return Options;
+                case "share": case "create": case "back": return Share;
+                case "l1": case "lb": return L1;
+                case "r1": case "rb": return R1;
+                case "l2": case "lt": return L2;
+                case "r2": case "rt": return R2;
+                case "l3": case "ls": return L3;
+                case "r3": case "rs": return R3;
+                case "cross": case "a": return Cross;
+                case "circle": case "b": return Circle;
+                case "square": case "x": return Square;
+                case "triangle": case "y": return Triangle;
+            }
+            return 0;
+        }
+
+        public static int ParseCombo(string combo)
+        {
+            int mask = 0;
+            foreach (string part in combo.Split('+')) mask |= Parse(part);
+            return mask;
+        }
+    }
+
+    public class Fighter
+    {
+        public Ped Ped, Target;
+        public int Side;
+    }
+
     public delegate void Act();
     public delegate void BoolAct(bool value);
     public delegate void IndexAct(int index);
@@ -132,7 +260,48 @@ namespace EZModMenu
         float runMultiplier = 1f, pedDensity = 1f, carDensity = 1f;
         int frozenHour = 12, frozenMinute = 0, rainbowStep;
         bool superJumpLatch;
-        List<Ped> bodyguards = new List<Ped>();
+        List<Ped> bodyguards = new List<Ped>(); // spawned bodyguards and recruited pedestrians
+        const int MaxFollowers = 7;              // GTA IV groups hold the leader plus 7 members
+        Keys keyWaypoint = Keys.None, keyRecruit = Keys.None, keySell = Keys.None;
+        ToggleItem autoWaypoint;
+        Vector3 lastWaypoint; bool hadWaypoint;
+
+        // --- controller
+        bool padEnabled = true, padLockPlayer = true, openedByPad;
+        int padOpen = Pad.L1 | Pad.DPadRight, padSelect = Pad.Cross, padBack = Pad.Circle;
+        int padWaypoint = 0;
+        int padPrev, padNextRepeat, nextWaypointCheck;
+
+        // --- recruiting
+        ListItem recruitWeapon;
+        static readonly string[] RecruitWeaponNames = { "Keep their own", "Baseball Bat", "Knife", "Pistol", "Micro Uzi", "AK-47", "M4" };
+        static readonly int[] RecruitWeaponIds = { 0, 1, 3, 7, 12, 14, 15 };
+
+        // --- drug dealing
+        static readonly string[] DrugNames = { "Weed", "Cocaine", "Heroin", "Meth" };
+        static readonly int[] DrugBuyPrice = { 15, 80, 120, 100 };     // per unit from the supplier
+        static readonly int[] DrugSellMin = { 30, 150, 220, 170 };     // street price range per unit
+        static readonly int[] DrugSellMax = { 60, 280, 400, 320 };
+        static readonly int[] DrugHeat = { 3, 8, 12, 10 };             // % chance a deal draws police attention
+        int[] stash = new int[4];
+        ListItem dealDrug, dealAmount;
+        ToggleItem dealHud;
+        int dealsDone, dealEarnings;
+        List<Ped> customers = new List<Ped>();
+        Random rng = new Random();
+
+        // --- gang fights
+        static readonly string[] GangNames = { "Albanians", "Russians", "Irish", "Jamaicans", "Koreans",
+                                               "Triads", "Spanish Lords", "Bikers", "Northwood Gang", "Italian Mob" };
+        static readonly string[] GangModels = { "M_Y_GALB_LO_01", "M_Y_GRUS_LO_01", "M_Y_GIRI_LO_01", "M_Y_GJAM_LO_01",
+                                                "M_Y_GKOR_LO_01", "M_Y_GTRI_LO_01", "M_Y_GLTN_LO_01", "M_Y_GBIK_LO_01",
+                                                "M_Y_GAFR_LO_01", "M_M_GITA_LO_01" };
+        static readonly string[] MeleeNames = { "Fists", "Baseball Bats", "Knives", "Pool Cues", "Mixed Melee" };
+        ListItem gangA, gangB, gangSize, gangWeapons, gangSide;
+        string sideAName = "", sideBName = "";
+        bool fightActive;
+        int nextFightUpdate;
+        const int GroupSideA = 23, GroupSideB = 24; // mission relationship groups 1 and 2
         List<Vehicle> spawned = new List<Vehicle>();
         Vector3[] savedPos = new Vector3[8];
         float[] savedHeading = new float[8];
@@ -237,6 +406,7 @@ namespace EZModMenu
         void BuildMenu()
         {
             root = new Menu("EZ MOD MENU");
+            root.Action("Teleport to Waypoint", delegate { TeleportToWaypoint(); });
 
             // ---------------------------------------------------------- player
             Menu p = root.Sub("Player");
@@ -306,6 +476,10 @@ namespace EZModMenu
 
             p.Action("Clear Tasks / Unstick", delegate { N("CLEAR_CHAR_TASKS_IMMEDIATELY", Me); });
             p.Action("Suicide", delegate { N("SET_CHAR_HEALTH", Me, 0); });
+
+            BuildRecruitMenu(root.Sub("Recruit Pedestrians"));
+            BuildDrugMenu(root.Sub("Drug Dealing"));
+            BuildGangMenu(root.Sub("Gang Fights"));
 
             // --------------------------------------------------------- weapons
             Menu w = root.Sub("Weapons");
@@ -451,6 +625,7 @@ namespace EZModMenu
             // -------------------------------------------------------- teleport
             Menu t = root.Sub("Teleport");
             t.Action("To Map Waypoint", delegate { TeleportToWaypoint(); });
+            autoWaypoint = t.Toggle("Auto-Teleport When Waypoint Is Set", null);
             t.Action("Forward 10m", delegate { Vector3 f = Forward(10f); Move(new Vector3(f.X, f.Y, f.Z + 1f)); });
             t.Action("Up 50m", delegate { Vector3 pp = Me.Position; Move(new Vector3(pp.X, pp.Y, pp.Z + 50f)); });
             Menu save = t.Sub("Save Location");
@@ -629,13 +804,418 @@ namespace EZModMenu
             else N("SET_CHAR_COORDINATES_NO_OFFSET", Me, pos.X, pos.Y, pos.Z);
         }
 
+        // ======================================================== waypoint
+        Blip CurrentWaypoint()
+        {
+            try
+            {
+                Blip wp = Game.GetWaypoint();
+                if (wp != null && wp.Exists()) return wp;
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        bool GroundZ(float x, float y, out float z)
+        {
+            z = 0f;
+            try
+            {
+                Pointer p = new Pointer(typeof(float));
+                Function.Call("GET_GROUND_Z_FOR_3D_COORD", x, y, 1000f, p);
+                z = (float)p;
+                return z != 0f;
+            }
+            catch (Exception) { return false; }
+        }
+
+        void FreezeSelf(bool on)
+        {
+            if (InCar) N("FREEZE_CAR_POSITION", Car, on);
+            else N("FREEZE_CHAR_POSITION", Me, on);
+        }
+
+        // Works on foot and in a vehicle (the vehicle comes with you).
         void TeleportToWaypoint()
         {
-            Blip wp = Game.GetWaypoint();
-            if (wp == null || !wp.Exists()) { Notify("Set a waypoint on the map first"); return; }
+            Blip wp = CurrentWaypoint();
+            if (wp == null) { Notify("Set a waypoint on the map first"); return; }
             Vector3 target = wp.Position;
-            Player.TeleportTo(target.X, target.Y); // ScriptHookDotNet finds the ground height
+            float x = target.X, y = target.Y;
+
+            // park high above the spot, frozen, while the city streams in
+            FreezeSelf(true);
+            Move(new Vector3(x, y, 250f));
+            N("LOAD_SCENE", x, y, 30f);
+            float ground = 0f;
+            bool found = false;
+            for (int i = 0; i < 25 && !found; i++)
+            {
+                N("REQUEST_COLLISION_AT_POSN", x, y, 30f);
+                Wait(100);
+                found = GroundZ(x, y, out ground);
+            }
+            FreezeSelf(false);
+
+            if (found) Move(new Vector3(x, y, ground + 1.5f));
+            else if (!InCar) Player.TeleportTo(x, y);      // ScriptHookDotNet's own ground search
+            else Move(new Vector3(x, y, 40f));
+            lastWaypoint = target; hadWaypoint = true;
             Notify("Teleported to waypoint");
+        }
+
+        void AutoWaypointTick()
+        {
+            Blip wp = CurrentWaypoint();
+            if (wp == null) { hadWaypoint = false; return; }
+            Vector3 p = wp.Position;
+            if (hadWaypoint && Math.Abs(p.X - lastWaypoint.X) < 1f && Math.Abs(p.Y - lastWaypoint.Y) < 1f) return;
+            TeleportToWaypoint();
+        }
+
+        // ======================================================== shared ped helpers
+        static float Dist(Vector3 a, Vector3 b)
+        {
+            float dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
+            return (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
+        static readonly string[] CopModels = { "M_Y_COP", "M_M_FATCOP_01", "M_Y_SWAT", "M_M_FBI", "M_Y_STROOPER",
+                                               "M_Y_COP_TRAFFIC", "M_M_ARMOURED", "M_Y_NHELIPILOT" };
+        int[] copHashes;
+
+        bool IsCop(Ped p)
+        {
+            if (copHashes == null)
+            {
+                copHashes = new int[CopModels.Length];
+                for (int i = 0; i < CopModels.Length; i++) copHashes[i] = new Model(CopModels[i]).Hash;
+            }
+            int h;
+            try { h = p.Model.Hash; } catch (Exception) { return false; }
+            for (int i = 0; i < copHashes.Length; i++) if (copHashes[i] == h) return true;
+            return false;
+        }
+
+        bool IsFighter(Ped p)
+        {
+            foreach (Fighter f in fighters) if (f.Ped == p) return true;
+            return false;
+        }
+
+        // A random street pedestrian we are allowed to use (not you, not yours, not busy)
+        bool IsFreePed(Ped p)
+        {
+            return p != null && p.Exists() && p != Me && p.isAlive && !p.isInVehicle()
+                && !bodyguards.Contains(p) && !IsFighter(p);
+        }
+
+        Ped NearestFreePed(float radius, bool allowCops)
+        {
+            Ped best = null; float bestDist = radius;
+            Vector3 me = Me.Position;
+            foreach (Ped p in World.GetPeds(me, radius))
+            {
+                if (!IsFreePed(p) || (!allowCops && IsCop(p))) continue;
+                float d = Dist(me, p.Position);
+                if (d < bestDist) { bestDist = d; best = p; }
+            }
+            return best;
+        }
+
+        void GiveAndEquip(Ped p, int weapon, int ammo)
+        {
+            if (weapon <= 0) return;
+            N("GIVE_WEAPON_TO_CHAR", p, weapon, ammo, false);
+            N("SET_CURRENT_CHAR_WEAPON", p, weapon, true);
+        }
+
+        // ======================================================== recruiting
+        void BuildRecruitMenu(Menu r)
+        {
+            r.Action("Recruit Nearest Pedestrian", delegate { RecruitNearest(); });
+            r.Action("Recruit Everyone Nearby", delegate { RecruitNearby(); });
+            recruitWeapon = r.List("Arm Recruits With", RecruitWeaponNames, 0, false, delegate(int i)
+            {
+                foreach (Ped p in bodyguards) if (p.Exists()) GiveAndEquip(p, RecruitWeaponIds[i], 9999);
+                Notify("Recruits armed: " + RecruitWeaponNames[i]);
+            });
+            r.Action("Heal & Armor Recruits", delegate
+            {
+                foreach (Ped p in bodyguards) if (p.Exists()) { N("SET_CHAR_HEALTH", p, 200); N("ADD_ARMOUR_TO_CHAR", p, 100); }
+                Notify("Recruits healed");
+            });
+            r.Action("Recruits Count", delegate { Notify(bodyguards.Count + " / " + MaxFollowers + " followers"); });
+            r.Action("Dismiss All Recruits", delegate { DismissBodyguards(); });
+        }
+
+        bool Recruit(Ped p)
+        {
+            if (bodyguards.Count >= MaxFollowers) { Notify("Your crew is full (" + MaxFollowers + ")"); return false; }
+            N("SET_CHAR_AS_MISSION_CHAR", p);             // keeps the game from despawning them
+            N("CLEAR_CHAR_TASKS_IMMEDIATELY", p);
+            Player.Group.AddMember(p);
+            p.RelationshipGroup = RelationshipGroup.Player;
+            N("SET_CHAR_NEVER_LEAVES_GROUP", p, true);
+            N("SET_CHAR_WILL_USE_COVER", p, true);
+            N("SET_CHAR_ACCURACY", p, 75);
+            if (recruitWeapon != null) GiveAndEquip(p, RecruitWeaponIds[recruitWeapon.Index], 9999);
+            bodyguards.Add(p);
+            return true;
+        }
+
+        void RecruitNearest()
+        {
+            Ped p = NearestFreePed(12f, false);
+            if (p == null) { Notify("No one nearby to recruit"); return; }
+            if (Recruit(p)) Notify("Pedestrian recruited (" + bodyguards.Count + "/" + MaxFollowers + ")");
+        }
+
+        void RecruitNearby()
+        {
+            int n = 0;
+            foreach (Ped p in World.GetPeds(Me.Position, 25f))
+            {
+                if (bodyguards.Count >= MaxFollowers) break;
+                if (IsFreePed(p) && !IsCop(p) && Recruit(p)) n++;
+            }
+            Notify(n == 0 ? "No one nearby to recruit" : n + " recruited (" + bodyguards.Count + "/" + MaxFollowers + ")");
+        }
+
+        // ======================================================== drug dealing
+        void BuildDrugMenu(Menu d)
+        {
+            dealDrug = d.List("Product", DrugNames, 0, false, null);
+            dealAmount = d.List("Amount to Buy", new string[] { "1", "5", "10", "25", "50" }, 2, false, null);
+            d.Action("Buy From Supplier", delegate { BuyDrugs(); });
+            d.Action("Sell to Nearest Pedestrian", delegate { SellDrugs(); });
+            d.Action("Flush Stash", delegate { for (int i = 0; i < stash.Length; i++) stash[i] = 0; Notify("Stash flushed"); });
+            dealHud = d.Toggle("Show Stash on Screen", null); dealHud.On = true;
+            d.Action("Dealer Stats", delegate { Notify(dealsDone + " deals, $" + dealEarnings.ToString("N0") + " earned"); });
+            d.Action("How It Works", delegate
+            {
+                Notify("Buy, walk up to people, sell. Night pays more. Cops bust you.");
+            });
+        }
+
+        void BuyDrugs()
+        {
+            int drug = dealDrug.Index;
+            int amount = int.Parse(dealAmount.Options[dealAmount.Index]);
+            int cost = DrugBuyPrice[drug] * amount;
+            if (Player.Money < cost) { Notify("Need $" + cost.ToString("N0") + " for that"); return; }
+            Player.Money -= cost;
+            stash[drug] += amount;
+            Notify("Bought " + amount + " " + DrugNames[drug] + " for $" + cost.ToString("N0"));
+        }
+
+        void SellDrugs()
+        {
+            int drug = dealDrug.Index;
+            if (InCar) { Notify("Get out of the car to deal"); return; }
+            if (stash[drug] <= 0) { Notify("You have no " + DrugNames[drug] + " - buy some first"); return; }
+
+            Ped buyer = NearestFreePed(5f, true);
+            if (buyer == null) { Notify("Walk up closer to someone"); return; }
+            if (customers.Contains(buyer)) { Notify("They already bought from you"); return; }
+            customers.Add(buyer);
+            if (customers.Count > 60) customers.RemoveAt(0);
+            N("TASK_TURN_CHAR_TO_FACE_CHAR", buyer, Me);
+
+            if (IsCop(buyer))
+            {
+                stash[drug] = 0;
+                if (!neverWanted.On) Player.WantedLevel = Math.Max(Player.WantedLevel, 2);
+                Notify("You tried to sell to a cop! " + DrugNames[drug] + " confiscated");
+                return;
+            }
+            if (rng.Next(100) < 25) { Notify("\"Not interested, man.\""); return; }
+
+            int maxUnits = drug == 0 ? 5 : 3;
+            int units = Math.Min(stash[drug], rng.Next(1, maxUnits + 1));
+            int each = rng.Next(DrugSellMin[drug], DrugSellMax[drug] + 1);
+            int hour = World.CurrentDayTime.Hours;
+            bool night = hour >= 22 || hour < 5;
+            if (night) each = each * 5 / 4;
+            int total = each * units;
+
+            stash[drug] -= units;
+            AddMoneySilently(total);
+            dealsDone++; dealEarnings += total;
+
+            string msg = "Sold " + units + " " + DrugNames[drug] + " for $" + total.ToString("N0") + (night ? " (night price)" : "");
+            if (!neverWanted.On && rng.Next(100) < DrugHeat[drug])
+            {
+                Player.WantedLevel = Math.Max(Player.WantedLevel, 1);
+                msg += " - someone called the cops!";
+            }
+            Notify(msg);
+        }
+
+        void AddMoneySilently(int amount)
+        {
+            long total = (long)Player.Money + amount;
+            Player.Money = (int)Math.Min(total, 999999999L);
+        }
+
+        // ======================================================== gang fights
+        List<Fighter> fighters = new List<Fighter>();
+
+        void BuildGangMenu(Menu g)
+        {
+            gangA = g.List("Gang A", GangNames, 0, false, null);
+            gangB = g.List("Gang B", GangNames, 1, false, null);
+            gangSize = g.List("Fighters per Side", new string[] { "2", "4", "6", "8", "10" }, 1, false, null);
+            gangWeapons = g.List("Weapons", MeleeNames, 4, false, null);
+            gangSide = g.List("You", new string[] { "Stay Neutral", "Fight With Gang A", "Fight With Gang B" }, 0, false, null);
+            g.Action("Start Gang Fight", delegate { StartGangFight(); });
+            g.Action("Street Brawl (nearby people, melee)", delegate { StreetBrawl(); });
+            g.Action("End Fight & Clean Up", delegate { EndFight(true); });
+        }
+
+        int PickMelee()
+        {
+            switch (gangWeapons.Index)
+            {
+                case 0: return 0;  // fists
+                case 1: return 1;  // baseball bat
+                case 2: return 3;  // knife
+                case 3: return 2;  // pool cue
+            }
+            int[] mixed = { 0, 1, 2, 3, 1, 3 };
+            return mixed[rng.Next(mixed.Length)];
+        }
+
+        void PrepareFighter(Ped p, int side)
+        {
+            N("SET_CHAR_AS_MISSION_CHAR", p);
+            N("CLEAR_CHAR_TASKS_IMMEDIATELY", p);
+            N("REMOVE_ALL_CHAR_WEAPONS", p);              // melee only: no guns allowed
+            GiveAndEquip(p, PickMelee(), 1);
+            int mine = side == 0 ? GroupSideA : GroupSideB;
+            int theirs = side == 0 ? GroupSideB : GroupSideA;
+            N("SET_CHAR_RELATIONSHIP_GROUP", p, mine);
+            N("SET_CHAR_RELATIONSHIP", p, 5, theirs);      // 5 = hate
+            N("SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", p, true); // don't run away, just fight
+            N("SET_CHAR_KEEP_TASK", p, true);
+            N("SET_CHAR_HEALTH", p, 200);
+
+            int yourSide = gangSide.Index - 1; // -1 neutral, 0 A, 1 B
+            if (yourSide >= 0 && yourSide != side) N("SET_CHAR_RELATIONSHIP", p, 5, 0); // they hate the player group
+
+            Fighter f = new Fighter();
+            f.Ped = p; f.Side = side;
+            fighters.Add(f);
+        }
+
+        void StartGangFight()
+        {
+            if (fightActive) EndFight(false);
+            int size = int.Parse(gangSize.Options[gangSize.Index]);
+            Model ma = new Model(GangModels[gangA.Index]);
+            Model mb = new Model(GangModels[gangB.Index]);
+            if (!ModelExists(ma) || !ModelExists(mb)) { Notify("A gang model is missing in this game version"); return; }
+
+            float h = Me.Heading * (float)Math.PI / 180f;
+            Vector3 center = Forward(14f);
+            float rx = (float)Math.Cos(h), ry = (float)Math.Sin(h); // points to your right
+            for (int side = 0; side < 2; side++)
+            {
+                float offset = side == 0 ? -7f : 7f;
+                for (int i = 0; i < size; i++)
+                {
+                    Vector3 pos = new Vector3(center.X + rx * offset + (float)(rng.NextDouble() * 4 - 2),
+                                              center.Y + ry * offset + (float)(rng.NextDouble() * 4 - 2), center.Z);
+                    Ped p = World.CreatePed(side == 0 ? ma : mb, pos);
+                    if (p == null || !p.Exists()) continue;
+                    PrepareFighter(p, side);
+                }
+            }
+            sideAName = GangNames[gangA.Index];
+            sideBName = GangNames[gangB.Index];
+            if (sideAName == sideBName) { sideAName += " (A)"; sideBName += " (B)"; }
+            BeginFight();
+        }
+
+        void StreetBrawl()
+        {
+            if (fightActive) EndFight(false);
+            List<Ped> crowd = new List<Ped>();
+            foreach (Ped p in World.GetPeds(Me.Position, 35f))
+                if (IsFreePed(p) && !IsCop(p)) crowd.Add(p);
+            if (crowd.Count < 2) { Notify("Not enough people around for a brawl"); return; }
+            // shuffle, then alternate sides
+            for (int i = crowd.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); Ped t = crowd[i]; crowd[i] = crowd[j]; crowd[j] = t; }
+            for (int i = 0; i < crowd.Count && i < 20; i++) PrepareFighter(crowd[i], i % 2);
+            sideAName = "Red Team"; sideBName = "Blue Team";
+            BeginFight();
+        }
+
+        void BeginFight()
+        {
+            fightActive = true;
+            nextFightUpdate = 0;
+            FightTick();
+            Notify(sideAName + " vs " + sideBName + " - fight!");
+        }
+
+        int AliveOnSide(int side)
+        {
+            int n = 0;
+            foreach (Fighter f in fighters) if (f.Side == side && f.Ped.Exists() && f.Ped.isAlive) n++;
+            return n;
+        }
+
+        // Every second: anyone without a living target goes after the nearest enemy.
+        void FightTick()
+        {
+            if (!fightActive || Environment.TickCount < nextFightUpdate) return;
+            nextFightUpdate = Environment.TickCount + 1000;
+            int yourSide = gangSide.Index - 1;
+
+            foreach (Fighter f in fighters)
+            {
+                if (!f.Ped.Exists() || !f.Ped.isAlive) continue;
+                if (f.Target != null && f.Target.Exists() && f.Target.isAlive) continue;
+
+                Ped best = null; float bestDist = 9999f;
+                foreach (Fighter e in fighters)
+                {
+                    if (e.Side == f.Side || !e.Ped.Exists() || !e.Ped.isAlive) continue;
+                    float d = Dist(f.Ped.Position, e.Ped.Position);
+                    if (d < bestDist) { bestDist = d; best = e.Ped; }
+                }
+                // the enemy gang also comes for you when you picked a side
+                if (yourSide >= 0 && yourSide != f.Side && Me.isAlive)
+                {
+                    float d = Dist(f.Ped.Position, Me.Position);
+                    if (d < bestDist && rng.Next(3) == 0) best = Me;
+                }
+                if (best == null) continue;
+                f.Target = best;
+                N("TASK_COMBAT", f.Ped, best);
+            }
+
+            int a = AliveOnSide(0), b = AliveOnSide(1);
+            if (a == 0 || b == 0)
+            {
+                Notify(a == 0 && b == 0 ? "Nobody survived the fight" : (a > 0 ? sideAName : sideBName) + " win the fight!");
+                EndFight(false);
+            }
+        }
+
+        void EndFight(bool deleteThem)
+        {
+            foreach (Fighter f in fighters)
+            {
+                if (!f.Ped.Exists()) continue;
+                N("SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", f.Ped, false);
+                if (deleteThem) f.Ped.Delete();
+                else f.Ped.NoLongerNeeded();
+            }
+            fighters.Clear();
+            fightActive = false;
+            if (deleteThem) Notify("Fight cleaned up");
         }
 
         void ResetAll()
@@ -643,7 +1223,7 @@ namespace EZModMenu
             ToggleItem[] all = { godMode, neverWanted, infSprint, invisible, superJump, noRagdollBike, policeIgnore,
                                  everyoneIgnore, noClip, fastSwimRun, infAmmo, vehGod, speedBoost, instantBrake,
                                  rainbowCar, seatbelt, noDragOut, spawnGod, freezeTime, showCoords, showSpeed,
-                                 hideHud, noGravity, lockDensity, explosiveMelee, autoRepair };
+                                 hideHud, noGravity, lockDensity, explosiveMelee, autoRepair, autoWaypoint };
             foreach (ToggleItem t in all) if (t.On) t.Set(false);
             N("SET_TIME_SCALE", 1f);
         }
@@ -691,60 +1271,158 @@ namespace EZModMenu
             try
             {
                 if (!File.Exists(IniPath)) return;
+                string section = "keys";
                 foreach (string raw in File.ReadAllLines(IniPath))
                 {
                     string line = raw.Trim();
-                    if (line.Length == 0 || line[0] == ';' || line[0] == '#' || line[0] == '[') continue;
+                    if (line.Length == 0 || line[0] == ';' || line[0] == '#') continue;
+                    if (line[0] == '[') { section = line.Trim('[', ']').Trim().ToLower(); continue; }
                     int eq = line.IndexOf('=');
                     if (eq < 0) continue;
                     string k = line.Substring(0, eq).Trim().ToLower();
-                    Keys key;
-                    try { key = (Keys)Enum.Parse(typeof(Keys), line.Substring(eq + 1).Trim(), true); }
-                    catch (Exception) { continue; }
-                    switch (k)
-                    {
-                        case "open": keyOpen = key; break;
-                        case "up": keyUp = key; break;
-                        case "down": keyDown = key; break;
-                        case "left": keyLeft = key; break;
-                        case "right": keyRight = key; break;
-                        case "select": keySelect = key; break;
-                        case "back": keyBack = key; break;
-                        case "boost": keyBoost = key; break;
-                        case "brake": keyBrake = key; break;
-                    }
+                    string v = line.Substring(eq + 1).Trim();
+                    if (section == "controller") ReadPadSetting(k, v);
+                    else ReadKeySetting(k, v);
                 }
             }
             catch (Exception) { }
         }
 
+        void ReadKeySetting(string k, string v)
+        {
+            Keys key;
+            try { key = (Keys)Enum.Parse(typeof(Keys), v, true); }
+            catch (Exception) { return; }
+            switch (k)
+            {
+                case "open": keyOpen = key; break;
+                case "up": keyUp = key; break;
+                case "down": keyDown = key; break;
+                case "left": keyLeft = key; break;
+                case "right": keyRight = key; break;
+                case "select": keySelect = key; break;
+                case "back": keyBack = key; break;
+                case "boost": keyBoost = key; break;
+                case "brake": keyBrake = key; break;
+                case "waypoint": keyWaypoint = key; break;
+                case "recruit": keyRecruit = key; break;
+                case "sell": keySell = key; break;
+            }
+        }
+
+        void ReadPadSetting(string k, string v)
+        {
+            string lv = v.ToLower();
+            bool yes = lv == "true" || lv == "1" || lv == "yes" || lv == "on";
+            switch (k)
+            {
+                case "enabled": padEnabled = yes; break;
+                case "lockplayerwhileopen": padLockPlayer = yes; break;
+                case "open": { int m = Pad.ParseCombo(v); if (m != 0) padOpen = m; } break;
+                case "select": { int m = Pad.ParseCombo(v); if (m != 0) padSelect = m; } break;
+                case "back": { int m = Pad.ParseCombo(v); if (m != 0) padBack = m; } break;
+                case "waypoint": padWaypoint = lv == "none" ? 0 : Pad.ParseCombo(v); break;
+            }
+        }
+
         // ======================================================== input
+        const int NavUp = 0, NavDown = 1, NavLeft = 2, NavRight = 3, NavSelect = 4, NavBack = 5;
+        bool controlsLocked;
+
+        void SetVisible(bool show, bool byPad)
+        {
+            visible = show;
+            if (show) openedByPad = byPad;
+            // with a controller the D-pad and buttons would also move Niko, open the phone, etc.
+            bool wantLock = show && openedByPad && padLockPlayer;
+            if (wantLock != controlsLocked)
+            {
+                N("SET_PLAYER_CONTROL", PlayerId, !wantLock);
+                controlsLocked = wantLock;
+            }
+        }
+
         void OnKeyDown(object sender, GTA.KeyEventArgs e)
         {
-            if (e.Key == keyOpen) { visible = !visible; return; }
-            if (!visible) return;
-
-            List<MenuItem> items = current.Items;
-            if (e.Key == keyUp) current.Index = (current.Index - 1 + items.Count) % items.Count;
-            else if (e.Key == keyDown) current.Index = (current.Index + 1) % items.Count;
-            else if (e.Key == keyLeft) Safe(items[current.Index].Left);
-            else if (e.Key == keyRight) Safe(items[current.Index].Right);
-            else if (e.Key == keySelect || e.Key == Keys.Enter)
+            if (e.Key == keyOpen) { SetVisible(!visible, false); return; }
+            if (!visible)
             {
-                MenuItem it = items[current.Index];
-                SubmenuItem sub = it as SubmenuItem;
-                if (sub != null) current = sub.Target;
-                else Safe(it.Select);
+                if (e.Key == keyWaypoint && keyWaypoint != Keys.None) Safe(TeleportToWaypoint);
+                else if (e.Key == keyRecruit && keyRecruit != Keys.None) Safe(RecruitNearest);
+                else if (e.Key == keySell && keySell != Keys.None) Safe(SellDrugs);
+                return;
             }
-            else if (e.Key == keyBack || e.Key == Keys.Back)
+
+            if (e.Key == keyUp) Nav(NavUp);
+            else if (e.Key == keyDown) Nav(NavDown);
+            else if (e.Key == keyLeft) Nav(NavLeft);
+            else if (e.Key == keyRight) Nav(NavRight);
+            else if (e.Key == keySelect || e.Key == Keys.Enter) Nav(NavSelect);
+            else if (e.Key == keyBack || e.Key == Keys.Back) Nav(NavBack);
+        }
+
+        void Nav(int action)
+        {
+            List<MenuItem> items = current.Items;
+            switch (action)
             {
-                if (current.Parent != null) current = current.Parent;
-                else visible = false;
+                case NavUp: current.Index = (current.Index - 1 + items.Count) % items.Count; break;
+                case NavDown: current.Index = (current.Index + 1) % items.Count; break;
+                case NavLeft: Safe(items[current.Index].Left); break;
+                case NavRight: Safe(items[current.Index].Right); break;
+                case NavSelect:
+                    {
+                        MenuItem it = items[current.Index];
+                        SubmenuItem sub = it as SubmenuItem;
+                        if (sub != null) current = sub.Target;
+                        else Safe(it.Select);
+                    }
+                    break;
+                case NavBack:
+                    if (current.Parent != null) current = current.Parent;
+                    else SetVisible(false, false);
+                    break;
             }
 
             // keep the cursor inside the scroll window
             if (current.Index < current.Scroll) current.Scroll = current.Index;
             if (current.Index >= current.Scroll + MaxVisible) current.Scroll = current.Index - MaxVisible + 1;
+        }
+
+        static bool Combo(int held, int pressed, int combo)
+        {
+            return combo != 0 && (held & combo) == combo && (pressed & combo) != 0;
+        }
+
+        // PS5 / Xbox controller: open combo, D-pad to move (hold to repeat), Cross select, Circle back
+        void PadTick()
+        {
+            if (!padEnabled || !Pad.Available) return;
+            int held = Pad.Read();
+            int pressed = held & ~padPrev;
+            padPrev = held;
+            if (pressed == 0 && held == 0) return;
+            int now = Environment.TickCount;
+
+            if (Combo(held, pressed, padOpen)) { SetVisible(!visible, true); return; }
+            if (!visible)
+            {
+                if (Combo(held, pressed, padWaypoint)) Safe(TeleportToWaypoint);
+                return;
+            }
+
+            if ((pressed & padSelect) == padSelect) Nav(NavSelect);
+            else if ((pressed & padBack) == padBack) Nav(NavBack);
+
+            int dirs = held & (Pad.DPadUp | Pad.DPadDown | Pad.DPadLeft | Pad.DPadRight);
+            int fresh = pressed & dirs;
+            int fire = 0;
+            if (fresh != 0) { fire = fresh; padNextRepeat = now + 400; }
+            else if (dirs != 0 && now >= padNextRepeat) { fire = dirs; padNextRepeat = now + 110; }
+            if ((fire & Pad.DPadUp) != 0) Nav(NavUp);
+            if ((fire & Pad.DPadDown) != 0) Nav(NavDown);
+            if ((fire & Pad.DPadLeft) != 0) Nav(NavLeft);
+            if ((fire & Pad.DPadRight) != 0) Nav(NavRight);
         }
 
         void Safe(Act a)
@@ -799,6 +1477,15 @@ namespace EZModMenu
             }
 
             if (noClip.On) NoClipTick(me);
+            PadTick();
+            FightTick();
+            if (autoWaypoint.On && Environment.TickCount >= nextWaypointCheck)
+            {
+                nextWaypointCheck = Environment.TickCount + 500;
+                AutoWaypointTick();
+            }
+            // the menu re-locks controls each tick in case a cutscene/mission handed them back
+            if (controlsLocked) N("SET_PLAYER_CONTROL", PlayerId, false);
 
             Vehicle car = Car;
             if (car != null && car.Exists())
@@ -854,6 +1541,20 @@ namespace EZModMenu
             {
                 e.Graphics.DrawRectangle(new RectangleF(20, 640, 420, 30), Color.FromArgb(200, 0, 0, 0));
                 e.Graphics.DrawText(toast, new RectangleF(30, 645, 400, 22), TextAlignment.Left, Color.White, itemFont);
+            }
+
+            float hudY = 48;
+            if (dealHud.On && (stash[0] + stash[1] + stash[2] + stash[3]) > 0)
+            {
+                string line = "Stash:";
+                for (int i = 0; i < stash.Length; i++) if (stash[i] > 0) line += "  " + DrugNames[i] + " " + stash[i];
+                e.Graphics.DrawText(line, new RectangleF(20, hudY, 500, 20), TextAlignment.Left, Color.LightGreen, smallFont);
+                hudY += 20;
+            }
+            if (fightActive)
+            {
+                e.Graphics.DrawText(sideAName + " " + AliveOnSide(0) + "  vs  " + AliveOnSide(1) + " " + sideBName,
+                    new RectangleF(20, hudY, 600, 20), TextAlignment.Left, Color.Orange, smallFont);
             }
 
             if (!visible) return;
