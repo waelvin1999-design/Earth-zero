@@ -25,10 +25,34 @@ Open `http://localhost:3000`. `npm start` does **not** read `.env` automatically
 | `DATABASE_URL` | Optional Neon Postgres connection string. When set, the database is authoritative; startup never silently falls back to an empty local world. Keep this credential server-side. |
 | `WORLD_ID` | Optional database world key, default `earth-zero`. Keep it stable across redeploys. |
 | `AUTONOMY_INTERVAL_SECONDS` | Global decision interval, default 5 seconds, minimum 5 and maximum 3600. Set 60 or more to conserve free Gemini quota. |
+| `WORK_INTERVAL_SECONDS` | Physical work step interval, default 2 seconds, bounded 1–60. Lower is faster and busier. |
+| `CLIMATE` | Default enabled; set `false` to turn off seasons and weather effects on survival and harvests. |
 
 The old README described `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL`. Those are **not used** by this Gemini integration. Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` instead. `.env.example` contains names and example paths, never a real key.
 
 Google currently lists [`gemini-3.8-flash`](https://aistudio.google.com/docs/models/gemini-3.8-flash) as a stable text model with structured output support (checked November 4, 2026). Availability and quota still depend on your project. The application verifies actual JSON generations, including startup decisions; having an environment variable alone never means “Connected.” Only explicitly configured `GEMINI_FALLBACK_MODELS` are attempted after quota/model/provider failures, with the actual verified model shown in status. No scripted reply impersonates Gemini.
+
+## The living map and interface
+
+The page is a full-screen game view: the map fills the screen and a tabbed sidebar holds **People**, **Talk**, **Chronicle**, **Powers** (hidden god mode) and **World** (save, backup, rules and legend). On phones the map sits on top and the tabs follow below.
+
+- **Detailed terrain.** Hill-shaded, height-stepped tiles with pine and broadleaf forests, berry bushes, flowers, boulders, ore veins, clay pools, beaches, coastal foam, shallow and deep water and snowy peaks. The ground is painted to an off-screen buffer and only repainted when the camera moves far or the world visibly changes, so animation stays smooth.
+- **People are people.** Each person is a small figure with their own skin, hair and clothing. They walk tile to tile and visibly chop wood, mine, pick berries, fetch water, eat, sleep (with a campfire if they have no home), talk with speech bubbles, tinker, build with a hammer, fight, trade and care for children. Hunger, thirst, exhaustion and injury show as icons above them. Graves mark the dead.
+- **Follow anyone.** Tap a person on the map or in the list to open their card and follow them with the camera. A minimap shows everyone; tap it to jump.
+- **A living sky.** Day and night follow the world clock with dusk tints and glowing windows. Rain, snow, storms with lightning, fog, heatwaves, drifting cloud shadows and birds come with the weather. Trees blossom in spring, turn orange in autumn and are bare and snowy in winter.
+- **Smooth, fast updates.** `/api/live` is a small snapshot polled every 1.5 seconds for positions and actions; the full state refreshes every 10 seconds.
+- **Chronicle.** Twelve civilization milestones (first discovery, first shelter, first child, first trade, …) advance the world through eras from the *Age of Wanderers* to the *Age of Civilization*, with world statistics and toasts for new events.
+
+## Seasons, weather and a land that responds
+
+Seasons last seven world days (seven real minutes); a year is 28 days. Weather changes every two days and is derived from the world clock, so it is the same for everyone.
+
+- **Rain** halves thirst and lets people drink anywhere.
+- **Storms, snow and heatwaves** drain energy (and, for snow, food) faster for anyone not near their home. People with a home return to it to recover, so shelter is now worth building.
+- **Harvests** follow the seasons: summer and autumn berry picking yields double, and in winter berries are only found in forests.
+- **Land depletes.** Each tile gives about ten units of a resource before it is exhausted and then regrows one unit every 20 real seconds. Over-harvested forests become stumps on the map, so people spread out, travel and share.
+
+Agents see the season, the weather and whether they are sheltered in their decision context. New worlds now begin in a natural valley near the centre of the map with forest and water nearby. The original 22 × 22 corner terrain is unchanged for existing saves.
 
 ## Conversations and autonomous behavior
 
@@ -47,7 +71,7 @@ Agents can choose persistent multi-step plans. A lightweight work loop executes 
 
 Gathering finds actual nearby terrain instead of failing repeatedly on an unsuitable tile. Test/build tasks fetch missing raw materials and build known portable components; unproven or infeasible designs cannot produce buildings. Trials still consume materials and require two successes. Blocked steps report their obstacle for later revision. Completed plans that end at a new proposal continue through trials and a first prototype; plans ending at successful tests also build the first prototype. Known designs can be referenced by their exact name or ID. Finished prototypes are not duplicated by this follow-through. Plans, steps and progress survive saves/restores and appear on each person's card. Actual structures appear on the map after building; a settlement marker alone remains a claim to a location. Shelters can become homes and improve resting recovery, with bounded occupancy.
 
-`AUTONOMY_INTERVAL_SECONDS` now sets the global interval for new Gemini planning requests (the current free Render service uses 60). `WORK_INTERVAL_SECONDS` controls physical work, default 5, bounded 2–60. The world clock stays 1440×, and survival stays in real time. Faster work does not mean 24/7 free hosting: Render can sleep and Gemini still has quotas. Completed/blocked plans need later planning; the work loop does not pretend to invent new ideas when the provider is unavailable. `/api/agent-view?agentId=...` displays the same sanitized knowledge used for character generation.
+`AUTONOMY_INTERVAL_SECONDS` now sets the global interval for new Gemini planning requests (the current free Render service uses 60). `WORK_INTERVAL_SECONDS` controls physical work, default 2, bounded 1–60. The world clock stays 1440×, and survival stays in real time. Faster work does not mean 24/7 free hosting: Render can sleep and Gemini still has quotas. Completed/blocked plans need later planning; the work loop does not pretend to invent new ideas when the provider is unavailable. `/api/agent-view?agentId=...` displays the same sanitized knowledge used for character generation.
 
 ## God mode, warfare, health and manual saves
 

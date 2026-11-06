@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../server.js';
 import { response } from './helpers.js';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const chromium = playwright.chromium || playwright.default.chromium;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'earth-browser-'));
 const app = createApp({ env: { DATA_FILE: path.join(dir, 'world.json'), GEMINI_API_KEY: 'browser-test-only-secret', LOCAL_AUTONOMY:'false' },
   fetchImpl: async (_, options) => {
@@ -56,6 +57,12 @@ try {
       assert.ok(parseInt(await page.locator('#zoomLevel').textContent())>100,'pinch zoom works');
       await page.locator('#focusAgents').click();
     }
+    assert.ok(await page.locator('#mapCanvas').isVisible(),'the map is the main view');
+    await page.locator('#agents .agent').nth(1).click();
+    await page.waitForFunction(()=>!document.getElementById('focusCard').hidden);
+    assert.ok((await page.locator('#focusCard').textContent()).includes('Morgan'),'tapping a person opens their card');
+    await page.locator('#focusCard [data-act="close"]').click();
+    await page.locator('#tabTalk').click();
     await page.locator('#message').fill('Hello, how are you?');
     await page.locator('#sendBtn').click();
     await page.waitForFunction(()=>document.getElementById('chatHistory').textContent.includes('Ari remembers'));
@@ -68,9 +75,11 @@ try {
     await page.waitForFunction(()=>document.getElementById('chatStatus').textContent==='5 people replied.');
     assert.equal(await page.locator('#chatHistory .message').count(),6);
     await page.reload();
+    await page.locator('#tabTalk').click();
     await page.locator('#everyoneBtn').click();
     await page.waitForFunction(()=>document.querySelectorAll('#chatHistory .message').length===6);
     await page.locator('#worldMap').screenshot({path:`test-results/map-${width}.png`});
+    await page.locator('#tabPowers').click();
     await page.locator('#worldCommand').fill('Give everyone 25 wood and move them to (12,12)');
     await page.locator('#commandBtn').click();
     await page.waitForFunction(()=>document.getElementById('influenceStatus').textContent.includes('25 wood'));
@@ -82,6 +91,7 @@ try {
     await page.locator('#giftBtn').click();
     await page.waitForFunction(()=>document.getElementById('influenceStatus').textContent.includes('2 Bread'));
     assert.equal(await page.locator('#agents script').count(),0);
+    await page.locator('#tabTalk').click();
     await page.locator('#peerPanel details summary').click();
     await page.locator('#peerFrom').selectOption({label:'Ari'});
     await page.locator('#peerTo').selectOption({label:'Morgan'});
@@ -98,6 +108,7 @@ try {
     await page.waitForFunction(()=>document.getElementById('peerHistoryBtn').textContent==='Full history loaded');
     await page.reload();
     await page.waitForFunction(()=>document.querySelectorAll('#peerHistory .message').length>=2);
+    await page.locator('#tabPowers').click();
     await page.locator('#influencePanel details').first().locator('summary').click();
     await page.locator('#giftAction').selectOption('take');
     await page.locator('#giftName').fill('Bread <script>gift</script>');
@@ -127,6 +138,9 @@ try {
     const agentView=await (await page.request.get(base+'/api/agent-view?agentId='+app.state.agents[0].id)).json();
     assert.doesNotMatch(JSON.stringify(agentView),/observer|divine|fingerprint|requestId|initiatedBy|invulnerable/i,'character view excludes the control dashboard');
     assert.ok((await page.locator('#influencePanel').textContent()).includes('Always secret'));
+    await page.locator('#tabChronicle').click();
+    assert.equal(await page.locator('#milestones .milestone').count(),12,'milestones are listed');
+    await page.locator('#tabWorld').click();
     await page.locator('#saveBtn').click();
     await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.startsWith('Saved '));
     const downloaded=page.waitForEvent('download');

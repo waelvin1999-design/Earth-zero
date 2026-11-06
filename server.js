@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createGemini, AIError } from './gemini.js';
 import { createStorage } from './storage.js';
-import { WORLD_SIZE, RAW_RESOURCES, TERRAIN_RESOURCES, terrainAt } from './world.js';
+import { WORLD_SIZE, RAW_RESOURCES, TERRAIN_RESOURCES, terrainAt, climateAt, tileAvailable, depleteTile, pruneDepleted, tileUsed, TILE_CAPACITY } from './world.js';
 import { founderGenome, inheritGenome, inheritEstate } from './genetics.js';
 import { initializeCivilization, civilizationAction, civilizationContext, INVENTION_PROMPT } from './civilization.js';
 import { InterventionError, interventionTargets, validateIntervention, applyIntervention, interventionPrompt } from './observer.js';
@@ -29,7 +29,8 @@ let groupInFlight = false;
 let restoring = false;
 const MAX_PENDING_CHATS = 32;
 const autonomyIntervalMs = Math.max(5, Math.min(3600, Number(env.AUTONOMY_INTERVAL_SECONDS) || 5)) * 1000;
-const workIntervalMs=Math.max(2,Math.min(60,Number(env.WORK_INTERVAL_SECONDS)||5))*1000;
+const workIntervalMs=Math.max(1,Math.min(60,Number(env.WORK_INTERVAL_SECONDS)||2))*1000;
+const climateEnabled=env.CLIMATE!=='false';
 
 const SPEED = 1440;
 const SIZE = WORLD_SIZE;
@@ -41,11 +42,25 @@ const id = () => crypto.randomUUID().slice(0, 8);
 
 const terrain = terrainAt;
 
+// New worlds begin in a natural valley near the centre of the map: dry land for
+// everyone to stand on, with forest and fresh water within a short walk.
+const HOMELAND = (() => {
+  const land = (x, y) => !['water', 'snow'].includes(terrain(x, y));
+  const within = (x, y, r, type) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (terrain(x + dx, y + dy) === type) return true; return false; };
+  for (let r = 0; r < 200; r++) for (let dx = -r; dx <= r; dx++) for (const dy of [r - Math.abs(dx), Math.abs(dx) - r]) {
+    const x = 253 + dx, y = 253 + dy;
+    let ok = true;
+    for (let j = 0; j < 6 && ok; j++) for (let i = 0; i < 6 && ok; i++) ok = land(x + i, y + j);
+    if (ok && within(x + 3, y + 3, 6, 'forest') && within(x + 3, y + 3, 9, 'water') && within(x + 3, y + 3, 4, 'grass')) return { x, y };
+  }
+  return { x: 8, y: 8 };
+})();
+
 function createPerson(name, age = 20, parents = []) {
   return {
     id: id(), name, age, parents, created: now(), ageAtEpoch: age, ageEpoch: now(), generation: 0,
     knowledge: [], wallet: {}, health:100, invulnerable:false, factionId:null,
-    x: 8 + rand(6), y: 8 + rand(6),
+    x: HOMELAND.x + rand(6), y: HOMELAND.y + rand(6),
     traits: {
       curiosity: 20 + rand(61),
       sociability: 20 + rand(61),
@@ -92,6 +107,7 @@ state.groupConversations ||= [];
 state.agentConversations ||= [];
 state.interventions ||= [];
 state.giftCatalog ||= [];
+state.depleted ||= {};
 state.nextAgent ||= 0;
 for (const a of state.agents) {
   a.inventory ||= Object.fromEntries(resources.map(r => [r, 0]));
@@ -160,6 +176,14 @@ function worldNow() {
   return state.clockAnchorWorld +
     (now() - state.clockAnchorReal) * SPEED;
 }
+const CLEAR={day:1,year:1,season:'spring',seasonDay:1,weather:'clear',hunger:1,thirst:1,energy:1,label:'Clear skies',hour:12};
+function climate() {
+  return climateEnabled ? climateAt(worldNow(), state.started) : CLEAR;
+}
+function sheltered(a) {
+  return !!a.homeId && state.buildings.some(b=>b.id===a.homeId&&near(a,b));
+}
+let lastPrune = 0;
 
 function advance() {
   if(restoring)return;
@@ -167,15 +191,20 @@ function advance() {
   // Survival stays at real-time speed.
   const minutes = limit((timestamp - (state.lastTick ?? timestamp)) / 60000, 0, 10);
   state.lastTick = timestamp;
+  const sky = climate();
+  state.climateNow = { season: sky.season, weather: sky.weather, exposed: !!sky.exposed, rainwater: !!sky.rainwater };
+  if (timestamp - lastPrune > 60000) { lastPrune = timestamp; pruneDepleted(state, timestamp); }
 
   for (const a of [...state.agents]) {
     if (!a.alive) continue;
     a.age = a.ageAtEpoch + Math.max(0, timestamp - a.ageEpoch) * SPEED / (365.25 * 86400000);
 
     a.needs ||= { hunger: 20, thirst: 20, energy: 85 };
-    a.needs.hunger = limit(a.needs.hunger + minutes * 0.16);
-    a.needs.thirst = limit(a.needs.thirst + minutes * 0.23);
-    a.needs.energy = limit(a.needs.energy - minutes * 0.08);
+    // Shelter protects people from harsh weather; open ground does not.
+    const exposed = sky.exposed && !sheltered(a);
+    a.needs.hunger = limit(a.needs.hunger + minutes * 0.16 * (exposed ? sky.hunger : Math.min(1, sky.hunger)));
+    a.needs.thirst = limit(a.needs.thirst + minutes * 0.23 * sky.thirst);
+    a.needs.energy = limit(a.needs.energy - minutes * 0.08 * (exposed ? sky.energy : Math.min(1.1, sky.energy)));
 
     if (a.pregnancy && timestamp >= a.pregnancy.due) {
       const other = state.agents.find(p => p.id === a.pregnancy.other);
@@ -256,11 +285,17 @@ function act(a, c) {
     case 'gather': {
       const type = String(c.material || 'wood').toLowerCase();
       const available = TERRAIN_RESOURCES[terrain(a.x, a.y)];
+      const sky = climate();
 
-      if (available.includes(type)) {
-        a.inventory[type] = (a.inventory[type] || 0) + 1;
-        detail = `gathered ${type}`;
-      } else detail = `could not find ${type}`;
+      if (!available.includes(type)) detail = `could not find ${type}`;
+      else if (!tileAvailable(state, a.x, a.y, type, now())) detail = `found this ${type} source exhausted for now`;
+      else if (type === 'berries' && sky.season === 'winter' && terrain(a.x, a.y) !== 'forest') detail = 'found no berries in the winter grass';
+      else {
+        const amount = type === 'berries' && ['summer','autumn'].includes(sky.season) && climateEnabled ? 2 : 1;
+        a.inventory[type] = (a.inventory[type] || 0) + amount;
+        depleteTile(state, a.x, a.y, type, now());
+        detail = `gathered ${amount > 1 ? amount + ' ' : ''}${type}`;
+      }
       break;
     }
 
@@ -276,10 +311,11 @@ function act(a, c) {
 
     case 'drink': {
       const drink = a.inventory.water > 0 ? 'water' : state.giftCatalog.find(g => g.category === 'drink' && a.inventory[g.id] > 0)?.id;
-      if (drink || terrain(a.x, a.y) === 'water') {
+      const rain = climate().rainwater;
+      if (drink || terrain(a.x, a.y) === 'water' || rain) {
         if (drink) a.inventory[drink]--;
         a.needs.thirst = limit(a.needs.thirst - 55);
-        detail = 'drank water';
+        detail = !drink && rain && terrain(a.x, a.y) !== 'water' ? 'drank rainwater' : 'drank water';
       } else detail = 'searched for water';
       break;
     }
@@ -432,6 +468,8 @@ function act(a, c) {
   }
 
   state.explored[`${a.x},${a.y}`] ||= { by: a.id, at: now() };
+  a.activity = { kind: action, at: now(), ...(typeof c.material === 'string' ? { material: c.material.slice(0, 40) } : {}),
+    ...(target ? { target: target.id } : {}) };
   a.lastAction = detail;
   memory(a, detail);
   if (action !== 'rest') a.needs.energy = limit(a.needs.energy - 3);
@@ -492,6 +530,7 @@ function divineFamily(a,b) {
 const perspective=a=>agentPerspective(state,a,{civilization:civilizationContext(state,a),warfare:warfareContext(state,a)});
 
 function decisionPrompt(a) {
+  const sky=climate();
   const others=state.agents.filter(b=>b.alive&&b.id!==a.id).map(b=>({id:b.id,name:b.name,age:b.age,
     needs:b.needs,health:b.health,position:[b.x,b.y],distance:distance(a,b),
     goal:b.workPlan?.goal||b.goal,relationship:a.relationships?.[b.id]??50}));
@@ -500,8 +539,11 @@ Speak English. Choose your own actions based on your personality, needs, memorie
 No assigned profession or predetermined story. Do not claim consciousness.
 Use only your observations and knowledge. If a cause is unknown, be uncertain; never invent explanations.
 World clock: one real minute equals 24 simulated hours. Survival needs use real time.
+Seasons last seven days. Storms, snow and heatwaves drain people outside a nearby home; rain can be drunk anywhere.
+Gathered tiles become exhausted for a while and slowly regrow, so move on or share. Winter grass has no berries.
 Your state:
 ${JSON.stringify({...perspective(a),terrain:terrain(a.x,a.y),others:perceived(others),
+  climate:{season:sky.season,weather:sky.label,day:sky.day,sheltered:sheltered(a)},
   surroundings:Array.from({length:81},(_,i)=>({x:a.x+i%9-4,y:a.y+Math.floor(i/9)-4}))
     .filter(p=>p.x>=0&&p.y>=0&&p.x<SIZE&&p.y<SIZE).map(p=>({...p,terrain:terrain(p.x,p.y)})),
   availableResources:TERRAIN_RESOURCES[terrain(a.x,a.y)],
@@ -643,6 +685,34 @@ function publicAgent(a) {
   return { ...a, identity:perceivedText(a.identity),lastThought:perceivedText(a.lastThought),memoryCount:(a.memories||[]).length,memories:perceived((a.memories||[]).slice(-20)) };
 }
 
+function depletedView() {
+  const view={},t=now();
+  for(const key of Object.keys(state.depleted||{})){
+    const [x,y]=key.split(',').map(Number),entry=state.depleted[key];
+    const used=Math.max(...Object.keys(entry).filter(m=>m!=='at').map(m=>tileUsed(state,x,y,m,t)),0);
+    if(used>0)view[key]=Math.round(used/TILE_CAPACITY*100)/100;
+  }
+  return view;
+}
+// A small, frequent snapshot for smooth movement on the map.
+function liveState() {
+  const timestamp=now();
+  return {
+    started:state.started, now:timestamp,
+    worldNow:state.clockAnchorWorld+(timestamp-state.clockAnchorReal)*SPEED,
+    clock:{anchorWorld:state.clockAnchorWorld,anchorReal:state.clockAnchorReal,realDayMs:60000},
+    timeScale:SPEED, workIntervalMs, worldSize:SIZE, climate:climate(), depleted:depletedView(),
+    agents:state.agents.map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,alive:a.alive,age:a.age,health:a.health,
+      needs:a.needs,activity:a.activity||null,lastAction:a.lastAction,factionId:a.factionId||null,invulnerable:!!a.invulnerable,
+      homeId:a.homeId||null,pregnancy:a.pregnancy?{due:a.pregnancy.due}:null,generation:a.generation||0,
+      workPlan:a.workPlan?{goal:a.workPlan.goal,status:a.workPlan.status,index:a.workPlan.index,steps:a.workPlan.steps.map(s=>({action:s.action})),blocked:a.workPlan.blocked||null}:null})),
+    buildings:state.buildings, vehicles:state.vehicles, colonies:state.colonies,
+    wars:state.wars.filter(w=>w.status==='active'),
+    events:state.events.slice(0,8), agentConversations:state.agentConversations.slice(-8),
+    modelReady:ai.status().ready
+  };
+}
+
 function publicState() {
   const timestamp=now();
   return {
@@ -662,6 +732,7 @@ function publicState() {
     factions:state.factions,wars:state.wars,battles:state.battles.slice(-60),divinePeace:!!state.divinePeace,
     agentConversations: state.agentConversations.slice(-100),
     exploredCount: Object.keys(state.explored).length,
+    climate: climate(), depleted: depletedView(), workIntervalMs,
     modelReady: ai.status().ready,
     model: ai.status().model,
     ai: ai.status(),
@@ -846,6 +917,10 @@ const server = http.createServer(async (req, res) => {
         Object.assign(state,candidate);lastSave=now();
         return json(res,200,{restored:true,savedAt:now(),agents:state.agents.length});
       }finally{restoring=false;}
+    }
+
+    if (url.pathname === '/api/live' && req.method === 'GET') {
+      return json(res, 200, liveState());
     }
 
     if (url.pathname === '/api/state' && req.method === 'GET') {

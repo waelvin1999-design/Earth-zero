@@ -34,3 +34,67 @@ export const TERRAIN_RESOURCES = {
   rock: ['stone','sand','iron_ore','copper_ore','coal'], clay: ['clay','water'],
   water: ['water','sand','salt'], sand: ['sand','salt','stone'], snow: ['water','stone']
 };
+
+// Climate is derived from the world clock, so every client and server agrees
+// without storing a weather history. One season lasts seven world days.
+export const WORLD_DAY_MS = 86400000;
+export const SEASONS = ['spring','summer','autumn','winter'];
+export const SEASON_DAYS = 7;
+const WEATHER_TABLE = {
+  spring: [['clear',4],['cloudy',3],['rain',3],['storm',1],['fog',1]],
+  summer: [['clear',6],['cloudy',2],['rain',1],['storm',1],['heatwave',2]],
+  autumn: [['clear',3],['cloudy',3],['rain',3],['storm',2],['fog',2]],
+  winter: [['clear',3],['cloudy',2],['snow',4],['storm',1],['fog',1]]
+};
+export const WEATHER_EFFECTS = {
+  clear:    { hunger:1,    thirst:1,   energy:1,   label:'Clear skies' },
+  cloudy:   { hunger:1,    thirst:0.9, energy:1,   label:'Overcast' },
+  rain:     { hunger:1,    thirst:0.5, energy:1.1, label:'Rain', rainwater:true },
+  storm:    { hunger:1.1,  thirst:0.8, energy:1.8, label:'Storm', exposed:true },
+  fog:      { hunger:1,    thirst:1,   energy:1.1, label:'Fog' },
+  heatwave: { hunger:0.9,  thirst:1.6, energy:1.25,label:'Heatwave', exposed:true },
+  snow:     { hunger:1.3,  thirst:0.9, energy:1.5, label:'Snowfall', exposed:true }
+};
+export function climateAt(worldMs, originMs) {
+  const elapsed = Math.max(0, (Number(worldMs) || 0) - (Number(originMs) || 0));
+  const day = Math.floor(elapsed / WORLD_DAY_MS);
+  const season = SEASONS[Math.floor(day / SEASON_DAYS) % SEASONS.length];
+  const period = Math.floor(day / 2);
+  const table = WEATHER_TABLE[season];
+  let roll = hash(period * 31 + 7, 911) * table.reduce((sum, [, w]) => sum + w, 0);
+  let weather = table[0][0];
+  for (const [kind, weight] of table) { if ((roll -= weight) < 0) { weather = kind; break; } }
+  return { day: day + 1, year: Math.floor(day / (SEASON_DAYS * 4)) + 1, season,
+    seasonDay: day % SEASON_DAYS + 1, weather, ...WEATHER_EFFECTS[weather],
+    hour: Math.floor((elapsed % WORLD_DAY_MS) / 3600000) };
+}
+
+// Gathering depletes a tile; it regrows one unit every REGROW_MS of real time.
+export const TILE_CAPACITY = 10;
+export const REGROW_MS = 20000;
+export function tileUsed(state, x, y, material, now) {
+  const entry = state.depleted?.[`${x},${y}`];
+  const used = entry?.[material];
+  if (!used) return 0;
+  return Math.max(0, used - Math.floor(Math.max(0, now - entry.at) / REGROW_MS));
+}
+export function tileAvailable(state, x, y, material, now) {
+  if (material === 'water' && terrainAt(x, y) === 'water') return true;
+  return tileUsed(state, x, y, material, now) < TILE_CAPACITY;
+}
+export function depleteTile(state, x, y, material, now) {
+  if (material === 'water' && terrainAt(x, y) === 'water') return;
+  state.depleted ||= {};
+  const key = `${x},${y}`;
+  const entry = state.depleted[key] ||= { at: now };
+  for (const m of Object.keys(entry)) if (m !== 'at') entry[m] = tileUsed(state, x, y, m, now);
+  entry[material] = (entry[material] || 0) + 1;
+  entry.at = now;
+}
+export function pruneDepleted(state, now) {
+  for (const key of Object.keys(state.depleted || {})) {
+    const [x, y] = key.split(',').map(Number);
+    const entry = state.depleted[key];
+    if (Object.keys(entry).every(m => m === 'at' || tileUsed(state, x, y, m, now) === 0)) delete state.depleted[key];
+  }
+}
