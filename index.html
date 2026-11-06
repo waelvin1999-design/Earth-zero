@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,256 +5,330 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg">
-<meta name="theme-color" content="#07172a">
+<meta name="theme-color" content="#0e1a1f">
 <title>Earth Zero</title>
 <style>
-*{box-sizing:border-box}
-body{overflow-wrap:anywhere;margin:0;background:#07172a;color:#edf5ff;font-family:Arial,sans-serif}
-header{padding:20px max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left));background:#102440;border-bottom:1px solid #284363}
-h1{margin:0;font-size:27px}
-h2{font-size:18px;margin:0 0 12px}
-small,.muted{color:#9bb0c9}
-main{max-width:1050px;margin:auto;padding:14px;display:grid;gap:14px}
-.panel{min-width:0;background:#102440;border:1px solid #294360;border-radius:15px;padding:15px}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{min-width:0;background:#172f4d;border-radius:10px;padding:12px}
-.stat strong{display:block;font-size:21px;color:#72dfbd}
-#map{display:grid;grid-template-columns:repeat(22,1fr);gap:1px;background:#051322;padding:5px;border-radius:10px;overflow:hidden}
-.tile{aspect-ratio:1;border-radius:2px;position:relative}
-.grass{background:#36764b}
-.forest{background:#18553b}
-.water{background:#236b9b}
-.rock{background:#777f8c}
-.clay{background:#b07956}
-.person{position:absolute;inset:10%;border-radius:50%;background:#ffe16a;border:1px solid #332700;box-shadow:0 0 6px #fff}
-.agent{padding:12px;margin:9px 0;background:#172f4d;border-radius:12px;border:1px solid #35516d}
-.agent h3{margin:0 0 6px;font-size:16px}
-.agent p{margin:5px 0;font-size:13px}
-.agent.dead{opacity:.5}
-button,select,textarea,input{font:inherit;font-size:16px;min-height:44px}
-button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #72dfbd;outline-offset:3px}
-#chatHistory{overscroll-behavior:contain}
-@media(max-width:380px){main{padding:8px}.panel{padding:10px}.stat{padding:8px}.stat strong{font-size:18px}}
-button{background:#2a7de1;color:white;border:0;border-radius:9px;padding:11px 14px;cursor:pointer;font-weight:bold}
-button:disabled{opacity:.55}
-button.secondary{background:#284767}
-button.active{background:#16866d}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-select,textarea,input{width:100%;min-width:0;background:#071a30;border:1px solid #49617c;color:white;border-radius:9px;padding:12px}
-textarea{resize:vertical;min-height:85px}
-.message{padding:11px 13px;margin:9px 0;border-radius:10px;background:#18334f;white-space:pre-wrap;line-height:1.45}
-.message.you{background:#164b60}
-.message.error{background:#592c38}
-.message strong{display:block;margin-bottom:5px;color:#8ce0c9}
-#chatHistory{max-height:450px;overflow:auto}
-#events{max-height:270px;overflow:auto}
-.event{padding:9px 0;border-bottom:1px solid #294360;font-size:13px}
-#status{font-size:13px;color:#b6d2eb;margin-top:6px}
-footer{text-align:center;color:#8097b1;font-size:12px;padding:18px}
-@media(min-width:800px){
-main{grid-template-columns:1fr 1fr}
-.full{grid-column:1/-1}
+:root{
+  color-scheme:dark;
+  --bg:#0d181d;--bar:#11211f;--panel:#13242a;--card:#192e35;--card2:#1f373f;--line:#2a434a;
+  --text:#eef2e8;--muted:#9fb2ab;--accent:#f0c66b;--accent-ink:#2a2110;--good:#7fd6a5;--water:#74c4e8;--warn:#f1a45c;--bad:#ef8a74;
+  --radius:14px;
 }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3{margin:0;letter-spacing:-.2px}
+h2{font-size:16px;margin-bottom:10px}
+h3{font-size:14px}
+p{margin:6px 0}
+small,.muted{color:var(--muted)}
+a{color:var(--accent)}
+button,select,textarea,input{font:inherit;font-size:15px;min-height:42px}
+button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 14px;font-weight:650;cursor:pointer;transition:filter .15s,background .15s}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:default}
+button.secondary{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+button.active{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select,textarea,input{width:100%;min-width:0;background:#0b161a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:80px;line-height:1.45}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--accent);font-weight:600;min-height:28px}
 
-:root{color-scheme:dark;scroll-behavior:smooth}
-body{background:radial-gradient(ellipse at top left,#193c3b 0,transparent 55%),#091b26;color:#edf2e6;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:linear-gradient(120deg,#112f35dd,#0b202ddd);padding-top:28px;border-color:#3b5558}
-h1{font-size:clamp(30px,5vw,42px);letter-spacing:-1.5px;margin:5px 0 8px}
-.eyebrow{text-transform:uppercase;font-size:10px;letter-spacing:2px;color:#a3c9b6;margin-bottom:8px;font-weight:700}
-nav{display:flex;gap:20px;flex-wrap:wrap;margin-top:20px}nav a{color:#e6d6a5;text-underline-offset:5px;font-size:14px;min-height:32px}
-main{max-width:1200px;padding:18px;gap:18px}
-.panel{background:linear-gradient(135deg,#18363be8,#122b36e8);border:1px solid #48666166;box-shadow:0 8px 28px #0002;border-radius:18px;padding:20px;scroll-margin-top:16px}
-.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h2{font-size:20px;letter-spacing:-.3px}
-.stat{background:#24464a88}.stat strong{color:#dfcb91;font-size:22px}.stats{gap:12px}
-button{background:#b8d3b5;color:#102a2c;border:1px solid #d5e1cb44;font-weight:650;transition:background .15s}
-button:hover{background:#d0e2c7}button.secondary{background:#25454e;color:#e6ede0}button.active{background:#b8d3b5;color:#102a2c}
-select,textarea{background:#0d242f;border-color:#4d6d6b;line-height:1.5}
-.agent{background:#23414988;border-color:#4c696866}.agent-meta{color:#bdc9ad;font-size:11px!important}
-.message{background:#24444a}.message.you{background:#325a55}.message strong{color:#e2ce9a}.muted,small{color:#adbfba}
-.map-frame{position:relative;overflow:hidden;border-radius:12px;border:1px solid #5b776a55;background:#0d2430}
-#mapCanvas{display:block;width:100%;height:460px;touch-action:none;cursor:grab;outline-offset:-4px}#mapCanvas:active{cursor:grabbing}
-.map-compass{position:absolute;top:16px;right:18px;color:#e5ddba;font-size:13px;pointer-events:none}
-.map-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.map-controls button{padding:9px 13px}.map-controls output{font-size:12px;min-width:38px;text-align:center}
-.map-hint{font-size:12px}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:11px;color:#bbccc1}
-.badge{display:inline-block;flex-shrink:0;background:#44645777;border:1px solid #94b49144;color:#dbd9b3;border-radius:20px;padding:6px 9px;font-size:10px}
-.invention{padding:12px 0;border-top:1px solid #4d686655}.invention .badge{margin-left:8px}.invention p{font-size:13px;color:#c2d0c8}
-.gift-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.gift-grid label{min-width:0}.gift-grid input,.gift-grid select{margin-top:5px}.example{font-size:13px;padding:9px}.intervention-log{max-height:250px;overflow:auto}.peer-log{max-height:420px;overflow:auto;overscroll-behavior:contain}.peer-log .message small{display:block;font-size:11px;margin-top:6px}.panel details{margin-top:12px}.inventory{font-size:12px!important}
-.health-track{height:7px;background:#071a22;border-radius:8px;overflow:hidden}.health-fill{height:100%;background:#76d1a0}.health-fill.hurt{background:#f19c7d}.war-card{border-left:3px solid #d89077;padding:9px 12px;margin:10px 0;background:#233b40}.check-label{display:flex;align-items:center;gap:9px}.check-label input{width:20px;min-height:22px}.god-badge{color:#efdc9c;font-weight:700}.save-note{font-size:12px}#influenceStatus{white-space:pre-wrap}
-@media(min-width:800px){.stats{grid-template-columns:repeat(4,1fr)}#agents{max-height:490px;overflow:auto}}
-@media(max-width:600px){#mapCanvas{height:350px}main{padding:10px}.panel{padding:14px}.panel-heading{align-items:flex-start}.panel-heading .badge{display:none}.map-controls{gap:6px}.map-controls button{font-size:13px}h2{font-size:18px}.stat strong{font-size:20px}}
-@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+/* layout */
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+.topbar{display:flex;align-items:center;gap:10px 14px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:var(--bar);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;white-space:nowrap}
+.brand img{width:22px;height:22px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.chip strong{font-weight:650;font-size:12px;color:var(--text)}
+.chip.era{background:#2d2a1b;border-color:#5c5230;color:var(--accent)}
+.chip.era strong{color:var(--accent)}
+#clock{font-variant-numeric:tabular-nums}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:0}
+.map-wrap{position:relative;min-height:0;background:#0d2a38}
+#mapCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#mapCanvas:active{cursor:grabbing}
+.map-tools{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:calc(100% - 20px)}
+.map-tools button{min-height:36px;padding:6px 11px;font-size:13px;background:rgba(13,26,30,.82);color:var(--text);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px)}
+.map-tools output{min-width:44px;text-align:center;font-size:12px;background:rgba(13,26,30,.82);border-radius:8px;padding:8px 6px;border:1px solid rgba(255,255,255,.12)}
+.toasts{position:absolute;left:10px;bottom:30px;display:flex;flex-direction:column;gap:6px;max-width:min(360px,calc(100% - 200px));pointer-events:none}
+.toast{background:rgba(13,26,30,.88);border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--accent);border-radius:10px;padding:7px 10px;font-size:12.5px;animation:toast 6s forwards}
+@keyframes toast{0%{opacity:0;transform:translateY(6px)}6%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+.focus-card{position:absolute;top:56px;right:10px;width:300px;max-width:calc(100% - 20px);background:rgba(17,32,37,.95);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+.focus-card[hidden]{display:none}
+.focus-card .close{position:absolute;top:8px;right:8px;min-height:30px;width:30px;padding:0;border-radius:50%}
+.focus-card .row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.focus-card .row button{flex:1;min-height:36px;padding:6px 10px;font-size:13px}
+.sidebar{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--line)}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel)}
+.tabs button{flex:1;background:none;color:var(--muted);border-radius:0;border-bottom:2px solid transparent;padding:10px 4px;font-size:13px;min-height:46px;font-weight:600}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-body{flex:1;overflow:auto;padding:14px;overscroll-behavior:contain}
+.tab-panel[hidden]{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.panel-heading h2{margin:0}
+.eyebrow{text-transform:uppercase;font-size:10px;letter-spacing:1.6px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.badge{display:inline-block;background:var(--card2);border:1px solid var(--line);color:var(--accent);border-radius:999px;padding:3px 8px;font-size:10.5px;white-space:nowrap}
+
+/* people */
+.agent{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px;cursor:pointer;transition:border-color .15s}
+.agent:hover,.agent.selected{border-color:var(--accent)}
+.agent.dead{opacity:.55}
+.agent-head{display:flex;gap:10px;align-items:center}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#13201f;flex-shrink:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.agent-head small{display:block;font-size:11.5px}
+.doing{font-size:13px;color:#dfe8dc;margin:8px 0 6px}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bar{font-size:10px;color:var(--muted)}
+.bar i{display:block;height:5px;border-radius:4px;background:#0b1518;margin-top:3px;overflow:hidden}
+.bar i b{display:block;height:100%;border-radius:4px}
+.agent p{font-size:12.5px}
+.agent-meta{color:var(--muted);font-size:11px!important}
+.inventory{font-size:12px!important}
+.plan{font-size:12px!important;color:#cfd9cc;background:#0f1d21;border-radius:8px;padding:6px 8px}
+.health-track{height:5px;background:#0b1518;border-radius:4px;overflow:hidden}.health-fill{height:100%;background:var(--good)}.health-fill.hurt{background:var(--bad)}
+.god-badge{color:var(--accent);font-weight:650}
+
+/* chat */
+.message{padding:9px 11px;margin:8px 0;border-radius:12px;background:var(--card2);white-space:pre-wrap;line-height:1.45}
+.message.you{background:#2c4a3f;margin-left:24px}
+.message.error{background:#4d2a2e}
+.message strong{display:block;margin-bottom:3px;color:var(--accent);font-size:12.5px}
+.message small{display:block;font-size:11px;margin-top:5px}
+#chatHistory{max-height:46vh;overflow:auto;overscroll-behavior:contain}
+.peer-log{max-height:46vh;overflow:auto;overscroll-behavior:contain}
+.mode{display:flex;background:#0b161a;border-radius:10px;padding:3px;gap:3px;border:1px solid var(--line)}
+.mode button{flex:1;min-height:36px;padding:6px;font-size:13px}
+.mode button.secondary{background:none;border:0}
+
+/* chronicle */
+.era-box{display:flex;gap:12px;align-items:center}
+.era-icon{font-size:30px}
+.progress{height:8px;background:#0b1518;border-radius:6px;overflow:hidden;margin-top:6px}
+.progress b{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#f6dc94)}
+.milestones{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.milestone{display:flex;gap:8px;align-items:center;font-size:12px;padding:7px 8px;border-radius:10px;background:#0f1d21;color:var(--muted)}
+.milestone.done{background:#26331f;color:#e6ecd6}
+.milestone span{font-size:16px;filter:grayscale(1);opacity:.5}
+.milestone.done span{filter:none;opacity:1}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.stat{background:#0f1d21;border-radius:10px;padding:8px;text-align:center}
+.stat strong{display:block;font-size:18px;color:var(--accent)}
+.stat small{font-size:10.5px}
+#events{max-height:320px;overflow:auto}
+.event{padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.event small{font-size:10.5px}
+.invention{padding:10px 0;border-top:1px solid var(--line)}.invention .badge{margin-left:6px}.invention p{font-size:12.5px;color:#c6d2cb}
+.war-card{border-left:3px solid var(--bad);padding:8px 10px;margin:8px 0;background:#1d2a2d;border-radius:0 8px 8px 0}
+
+/* powers */
+.gift-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.gift-grid label{min-width:0}
+.example{font-size:12px;padding:6px 10px;min-height:34px}
+.intervention-log{max-height:240px;overflow:auto}
+.check-label{display:flex;align-items:center;gap:9px;color:var(--text);font-size:13px}.check-label input{width:20px;min-height:20px}
+#influenceStatus{white-space:pre-wrap}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.save-note{font-size:12px}
+#status{font-size:12px;color:var(--muted)}
+
+@media (max-width:900px){
+  .app{display:block;height:auto}
+  .stage{display:block}
+  .map-wrap{height:62vh;height:62svh;min-height:330px}
+  .sidebar{border:0}
+  .tabs{position:sticky;top:0;z-index:5}
+  .tab-body{overflow:visible;padding:12px}
+  .focus-card{top:auto;bottom:10px;right:10px;left:10px;width:auto;padding:12px}
+  .toasts{bottom:auto;top:54px;max-width:calc(100% - 20px)}
+  .chip.hide-sm,#dayProgress{display:none}
+  .topbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .topbar::-webkit-scrollbar{display:none}
+  .chips{flex-wrap:nowrap}
+}
+@media (max-width:420px){
+  .topbar{gap:6px}.brand{font-size:15px}.brand span{display:none}.chip{padding:3px 8px;font-size:11px}
+  .tabs button{font-size:12px}
+  .gift-grid{grid-template-columns:1fr}
+  .map-tools button{padding:6px 8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header>
-<div class="eyebrow">A living world · An open experiment</div>
-<h1>🌍 Earth Zero</h1>
-<small>Five beginnings. An evolving simulated world.</small>
-<div id="status" role="status">Connecting to the world...</div>
-<nav><a href="#worldMap">Explore world</a><a href="#influencePanel">God mode</a><a href="#warPanel">Warfare</a><a href="#conversationPanel">Talk to people</a><a href="#peerPanel">Their conversations</a><a href="#civilizationPanel">Civilization</a></nav>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><img src="/icon.svg" alt=""><span>Earth Zero</span></div>
+  <div class="chips" aria-label="World status">
+    <span class="chip" title="World clock (one day every 60 real seconds)"><span id="dayIcon">☀️</span><strong id="clock">Loading…</strong></span>
+    <span class="chip" id="dayProgress" aria-live="off">One day every 60 real seconds</span>
+    <span class="chip" id="climateChip" title="Season and weather">🌱 Spring</span>
+    <span class="chip" title="Living population">👥 <strong id="population">0</strong></span>
+    <span class="chip era" id="eraChip" title="Civilization era">🔥 <strong id="eraName">Age of Wanderers</strong></span>
+    <span class="chip hide-sm" title="AI connection">🧠 <strong id="aiStatus">Checking</strong></span>
+  </div>
 </header>
 
-<main>
-<section class="panel full">
-<h2>World clock</h2>
-<div class="stats">
-<div class="stat">
-<small>Earth Zero time</small>
-<strong id="clock">Loading...</strong>
-<small id="dayProgress" aria-live="off">One day every 60 real seconds</small>
+<div class="stage">
+  <section class="map-wrap" id="worldMap" aria-label="World map">
+    <canvas id="mapCanvas" tabindex="0" aria-label="Isometric world map. Drag to pan, pinch or use plus and minus to zoom. Arrow keys pan; Home finds the people. Tap a person to follow them."></canvas>
+    <div class="map-tools">
+      <button id="zoomOut" aria-label="Zoom out">−</button><output id="zoomLevel">100%</output><button id="zoomIn" aria-label="Zoom in">+</button>
+      <button id="focusAgents">👥 Find people</button><button id="overview">🗺 Whole world</button>
+    </div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <aside class="focus-card" id="focusCard" hidden aria-live="polite"></aside>
+  </section>
+
+  <aside class="sidebar">
+    <nav class="tabs" role="tablist" aria-label="Panels">
+      <button id="tabPeople" role="tab" data-tab="people" aria-selected="true">People</button>
+      <button id="tabTalk" role="tab" data-tab="talk" aria-selected="false">Talk</button>
+      <button id="tabChronicle" role="tab" data-tab="chronicle" aria-selected="false">Chronicle</button>
+      <button id="tabPowers" role="tab" data-tab="powers" aria-selected="false">Powers</button>
+      <button id="tabWorld" role="tab" data-tab="world" aria-selected="false">World</button>
+    </nav>
+    <div class="tab-body">
+
+      <!-- People -->
+      <section class="tab-panel" data-panel="people">
+        <p class="muted" style="margin-top:0">Tap a person here or on the map to follow them.</p>
+        <div id="agents">Loading people…</div>
+      </section>
+
+      <!-- Talk -->
+      <section class="tab-panel" data-panel="talk" hidden>
+        <div class="panel" id="conversationPanel">
+          <div class="eyebrow">Every perspective is their own</div>
+          <h2>Talk to them</h2>
+          <div class="mode"><button id="individualBtn" class="active" type="button">One person</button><button id="everyoneBtn" class="secondary" type="button">🌍 Everyone</button></div>
+          <div id="singlePicker"><label for="agentSelect">Who are you talking to?</label><select id="agentSelect"></select></div>
+          <div id="conversationTitle" class="muted" style="margin:10px 0 0;font-size:12px">Individual conversation</div>
+          <div id="chatHistory" role="log" aria-live="polite" aria-label="Conversation"></div>
+          <label for="message">Your message</label>
+          <textarea id="message" placeholder="Write anything you want to say…"></textarea>
+          <div class="controls">
+            <button id="sendBtn" type="button">Speak</button>
+            <button id="divineSpeakBtn" class="secondary" type="button">Apply as divine command</button>
+            <button id="clearBtn" class="secondary" type="button">Clear</button>
+          </div>
+          <div id="chatStatus" class="muted" role="status"></div>
+        </div>
+
+        <div class="panel" id="peerPanel">
+          <div class="eyebrow">Listen to their world</div>
+          <h2>Their conversations</h2>
+          <p class="muted">Nearby people talk and reply to each other on their own. New lines appear here as they happen.</p>
+          <label for="peerFilter">Show conversations involving</label><select id="peerFilter"><option value="all">Everyone</option></select>
+          <details><summary>Start a conversation between two people</summary>
+            <div class="gift-grid"><label for="peerFrom">First speaker<select id="peerFrom"></select></label><label for="peerTo">Speaking to<select id="peerTo"></select></label></div>
+            <label for="peerTopic">Topic</label><input id="peerTopic" maxlength="300" placeholder="What should you build together?">
+            <div class="controls"><button id="peerStartBtn" type="button">Start their conversation</button></div><p id="peerStartStatus" class="muted" role="status"></p>
+          </details>
+          <div id="peerHistory" class="peer-log" role="log" aria-live="polite" aria-label="Conversations between people"></div>
+          <button id="peerHistoryBtn" class="secondary" type="button">Load full history</button>
+        </div>
+      </section>
+
+      <!-- Chronicle -->
+      <section class="tab-panel" data-panel="chronicle" hidden>
+        <div class="panel">
+          <div class="era-box"><div class="era-icon" id="eraIcon">🔥</div><div style="flex:1"><div class="eyebrow">Current era</div><h2 id="eraTitle" style="margin:0">Age of Wanderers</h2><small id="eraNext">Reach milestones to advance.</small><div class="progress"><b id="eraProgress" style="width:0%"></b></div></div></div>
+          <div class="milestones" id="milestones"></div>
+          <div class="stats-grid" id="worldStats"></div>
+        </div>
+        <div class="panel"><h2>World events</h2><div id="events"></div></div>
+        <div class="panel" id="civilizationPanel"><div class="eyebrow">From ideas to civilization</div><h2>Discoveries & settlements</h2><div id="discoveries"></div><div id="colonies" style="margin-top:12px"></div></div>
+        <div class="panel"><h2>Projects & construction</h2><p class="muted">People design, test and build on their own. Finished structures appear on the map.</p><div id="inventions"></div></div>
+        <div class="panel"><h2>Trade & institutions</h2><div id="economy"></div></div>
+        <div class="panel" id="warPanel"><div class="eyebrow">Conflict has consequences</div><h2>Factions & warfare</h2><div id="factions"></div><div id="wars"></div><details><summary>Recent battles</summary><div id="battles"></div></details></div>
+      </section>
+
+      <!-- Powers -->
+      <section class="tab-panel" data-panel="powers" hidden>
+        <div class="panel" id="influencePanel">
+          <div class="eyebrow">Behind the scenes</div>
+          <h2>Hidden god mode</h2>
+          <p class="god-badge">Always secret from the agents. They see changed circumstances, not these controls or your command history.</p>
+          <label for="influenceTarget">Who receives the change?</label>
+          <select id="influenceTarget"><option value="all">Everyone</option></select>
+          <label for="worldCommand">What should happen?</label>
+          <textarea id="worldCommand" maxlength="1500" placeholder="Give everyone 100 wood and 50 water…"></textarea>
+          <div class="controls"><button id="commandBtn" type="button">Make it happen</button></div>
+          <div class="controls" aria-label="Example commands">
+            <button class="secondary example" id="supplyExample" type="button">Food & water</button>
+            <button class="secondary example" id="goalExample" type="button">Shared goal</button>
+            <button class="secondary example" id="shipExample" type="button">Give a ship</button>
+            <button class="secondary example" id="warExample" type="button">Start a war</button>
+            <button class="secondary example" id="peaceExample" type="button">Enforce peace</button>
+          </div>
+          <details><summary>Quick gift · works without AI</summary>
+            <p class="muted">Structures and vehicles appear at each recipient's position; other gifts enter their inventory.</p>
+            <div class="gift-grid">
+              <label for="giftAction">Action<select id="giftAction"><option value="give">Give</option><option value="take">Take away</option></select></label>
+              <label for="giftName">Name<input id="giftName" maxlength="80" value="wood" placeholder="Wood, seeds, telescope…"></label>
+              <label for="giftQuantity">Quantity<input id="giftQuantity" type="number" min="1" max="1000000" step="1" value="100" inputmode="numeric"></label>
+              <label for="giftCategory">Kind<select id="giftCategory"><option value="resource">World resource</option><option value="item">Custom item</option><option value="material">Material</option><option value="tool">Tool</option><option value="food">Food</option><option value="drink">Drink</option><option value="structure">Building</option><option value="vehicle">Vehicle</option><option value="weapon">Weapon</option><option value="armor">Armor</option></select></label>
+              <label for="giftMedium">Vehicle travel<select id="giftMedium"><option value="land">Land</option><option value="water">Water</option><option value="air">Air</option></select></label>
+            </div>
+            <label class="check-label" for="takeAll"><input id="takeAll" type="checkbox">Take all matching possessions</label>
+            <label for="giftDescription">Description (optional)</label><textarea id="giftDescription" maxlength="500" placeholder="What is this gift?" style="min-height:56px"></textarea>
+            <div class="controls"><button id="giftBtn" type="button">Give now</button></div>
+          </details>
+          <details><summary>Divine powers · works without AI</summary>
+            <div class="gift-grid">
+              <label for="godPower">Power<select id="godPower"><option value="health">Set health</option><option value="needs">Restore food, water & energy</option><option value="protect">Grant protection</option><option value="unprotect">Remove protection</option><option value="revive">Revive the dead</option><option value="release">Release from orders</option><option value="war">Force war and battle orders</option><option value="peace">Enforce peace</option><option value="attack">Enforce attack order</option><option value="family">Start a pregnancy</option><option value="faction">Assign a faction</option></select></label>
+              <label for="godValue">Health (0–100)<input id="godValue" type="number" min="0" max="100" value="100" inputmode="numeric"></label>
+              <label for="godOther">Opponent or partner<select id="godOther"></select></label>
+              <label for="godFaction">Faction name<input id="godFaction" maxlength="60" placeholder="Sun clan"></label>
+            </div>
+            <p class="muted">Choose recipients above. War and attack need an opposing adult outside your selection. Zero health causes death. Protection blocks combat and survival damage.</p>
+            <div class="controls"><button id="godBtn" type="button">Apply divine power</button></div>
+          </details>
+          <p id="influenceStatus" role="status" class="muted"></p>
+          <div id="interventionLog" class="intervention-log" aria-label="Recent world changes"></div>
+        </div>
+      </section>
+
+      <!-- World -->
+      <section class="tab-panel" data-panel="world" hidden>
+        <div class="panel">
+          <h2>Save & backup</h2>
+          <div class="controls"><button id="saveBtn" type="button">Save world</button><button id="exportBtn" class="secondary" type="button">Download backup</button><button id="importBtn" class="secondary" type="button">Restore backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+          <p id="saveStatus" class="muted save-note" role="status">Server saves use your configured storage. Download a backup to keep progress if the free host resets.</p>
+          <div id="status" role="status">Connecting to the world…</div>
+        </div>
+        <div class="panel">
+          <h2>How the world works</h2>
+          <p>Five people awaken with no professions and no recipes. They gather, experiment, invent, build, talk, trade, start families and sometimes fight, choosing for themselves.</p>
+          <p><b>Time:</b> one world day passes every real minute. A season lasts 7 days; a year is 28.</p>
+          <p><b>Weather:</b> rain lets people drink anywhere. Storms, snow and heatwaves wear out anyone without a home nearby, so shelter matters.</p>
+          <p><b>Land:</b> gathering exhausts a spot for a while; forests become stumps and slowly regrow. Winter grass has no berries; summer and autumn harvests are richer.</p>
+          <p><b>Map:</b> drag to pan, pinch or scroll to zoom, tap a person to follow them, tap the minimap to jump.</p>
+        </div>
+        <div class="panel">
+          <h2>Map legend</h2>
+          <div class="legend">
+            <span><i class="sw" style="background:#689e52"></i>Grassland</span><span><i class="sw" style="background:#3a6840"></i>Forest</span>
+            <span><i class="sw" style="background:#2a6e96"></i>Water</span><span><i class="sw" style="background:#e0cb96"></i>Beach</span>
+            <span><i class="sw" style="background:#888a80"></i>Rock & ore</span><span><i class="sw" style="background:#b27a56"></i>Clay</span>
+            <span><i class="sw" style="background:#eef2f6"></i>Snow</span><span>🛖 Buildings</span>
+            <span>💬 Talking</span><span>💤 Resting</span><span>🍖 💧 Hungry / thirsty</span><span>✝ Graves</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </aside>
 </div>
-<div class="stat">
-<small>Time speed</small>
-<strong>1 min = 24 h</strong>
-</div>
-<div class="stat">
-<small>Living population</small>
-<strong id="population">0</strong>
-</div>
-<div class="stat">
-<small>AI connection</small>
-<strong id="aiStatus">Checking</strong>
-</div>
-</div>
-<div class="controls"><button id="saveBtn" type="button">Save world</button><button id="exportBtn" class="secondary" type="button">Download backup</button><button id="importBtn" class="secondary" type="button">Restore backup</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
-<p id="saveStatus" class="muted save-note" role="status">Server saves use your configured storage. Download a backup to keep progress if the free host resets.</p>
-</section>
-
-<section class="panel full" id="worldMap">
-<div class="panel-heading"><div><div class="eyebrow">512 × 512 tiles</div><h2>A world waiting to be discovered</h2></div><span class="badge">2.5D terrain</span></div>
-<div class="map-frame"><canvas id="mapCanvas" tabindex="0" aria-label="Isometric world map. Drag to pan, pinch or use plus and minus to zoom. Arrow keys pan; Home finds the people."></canvas><div class="map-compass" aria-hidden="true">N ↗</div></div>
-<div class="map-controls"><button id="zoomOut" class="secondary" aria-label="Zoom out">−</button><output id="zoomLevel">100%</output><button id="zoomIn" class="secondary" aria-label="Zoom in">+</button><button id="focusAgents" class="secondary">Find people</button><button id="overview" class="secondary">Whole world</button></div>
-<p class="muted map-hint">Drag to explore · Pinch or scroll to zoom · Tap a person to talk</p>
-<div class="legend"><span>🟢 Woodland & grassland</span><span>🔵 Water</span><span>⛰ Highlands</span><span>● People</span></div>
-</section>
-
-<section class="panel">
-<h2>People</h2>
-<div id="agents">Loading people...</div>
-</section>
-
-<section class="panel full" id="influencePanel">
-<div class="eyebrow">Behind the scenes</div>
-<h2>Hidden god mode</h2>
-<p class="god-badge">Always secret from the agents. They see changed circumstances, not these controls or your command history.</p>
-<p class="muted">Give or take possessions, heal, protect, revive, create families, command war or peace, and enforce actions. Divine orders run without Gemini and override autonomous choices until you release them.</p>
-<label for="influenceTarget">Who receives the change?</label>
-<select id="influenceTarget"><option value="all">Everyone</option></select>
-<label for="worldCommand">What should happen?</label>
-<textarea id="worldCommand" maxlength="1500" placeholder="Give everyone 100 wood and 50 water..."></textarea>
-<div class="controls"><button id="commandBtn" type="button">Make it happen</button></div>
-<div class="controls" aria-label="Example commands">
-<button class="secondary example" id="supplyExample" type="button">Give food & water</button>
-<button class="secondary example" id="goalExample" type="button">Set a shared goal</button>
-<button class="secondary example" id="shipExample" type="button">Give a ship</button>
-<button class="secondary example" id="warExample" type="button">Command a war</button>
-<button class="secondary example" id="peaceExample" type="button">Enforce peace</button>
-</div>
-<details><summary>Quick gift · works without Gemini</summary>
-<p class="muted">Give any named item directly. Structures and vehicles appear at each recipient's position; other gifts enter their inventory.</p>
-<div class="gift-grid">
-<label for="giftAction">Action<select id="giftAction"><option value="give">Give</option><option value="take">Take away</option></select></label>
-<label for="giftName">Name<input id="giftName" maxlength="80" value="wood" placeholder="Wood, seeds, telescope..."></label>
-<label for="giftQuantity">Quantity<input id="giftQuantity" type="number" min="1" max="1000000" step="1" value="100" inputmode="numeric"></label>
-<label for="giftCategory">Kind<select id="giftCategory"><option value="resource">World resource</option><option value="item">Custom item</option><option value="material">Material</option><option value="tool">Tool</option><option value="food">Food</option><option value="drink">Drink</option><option value="structure">Building</option><option value="vehicle">Vehicle</option><option value="weapon">Weapon</option><option value="armor">Armor</option></select></label>
-<label for="giftMedium">Vehicle travel<select id="giftMedium"><option value="land">Land</option><option value="water">Water</option><option value="air">Air</option></select></label>
-</div>
-<label class="check-label" for="takeAll"><input id="takeAll" type="checkbox">Take all matching possessions when taking away</label>
-<label for="giftDescription">Description (optional)</label><textarea id="giftDescription" maxlength="500" placeholder="What is this gift?" style="min-height:60px"></textarea>
-<button id="giftBtn" type="button">Give now</button>
-</details>
-<details><summary>Divine powers · works without Gemini</summary>
-<div class="gift-grid">
-<label for="godPower">Power<select id="godPower"><option value="health">Set health</option><option value="needs">Restore food, water & energy</option><option value="protect">Grant protection</option><option value="unprotect">Remove protection</option><option value="revive">Revive the dead</option><option value="release">Release from orders</option><option value="war">Force war and battle orders</option><option value="peace">Enforce peace</option><option value="attack">Enforce attack order</option><option value="family">Start a pregnancy</option><option value="faction">Assign a faction</option></select></label>
-<label for="godValue">Health (0–100)<input id="godValue" type="number" min="0" max="100" value="100" inputmode="numeric"></label>
-<label for="godOther">Opponent or family partner<select id="godOther"></select></label>
-<label for="godFaction">Faction name<input id="godFaction" maxlength="60" placeholder="Sun clan"></label>
-</div>
-<p class="muted">Choose recipients above. War and attack need an opposing adult outside your selection. Family needs one selected adult and a different adult partner. Zero health causes death. Protection blocks combat and survival damage.</p>
-<button id="godBtn" type="button">Apply divine power</button>
-</details>
-<p id="influenceStatus" role="status" class="muted"></p>
-<div id="interventionLog" class="intervention-log" aria-label="Recent world changes"></div>
-</section>
-
-<section class="panel full" id="warPanel"><div class="eyebrow">Conflict has consequences</div><h2>Warfare & health</h2><p class="muted">Factions can fight, defend, retreat, negotiate peace and capture undefended buildings. Weapons and armor affect damage. Zero health causes death; inherited possessions pass to descendants.</p><div id="factions"></div><div id="wars"></div><h3>Recent battles</h3><div id="battles"></div></section>
-
-<section class="panel full" id="peerPanel">
-<div class="eyebrow">Listen to their world</div><h2>Their conversations</h2>
-<p class="muted">Nearby people can start conversations and reply to each other independently. New lines appear here automatically. Interrupted or unavailable replies are marked.</p>
-<label for="peerFilter">Show conversations involving</label><select id="peerFilter"><option value="all">Everyone</option></select>
-<details><summary>Start a conversation between two people</summary>
-<p class="muted">Choose nearby adults and a topic. Each speaks in their own words.</p>
-<div class="gift-grid"><label for="peerFrom">First speaker<select id="peerFrom"></select></label><label for="peerTo">Speaking to<select id="peerTo"></select></label></div>
-<label for="peerTopic">Topic</label><input id="peerTopic" maxlength="300" placeholder="What should you build together?">
-<div class="controls"><button id="peerStartBtn" type="button">Start their conversation</button></div><p id="peerStartStatus" class="muted" role="status"></p>
-</details>
-<div id="peerHistory" class="peer-log" role="log" aria-live="polite" aria-label="Conversations between people"></div>
-<button id="peerHistoryBtn" class="secondary" type="button">Load full conversation history</button>
-</section>
-
-<section class="panel full" id="conversationPanel">
-<div class="eyebrow">Every perspective is their own</div>
-<h2>Conversations</h2>
-<p class="muted">
-Speak to one person or address everyone at once.
-Each person has their own memories and perspective.
-</p>
-
-<div class="controls">
-<button id="individualBtn" class="active" type="button">
-Talk to One
-</button>
-<button id="everyoneBtn" class="secondary" type="button">
-🌍 Talk to Everyone
-</button>
 </div>
 
-<div id="singlePicker">
-<label for="agentSelect">Choose a person</label>
-<select id="agentSelect"></select>
-</div>
-
-<div id="conversationTitle" style="margin:12px 0;font-weight:bold">
-Individual conversation
-</div>
-
-<div id="chatHistory" role="log" aria-live="polite" aria-label="Conversation"></div>
-
-<label for="message">Your message</label>
-<textarea id="message" placeholder="Write anything you want to say..."></textarea>
-
-<div class="controls">
-<button id="sendBtn" type="button">Speak</button>
-<button id="divineSpeakBtn" class="secondary" type="button">Apply as divine command</button>
-<button id="clearBtn" class="secondary" type="button">
-Clear displayed messages
-</button>
-</div>
-
-<div id="chatStatus" class="muted" role="status"></div>
-</section>
-
-<section class="panel">
-<h2>World events</h2>
-<div id="events"></div>
-</section>
-
-<section class="panel" id="civilizationPanel">
-<div class="eyebrow">From ideas to civilization</div>
-<h2>Discoveries and settlements</h2>
-<div id="discoveries"></div>
-<div id="colonies" style="margin-top:14px"></div>
-</section>
-<section class="panel"><h2>Projects & construction</h2><p class="muted">Agents choose plans, gather materials, test designs and build every few real seconds. Their current steps and obstacles appear on their cards. A settlement marker is not a house; actual structures appear on the map after construction.</p><div id="inventions"></div></section>
-<section class="panel"><h2>Trade & institutions</h2><p class="muted">People choose what to exchange and which institutions to join.</p><div id="economy"></div></section>
-</main>
-
-<footer>
-Earth Zero — experimental AI civilization simulation
-</footer>
-
-<script type="module" src="/app.js?v=10"></script>
+<script type="module" src="/app.js?v=11"></script>
 </body>
 </html>

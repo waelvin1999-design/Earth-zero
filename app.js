@@ -17,12 +17,36 @@ let fullPeerHistory = null;
 let startingPeer = false;
 let peerRetry = null;
 const requestId = () => globalThis.crypto?.randomUUID?.() || 'command-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-const mapView = createMap($('mapCanvas'), { onSelect: agent => {
-  if (sending || agent.age < 18) return;
-  selected = agent.id; setMode('one');
-  $('agentSelect').value = selected;
-  $('conversationPanel').scrollIntoView({behavior:'smooth'});
-}, onZoom: percent => { $('zoomLevel').textContent = percent + '%'; } });
+let focusId = null;
+let liveSequence = 0;
+let seenEventAt = null;
+let lastEra = null;
+const SHIRT = ['#e0b44c','#5fb5a4','#9b86d6','#e2795f','#6aa2dc','#d36d9a','#8cbf5a','#e59a3a','#4f7fc4','#c45d4f'];
+function strHash(s) { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+const personColor = id => SHIRT[(strHash(id) >>> 8) % SHIRT.length];
+const WEATHER_ICON = {clear:'☀️',cloudy:'☁️',rain:'🌧️',storm:'⛈️',fog:'🌫️',heatwave:'🔥',snow:'❄️'};
+const SEASON_ICON = {spring:'🌱',summer:'🌻',autumn:'🍂',winter:'⛄'};
+const MILESTONES = [
+  ['🔍','First discovery',w=>(w.discoveries||[]).length>0],
+  ['💡','First invention',w=>(w.inventions||[]).length>0],
+  ['🧪','A design proven',w=>(w.inventions||[]).some(p=>p.status==='tested')],
+  ['🛖','First shelter',w=>(w.buildings||[]).some(b=>b.purpose==='shelter')],
+  ['🏠','Someone has a home',w=>(w.agents||[]).some(a=>a.alive&&a.homeId)],
+  ['⚑','First settlement',w=>(w.colonies||[]).length>0],
+  ['👶','First child born',w=>(w.agents||[]).some(a=>(a.generation||0)>0)],
+  ['🤝','First trade',w=>(w.trades||[]).length>0],
+  ['🏛️','First institution',w=>(w.institutions||[]).length>0],
+  ['⛵','First vehicle',w=>(w.vehicles||[]).length>0],
+  ['🏘️','Three buildings',w=>(w.buildings||[]).length>=3],
+  ['👪','Population of 10',w=>(w.agents||[]).filter(a=>a.alive).length>=10]
+];
+const ERAS = [[0,'🔥','Age of Wanderers'],[2,'🔍','Age of Discovery'],[4,'🛠️','Age of Makers'],[6,'🛖','Age of Settlers'],[9,'🏛️','Age of Societies'],[12,'🌍','Age of Civilization']];
+const mapView = createMap($('mapCanvas'), {
+  onSelect: agent => selectPerson(agent.id, false),
+  onDeselect: () => closeFocus(),
+  onZoom: percent => { $('zoomLevel').textContent = percent + '%'; }
+});
+mapView.setClock?.(() => worldClock.read()?.time);
 $('zoomIn').onclick = mapView.zoomIn;
 $('zoomOut').onclick = mapView.zoomOut;
 $('focusAgents').onclick = mapView.focus;
@@ -41,7 +65,7 @@ function escapeHTML(value) {
 async function api(url, options) {
   const response = await fetch(url, {
     cache: 'no-store',
-    signal:AbortSignal.timeout(url==='/api/state'?15000:120000),
+    signal:AbortSignal.timeout(url==='/api/state'||url==='/api/live'?15000:120000),
     ...options
   });
   const data = await response.json();
@@ -58,37 +82,49 @@ function formatTime(value) {
     year:'numeric',
     hour:'2-digit',
     minute:'2-digit',
-    second:'2-digit',
     timeZone:'UTC'
-  }) + ' UTC';
+  });
 }
 
 function renderMap() { if (world) mapView.update(world); }
 
+const pct = n => Math.max(0, Math.min(100, Math.round(n ?? 0)));
+const cap = text => { const t = String(text || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+function needBars(a) {
+  const bar = (label, value, color) => `<span class="bar">${label}<i><b style="width:${pct(value)}%;background:${color}"></b></i></span>`;
+  return `<div class="bars">${bar('Health', a.health ?? (a.alive ? 100 : 0), (a.health ?? 100) < 40 ? 'var(--bad)' : 'var(--good)')}${bar('Food', 100 - (a.needs?.hunger || 0), 'var(--warn)')}${bar('Water', 100 - (a.needs?.thirst || 0), 'var(--water)')}${bar('Energy', a.needs?.energy ?? 0, 'var(--accent)')}</div>`;
+}
+function planLine(a) {
+  const p = a.workPlan;
+  if (!p) return '';
+  return `<p class="plan">📋 ${escapeHTML(p.goal)}<br><small>${escapeHTML(p.status)} · step ${Math.min(p.index+1,p.steps.length)}/${p.steps.length}${p.completedActions!==undefined?` · ${p.completedActions} actions`:''}${p.blocked?' · '+escapeHTML(p.blocked):''}</small></p>`;
+}
+function itemName(key) { return world.giftCatalog?.find(g => g.id === key)?.name || world.inventions?.find(p => p.id === key)?.name || key.replace(/_/g,' '); }
+function inventoryText(a, limitItems = 0) {
+  const items = Object.entries(a.inventory || {}).filter(([,n]) => n > 0).sort((x,y) => y[1]-x[1]);
+  const shown = limitItems ? items.slice(0, limitItems) : items;
+  return shown.map(([key,n]) => `${escapeHTML(itemName(key))} × ${n}`).join(' · ') + (limitItems && items.length > limitItems ? ` · +${items.length-limitItems} more` : '') || 'Empty';
+}
+
 function renderAgents() {
   if (!world) return;
+  const open = new Set([...($('agents').querySelectorAll?.('details[open]') || [])].map(d => d.closest?.('[data-agent]')?.dataset.agent));
   $('agents').innerHTML = world.agents.map(a => `
-    <div class="agent ${a.alive ? '' : 'dead'}">
-      <h3>${escapeHTML(a.name)} ${a.alive ? '🟢' : '⚫'}</h3>
-      <p class="agent-meta">Age ${Math.floor(a.age)} · Generation ${a.generation || 0} · (${a.x}, ${a.y})</p>
-      <p>${escapeHTML(a.identity || '')}</p>
-      <p><b>Goal:</b> ${escapeHTML(a.goal || '')}</p>
-      <p><b>Health:</b> ${Math.round(a.health ?? (a.alive ? 100 : 0))}/100 ${a.invulnerable ? ' · Divine protection' : ''}</p>
-      <div class="health-track" role="meter" aria-label="Health of ${escapeHTML(a.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.max(0,Math.min(100,Math.round(a.health ?? 100)))}"><div class="health-fill ${(a.health ?? 100) < 40 ? 'hurt' : ''}" style="width:${Math.max(0,Math.min(100,a.health ?? 100))}%"></div></div>
-      ${a.factionId ? `<p><b>Faction:</b> ${escapeHTML(world.factions?.find(f => f.id === a.factionId)?.name || 'Unknown')}</p>` : ''}
+    <div class="agent ${a.alive ? '' : 'dead'} ${a.id === focusId ? 'selected' : ''}" data-agent="${escapeHTML(a.id)}">
+      <div class="agent-head"><span class="avatar" style="background:${personColor(a.id)}">${escapeHTML((a.name||'?').charAt(0))}</span>
+        <div><h3>${escapeHTML(a.name)} ${a.alive ? '' : '✝'}${a.pregnancy ? ' 👶' : ''}${a.homeId ? ' 🏠' : ''}</h3>
+        <small class="agent-meta">Age ${Math.floor(a.age)} · Generation ${a.generation || 0} · (${a.x}, ${a.y})${a.factionId ? ' · ' + escapeHTML(world.factions?.find(f => f.id === a.factionId)?.name || 'Faction') : ''}</small></div></div>
+      ${a.alive ? `<p class="doing">${escapeHTML(cap(a.lastAction || 'Looking around'))}</p>${needBars(a)}${planLine(a)}` : `<p class="doing">${escapeHTML(a.causeOfDeath || 'Deceased')}</p>`}
       ${a.divineOrder ? `<p class="god-badge">Hidden order: ${escapeHTML(a.divineOrder.action)} ${escapeHTML(world.agents.find(b => b.id === a.divineOrder.target)?.name || '')}</p>` : ''}
-      ${a.workPlan ? `<p><b>Own plan:</b> ${escapeHTML(a.workPlan.goal)}<br><small>${escapeHTML(a.workPlan.status)} · Step ${Math.min(a.workPlan.index+1,a.workPlan.steps.length)}/${a.workPlan.steps.length} · ${a.workPlan.completedActions || 0} actions${a.workPlan.blocked?' · '+escapeHTML(a.workPlan.blocked):''}</small></p>` : ''}
-      ${a.homeId ? `<p><b>Home:</b> ${escapeHTML(world.buildings?.find(b=>b.id===a.homeId)?.name || 'Shelter')}</p>` : ''}
-      ${!a.alive && a.causeOfDeath ? `<p>${escapeHTML(a.causeOfDeath)}</p>` : ''}
-      <p><b>Last action:</b> ${escapeHTML(a.lastAction || '')}</p>
-      <p><b>Thought:</b> ${escapeHTML(a.lastThought || '')}</p>
-      <p><b>Memories:</b> ${a.memoryCount ?? (a.memories || []).length} · <b>Known designs:</b> ${(a.knowledge || []).length}</p>
-      <p class="inventory"><b>Inventory:</b> ${Object.entries(a.inventory || {}).filter(([,n]) => n > 0).map(([key,n]) => `${escapeHTML(world.giftCatalog?.find(g => g.id === key)?.name || key)} × ${n}`).join(' · ') || 'Empty'}</p>
-      <p><b>Hunger:</b> ${Math.round(a.needs?.hunger || 0)}
-      · <b>Thirst:</b> ${Math.round(a.needs?.thirst || 0)}
-      · <b>Energy:</b> ${Math.round(a.needs?.energy || 0)}</p>
-      ${a.pregnancy ? '<p>👶 Expecting a child</p>' : ''}
-      <details><summary>Personality, memories & family</summary>
+      <details ${open.has(a.id) ? 'open' : ''}><summary>More about ${escapeHTML(a.name)}</summary>
+        <p>${escapeHTML(a.identity || '')}</p>
+        <p><b>Goal:</b> ${escapeHTML(a.goal || '')}</p>
+        <p><b>Thought:</b> ${escapeHTML(a.lastThought || '')}</p>
+        <p><b>Health:</b> ${Math.round(a.health ?? (a.alive ? 100 : 0))}/100 ${a.invulnerable ? ' · Divine protection' : ''}</p>
+        ${a.homeId ? `<p><b>Home:</b> ${escapeHTML(world.buildings?.find(b=>b.id===a.homeId)?.name || 'Shelter')}</p>` : ''}
+        <p class="inventory"><b>Inventory:</b> ${inventoryText(a)}</p>
+        <p><b>Hunger:</b> ${Math.round(a.needs?.hunger || 0)} · <b>Thirst:</b> ${Math.round(a.needs?.thirst || 0)} · <b>Energy:</b> ${Math.round(a.needs?.energy || 0)}</p>
+        <p><b>Memories:</b> ${a.memoryCount ?? (a.memories || []).length} · <b>Known designs:</b> ${(a.knowledge || []).length}</p>
         <p>${Object.entries(a.traits || {}).map(([trait,value]) => `${escapeHTML(trait)} ${Math.round(value)}`).join(' · ')}</p>
         <p><b>Parents:</b> ${(a.parents || []).map(id => escapeHTML(world.agents.find(p => p.id === id)?.name || id)).join(', ') || 'Founding generation'}</p>
         <p><b>Relationships:</b> ${Object.entries(a.relationships || {}).map(([id,value]) => `${escapeHTML(world.agents.find(p => p.id === id)?.name || id)}: ${Math.round(value)}`).join(' · ') || 'Still getting to know others'}</p>
@@ -96,6 +132,85 @@ function renderAgents() {
       </details>
     </div>
   `).join('');
+}
+
+function renderFocus() {
+  const card = $('focusCard');
+  const a = world?.agents.find(x => x.id === focusId);
+  if (!a) { card.hidden = true; return; }
+  card.hidden = false;
+  card.innerHTML = `<button class="close secondary" data-act="close" aria-label="Close">✕</button>
+    <div class="agent-head"><span class="avatar" style="background:${personColor(a.id)}">${escapeHTML(a.name.charAt(0))}</span>
+      <div><h3>${escapeHTML(a.name)}${a.alive ? '' : ' ✝'}</h3><small>Age ${Math.floor(a.age)} · Gen ${a.generation || 0} · (${a.x}, ${a.y})${a.homeId ? ' · 🏠 housed' : ''}</small></div></div>
+    <p class="doing">${escapeHTML(cap(a.alive ? a.lastAction || 'Looking around' : a.causeOfDeath || 'Deceased'))}</p>
+    ${a.alive ? needBars(a) : ''}${planLine(a)}
+    ${a.lastThought ? `<p class="muted" style="font-size:12px">💭 ${escapeHTML(a.lastThought)}</p>` : ''}
+    ${a.inventory ? `<p class="inventory muted">🎒 ${inventoryText(a, 5)}</p>` : ''}
+    <div class="row">${a.alive && a.age >= 18 ? '<button data-act="talk" type="button">💬 Talk</button>' : ''}<button class="secondary" data-act="follow" type="button">🎯 Follow</button><button class="secondary" data-act="more" type="button">ℹ Details</button></div>`;
+}
+function selectPerson(id, moveCamera = true) {
+  focusId = id;
+  if (moveCamera) {
+    mapView.select?.(id, { follow: true });
+    // On narrow screens the list sits below the map; bring the map back into view.
+    if (typeof innerWidth === 'number' && innerWidth <= 900) $('worldMap').scrollIntoView?.({behavior:'smooth', block:'start'});
+  }
+  renderFocus(); renderAgents();
+}
+function closeFocus() { focusId = null; mapView.deselect?.(); renderFocus(); renderAgents(); }
+function talkTo(id) {
+  const a = world?.agents.find(x => x.id === id);
+  if (sending || !a || !a.alive || a.age < 18) return;
+  selected = id; setMode('one');
+  $('agentSelect').value = selected;
+  showTab('talk');
+  $('conversationPanel').scrollIntoView({behavior:'smooth'});
+}
+function showTab(name) {
+  document.querySelectorAll?.('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll?.('.tab-panel').forEach(p => { p.hidden = p.dataset.panel !== name; });
+}
+
+function eraOf(w) {
+  const done = MILESTONES.filter(([, , test]) => { try { return test(w); } catch { return false; } }).length;
+  let index = 0; ERAS.forEach(([need], i) => { if (done >= need) index = i; });
+  return { done, index, era: ERAS[index], next: ERAS[index + 1] };
+}
+function renderChronicle() {
+  const {done, index, era, next} = eraOf(world);
+  $('eraName').textContent = era[2];
+  $('eraTitle').textContent = era[2];
+  $('eraIcon').textContent = era[1];
+  $('eraNext').textContent = next ? `${done} of ${MILESTONES.length} milestones · ${next[0] - done} more to reach the ${next[2]}` : `All ${MILESTONES.length} milestones reached`;
+  $('eraProgress').style.width = (next ? Math.round((done - era[0]) / (next[0] - era[0]) * 100) : 100) + '%';
+  if (lastEra !== null && index > lastEra) toast(`A new era begins: ${era[2]}`);
+  lastEra = index;
+  $('milestones').innerHTML = MILESTONES.map(([icon, label, test]) => { let ok = false; try { ok = test(world); } catch {} return `<div class="milestone ${ok ? 'done' : ''}"><span>${icon}</span>${escapeHTML(label)}</div>`; }).join('');
+  const living = world.agents.filter(a => a.alive).length;
+  const stats = [[living,'Living'],[world.agents.filter(a => (a.generation||0) > 0).length,'Born'],[world.agents.filter(a => !a.alive).length,'Died'],
+    [(world.buildings||[]).length,'Buildings'],[(world.inventions||[]).length,'Designs'],[world.exploredCount ?? '—','Tiles explored']];
+  $('worldStats').innerHTML = stats.map(([n,label]) => `<div class="stat"><strong>${escapeHTML(n)}</strong><small>${label}</small></div>`).join('');
+}
+function renderClimate() {
+  const c = world?.climate;
+  if (!c) return;
+  const season = c.season ? c.season.charAt(0).toUpperCase() + c.season.slice(1) : '';
+  $('climateChip').textContent = `${SEASON_ICON[c.season] || ''} ${season} · ${WEATHER_ICON[c.weather] || ''} ${c.label || c.weather}`;
+  $('climateChip').title = `Day ${c.seasonDay} of 7 this season · Year ${c.year}${c.exposed ? ' · Harsh weather: shelter protects people' : ''}${c.rainwater ? ' · People can drink rainwater' : ''}`;
+}
+function toast(text) {
+  const box = $('toasts');
+  if (typeof box.insertAdjacentHTML !== 'function') return;
+  box.insertAdjacentHTML('beforeend', `<div class="toast">${escapeHTML(text)}</div>`);
+  const el = box.lastElementChild; el?.addEventListener?.('animationend', () => el.remove());
+  while (box.children.length > 4) box.firstElementChild.remove();
+}
+function announceEvents(events) {
+  const latest = (events || [])[0]?.at;
+  if (seenEventAt === null) { seenEventAt = latest || 0; return; }
+  const fresh = (events || []).filter(e => e.at > seenEventAt).slice(0, 3).reverse();
+  for (const e of fresh) toast(e.text);
+  if (latest > seenEventAt) seenEventAt = latest;
 }
 
 function renderEvents() {
@@ -462,12 +577,51 @@ async function refresh() {
     renderEvents();
     updatePicker();
     renderInfluence();
+    renderFocus();
+    renderChronicle();
+    renderClimate();
+    announceEvents(world.events);
   } catch (e) {
     if(sequence!==refreshSequence)return;
     $('status').textContent = 'Connection error: ' + e.message;
     $('aiStatus').textContent = 'Unknown (offline)';
   }
 }
+
+async function liveTick() {
+  if (!world || document.hidden) return;
+  const sequence=++refreshSequence,sentAt=performance.now(),mine=++liveSequence;
+  try {
+    const live = await api('/api/live');
+    if (mine !== liveSequence || !worldClock.sync(live,sequence,sentAt)) return;
+    const byId = new Map(live.agents.map(a => [a.id, a]));
+    if (live.agents.some(a => !world.agents.some(b => b.id === a.id))) refresh();
+    world.agents = world.agents.map(a => byId.has(a.id) ? { ...a, ...byId.get(a.id) } : a);
+    Object.assign(world, { buildings:live.buildings, vehicles:live.vehicles, colonies:live.colonies, climate:live.climate, depleted:live.depleted, modelReady:live.modelReady });
+    const seen = new Set();
+    world.events = [...live.events, ...(world.events || [])].filter(e => { const k = e.at + e.text; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 40);
+    const talk = new Map([...(world.agentConversations || []), ...live.agentConversations].map(m => [m.id, m]));
+    world.agentConversations = [...talk.values()].sort((a,b) => a.at - b.at).slice(-100);
+    mapView.live?.(live);
+    $('population').textContent = world.agents.filter(a => a.alive).length;
+    renderAgents(); renderFocus(); renderClimate(); renderChronicle(); renderInfluence();
+    announceEvents(world.events);
+  } catch {}
+}
+
+$('agents').onclick = e => {
+  if (e.target.closest?.('details')) return;
+  const id = e.target.closest?.('[data-agent]')?.dataset.agent;
+  if (id) selectPerson(id);
+};
+$('focusCard').onclick = e => {
+  const act = e.target.closest?.('[data-act]')?.dataset.act;
+  if (act === 'close') closeFocus();
+  else if (act === 'talk') talkTo(focusId);
+  else if (act === 'follow') mapView.select?.(focusId, { follow: true, zoom: 1.6 });
+  else if (act === 'more') { showTab('people'); document.querySelector?.(`[data-agent="${CSS.escape(focusId)}"] details`)?.setAttribute('open',''); document.querySelector?.(`[data-agent="${CSS.escape(focusId)}"]`)?.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+};
+for (const [id, tab] of [['tabPeople','people'],['tabTalk','talk'],['tabChronicle','chronicle'],['tabPowers','powers'],['tabWorld','world']]) $(id).onclick = () => showTab(tab);
 
 $('individualBtn').onclick = () => setMode('one');
 $('everyoneBtn').onclick = () => setMode('all');
@@ -521,10 +675,14 @@ refresh().then(() => {
 });
 
 setInterval(refresh, 10000);
+setInterval(liveTick, 1500);
 
 setInterval(() => {
   const clock=worldClock.read();
-  if(clock){$('clock').textContent=formatTime(clock.time);$('dayProgress').textContent=`Day ${clock.day} · next day in ${clock.secondsToDay}s`;}
+  if(clock){
+    $('clock').textContent=formatTime(clock.time);$('dayProgress').textContent=`Day ${clock.day} · next day in ${clock.secondsToDay}s`;
+    const hour=new Date(clock.time).getUTCHours();$('dayIcon').textContent=hour>=7&&hour<18?'☀️':hour>=5&&hour<20?'🌅':'🌙';
+  }
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); if (!sending) loadHistory(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -1,4 +1,4 @@
-import {RAW_RESOURCES,TERRAIN_RESOURCES,terrainAt} from './world.js';
+import {RAW_RESOURCES,TERRAIN_RESOURCES,terrainAt,tileAvailable} from './world.js';
 
 const ACTIONS=new Set(['observe','explore','move','gather','eat','drink','rest','care','talk','experiment','settle','reproduce',
   'invent','test','build','assist','use_shelter','offer_trade','accept_trade','found_institution','join_institution','issue_currency','travel',
@@ -33,12 +33,15 @@ export function adoptPlan(a,steps,goal,now) {
     index:0,remaining:0,status:'working',startedAt:now,nextAt:now+1000,completedActions:0,blocked:null};
   return true;
 }
-export function nearestResource(state,a,material,radius=32) {
+export function nearestResource(state,a,material,radius=32,now=Date.now()) {
+  const winterBerries=material==='berries'&&state.climateNow?.season==='winter';
   for(let r=0;r<=radius;r++)for(let dx=-r;dx<=r;dx++){
     const dy=r-Math.abs(dx);
     for(const offset of dy===0?[0]:[dy,-dy]){
       const x=a.x+dx,y=a.y+offset;
-      if(x>=0&&y>=0&&x<state.worldSize&&y<state.worldSize&&TERRAIN_RESOURCES[terrainAt(x,y)].includes(material))return {x,y};
+      if(x<0||y<0||x>=state.worldSize||y>=state.worldSize)continue;
+      const tile=terrainAt(x,y);
+      if(TERRAIN_RESOURCES[tile].includes(material)&&(!winterBerries||tile==='forest')&&tileAvailable(state,x,y,material,now))return {x,y};
     }
   }
   return null;
@@ -62,19 +65,25 @@ export function workStep(state,a,{now,act,intervalMs=5000}) {
   const moveTo=p=>perform({action:'move',dx:Math.sign(p.x-a.x),dy:Math.sign(p.y-a.y)});
   let blocked=null;
   const gather=material=>{
-    const p=nearestResource(state,a,material);
+    const p=nearestResource(state,a,material,32,now);
     if(!p){blocked=`No nearby source of ${material}; I need to explore or trade.`;return false;}
     if(p.x!==a.x||p.y!==a.y)moveTo(p);else perform({action:'gather',material});
     return true;
   };
   // Basic survival continues without spending an API request for every sip/rest.
   if(a.needs.thirst>=55){
-    if(a.inventory.water>0||terrainAt(a.x,a.y)==='water'||state.giftCatalog?.some(g=>g.category==='drink'&&a.inventory[g.id]>0))return perform({action:'drink'});
+    if(a.inventory.water>0||terrainAt(a.x,a.y)==='water'||state.climateNow?.rainwater||state.giftCatalog?.some(g=>g.category==='drink'&&a.inventory[g.id]>0))return perform({action:'drink'});
     if(gather('water'))return null;
   }
   if(a.needs.hunger>=55){
     if(a.inventory.berries>0||state.giftCatalog?.some(g=>g.category==='food'&&a.inventory[g.id]>0))return perform({action:'eat'});
     if(gather('berries'))return null;
+  }
+  // Harsh weather sends people with a home back to shelter to recover.
+  const home=a.homeId&&state.buildings?.find(b=>b.id===a.homeId);
+  if(home&&state.climateNow?.exposed&&a.needs.energy<70){
+    if(Math.abs(a.x-home.x)+Math.abs(a.y-home.y)>4){moveTo(home);return null;}
+    a.recovering=true;return perform({action:'rest'});
   }
   if(a.needs.energy<30 || (a.recovering && a.needs.energy<80)){a.recovering=true;return perform({action:'rest'});}
   a.recovering=false;
@@ -230,7 +239,7 @@ export function chooseLocalPlan(state,a,now) {
       {action:'test',projectName:`${a.name}'s bound-frame shelter`},{action:'build',projectName:`${a.name}'s bound-frame shelter`}],
     'try a shelter based on my experiments',now);
   }
-  const available=RAW_RESOURCES.filter(m=>!['water','berries'].includes(m)&&nearestResource(state,a,m,12));
+  const available=RAW_RESOURCES.filter(m=>!['water','berries'].includes(m)&&nearestResource(state,a,m,12,now));
   if(available.length<2)return localPlan(a,[{action:'explore'}],'look for useful materials',now);
   const neighbour=state.agents.find(b=>b.alive&&b.id!==a.id&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)<=4);
   const finding=a.discoveries.find(f=>neighbour&&!neighbour.discoveries.includes(f));
