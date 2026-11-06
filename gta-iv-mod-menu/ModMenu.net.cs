@@ -147,6 +147,17 @@ namespace EZModMenu
         }
     }
 
+    public class Zombie
+    {
+        public Ped Ped, Target;
+    }
+
+    public class RisingCorpse
+    {
+        public Ped Body;
+        public int At;
+    }
+
     public class Fighter
     {
         public Ped Ped, Target;
@@ -302,6 +313,31 @@ namespace EZModMenu
         bool fightActive;
         int nextFightUpdate;
         const int GroupSideA = 23, GroupSideB = 24; // mission relationship groups 1 and 2
+
+        // --- zombies
+        const int GroupZombie = 25;                   // mission relationship group 3
+        ToggleItem zombieMode, zombieInfection;
+        ListItem zombieTargets, zombieSpeed, zombieHealth, zombieCap;
+        List<Zombie> zombies = new List<Zombie>();
+        List<RisingCorpse> rising = new List<RisingCorpse>();
+        int zombieKills, nextZombieUpdate;
+        static readonly float[] ZombieSpeeds = { 0.6f, 0.85f, 1.3f };
+        static readonly int[] ZombieHealths = { 120, 220, 450 };
+        static readonly int[] ZombieCaps = { 15, 25, 40 };
+        static readonly string[] HordeModels = { "M_Y_GALB_LO_01", "M_Y_GRUS_LO_01", "M_Y_GIRI_LO_01", "M_Y_GJAM_LO_01",
+                                                 "M_Y_GKOR_LO_01", "M_Y_GTRI_LO_01", "M_Y_GLTN_LO_01", "M_Y_GBIK_LO_01",
+                                                 "M_Y_COP", "M_Y_FIREMAN", "M_M_PARAMEDIC" };
+
+        // --- ragdoll lasso
+        ToggleItem lassoOn;
+        ListItem lassoStyle;
+        Ped held;
+        float holdDist = 6f;
+        int heldFarSince, nextRagdollRefresh;
+        Keys keyLasso = Keys.MButton, keyThrow = Keys.T, keyCloser = Keys.Subtract, keyFarther = Keys.Add;
+        int padLasso = Pad.R3, padThrow = Pad.L1 | Pad.R3;
+        int padHeldNow, padPressedNow;
+        Dictionary<Keys, bool> keyPrev = new Dictionary<Keys, bool>();
         List<Vehicle> spawned = new List<Vehicle>();
         Vector3[] savedPos = new Vector3[8];
         float[] savedHeading = new float[8];
@@ -475,11 +511,14 @@ namespace EZModMenu
             guards.Action("Dismiss All Bodyguards", delegate { DismissBodyguards(); });
 
             p.Action("Clear Tasks / Unstick", delegate { N("CLEAR_CHAR_TASKS_IMMEDIATELY", Me); });
+            p.Action("Ragdoll Myself", delegate { Ragdollize(Me, 3000); });
             p.Action("Suicide", delegate { N("SET_CHAR_HEALTH", Me, 0); });
 
             BuildRecruitMenu(root.Sub("Recruit Pedestrians"));
             BuildDrugMenu(root.Sub("Drug Dealing"));
             BuildGangMenu(root.Sub("Gang Fights"));
+            BuildZombieMenu(root.Sub("Zombie Mode"));
+            BuildLassoMenu(root.Sub("Ragdoll Lasso"));
 
             // --------------------------------------------------------- weapons
             Menu w = root.Sub("Weapons");
@@ -907,7 +946,7 @@ namespace EZModMenu
         bool IsFreePed(Ped p)
         {
             return p != null && p.Exists() && p != Me && p.isAlive && !p.isInVehicle()
-                && !bodyguards.Contains(p) && !IsFighter(p);
+                && !bodyguards.Contains(p) && !IsFighter(p) && !IsZombie(p) && p != held;
         }
 
         Ped NearestFreePed(float radius, bool allowCops)
@@ -1218,12 +1257,319 @@ namespace EZModMenu
             if (deleteThem) Notify("Fight cleaned up");
         }
 
+        // ======================================================== zombie mode
+        void BuildZombieMenu(Menu z)
+        {
+            zombieMode = z.Toggle("Zombie Apocalypse", delegate(bool on)
+            {
+                if (on) { nextZombieUpdate = 0; Notify("Everyone around you is turning..."); }
+                else { ReleaseZombies(); Notify("Zombies cured"); }
+            });
+            zombieTargets = z.List("Zombies Attack", new string[] { "Only You (and crew)", "Everyone" }, 1, false, null);
+            zombieSpeed = z.List("Zombie Speed", new string[] { "Shamblers", "Walkers", "Runners" }, 1, false, null);
+            zombieHealth = z.List("Zombie Toughness", new string[] { "Weak", "Normal", "Tough" }, 1, false, null);
+            zombieCap = z.List("Max Zombies", new string[] { "15", "25", "40" }, 1, false, null);
+            zombieInfection = z.Toggle("Infection (victims rise again)", null); zombieInfection.On = true;
+            z.Action("Spawn Zombie Horde (8)", delegate { SpawnHorde(8); });
+            z.Action("Apocalypse Atmosphere", delegate
+            {
+                N("FORCE_WEATHER_NOW", 6);                       // foggy
+                N("SET_TIME_OF_DAY", 23, 0);
+                if (!freezeTime.On) freezeTime.Set(true);
+                carDensity = 0f; pedDensity = 1f;
+                if (!lockDensity.On) lockDensity.Set(true);
+                Notify("Fog, midnight, empty streets");
+            });
+            z.Action("Zombie Stats", delegate { Notify(AliveZombies() + " zombies walking, " + zombieKills + " put down"); });
+        }
+
+        bool IsZombie(Ped p)
+        {
+            foreach (Zombie z in zombies) if (z.Ped == p) return true;
+            return false;
+        }
+
+        int AliveZombies()
+        {
+            int n = 0;
+            foreach (Zombie z in zombies) if (z.Ped.Exists() && z.Ped.isAlive) n++;
+            return n;
+        }
+
+        void Zombify(Ped p)
+        {
+            N("SET_CHAR_AS_MISSION_CHAR", p);                  // they stay until we release them
+            N("CLEAR_CHAR_TASKS_IMMEDIATELY", p);
+            N("REMOVE_ALL_CHAR_WEAPONS", p);                    // bare hands only
+            N("SET_CHAR_RELATIONSHIP_GROUP", p, GroupZombie);
+            N("SET_CHAR_RELATIONSHIP", p, 5, 0);                // hate the player group (you + crew)
+            if (zombieTargets.Index == 1)
+                for (int g = 1; g <= 24; g++) N("SET_CHAR_RELATIONSHIP", p, 5, g); // ...and every other group
+            N("SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", p, true); // no fleeing, no cowering
+            N("SET_CHAR_KEEP_TASK", p, true);
+            N("SET_CHAR_HEALTH", p, ZombieHealths[zombieHealth.Index]);
+            N("SET_CHAR_MOVE_ANIM_SPEED_MULTIPLIER", p, ZombieSpeeds[zombieSpeed.Index]);
+            N("STOP_PED_SPEAKING", p, true);
+            Zombie z = new Zombie();
+            z.Ped = p;
+            zombies.Add(z);
+        }
+
+        void SpawnHorde(int count)
+        {
+            if (!zombieMode.On) zombieMode.Set(true);
+            int made = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Model m = new Model(HordeModels[rng.Next(HordeModels.Length)]);
+                if (!ModelExists(m)) continue;
+                double a = rng.NextDouble() * Math.PI * 2;
+                Vector3 me = Me.Position;
+                Vector3 pos = new Vector3(me.X + (float)Math.Cos(a) * 18f, me.Y + (float)Math.Sin(a) * 18f, me.Z);
+                Ped p = World.CreatePed(m, pos);
+                if (p == null || !p.Exists()) continue;
+                Zombify(p);
+                made++;
+            }
+            Notify(made + " zombies are coming");
+        }
+
+        Ped ZombieTarget(Zombie z)
+        {
+            if (zombieTargets.Index == 0) return Me;
+            Ped best = Me.isAlive ? Me : null;
+            float bestDist = best != null ? Dist(z.Ped.Position, Me.Position) : 9999f;
+            foreach (Ped p in World.GetPeds(z.Ped.Position, 30f))
+            {
+                if (p == null || !p.Exists() || !p.isAlive || p == z.Ped || IsZombie(p) || p.isInVehicle()) continue;
+                float d = Dist(z.Ped.Position, p.Position);
+                if (d < bestDist) { bestDist = d; best = p; }
+            }
+            return best;
+        }
+
+        void ZombieTick()
+        {
+            if (!zombieMode.On || Environment.TickCount < nextZombieUpdate) return;
+            int now = Environment.TickCount;
+            nextZombieUpdate = now + 700;
+            Vector3 me = Me.Position;
+
+            // 1. turn the living into the dead
+            int cap = ZombieCaps[zombieCap.Index];
+            int alive = AliveZombies();
+            foreach (Ped p in World.GetPeds(me, 70f))
+            {
+                if (alive >= cap) break;
+                if (!IsFreePed(p)) continue;               // skips you, your crew, fighters, drivers
+                Zombify(p);
+                alive++;
+            }
+
+            // 2. keep them hunting; forget the dead and the far away
+            for (int i = zombies.Count - 1; i >= 0; i--)
+            {
+                Zombie z = zombies[i];
+                if (!z.Ped.Exists()) { zombies.RemoveAt(i); continue; }
+                if (!z.Ped.isAlive) { zombieKills++; z.Ped.NoLongerNeeded(); zombies.RemoveAt(i); continue; }
+                if (Dist(me, z.Ped.Position) > 160f) { ReleaseZombie(z.Ped); zombies.RemoveAt(i); continue; }
+                if (z.Target != null && z.Target.Exists() && z.Target.isAlive && rng.Next(6) != 0) continue;
+                z.Target = ZombieTarget(z);
+                if (z.Target != null) N("TASK_COMBAT", z.Ped, z.Target);
+            }
+
+            // 3. infection: people killed next to a zombie get back up a few seconds later
+            if (!zombieInfection.On) return;
+            foreach (Ped p in World.GetPeds(me, 60f))
+            {
+                if (p == null || !p.Exists() || p.isAlive || p == Me || IsZombie(p) || IsRising(p)) continue;
+                foreach (Zombie z in zombies)
+                {
+                    if (!z.Ped.Exists() || !z.Ped.isAlive || Dist(z.Ped.Position, p.Position) > 3f) continue;
+                    RisingCorpse r = new RisingCorpse();
+                    r.Body = p; r.At = now + 3000 + rng.Next(3000);
+                    rising.Add(r);
+                    break;
+                }
+            }
+            for (int i = rising.Count - 1; i >= 0; i--)
+            {
+                RisingCorpse r = rising[i];
+                if (now < r.At) continue;
+                rising.RemoveAt(i);
+                if (!r.Body.Exists() || AliveZombies() >= cap) continue;
+                Model m = r.Body.Model;
+                Vector3 pos = r.Body.Position;
+                float heading = r.Body.Heading;
+                r.Body.Delete();
+                Ped risen = World.CreatePed(m, pos);
+                if (risen == null || !risen.Exists()) continue;
+                risen.Heading = heading;
+                Zombify(risen);
+            }
+        }
+
+        bool IsRising(Ped p)
+        {
+            foreach (RisingCorpse r in rising) if (r.Body == p) return true;
+            return false;
+        }
+
+        void ReleaseZombie(Ped p)
+        {
+            if (!p.Exists()) return;
+            N("SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", p, false);
+            N("SET_CHAR_MOVE_ANIM_SPEED_MULTIPLIER", p, 1f);
+            N("STOP_PED_SPEAKING", p, false);
+            N("CLEAR_CHAR_TASKS", p);
+            p.NoLongerNeeded();
+        }
+
+        void ReleaseZombies()
+        {
+            foreach (Zombie z in zombies) ReleaseZombie(z.Ped);
+            zombies.Clear();
+            rising.Clear();
+        }
+
+        // ======================================================== ragdoll lasso
+        void BuildLassoMenu(Menu l)
+        {
+            lassoOn = l.Toggle("Ragdoll Lasso", delegate(bool on)
+            {
+                if (on) Notify("Aim at someone: " + keyLasso + " grab/drop, " + keyThrow + " throw, " + keyCloser + "/" + keyFarther + " distance");
+                else LassoDrop();
+            });
+            lassoStyle = l.List("Hold Style", new string[] { "Floppy Ragdoll", "Stiff (more reliable)" }, 0, false, null);
+            l.Action("Drop", delegate { LassoDrop(); });
+            l.Action("Throw", delegate { LassoThrow(); });
+            l.Action("Ragdoll Everyone Nearby", delegate
+            {
+                int n = 0;
+                foreach (Ped p in World.GetPeds(Me.Position, 25f))
+                    if (p != null && p.Exists() && p != Me && !p.isInVehicle()) { Ragdollize(p, 4000); n++; }
+                Notify(n + " people knocked over");
+            });
+        }
+
+        void Ragdollize(Ped p, int ms)
+        {
+            N("SWITCH_PED_TO_RAGDOLL", p, ms, ms, false, true, true, false);
+        }
+
+        bool KeyEdge(Keys k)
+        {
+            if (k == Keys.None) return false;
+            bool down = isKeyPressed(k);
+            bool before;
+            keyPrev.TryGetValue(k, out before);
+            keyPrev[k] = down;
+            return down && !before;
+        }
+
+        // The point the held person floats at: straight out from the camera,
+        // holdDist metres past you.
+        Vector3 HoldPoint()
+        {
+            Vector3 cp = Game.CurrentCamera.Position, dir = Game.CurrentCamera.Direction;
+            float reach = Dist(cp, Me.Position) + holdDist;
+            return new Vector3(cp.X + dir.X * reach, cp.Y + dir.Y * reach, cp.Z + dir.Z * reach);
+        }
+
+        void LassoGrab()
+        {
+            Vector3 cp = Game.CurrentCamera.Position, dir = Game.CurrentCamera.Direction;
+            Ped best = null; float bestDot = 0.96f;        // within ~16 degrees of where you look
+            foreach (Ped p in World.GetPeds(Me.Position, 35f))
+            {
+                if (p == null || !p.Exists() || p == Me || p.isInVehicle()) continue;
+                Vector3 pp = p.Position;
+                float vx = pp.X - cp.X, vy = pp.Y - cp.Y, vz = pp.Z - cp.Z;
+                float len = (float)Math.Sqrt(vx * vx + vy * vy + vz * vz);
+                if (len < 1f || len > 35f) continue;
+                float dot = (vx * dir.X + vy * dir.Y + vz * dir.Z) / len;
+                if (dot > bestDot) { bestDot = dot; best = p; }
+            }
+            if (best == null) { Notify("Nobody in your sights"); return; }
+            held = best;
+            holdDist = Math.Max(3f, Math.Min(12f, Dist(Me.Position, held.Position)));
+            heldFarSince = 0; nextRagdollRefresh = 0;
+            N("SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", held, true);
+            Notify("Lassoed!");
+        }
+
+        void LassoHold()
+        {
+            if (!held.Exists()) { held = null; return; }
+            if (isKeyPressed(keyCloser)) holdDist = Math.Max(2f, holdDist - 0.15f);
+            if (isKeyPressed(keyFarther)) holdDist = Math.Min(25f, holdDist + 0.15f);
+
+            Vector3 target = HoldPoint();
+            Vector3 pos = held.Position;
+            int now = Environment.TickCount;
+
+            if (lassoStyle.Index == 1)
+            {
+                N("SET_CHAR_COORDINATES_NO_OFFSET", held, target.X, target.Y, target.Z);
+                return;
+            }
+
+            // floppy: keep them ragdolled and pull them toward the hold point
+            if (now >= nextRagdollRefresh) { Ragdollize(held, 2500); nextRagdollRefresh = now + 1500; }
+            float k = 6f;
+            float vx = (target.X - pos.X) * k, vy = (target.Y - pos.Y) * k, vz = (target.Z - pos.Z) * k + 1f;
+            float speed = (float)Math.Sqrt(vx * vx + vy * vy + vz * vz);
+            if (speed > 30f) { vx *= 30f / speed; vy *= 30f / speed; vz *= 30f / speed; }
+            N("SET_CHAR_VELOCITY", held, vx, vy, vz);
+
+            // if the pull isn't moving them (e.g. stuck), snap them over
+            if (Dist(pos, target) > 8f)
+            {
+                if (heldFarSince == 0) heldFarSince = now;
+                else if (now - heldFarSince > 800)
+                {
+                    N("SET_CHAR_COORDINATES_NO_OFFSET", held, target.X, target.Y, target.Z);
+                    heldFarSince = 0;
+                }
+            }
+            else heldFarSince = 0;
+        }
+
+        void LassoThrow()
+        {
+            if (held == null || !held.Exists()) { held = null; Notify("You're not holding anyone"); return; }
+            Ped p = held;
+            Vector3 dir = Game.CurrentCamera.Direction;
+            Ragdollize(p, 5000);
+            N("SET_CHAR_VELOCITY", p, dir.X * 35f, dir.Y * 35f, dir.Z * 35f + 4f);
+            held = null;
+            N("SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", p, false);
+            Notify("Yeet!");
+        }
+
+        void LassoDrop()
+        {
+            if (held == null) return;
+            if (held.Exists()) N("SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", held, false);
+            held = null;
+        }
+
+        void LassoTick()
+        {
+            if (!lassoOn.On || visible) return;
+            bool thr = KeyEdge(keyThrow) || Combo(padHeldNow, padPressedNow, padThrow);
+            bool grab = KeyEdge(keyLasso) || Combo(padHeldNow, padPressedNow, padLasso);
+            if (thr) { if (held != null) LassoThrow(); }
+            else if (grab) { if (held != null) LassoDrop(); else LassoGrab(); }
+            if (held != null) LassoHold();
+        }
+
         void ResetAll()
         {
             ToggleItem[] all = { godMode, neverWanted, infSprint, invisible, superJump, noRagdollBike, policeIgnore,
                                  everyoneIgnore, noClip, fastSwimRun, infAmmo, vehGod, speedBoost, instantBrake,
                                  rainbowCar, seatbelt, noDragOut, spawnGod, freezeTime, showCoords, showSpeed,
-                                 hideHud, noGravity, lockDensity, explosiveMelee, autoRepair, autoWaypoint };
+                                 hideHud, noGravity, lockDensity, explosiveMelee, autoRepair, autoWaypoint, zombieMode, lassoOn };
             foreach (ToggleItem t in all) if (t.On) t.Set(false);
             N("SET_TIME_SCALE", 1f);
         }
@@ -1307,6 +1653,10 @@ namespace EZModMenu
                 case "waypoint": keyWaypoint = key; break;
                 case "recruit": keyRecruit = key; break;
                 case "sell": keySell = key; break;
+                case "lasso": keyLasso = key; break;
+                case "lassothrow": keyThrow = key; break;
+                case "lassocloser": keyCloser = key; break;
+                case "lassofarther": keyFarther = key; break;
             }
         }
 
@@ -1322,6 +1672,8 @@ namespace EZModMenu
                 case "select": { int m = Pad.ParseCombo(v); if (m != 0) padSelect = m; } break;
                 case "back": { int m = Pad.ParseCombo(v); if (m != 0) padBack = m; } break;
                 case "waypoint": padWaypoint = lv == "none" ? 0 : Pad.ParseCombo(v); break;
+                case "lasso": padLasso = lv == "none" ? 0 : Pad.ParseCombo(v); break;
+                case "lassothrow": padThrow = lv == "none" ? 0 : Pad.ParseCombo(v); break;
             }
         }
 
@@ -1397,10 +1749,12 @@ namespace EZModMenu
         // PS5 / Xbox controller: open combo, D-pad to move (hold to repeat), Cross select, Circle back
         void PadTick()
         {
+            padHeldNow = 0; padPressedNow = 0;
             if (!padEnabled || !Pad.Available) return;
             int held = Pad.Read();
             int pressed = held & ~padPrev;
             padPrev = held;
+            padHeldNow = held; padPressedNow = pressed;
             if (pressed == 0 && held == 0) return;
             int now = Environment.TickCount;
 
@@ -1479,6 +1833,8 @@ namespace EZModMenu
             if (noClip.On) NoClipTick(me);
             PadTick();
             FightTick();
+            ZombieTick();
+            LassoTick();
             if (autoWaypoint.On && Environment.TickCount >= nextWaypointCheck)
             {
                 nextWaypointCheck = Environment.TickCount + 500;
@@ -1555,6 +1911,20 @@ namespace EZModMenu
             {
                 e.Graphics.DrawText(sideAName + " " + AliveOnSide(0) + "  vs  " + AliveOnSide(1) + " " + sideBName,
                     new RectangleF(20, hudY, 600, 20), TextAlignment.Left, Color.Orange, smallFont);
+                hudY += 20;
+            }
+            if (zombieMode.On)
+            {
+                e.Graphics.DrawText("ZOMBIES " + AliveZombies() + "   KILLS " + zombieKills,
+                    new RectangleF(20, hudY, 400, 20), TextAlignment.Left, Color.FromArgb(255, 150, 220, 90), smallFont);
+                hudY += 20;
+            }
+            if (lassoOn.On && !visible)
+            {
+                string hint = held != null
+                    ? "HOLDING  -  " + keyThrow + " throw   " + keyLasso + " drop   " + keyCloser + "/" + keyFarther + " distance"
+                    : "LASSO  -  aim at someone and press " + keyLasso;
+                e.Graphics.DrawText(hint, new RectangleF(20, hudY, 600, 20), TextAlignment.Left, Color.Gold, smallFont);
             }
 
             if (!visible) return;

@@ -42,6 +42,8 @@ is not an XInput device, so something has to translate it:
 | Cross | Select |
 | Circle | Back / close |
 | L1 + D-pad Left | Teleport to waypoint (menu closed) |
+| R3 | Lasso: grab / drop (when the lasso is on) |
+| L1 + R3 | Lasso: throw |
 
 While the menu is open from the controller, Niko is frozen (`LockPlayerWhileOpen`) so the D-pad
 doesn't also open the phone or move him. Pressing a combo with the menu closed can still switch
@@ -65,6 +67,9 @@ and missing-native errors are logged there.
 | NumPad 3 (hold) | Instant brake, when it's on |
 | Space | Super jump, when it's on |
 | W / S, Space / Ctrl, Shift | No-clip: move, up / down, faster |
+| Middle mouse | Lasso: grab / drop (when the lasso is on) |
+| T | Lasso: throw |
+| NumPad + / - | Lasso: push away / pull closer |
 
 You can rebind every key in `ModMenu.ini`.
 
@@ -96,6 +101,24 @@ You can rebind every key in `ModMenu.ini`.
   gang comes after you too. A live score shows on screen and the winner is announced.
   **Street Brawl** turns the people around you into two melee teams instead. *End Fight & Clean
   Up* removes everyone.
+- **Zombie Mode:**
+  - Every pedestrian within about 70 m turns into a zombie. They lose their weapons, stop
+    fleeing and come after you with bare hands, and new people keep turning as you move around.
+  - They attack only you and your crew, or everyone. Your recruits fight them, and recruits are
+    never turned.
+  - Settings: speed (shamblers, walkers or runners), toughness, and a cap of 15, 25 or 40
+    zombies at once to keep the game running smoothly.
+  - **Infection:** anyone killed next to a zombie gets back up as one a few seconds later.
+  - Extras: spawn a horde of 8 around you, and an *Apocalypse Atmosphere* button (fog, frozen
+    midnight, no traffic). The zombie count and your kills show on screen.
+  - Turn it off and everyone goes back to normal. People driving cars are left alone.
+- **Ragdoll Lasso:**
+  - Turn it on, aim at someone (a person, or a body) and press middle mouse or R3. They go limp
+    and float in front of you, following where you look.
+  - NumPad + / - moves them further away or closer, T or L1 + R3 throws them, and pressing
+    grab again drops them.
+  - *Stiff* hold style is the backup in case the floppy ragdoll doesn't follow well. There's also
+    *Ragdoll Everyone Nearby*, and *Ragdoll Myself* in the Player menu.
 - **Weapons:** give all weapons, give any single weapon, remove all, infinite ammo, refill ammo
 - **Vehicles:**
   - **Spawner:** about 140 models in 10 categories (super/sports, muscle, sedans, compacts,
