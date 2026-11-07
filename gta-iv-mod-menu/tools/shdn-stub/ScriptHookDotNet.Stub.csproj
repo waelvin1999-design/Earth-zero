@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compile-check stand-in for ScriptHookDotNet.dll. Never copy the output into a game folder. -->
+  <PropertyGroup>
+    <TargetFramework>net40</TargetFramework>
+    <AssemblyName>ScriptHookDotNet</AssemblyName>
+    <RootNamespace>GTA</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>CS0067;CS0660;CS0661</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

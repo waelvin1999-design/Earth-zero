@@ -1,0 +1,4 @@
+bin/
+obj/
+# Your own copy of the hook, used only by build/ModMenuIV.csproj. Never commit it.
+build/ScriptHookDotNet.dll
