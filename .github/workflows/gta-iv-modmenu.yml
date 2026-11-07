@@ -1,0 +1,38 @@
+name: GTA IV mod menu
+on:
+  push:
+    paths:
+      - 'gta-iv-mod-menu/**'
+      - '.github/workflows/gta-iv-modmenu.yml'
+  pull_request:
+    paths:
+      - 'gta-iv-mod-menu/**'
+      - '.github/workflows/gta-iv-modmenu.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile the script the way ScriptHookDotNet does (C# 4, .NET 4 references)
+        run: dotnet build gta-iv-mod-menu/tools/compile-check -c Release
+      - name: Offline weapon-memory scanner test
+        run: dotnet run --project gta-iv-mod-menu/tools/scan-test -c Release
+        env:
+          MODMENU_SEEDS: '10'
+      - name: Package the drop-in files
+        run: |
+          mkdir -p dist/scripts
+          cp gta-iv-mod-menu/scripts/ModMenuIV.cs gta-iv-mod-menu/scripts/ModMenuIV.ini dist/scripts/
+          cp gta-iv-mod-menu/README.md gta-iv-mod-menu/LICENSE dist/
+          cp -r gta-iv-mod-menu/docs dist/docs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModMenuIV
+          path: dist/

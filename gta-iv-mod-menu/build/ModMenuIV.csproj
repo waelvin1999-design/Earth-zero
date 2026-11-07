@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Optional: compile scripts/ModMenuIV.cs into ModMenuIV.net.dll against YOUR copy of
+    ScriptHookDotNet.dll (it ships with the hook in "scripts\for Developers\bin\").
+
+      dotnet build -c Release -p:ShdnDll="C:\Games\GTAIV\scripts\for Developers\bin\ScriptHookDotNet.dll"
+
+    or drop ScriptHookDotNet.dll next to this file. Output: bin/Release/ModMenuIV.net.dll and
+    ModMenuIV.net.ini. Copy both to <GTA IV>\scripts\ and remove ModMenuIV.cs from there.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net40</TargetFramework>
+    <AssemblyName>ModMenuIV.net</AssemblyName>
+    <LangVersion>4</LangVersion>
+    <PlatformTarget>x86</PlatformTarget>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <ShdnDll Condition="'$(ShdnDll)' == ''">$(MSBuildThisFileDirectory)ScriptHookDotNet.dll</ShdnDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../scripts/ModMenuIV.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="ScriptHookDotNet">
+      <HintPath>$(ShdnDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="RequireScriptHookDotNet" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(ShdnDll)')">
+    <Error Text="ScriptHookDotNet.dll not found at '$(ShdnDll)'. Pass -p:ShdnDll=&quot;...\scripts\for Developers\bin\ScriptHookDotNet.dll&quot; or copy it next to ModMenuIV.csproj." />
+  </Target>
+  <Target Name="CopyIni" AfterTargets="Build">
+    <Copy SourceFiles="../scripts/ModMenuIV.ini" DestinationFiles="$(OutDir)ModMenuIV.net.ini" />
+  </Target>
+</Project>

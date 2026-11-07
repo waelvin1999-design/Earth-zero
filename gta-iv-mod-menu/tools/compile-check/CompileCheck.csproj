@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles scripts/ModMenuIV.cs the way ScriptHookDotNet does at game start:
+    C# 4 language rules, .NET Framework 4, and only these references:
+    mscorlib, System, System.Drawing, System.Windows.Forms, System.Xml, ScriptHookDotNet.
+    System.Core is deliberately absent (no LINQ / HashSet in plain .cs scripts).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net40</TargetFramework>
+    <AssemblyName>ModMenuIV.CompileCheck</AssemblyName>
+    <LangVersion>4</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../scripts/ModMenuIV.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../shdn-stub/ScriptHookDotNet.Stub.csproj" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

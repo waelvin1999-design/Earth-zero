@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline test of the weapon-memory scanner: dotnet run -c Release -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0067;CS0660;CS0661;CS0618;CA1416;SYSLIB0003</NoWarn>
+    <RootNamespace>ScanTest</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../scripts/ModMenuIV.cs" />
+    <Compile Include="../shdn-stub/ScriptHookDotNet.Stub.cs" />
+    <Compile Include="KeysShim.cs" />
+    <Compile Include="ScanTest.cs" />
+  </ItemGroup>
+</Project>
