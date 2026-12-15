@@ -66,7 +66,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## Milestone order (resume here)
 1. [DONE v2.4] M1 Stabilise v2.4: finish/verify venue (r3d), fighter polish (hk), gear (hk2), fx, sfx, compression; wire fx/sfx/gear into r3d; t39 + t33 + t34; build & ship v2.4.
-2. M2 Fight sim realism (fight.js) + broadcast overlay/commentary/scorecards.
+2. [DONE v2.5] M2 Fight sim realism (fight.js) + broadcast overlay/commentary/scorecards.
 3. M3 HQ dashboard + main menu save cards + design system (polish.css) + fighter profile.
 4. M4 Management depth: fighter life (fighterlife.js) then organisation (org.js); decade sims.
 5. M5 Living gym + menu scene (gym3d/menu3d); IK + Jolt ragdoll wiring.
@@ -76,4 +76,5 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - v2.4: wired FX (impacts/blood/decals/footprints/timeScale), hk2 gear (fight/walk/ref/corner), IK post-pass, Jolt ragdoll KO (+replay via PHYS.show), SFX (auto-wired via R3D.sfx). Modules expose window.FX/IK/PHYS. APK copy task now includes css/**. Tests: t39 [], w_fight.js 0 errors, t33 80 weeks 0 errors. Known: canvas mat looks overexposed in arena; partial UI polish (ui.js/polish.css) shipped as-is; venue/fighter-polish agents stopped mid-pass (code parses and renders).
 - NEXT: M2 fight sim realism (fight.js) + broadcast.
 - M2a fight sim DONE (fight.js): clinch phase, ground positions (guard/half/side/mount/back) with pos-based GnP/sub/escape, sweeps, background strike volume (sig strike stats), TD attempts/accuracy, night form, experience, weight-class diff, attribute-gap compression (.8), referee variance, judges with striking/grappling bias, AI corner tactical plan changes. render.js 'clinch' case. Sim (sr.js, 600 fights): 60v60 KO/TKO 28 SUB 16 DEC 57, split 8-11% of decisions, 47 sig landed/15m, 1.7 TD/15m, 70v60 fav 78%, 75v55 96%, striker v wrestler 60/40. Known: R1 finishes not dominant. t33 0 errors.
-- M2b broadcast.js: specialist in progress.
+- M2b DONE v2.5: broadcast.js/css ('CAGESIDE LIVE'): tale of tape, live bug+stats+momentum, analyst commentary, round cards, scorecards, stoppage graphic, post-fight analysis (wraps makeFight/makeFightView/animEvent + DOM observers; disable via localStorage mmaBC='0'). Result time now ELAPSED (fight.js ftm, legacy secs). Known: clock bug shows 0:00 after stoppage; analyst line can go stale after end; perf rating tuned by eye.
+- NEXT: M3 HQ dashboard + main menu save cards + design system + fighter profile.
