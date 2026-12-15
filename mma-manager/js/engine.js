@@ -93,7 +93,7 @@ function genFighter(opts = {}) {
     hist: [], fatigue: 0, morale: 70, inj: null, wear: 0, hype: 0, streak: 0,
     focus: 'balanced', diet: 'basic', plan: 'balanced',
     contract: null, promo: null, fight: null, lastFight: -99, susp: 0, belts: [], promoWins: {},
-    look: { skin: pick(SKIN), hair: pick(HAIR), shorts: pick(SHORTS), bald: R() < .25, beard: R() < .35 },
+    look: { skin: skinFor(nm.c), hair: pick(HAIR), shorts: pick(SHORTS), bald: R() < .25, beard: R() < .35 },
   };
   if (opts.target) { // npc fighters have records
     const fights = ri(2, 6) + Math.round((opts.target - 40) / 4);

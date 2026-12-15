@@ -41,6 +41,7 @@ const rankTxt = f => { if (!f || !f.promo) return 'NR'; const r = rankOf(f.id, f
 
 // ---------- Top bar + hub ----------
 function hud() {
+  if (mode === 'home' && !document.body.classList.contains('home')) flyHub();
   document.body.classList.toggle('home', mode === 'home'); document.body.classList.toggle('gymmode', mode === 'gym');
   const f = heroF();
   const net = G.lastWeek ? Object.values(G.lastWeek).reduce((s, v) => s + v, 0) : 0;
@@ -441,7 +442,7 @@ function watchFight(f, opp, p, m) {
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
   let speed = 2, i = 0, last = performance.now(), nextAt = 0, done = false, ended = false;
   // ---- introductions + tale of the tape ----
-  const odds = (() => { const d = ovr(f) - ovr(opp), pa = 1 / (1 + Math.exp(-d / 7)); const am = q => q >= .5 ? '-' + Math.round(q / (1 - q) * 100) : '+' + Math.round((1 - q) / q * 100); return [am(pa), am(1 - pa)]; })();
+  const odds = (() => { const d = ovr(f) - ovr(opp), pa = clamp(1 / (1 + Math.exp(-d / 7)), .04, .96); const am = q => q >= .5 ? '-' + Math.round(q / (1 - q) * 100) : '+' + Math.round((1 - q) / q * 100); return [am(pa), am(1 - pa)]; })();
   const rowT = (l, a, b) => `<tr><td>${a}</td><th>${l}</th><td>${b}</td></tr>`;
   const card = (F, side) => `<div class="icard ${side}"><div class="icorner">${side === 'a' ? 'RED CORNER' : 'BLUE CORNER'}</div><div class="iname">${esc(F.first)}<b>${esc(F.last)}</b></div><div class="irec">${rec(F.level === 'pro' ? F.rec.pro : allRec(F))} · ${esc(COUNTRY_N[F.c] || F.c || '')}</div></div>`;
   const introSteps = [
@@ -484,6 +485,7 @@ function watchFight(f, opp, p, m) {
     if (!$('#fightc')) return;
     const dt = Math.min(.05, (ts - last) / 1000); last = ts;
     introTick(dt);
+    if (R3D.replaying && R3D.replaying()) nextAt = Math.max(nextAt, ts + 400);
     if (!done && !paused && ts >= nextAt && i < evs.length) {
       const e = evs[i++]; hudU(e);
       if (e.k === 'round') R3D.sfx.bell(1);
@@ -494,7 +496,7 @@ function watchFight(f, opp, p, m) {
       if (i >= evs.length) {
         if (!res && !m.done) setTimeout(showCorner, 900 / speed);
         else if (!res) fin();
-        else { done = true; setTimeout(endWatch, 1800 / speed); }
+        else { done = true; setTimeout(function ew() { R3D.replaying && R3D.replaying() ? setTimeout(ew, 300) : endWatch(); }, 1800 / speed); }
       }
     }
     if (R3D.ok) R3D.fightRender(cv, v, dt * Math.min(speed, 2)); else drawFight(cv, v, dt * Math.min(speed, 2));
@@ -502,7 +504,7 @@ function watchFight(f, opp, p, m) {
   };
   requestAnimationFrame(loop);
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('pri', x === b)); });
-  $('#skip').onclick = () => { introEnd(); $('#corner').innerHTML = ''; paused = false; while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
+  $('#skip').onclick = () => { R3D.replayStop && R3D.replayStop(); introEnd(); $('#corner').innerHTML = ''; paused = false; while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
 }
 
 function stamp(t) {
@@ -571,7 +573,12 @@ function showTitle(p) {
   $('#tmenu').innerHTML = `${cont ? `<button data-tm="cont"><b>Continue</b><span>${esc(cont.gym)} · ${dateStr(cont.t)}</span></button>` : ''}<button data-tm="new"><b>New Career</b><span>Open a new gym</span></button><button data-tm="load"><b>Load Career</b><span>Three save slots</span></button><button data-tm="set"><b>Settings</b><span>Sound & graphics</span></button><button data-tm="help"><b>How to Play</b><span>The basics</span></button>`;
   titlePanel(p || (cont ? 'cont' : 'new'));
 }
-function hideTitle() { titleOn = false; $('#title').classList.remove('on'); render(); }
+function hideTitle() { titleOn = false; $('#title').classList.remove('on'); render(); flyHub(); }
+function flyHub() { const h = $('#hub'); if (!h) return; h.classList.remove('fly'); void h.offsetWidth; h.classList.add('fly'); clearTimeout(h._ft); h._ft = setTimeout(() => h.classList.remove('fly'), 1300); }
+// tilt the 3D menu deck with the phone (or the pointer on desktop)
+{ let b0 = null; const set = (x, y) => { const r = document.documentElement.style; r.setProperty('--tx', clamp(x, -6, 6).toFixed(2) + 'deg'); r.setProperty('--ty', clamp(y, -7, 7).toFixed(2) + 'deg'); };
+  addEventListener('deviceorientation', e => { if (e.beta == null) return; if (!b0) b0 = [e.beta, e.gamma]; b0[0] += (e.beta - b0[0]) * .01; b0[1] += (e.gamma - b0[1]) * .01; set((e.gamma - b0[1]) * .35, (e.beta - b0[0]) * .35); });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') set((.5 - e.clientY / innerHeight) * 6, (e.clientX / innerWidth - .5) * 8); }); }
 function startCareer(slot) {
   const nm = ($('#tgn').value || '').trim() || 'Iron Will MMA', cty = $('#tgc').value;
   NOSAVE = true; G = { nextId: 1, t: 1, fac: {}, coaches: {} }; newGame(nm, cty); G.slot = slot; NOSAVE = false; G.gymName = nm; G.country = cty;

@@ -1,19 +1,19 @@
 // ===== Static game data =====
 const NAMES = {
-  USA: { f: ['Jake','Tyler','Marcus','Dustin','Cody','Bryce','Darnell','Trevor','Logan','Mason','Andre','Colby','Travis','Jalen','Nate','Derek','Chase','Brandon'], l: ['Miller','Hayes','Johnson','Walker','Reed','Coleman','Brooks','Carter','Turner','Price','Holloway','Hunt','Lawson','Fletcher','Graves','Dalton'] },
+  USA: { f: ['Jake','Tyler','Marcus','Dustin','Cody','Bryce','Darnell','Trevor','Logan','Mason','Andre','Colby','Travis','Jalen','Nate','Derek','Chase','Brandon'], l: ['Miller','Hayes','Johnson','Walker','Reed','Coleman','Brooks','Carter','Turner','Price','Holloway','Wiremu','Lawson','Fletcher','Graves','Dalton'] },
   BRA: { f: ['Thiago','Rafael','Lucas','Gabriel','Matheus','Diego','Joao','Paulo','Renan','Caio','Vitor','Bruno'], l: ['Silva','Santos','Oliveira','Souza','Lima','Pereira','Costa','Almeida','Barbosa','Ribeiro','Nogueira','Machado'] },
-  RUS: { f: ['Islam','Khabib','Magomed','Ruslan','Zaur','Shamil','Umar','Arman','Timur','Rustam','Murad','Said'], l: ['Magomedov','Nurmagov','Aliev','Gadzhiev','Khasbulaev','Evloev','Tsarukyan','Abdulov','Ismailov','Saidov','Bagautdinov'] },
+  RUS: { f: ['Islam','Ali','Magomed','Ruslan','Zaur','Shamil','Umar','Arman','Timur','Rustam','Murad','Said'], l: ['Magomedov','Kurbanov','Aliev','Gadzhiev','Umarov','Gasanov','Petrosyan','Abdulov','Ismailov','Saidov','Rasulov'] },
   MEX: { f: ['Carlos','Jose','Alejandro','Luis','Brandon','Yair','Daniel','Ricardo','Eduardo','Jorge'], l: ['Hernandez','Rodriguez','Lopez','Moreno','Garcia','Ramirez','Ortega','Flores','Vargas','Castillo'] },
   IRL: { f: ['Conor','Sean','Liam','Darragh','Cian','Padraig','Rory','Eoin'], l: ["O'Brien",'Murphy','Kelly','Byrne','Walsh','Doyle','Gallagher','Quinn'] },
-  ENG: { f: ['Tom','Leon','Harry','Jack','Arnold','Molly','Paddy','Ollie','Callum','Danny'], l: ['Edwards','Aspinall','Pimblett','Allen','Smith','Taylor','Wright','Hughes','Clarke','Ward'] },
-  JPN: { f: ['Kai','Takeshi','Yuki','Ryo','Kenji','Hiroshi','Daichi','Shota'], l: ['Tanaka','Sato','Asakura','Horiguchi','Yamamoto','Nakamura','Kobayashi','Ito'] },
-  NGA: { f: ['Kamaru','Israel','Chidi','Tunde','Emeka','Femi','Kelechi','Obinna'], l: ['Usman','Adesanya','Okafor','Adeyemi','Eze','Nwosu','Balogun','Okonkwo'] },
-  AUS: { f: ['Alex','Robert','Tai','Jack','Mitch','Riley','Blake','Dane'], l: ['Volkanovski','Whittaker','Tuivasa','Della','Murray','Kennedy','Hooper','Fraser'] },
-  POL: { f: ['Jan','Mateusz','Kamil','Piotr','Marcin','Lukasz'], l: ['Blachowicz','Gamrot','Kowalski','Nowak','Wisniewski','Zielinski'] },
+  ENG: { f: ['Tom','Lewis','Harry','Jack','Jamie','Ryan','Josh','Ollie','Callum','Danny'], l: ['Fletcher','Holt','Barnes','Allen','Smith','Taylor','Wright','Hughes','Clarke','Ward'] },
+  JPN: { f: ['Kai','Takeshi','Yuki','Ryo','Kenji','Hiroshi','Daichi','Shota'], l: ['Tanaka','Sato','Suzuki','Watanabe','Yamamoto','Nakamura','Kobayashi','Ito'] },
+  NGA: { f: ['Kunle','Segun','Chidi','Tunde','Emeka','Femi','Kelechi','Obinna'], l: ['Bello','Ogunleye','Okafor','Adeyemi','Eze','Nwosu','Balogun','Okonkwo'] },
+  AUS: { f: ['Alex','Robert','Tai','Jack','Mitch','Riley','Blake','Dane'], l: ['Mitchell','Harris','Fifita','Russo','Murray','Kennedy','Hooper','Fraser'] },
+  POL: { f: ['Jan','Mateusz','Kamil','Piotr','Marcin','Lukasz'], l: ['Lewandowski','Wojcik','Kowalski','Nowak','Wisniewski','Zielinski'] },
   KOR: { f: ['Jung','Doo-ho','Chan','Min-woo','Seung','Hyun'], l: ['Kim','Choi','Park','Jung','Lee','Kang'] },
-  NZL: { f: ['Dan','Kai','Mark','Tane','Hemi','Ari'], l: ['Hooker','Kara-France','Hunt','Ngata','Parata','Tipene'] },
-  SWE: { f: ['Alexander','Khalil','Erik','Jonas','Oskar'], l: ['Gustafsson','Rountree','Lindqvist','Berg','Holm'] },
-  CHN: { f: ['Li','Song','Wei','Zhang','Yan','Hao'], l: ['Jingliang','Yadong','Weili','Mingyang','Xiaonan','Tiequan'] },
+  NZL: { f: ['Dan','Kai','Mark','Tane','Hemi','Ari'], l: ['Walker','Te Rangi','Wiremu','Ngata','Parata','Tipene'] },
+  SWE: { f: ['Alexander','Khalil','Erik','Jonas','Oskar'], l: ['Andersson','Nilsson','Lindqvist','Berg','Holm'] },
+  CHN: { f: ['Li','Song','Wei','Zhang','Yan','Hao'], l: ['Wang','Liu','Chen','Zhao','Huang'] },
 };
 const COUNTRY_N = { ENG: 'United Kingdom', IRL: 'Ireland', USA: 'United States', BRA: 'Brazil', RUS: 'Russia', MEX: 'Mexico', JPN: 'Japan', NGA: 'Nigeria', AUS: 'Australia', POL: 'Poland', KOR: 'South Korea', NZL: 'New Zealand', SWE: 'Sweden', CHN: 'China' };
 const CUR = { ENG: '£', IRL: '€', POL: '€', SWE: '€' };
@@ -127,6 +127,9 @@ const COACH_ROLES = [
 ];
 
 const SUBS = ['Rear-Naked Choke', 'Guillotine Choke', 'Armbar', 'Triangle Choke', 'Kimura', 'Arm-Triangle Choke', 'Heel Hook', "D'Arce Choke", 'Anaconda Choke'];
+// weights per skin tone (same order as SKIN) so looks fit the fighter's country
+const SKINW = { IRL: [4,1,0,0,0,0,4], POL: [4,1,0,0,0,0,4], SWE: [4,1,0,0,0,0,4], RUS: [4,2,1,0,0,0,3], ENG: [4,3,1,1,1,1,2], AUS: [4,3,1,1,1,1,2], USA: [3,3,2,2,2,2,1], NZL: [3,3,3,2,0,0,1], NGA: [0,0,0,1,3,4,0], JPN: [3,3,1,0,0,0,3], KOR: [3,3,1,0,0,0,3], CHN: [3,3,1,0,0,0,3], MEX: [1,3,4,2,1,0,0], BRA: [1,3,4,2,2,1,0] };
+const skinFor = c => { const w = SKINW[c]; if (!w) return pick(SKIN); let r = R() * w.reduce((a, b) => a + b), i = 0; while ((r -= w[i]) > 0) i++; return SKIN[i]; };
 const SKIN = ['#f1c9a5', '#e0ac85', '#c68e65', '#a86f4a', '#7d4f32', '#5a3a26', '#f5d5b8'];
 const HAIR = ['#1b1410', '#3b2516', '#6b4423', '#a07240', '#d8b36a', '#222', '#8a3b1d'];
 const SHORTS = ['#d2453a', '#2c6fd6', '#1f1f1f', '#e8c547', '#3fae6b', '#ffffff', '#7b5cff', '#ff7a1a', '#16a3a3'];

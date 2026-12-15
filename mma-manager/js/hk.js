@@ -59,6 +59,11 @@ const HK = (() => {
         for (const k of ['stand', 'cheer', 'sit']) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(arr(buf, 'c_' + k)), 3)); g.setAttribute('reg', new T.BufferAttribute(reg, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals(); g._shared = true; G.crowd[k] = g; } }
       { const si = G.body.attributes.skinIndex.array, sw = G.body.attributes.skinWeight.array, n = si.length / 4; G.dom = new Array(n);
         for (let i = 0; i < n; i++) { let b = 0; for (let k = 1; k < 4; k++) if (sw[i * 4 + k] > sw[i * 4 + b]) b = k; G.dom[i] = H.bones[si[i * 4 + b]]; } }
+      { const P = G.body.attributes.position.array, n = G.dom.length, fw = new Float32Array(n); let hz = 0, hy = 0, c = 0;
+        for (let i = 0; i < n; i++) if (G.dom[i] === 'head') { hy += P[i * 3 + 1]; hz += P[i * 3 + 2]; c++; }
+        hy /= c; hz /= c;
+        for (let i = 0; i < n; i++) if (G.dom[i] === 'head') { const z = P[i * 3 + 2] - hz, y = P[i * 3 + 1] - hy; fw[i] = Math.max(0, Math.min(1, (z - .01) / .05)) * Math.max(0, Math.min(1, (y + .1) / .05)) * Math.max(0, Math.min(1, (.09 - y) / .04)); }
+        G.body.setAttribute('aFace', new T.BufferAttribute(fw, 1)); }
       G.sc = new Uint8Array(arr(buf, 'b_sc'));
       G.needPalm = true; G.bd = new Uint8Array(arr(buf, 'b_bd'));
       [MA, MB, MC, MD] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC), imgData(H.maskD)]);
@@ -138,7 +143,7 @@ const HK = (() => {
     const sk = hex(look.skin).map((v, i, a) => { const L = (a[0] + a[1] + a[2]) / 765; return Math.min(255, v * (L < .3 ? 1.28 : L < .42 ? 1.1 : 1)); }), hr = hex(look.hair || '#222');
     const lum = (sk[0] * .3 + sk[1] * .59 + sk[2] * .11) / 255;
     const hs = look.hs, hairA = [.12, .8, .92, .95, .95, .25, .9, .95, .95][hs] ?? .9;
-    const bs = look.bs, beardA = [0, .22, .75, .95, 0, .22][bs] || 0, gtA = bs === 4 || bs === 5 ? .72 : 0;
+    const bs = look.bs, beardA = [0, .25, .88, .95, 0, .22][bs] || 0, gtA = bs === 4 || bs === 5 ? .72 : 0;
     const brow = hex(new T.Color(look.hair || '#222').multiplyScalar(lum > .5 ? .7 : .5));
     const tq = rng(look.tsd || 1), k1 = 30 + tq() * 50, k2 = 20 + tq() * 40, k3 = 25 + tq() * 45, k4 = 15 + tq() * 30, tat = 0;
     const ink = [28, 34, 46], inkA = .78 - lum * .1;
@@ -222,10 +227,53 @@ const HK = (() => {
     : k === 'pants' ? shell('pants', i => BOT.has(G.dom[i]) ? .013 : -1) : shell('shoes', i => FEET.has(G.dom[i]) ? .01 : -1);
   function hairGeo(hs) { const f = HAIRW[hs]; if (!f) return null; return shell('hair' + hs, (i, x, y, z) => { const s = G.sc[i] / 255; return s < .12 ? -1 : f(s, x, y, z) * sst(.12, .55, s); }); }
   function beardGeo(bs) {
-    if (bs !== 2 && bs !== 3 && bs !== 4) return null;
+    return null; // beards are painted into the skin: shells looked like masks
     return shell('beard' + bs, (i, x, y, z) => { let s = G.bd[i] / 255; if (bs === 4) s *= sst(.03, .017, Math.abs(x)); return s < .2 ? -1 : (bs === 3 ? .007 : bs === 4 ? .0018 : .003) * sst(.2, .6, s); });
   }
 
+
+  // ---- studio reflections (per renderer) ----
+  const envs = new WeakMap();
+  function env(r) {
+    if (envs.has(r)) return envs.get(r);
+    const sc = new T.Scene(), box = new T.Mesh(new T.BoxGeometry(20, 12, 20), new T.MeshBasicMaterial({ color: new T.Color(.05, .045, .045), side: T.BackSide })); sc.add(box);
+    const panel = (w, h, col, p, ry, rx) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: col, side: T.DoubleSide })); m.position.set(...p); m.rotation.set(rx || 0, ry || 0, 0); sc.add(m); };
+    panel(8, 8, new T.Color(4, 3.8, 3.5), [0, 5.9, 0], 0, Math.PI / 2);   // overhead softbox
+    panel(3, 7, new T.Color(1.6, 1.3, 1.1), [-9.9, 1, 2], Math.PI / 2);   // warm side strip
+    panel(3, 7, new T.Color(.9, 1, 1.3), [9.9, 1, -2], -Math.PI / 2);     // cool rim strip
+    panel(14, 3, new T.Color(.25, .07, .05), [0, -2, -9.9]);               // red bounce from the crowd
+    const pm = new T.PMREMGenerator(r), t = pm.fromScene(sc, .03).texture; pm.dispose(); envs.set(r, t); return t;
+  }
+  // ---- fine skin detail (pores) as a normal map in body-UV space ----
+  let poreTex = null;
+  function pores() {
+    if (poreTex) return poreTex;
+    const N = 512, h = new Float32Array(N * N), r = rng(77);
+    for (let i = 0; i < N * N; i++) h[i] = r();
+    const bl = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 0; for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) a += h[((y + k + N) % N) * N + (x + j + N) % N]; bl[y * N + x] = a / 9; }
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'), im = cx.createImageData(N, N), d = im.data;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = (bl[y * N + (x + 1) % N] - bl[y * N + (x + N - 1) % N]) * 2.2, dy = (bl[((y + 1) % N) * N + x] - bl[((y + N - 1) % N) * N + x]) * 2.2, l = Math.hypot(dx, dy, 1);
+      d[i * 4] = (-dx / l * .5 + .5) * 255; d[i * 4 + 1] = (-dy / l * .5 + .5) * 255; d[i * 4 + 2] = (1 / l * .5 + .5) * 255; d[i * 4 + 3] = 255; }
+    cx.putImageData(im, 0, 0); poreTex = new T.CanvasTexture(cv); return poreTex;
+  }
+  // ---- skin: soft light bleed through the skin (subsurface look), sweat and facial damage ----
+  const SSS = T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+    '{ float nl = dot( geometry.normal, directLight.direction ); vec3 w = vec3( .42, .2, .14 ); vec3 wr = clamp( ( vec3( nl ) + w ) / ( 1. + w ), 0., 1. ); wr *= mix( vec3( 1. ), vec3( 1., .78, .7 ), smoothstep( .5, -.1, nl ) ); reflectedLight.directDiffuse += wr * directLight.color * BRDF_Lambert( material.diffuseColor ); }');
+  function skinMat(look, cav) {
+    const m = new T.MeshPhysicalMaterial({ map: skinTex(look, cav), normalMap: pores(), normalScale: new T.Vector2(.06, .06), roughness: .5, clearcoat: .12, clearcoatRoughness: .45, sheen: .3, sheenRoughness: .6, sheenColor: new T.Color(look.skin).lerp(new T.Color('#ff9a80'), .35).multiplyScalar(.45), envMapIntensity: .6 });
+    const u = { uSweat: { value: 0 }, uDmg: { value: 0 } }; m.userData.u = u;
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'attribute float aFace; varying float vFace;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFace = aFace;');
+      sh.fragmentShader = 'uniform float uSweat, uDmg; varying float vFace;\n' + sh.fragmentShader
+        .replace('#include <lights_physical_pars_fragment>', SSS)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n { float k = vFace * uDmg; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, .52, .5 ) + vec3( .05, 0., .01 ), clamp( k * .75, 0., .75 ) ); }')
+        .replace('float roughnessFactor = roughness;', 'float roughnessFactor = mix( roughness, .26, uSweat );');
+    };
+    m.customProgramCacheKey = () => 'hkskin2';
+    return m;
+  }
+  function wear(c, sweat, dmg) { const m = c.hm && c.hm.skinM; if (!m) return; m.userData.u.uSweat.value = sweat; m.userData.u.uDmg.value = dmg; m.clearcoat = .12 + sweat * .6; m.clearcoatRoughness = .45 - sweat * .28; }
   // ---- build a human for a procedural rig ----
   function attach(c, look, o) {
     const hk = new T.Group(); hk.scale.setScalar(K); c.root.add(hk);
@@ -234,17 +282,18 @@ const HK = (() => {
     const rootB = bones.filter((b, i) => H.parent[i] < 0);
     fillLook(look, o.fid);
     const mus0 = o.mus ?? .45, fat0 = o.fat ?? .22, cav = Math.round(Math.max(.15, Math.min(1.1, .25 + mus0 * 1.3 - fat0 * 1.6)) * 4) / 4;
-    const skinM = new T.MeshPhysicalMaterial({ map: skinTex(look, cav), roughness: .52, clearcoat: .1, clearcoatRoughness: .5, sheen: .25, sheenColor: new T.Color(look.skin).multiplyScalar(.5) });
+    const skinM = skinMat(look, cav);
     const body = new T.SkinnedMesh(G.body, skinM);
     rootB.forEach(b => body.add(b)); body.updateMatrixWorld(true);
     const skel = new T.Skeleton(bones); body.bind(skel);
     const parts = [body];
     const add = (g, m) => { const s = new T.SkinnedMesh(g, m); s.bind(skel, body.bindMatrix); parts.push(s); return s; };
-    add(G.eyes, new T.MeshStandardMaterial({ color: '#b9afa3', roughness: .35 }));
+    add(G.eyes, new T.MeshPhysicalMaterial({ color: '#9d9489', roughness: .35, clearcoat: .8, clearcoatRoughness: .08, envMapIntensity: .7 }));
     const shc = new T.Color(look.shorts || '#333'), dark = lightOf(look.shorts) > .45;
-    const shorts = add(G.shorts, [new T.MeshStandardMaterial({ color: shc, roughness: .7, side: T.DoubleSide }), new T.MeshStandardMaterial({ color: shc.clone().multiplyScalar(dark ? .55 : .5), roughness: .6, side: T.DoubleSide })]);
+    const fabM = (c, sh) => new T.MeshPhysicalMaterial({ color: c, roughness: .82, sheen: sh, sheenRoughness: .45, sheenColor: c.clone().lerp(new T.Color('#fff'), .4), side: T.DoubleSide, envMapIntensity: .6 });
+    const shorts = add(G.shorts, [fabM(shc, .6), fabM(shc.clone().multiplyScalar(dark ? .82 : .78), .3)]); shorts.material[1].visible = false; // waistband tabs looked like blocks
     const gc = o.noGloves ? '#f1f1f1' : (o.gloves || '#b3261e');
-    const gloves = add(G.gloves, [new T.MeshStandardMaterial({ color: gc, roughness: o.noGloves ? .9 : .45 }), new T.MeshStandardMaterial({ color: o.noGloves ? '#e8e8e8' : '#1b1b1b', roughness: .6 })]);
+    const gloves = add(G.gloves, [new T.MeshPhysicalMaterial({ color: gc, roughness: o.noGloves ? .9 : .38, clearcoat: o.noGloves ? 0 : .55, clearcoatRoughness: .3, envMapIntensity: 1.1 }), new T.MeshStandardMaterial({ color: o.noGloves ? '#e8e8e8' : '#1b1b1b', roughness: .6 })]);
     const hairM = new T.MeshStandardMaterial({ color: new T.Color(look.hair || '#222').multiplyScalar(.85), map: strandTex(), roughness: .78 });
     const hg = hairGeo(look.hs), bg = beardGeo(look.bs), hairParts = [];
     if (hg) hairParts.push(add(hg, hairM)); if (bg) hairParts.push(add(bg, hairM));
@@ -253,7 +302,7 @@ const HK = (() => {
       hairParts.push(add(clothGeo('shirt'), fab(o.outfit.shirt)), add(clothGeo('pants'), fab(o.outfit.pants)), add(clothGeo('shoes'), new T.MeshStandardMaterial({ color: '#0c0c0c', roughness: .4 })));
       shorts.visible = false; gloves.visible = false;
     }
-    for (const p of parts) { p.castShadow = true; p.receiveShadow = true; p.frustumCulled = false; hk.add(p); }
+    for (const p of parts) { p.castShadow = true; p.receiveShadow = false; p.frustumCulled = false; hk.add(p); }
     // irises
     const hb = bones[BI.head], iris = new T.MeshStandardMaterial({ color: look.eye || '#3b2a1e', roughness: .15 });
     if (look.hs === 6 || look.hs === 8) { // bun / ponytail
@@ -298,7 +347,7 @@ const HK = (() => {
       }
     };
     fist('l'); fist('r');
-    c.hm = { hk, bones, parts, skel };
+    c.hm = { hk, bones, parts, skel, skinM };
     // hide procedural meshes (keep groups + barbell)
     c.root.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && !hkHas(hk, m) && !isBar(c, m)) m.visible = false; });
   }
@@ -357,6 +406,6 @@ const HK = (() => {
   function syncAll(scene) { scene.traverse(o => { if (o.userData.hmc) sync(o.userData.hmc); }); }
   function dispose(c) { if (!c.hm) return; for (const p of c.hm.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; ms.forEach(m => { if (m.map !== undefined && m.map && !texShared(m.map)) m.map.dispose(); m.dispose(); }); } c.hm.skel.dispose(); }
   const texShared = t => [...texCache.values()].includes(t);
-  Object.assign(kit, { attach, sync, syncAll, dispose });
+  Object.assign(kit, { attach, sync, syncAll, dispose, env, wear });
   return kit;
 })();

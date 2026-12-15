@@ -394,6 +394,47 @@ button.pick.off{opacity:.5}
 #modal .dlg{background:linear-gradient(180deg,#1b1a21,#111016)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:20px!important;box-shadow:0 30px 80px rgba(0,0,0,.7)!important}
 #modal .dlg h2,#modal .dlg h3{font-family:var(--cond);font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.02em}
 </style>
+<style id="skin4">
+/* ===== Black & red 3D theme ===== */
+:root{--red:#ff3b2b;--red2:#ff8a3c}
+#sheet,#sheet[data-k]{--acc:#ff3b2b;--acc2:#ff8a3c}
+#sheet[data-k=money]{--acc:#ff3b2b;--acc2:#ff8a3c}
+body{background:radial-gradient(120% 90% at 30% 10%,#1d0d0d,#09080a)}
+/* 3D deck */
+#hub{perspective:none;transform-style:preserve-3d;transform-origin:0 50%;transform:perspective(1100px) rotateY(calc(9deg + var(--ty,0deg))) rotateX(calc(3deg + var(--tx,0deg)));transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+#hub .tile,#hub .sbar{transform-style:preserve-3d;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.025) 55%,rgba(0,0,0,.25))!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;box-shadow:0 18px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)!important;overflow:hidden}
+#hub .tile:nth-child(3n+1){transform:translateZ(18px)}#hub .tile:nth-child(3n+2){transform:translateZ(8px)}#hub .tile:nth-child(3n){transform:translateZ(0)}
+#hub .tile:active,#hub .sbar:active{transform:translateZ(-14px) scale(.98)!important;border-color:rgba(255,59,43,.7)!important}
+#hub .tile:after{content:'';position:absolute;inset:-40% -60%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.13) 50%,transparent 58%);transform:translateX(-70%);animation:shine 7s ease-in-out infinite;pointer-events:none}
+#hub .tile:nth-child(2):after{animation-delay:.5s}#hub .tile:nth-child(3):after{animation-delay:1s}#hub .tile:nth-child(4):after{animation-delay:1.5s}#hub .tile:nth-child(5):after{animation-delay:2s}#hub .tile:nth-child(6):after{animation-delay:2.5s}#hub .tile:nth-child(7):after{animation-delay:3s}#hub .tile:nth-child(8):after{animation-delay:3.5s}
+@keyframes shine{0%,70%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
+#hub .tile h3{font:900 italic 19px var(--cond)!important;letter-spacing:.02em!important;text-transform:uppercase;transform:translateZ(22px)}
+#hub .tile p{transform:translateZ(14px);color:#b7aaa8!important}
+#hub .tile .ic{background:linear-gradient(135deg,var(--red),var(--red2))!important;border:0!important;border-radius:11px!important;padding:7px!important;box-shadow:0 8px 18px rgba(255,59,43,.45);transform:translateZ(30px)}
+#hub .tile .ic svg{opacity:1!important;stroke:#fff}
+#hub .tile.t-train{background:linear-gradient(150deg,#ff3b2b,#7a1208 70%,#2a0705)!important;border:0!important;box-shadow:0 20px 40px rgba(255,59,43,.35),inset 0 1px 0 rgba(255,255,255,.3)!important}
+#hub .tile.t-train p{color:#ffe1d8!important}#hub .tile.t-train b{color:#fff!important}
+#hub .tile.sel{outline:0}
+#hub .tile .cnt{transform:translateZ(34px)}
+#hub .sbar b{font:900 italic 17px var(--cond);color:#fff;white-space:nowrap}#hub .sbar span{white-space:nowrap}#hub .sbar[data-hist]{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}#hub .sbar[data-hist] span{font-size:9px}
+#hub .feed .av{border-radius:8px}
+#hub.fly .tile,#hub.fly .sbar{animation:flyin .7s cubic-bezier(.2,.9,.3,1.15) both}
+#hub.fly>*:nth-child(2){animation-delay:.05s!important}#hub.fly>*:nth-child(3){animation-delay:.1s!important}#hub.fly>*:nth-child(4){animation-delay:.15s!important}#hub.fly>*:nth-child(5){animation-delay:.2s!important}#hub.fly>*:nth-child(6){animation-delay:.25s!important}#hub.fly>*:nth-child(7){animation-delay:.3s!important}#hub.fly>*:nth-child(8){animation-delay:.35s!important}#hub.fly>*:nth-child(n+9){animation-delay:.4s!important}
+@keyframes flyin{from{opacity:0;transform:translateZ(-260px) translateY(40px) rotateX(-25deg)}}
+#hovr{background:linear-gradient(135deg,rgba(255,59,43,.9),rgba(122,18,8,.9))!important;border:0!important;box-shadow:0 12px 30px rgba(255,59,43,.4)}
+/* sheets swing open in 3D */
+#sheet{transform-origin:100% 50%;transform:perspective(1400px) translateX(55%) rotateY(-30deg);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .25s!important}
+#sheet.on{transform:none;opacity:1;pointer-events:auto}
+#sheet .grid>.card,.trlist>.card{animation:cardin .5s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes cardin{from{opacity:0;transform:perspective(800px) translateZ(-120px) rotateX(-14deg)}}
+.mtile{border-radius:16px!important;background:linear-gradient(155deg,rgba(255,255,255,.1),rgba(255,255,255,.02))!important;border:1px solid rgba(255,255,255,.12)!important}
+@media (prefers-reduced-motion:reduce){#hub,#hub .tile:after,#hub.fly .tile,#sheet{animation:none!important;transition:none!important}}
+#vign{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(120% 95% at 50% 45%,transparent 55%,rgba(0,0,0,.55));}
+#rpov{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .25s}#rpov.on{opacity:1}
+#rpov i{position:absolute;left:0;right:0;height:9%;background:#000}#rpov i:first-child{top:0}#rpov i:nth-child(2){bottom:0}
+#rpov b{position:absolute;top:12%;left:3%;font:900 italic 20px var(--cond);letter-spacing:.12em;color:#fff;padding:4px 12px;background:linear-gradient(90deg,#ff3b2b,#a0140a);border-radius:4px;animation:rpb 1s steps(2) infinite}
+@keyframes rpb{50%{opacity:.55}}
+</style>
 </head>
 <body class="home">
 <canvas id="gymc"></canvas>
@@ -410,7 +451,7 @@ button.pick.off{opacity:.5}
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v1.6</div></div>
+  <div class="tver">v1.7</div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/data.js"></script>
