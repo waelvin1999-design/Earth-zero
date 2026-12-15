@@ -132,6 +132,7 @@ const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="
 
 function statusChips(f) {
   let h = `<span class="chip">${lvlName(f.level)}</span>`;
+  if (G.fighters.includes(f)) { const pk = PERS[persOf(f)]; h += `<span class="chip" title="${esc(pk.d)}">🧠 ${pk.n}</span>`; }
   if (f.inj) h += `<span class="chip b">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>`;
   if (f.fight) h += `<span class="chip y">Fight in ${f.fight.wk - G.t}w vs ${esc(getF(f.fight.opp)?.last || '?')}</span>`;
   if (f.susp > 0) h += `<span class="chip b">Suspended ${f.susp}w</span>`;
@@ -343,6 +344,12 @@ function nextWeek(force) {
 }
 function showEvents(then) {
   const e = G.events[0]; if (!e) return then();
+  if (e.type === 'story') {
+    const d = storyModalData(e); if (!d) { G.events.shift(); return showEvents(then); }
+    modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p><span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span></div></div><div class="evc">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);
+    document.querySelectorAll('[data-evi]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const msg = storyAnswer(+b.dataset.evi); closeModal(); if (msg) toast(msg); render(); showEvents(then); });
+    return;
+  }
   const f = e.f;
   modal(`<h2>👀 One of your members looks promising</h2><div class="frow">${fig(f, 90)}<div class="sp"><p><b>${esc(fname(f))}</b>, ${age(f)}, ${ft(f.h)}, ${f.wt} lb (${bodyType(f)}) ${esc(e.line)}.</p><p class="mut">Striking ~${Math.round(f.a.str / 5) * 5} · Grappling ~${Math.round((f.a.grp + f.a.wre) / 10) * 5} · Potential: unknown. Roster ${G.fighters.length}/${rosterCap()}.</p><div>${(f.tt || []).map(ttChip).join('')}</div></div></div><p>Ask him to take a fight?</p><div class="row"><button id="eno">Not now</button><span class="sp"></span><button class="pri" id="eyes">Ask him</button></div>`);
   $('#eno').onclick = () => { memberAnswer(false); closeModal(); showEvents(then); };
@@ -425,7 +432,7 @@ function runQueue() {
   </div></div>`, true);
   const go = watch => {
     if (f.fight.camp && f.fight.camp.cut === 'hard' && !ci.miss && R() < .12) { f.fight.show = Math.round(f.fight.show * .8); f.morale -= 8; log(`⚖️ ${fname(f)} pushed the cut too far and MISSED WEIGHT (−20% purse).`, 'bad'); }
-    const opt = { rounds: f.fight.rounds, plans: [$('#gp').value, autoPlan(opp)], mine: [true, false], title: f.fight.title, bk: p.lvl === 'bk' };
+    const opt = { rounds: f.fight.rounds, plans: [$('#gp').value, autoPlan(opp)], mine: [true, false], title: f.fight.title, bk: p.lvl === 'bk', fire: f.fight.fire || 0 };
     if (watch) { const m = makeFight(f, opp, opt); m.tick(); watchFight(f, opp, p, m); }
     else finish(f, opp, p, simFight(f, opp, opt));
   };

@@ -197,7 +197,7 @@ function trainWeek(f) {
   const fo = FOCUS[f.focus] || FOCUS.balanced;
   const diet = DIETS.find(d => d.id === f.diet);
   const cp = f.fight && f.fight.camp ? f.fight.camp.int : 'normal';
-  let mul = (cp === 'hard' ? 1.1 : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
+  let mul = (cp === 'hard' ? 1.1 : 1) * (typeof persTrain === 'function' ? persTrain(f) : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
   if (has(f, 'hardWorker')) mul *= 1.15; if (has(f, 'lazy')) mul *= .85;
   const wtrait = { wrestler: 'wre', bjj: 'grp' };
   for (const [k] of ATTRS) {
@@ -240,7 +240,7 @@ function injure(f, sev = 1, forced) {
 function ageing(f, npc) {
   const ag = age(f);
   if (ag >= 31) {
-    const d = (ag - 30) * 0.018 * (has(f, 'late') ? .6 : 1);
+    const d = (ag - 30) * 0.018 * (has(f, 'late') ? .6 : 1) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
     for (const k of ['spd', 'car', 'chn', 'pow']) f.a[k] = Math.max(10, f.a[k] - d * rf(.5, 1.5) * (k === 'chn' ? 1 + f.wear / 60 : 1));
     for (const k of ['spd', 'car', 'chn']) f.pot[k] = Math.max(f.a[k], f.pot[k] - d * .6);
   }
@@ -293,7 +293,7 @@ function advanceWeek() {
     f.contract.weeks--;
     if (f.contract.weeks === 4) renewalOffer(f);
     if (f.contract.weeks <= 0) { const o = G.offers.find(o => o.type === 'renew' && o.fid === f.id); if (o) { log(`${fname(f)} let his contract expire and left the gym.`, 'bad'); releaseFighter(f, true); } else f.contract.weeks = 52; }
-    if (f.morale < 12 && R() < .08) { log(`😠 ${fname(f)} is miserable and walked out of the gym.`, 'bad'); releaseFighter(f, true); }
+    if (f.morale < (f.pers === 'loyal' ? 5 : 12) && R() < .08) { log(`😠 ${fname(f)} is miserable and walked out of the gym.`, 'bad'); releaseFighter(f, true); }
     if (age(f) >= 37 && R() < .03 || f.wear > 95) { retireToCoach(f); log(`👋 ${fname(f)} announced his retirement (${rec(allRec(f))}).`, 'info'); releaseFighter(f, true); }
   }
   // npc ageing occasionally + promotion churn
@@ -423,7 +423,7 @@ function fightOffer(f, p, title) {
     else {
       const lo = Math.max(1, my - 4), hi = Math.min(L.length - 1, my + 3);
       const cands = L.slice(lo, hi + 1).filter(id => id !== f.id && !isMine(id));
-      if (f.rival && L.includes(f.rival) && Math.abs(L.indexOf(f.rival) - my) <= 6 && R() < .4) cands.splice(0, cands.length, f.rival);
+      if (f.rival && L.includes(f.rival) && Math.abs(L.indexOf(f.rival) - my) <= (f.callout ? 12 : 6) && R() < (f.callout ? .9 : .4)) cands.splice(0, cands.length, f.rival);
       if (!cands.length) return;
       opp = getF(pick(cands));
     }
@@ -444,6 +444,7 @@ function fightOffer(f, p, title) {
   const mult = title ? 2 : 1;
   const rounds = title ? 5 : p.lvl === 'amateur' || p.lvl === 'youth' ? 3 : 3;
   G.offers.push({ id: 'o' + G.nextId++, type: p.lvl === 'youth' ? 'tourney' : 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: ri(3, 7), show: show * mult, win: win * mult, title: !!title, defense: !!title && champOf(f), rematch: f.rival === opp.id, rounds, exp: 2 });
+  { const o = G.offers[G.offers.length - 1]; if (o && f.rival && o.opp === f.rival) { o.show = Math.round(o.show * 1.25); o.grudge = 1; } }
 }
 
 function acceptOffer(oid) {

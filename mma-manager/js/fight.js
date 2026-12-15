@@ -64,6 +64,7 @@ const MISS = ['swings and misses', 'is just short', 'gets blocked', 'misses wild
 
 function makeFight(A, B, opt) {
   const F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)];
+  if (opt.fire) for (const k of ['str', 'pow', 'wre', 'grp']) S[1][k] += opt.fire * 1.5; // opponent fired up (+) or rattled (−) by the press conference
   const plans = [opt.plans[0], opt.plans[1]];
   const push0 = [0, 0]; // per-round pace boost
   const ln = [A.last, B.last];
