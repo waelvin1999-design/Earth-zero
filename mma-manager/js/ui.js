@@ -250,7 +250,8 @@ document.addEventListener('click', e => {
   if (d.hscout) { const err = hireScout(d.hscout); if (err) toast(err); render(); return; }
   if (d.fscout) { fireScout(d.fscout); render(); return; }
   if ('bk' in d) { const f = G.fighters.find(x => x.id === selF); if (f) toast(seekBareKnuckle(f)); render(); return; }
-  if (d.neg) { toast(negotiate(d.neg)); save(); render(); return; }
+  if (d.neg) { const o = G.offers.find(x => x.id === +d.neg || x.id === d.neg); if (o && o.show && o.type !== 'renew') { negDlg(o); return; } toast(negotiate(d.neg)); save(); render(); return; }
+  if (d.negask) { const pv = +$('#negp').value; closeModal(); toast(negotiatePct(G.offers.find(x => String(x.id) === d.negask)?.id, pv)); save(); render(); return; }
   if (d.perk || d.cap || d.campbuy) { const f = G.fighters.find(x => x.id === selF); if (!f) return; const err = d.perk ? buyPerk(f, d.perk) : d.cap ? raiseCap(f, d.cap) : setCamp(f, d.campbuy); if (err) toast(err); render(); return; }
   if (d.sign) { const err = signRecruit(d.sign); if (err) toast(err); render(); return; }
   if (d.up) { const err = upgradeFac(d.up); if (err) toast(err); render(); return; }
@@ -327,6 +328,16 @@ if (!R3D.ok) sizeGym(); else R3D.gymInit(gcv, id => { if (mode !== 'gym') return
 window.addEventListener('resize', () => { if (R3D.ok) return; sizeGym(); const fc = $('#fightc'); if (fc) sizeFight(fc); });
 
 // ---------- Modal ----------
+function negDlg(o) {
+  const f = G.fighters.find(x => x.id === o.fid);
+  modal(`<h3>Negotiate purse</h3><p class="mut">${esc(fname(f))} · hype ${Math.round(f.hype || 0)} · ${fansTxt(f.fans || 0)} fans. More fame and hype = more leverage.</p>
+  <p>Current: <b>${money(o.show)}</b> + <b>${money(o.win)}</b></p>
+  <input type="range" id="negp" min="5" max="60" step="5" value="15" style="width:100%">
+  <p>Ask for <b id="negv"></b> → <b id="nega"></b><br><span class="mut">Chance they agree: </span><b id="negc"></b> <span class="mut">(they may counter, or walk away if you push too hard)</span></p>
+  <div class="row"><button class="sm" id="negx">Cancel</button><button class="sm pri" data-negask="${o.id}">Ask</button></div>`);
+  const upd = () => { const p = +$('#negp').value, k = 1 + p / 100, c = negChance(o, f, p); $('#negv').textContent = `+${p}%`; $('#nega').textContent = `${money(Math.round(o.show * k / 50) * 50)} + ${money(Math.round(o.win * k / 50) * 50)}`; $('#negc').textContent = Math.round(c * 100) + '%'; $('#negc').style.color = c > .6 ? 'var(--grn)' : c > .3 ? 'var(--gold)' : 'var(--red)'; };
+  $('#negp').oninput = upd; upd(); $('#negx').onclick = closeModal;
+}
 function modal(html, full) { $('#modal').innerHTML = full ? html : `<div class="dlg">${html}</div>`; $('#modal').classList.add('on'); drawPortraits($('#modal')); }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; fightOn = false; if (R3D.ok) R3D.fightDispose(); }
 function confirmBox(msg, ok) {

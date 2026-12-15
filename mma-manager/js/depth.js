@@ -236,3 +236,17 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   f.hype = clamp(f.hype, 0, 100);
   return out;
 }
+
+// ---- purse % negotiation: leverage from fame + hype ----
+function negLev(f) { return f ? Math.min(60, 6 + (f.hype || 0) * .45 + Math.sqrt(f.fans || 0) / 12 + G.rep * 1.5 + (champOf && champOf(f) ? 8 : 0)) : 6; }
+function negChance(o, f, pct) { const m = negLev(f); return Math.max(.03, Math.min(.95, 1 - (pct - m * .5) / (m * 1.1))); }
+function negotiatePct(oid, pct) {
+  const o = G.offers.find(x => x.id === oid); if (!o || o.neg) return '';
+  const f = G.fighters.find(x => x.id === o.fid); o.neg = 1;
+  const up = k => { o.show = Math.round(o.show * k / 50) * 50; o.win = Math.round(o.win * k / 50) * 50; };
+  const ch = negChance(o, f, pct), r = R();
+  if (r < ch) { up(1 + pct / 100); if (f) f.morale = Math.min(100, f.morale + 3); return `Promoter agreed: +${pct}% purse!`; }
+  if (r < ch + (1 - ch) * .5) { const c = Math.max(3, Math.round(pct * (.3 + R() * .3))); up(1 + c / 100); return `Promoter countered at +${c}%. Accept or decline below.`; }
+  if (pct > negLev(f) && R() < .5) { G.offers = G.offers.filter(x => x !== o); return 'Promoter laughed and pulled the offer!'; }
+  return 'Promoter refused — original offer stands.';
+}
