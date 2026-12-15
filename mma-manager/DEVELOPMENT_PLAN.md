@@ -67,6 +67,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## Milestone order (resume here)
 1. [DONE v2.4] M1 Stabilise v2.4: finish/verify venue (r3d), fighter polish (hk), gear (hk2), fx, sfx, compression; wire fx/sfx/gear into r3d; t39 + t33 + t34; build & ship v2.4.
 2. [DONE v2.5] M2 Fight sim realism (fight.js) + broadcast overlay/commentary/scorecards.
+2b. MG Graphics (user priority, before M3): lead fixes arena mat exposure + venue check; specialist 1 fighter visuals (hk.js leftovers/perf/hairstyles/body variety); specialist 2 living gym + menu scene (gym3d.js/menu3d.js, lead wires into r3d).
 3. M3 HQ dashboard + main menu save cards + design system (polish.css) + fighter profile.
 4. M4 Management depth: fighter life (fighterlife.js) then organisation (org.js); decade sims.
 5. M5 Living gym + menu scene (gym3d/menu3d); IK + Jolt ragdoll wiring.

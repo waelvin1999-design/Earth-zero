@@ -386,7 +386,7 @@ const R3D = (() => {
   function octagon(parent, R, name, sub, o = {}) {
     const g = grp(parent), col = o.col || P_col(name);
     const topT = canvasTop(name, sub, col);
-    const fl = new T.Mesh(new T.CylinderGeometry(R, R, .25, 8), [mat('#151515'), new T.MeshStandardMaterial({ map: topT, roughness: .82, color: '#bcb8b0' }), mat('#111')]);
+    const fl = new T.Mesh(new T.CylinderGeometry(R, R, .25, 8), [mat('#151515'), new T.MeshStandardMaterial({ map: topT, roughness: .9, color: '#8f8b84' }), mat('#111')]);
     fl.rotation.y = PI / 8; fl.position.y = -.125; fl.receiveShadow = true; g.add(fl);
     const apT = ctex(1024, 64, (c, w, h) => { c.fillStyle = '#0a0a0c'; c.fillRect(0, 0, w, h); c.fillStyle = col; c.fillRect(0, 0, w, 4); for (let k = 0; k < 4; k++) logo(c, SPONS[(k * 3 + name.length) % SPONS.length], w / 8 + k * w / 4, h / 2, 26, 230); });
     apT.wrapS = T.RepeatWrapping; apT.repeat.set(4, 1);
