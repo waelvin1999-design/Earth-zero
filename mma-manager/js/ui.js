@@ -18,6 +18,7 @@ const ICON = {
   leagues: I('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>'),
   money: I('<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1-2-1.5-3-1.5-2 0-3 1-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.3 0-2.5-.5-3.3-1.5M12 6v1.5M12 16.5V18"/>'),
   news: I('<rect x="3" y="5" width="15" height="15" rx="1"/><path d="M18 9h3v9a2 2 0 0 1-2 2M6 9h9M6 13h9M6 17h6"/>'),
+  home: I('<path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/>'),
   menu: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
 };
 const FIST = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M6 9a2 2 0 0 1 2-2h9a3 3 0 0 1 3 3v4a7 7 0 0 1-7 7H10a4 4 0 0 1-4-4z"/><path d="M8 7V5.5a1.5 1.5 0 0 1 3 0V7M11 7V5a1.5 1.5 0 0 1 3 0v2M14 7V5.5a1.5 1.5 0 0 1 3 0V7" stroke="#fff" stroke-width="1"/></svg>';
@@ -32,7 +33,18 @@ let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
 
-function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
+function toast(t) {
+  const n = document.querySelectorAll('.toast').length, d = document.createElement('div');
+  const bad = /not enough|can't|cannot|no room|need|invalid|not a valid|fail|too |already|full/i.test(t), ach = /achievement|🏆|champion/i.test(t);
+  d.className = 'toast' + (bad ? ' t-bad' : ach ? ' t-ach' : ' t-ok'); d.textContent = t; d.style.setProperty('--ty', (n * 48) + 'px');
+  document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 2150); setTimeout(() => d.remove(), 2450);
+}
+// ---- polish helpers (stat bars, form guide, empty states) ----
+const emptyB = (ic, t, d, act) => `<div class="empty"><span class="eic">${ICON[ic] || ICON.menu}</span><b>${t}</b><span>${d}</span>${act || ''}</div>`;
+const formG = (f, n = 5) => { const h = (f.hist || []).filter(x => x.res === 'W' || x.res === 'L' || x.res === 'D').slice(0, n); return `<span class="form">${h.length ? h.map(x => `<i class="${x.res.toLowerCase()}">${x.res}</i>`).join('') : '<em>No fights</em>'}</span>`; };
+const mbar = (l, v) => { v = Math.round(v); return `<div class="mb"><span>${l}</span><div><i style="width:${clamp(v, 2, 100)}%;background:${col(v)}"></i></div><b>${v}</b></div>`; };
+const potS = n => `<span class="pstar">${'<i class="on">★</i>'.repeat(n)}${'<i>★</i>'.repeat(5 - n)}</span>`;
+const athl = f => (f.a.car + f.a.spd + f.a.pow) / 3, grpl = f => (f.a.grp + f.a.wre) / 2;
 const lvlName = l => ({ youth: 'Youth', amateur: 'Amateur', semipro: 'Semi-Pro', pro: 'Pro' }[l]);
 const col = v => v >= 80 ? '#e8c547' : v >= 65 ? '#4cc27a' : v >= 50 ? '#4aa3ff' : v >= 35 ? '#c98b2c' : '#d2453a';
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -88,8 +100,8 @@ function render() {
   hud();
   const sh = $('#sheet');
   document.body.classList.toggle('sheet', !!sheet);
-  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Fight offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
-  $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}">${n}${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'train' && untrained().length ? `<em>${untrained().length}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}>Advance week ›</button>`;
+  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
+  $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}"><span class="nic">${ICON[k === 'roster' ? 'fighter' : k] || ICON.menu}</span><span class="ntx">${n}</span>${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'train' && untrained().length ? `<em>${untrained().length}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}>Advance week ›</button>`;
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); return; }
   const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain };
   $('#stitle').innerHTML = `<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${TITLES[sheet]}</b><small>${esc(subTitle(sheet))}</small></span>`;

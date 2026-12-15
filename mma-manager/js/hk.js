@@ -4,7 +4,7 @@ const HK = (() => {
   const H = window.HUMAN, T = window.THREE;
   const kit = { ok: false, ready: false, cbs: [], onReady(f) { if (kit.ready) f(); else kit.cbs.push(f); } };
   if (!H || !T || typeof DecompressionStream === 'undefined') return kit;
-  kit.ok = true;
+  kit.ok = true; kit.dbg = {};
   const BI = {}; H.bones.forEach((b, i) => BI[b] = i);
   const HP = H.head.map(h => new T.Vector3(h[0], h[1], h[2]));
   const K = 1.8 / H.height;
@@ -67,6 +67,30 @@ const HK = (() => {
       G.sc = new Uint8Array(arr(buf, 'b_sc'));
       G.needPalm = true; G.bd = new Uint8Array(arr(buf, 'b_bd'));
       [MA, MB, MC, MD] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC), imgData(H.maskD)]);
+      { const uv = G.body.attributes.uv.array, nv = uv.length / 2; G.brw = new Float32Array(nv); G.gt = new Float32Array(nv);
+        for (let i = 0; i < nv; i++) { const px = Math.min(1023, Math.max(0, Math.floor(uv[i * 2] * 1024))), py = Math.min(1023, Math.max(0, Math.floor((1 - uv[i * 2 + 1]) * 1024))), o = (py * 1024 + px) * 4;
+          if (G.dom[i] === 'head') { G.brw[i] = MC[o] / 255; G.gt[i] = MC[o + 2] / 255; } }
+        // smoothed per-vertex hair / beard densities: procedural front hairline, ears and lips kept bare
+        const P = G.body.attributes.position.array, I = G.body.index.array, deg = new Uint8Array(nv), nb = [];
+        for (let i = 0; i < nv; i++) nb.push([]);
+        for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3]; nb[a].push(b); nb[b].push(a); }
+        const smooth = (A, it) => { for (let n = 0; n < it; n++) { const B = A.slice(); for (let i = 0; i < nv; i++) { if (!nb[i].length) continue; let s = B[i] * 2; for (const j of nb[i]) s += B[j]; A[i] = s / (nb[i].length + 2); } } return A; };
+        const ey = H.eyes[0][1], ez = H.eyes[0][2]; G.scf = new Float32Array(nv); G.bdf = new Float32Array(nv); G.gtf = new Float32Array(nv);
+        for (let i = 0; i < nv; i++) { if (G.dom[i] !== 'head' && G.dom[i] !== 'neck_01') continue;
+          const px = Math.min(1023, Math.max(0, Math.floor(uv[i * 2] * 1024))), py = Math.min(1023, Math.max(0, Math.floor((1 - uv[i * 2 + 1]) * 1024))), lip = MA[(py * 1024 + px) * 4] / 255;
+          const X = P[i * 3], Y = P[i * 3 + 1] - ey, Z = P[i * 3 + 2] - ez, ear = earX(X, Y, Z);
+          G.scf[i] = Math.max(G.sc[i] / 255, hairExt(X, Y, Z)) * (1 - ear); G.bdf[i] = G.bd[i] / 255 * (1 - sst(.05, .25, lip)) * (1 - ear); G.gtf[i] = G.gt[i] * (1 - sst(.05, .25, lip)); }
+        smooth(G.scf, 2); smooth(G.bdf, 3); smooth(G.gtf, 3);
+        // damage weights: x = bruise/swelling (orbits, cheekbones, brow), y = nose, z = lips, w = ear (cauliflower)
+        let nt = 0; for (let i = 0; i < nv; i++) if (G.dom[i] === 'head' && P[i * 3 + 2] > P[nt * 3 + 2]) nt = i;
+        const NY = P[nt * 3 + 1] - ey, NZ = P[nt * 3 + 2] - ez, dm = new Float32Array(nv * 4);
+        for (let i = 0; i < nv; i++) { if (G.dom[i] !== 'head') continue;
+          const X = P[i * 3], Y = P[i * 3 + 1] - ey, Z = P[i * 3 + 2] - ez, ax = Math.abs(X), fr = sst(-.045, -.015, Z);
+          const de = Math.hypot(ax - .0293, (Y + .004) * 1.2), orb = sst(.036, .02, de) * sst(.012, .02, de) * (Y < 0 ? 1 : .7);
+          const chk = sst(.026, .008, Math.hypot(ax - .044, Y + .03, (Z + .015) * .6)), brw = sst(.018, .006, Math.hypot(ax - .03, (Y - .021) * 1.6));
+          const px = Math.min(1023, Math.max(0, Math.floor(uv[i * 2] * 1024))), py = Math.min(1023, Math.max(0, Math.floor((1 - uv[i * 2 + 1]) * 1024)));
+          dm[i * 4] = Math.min(1, (orb + chk * .8 + brw * .7) * fr); dm[i * 4 + 1] = sst(.03, .008, Math.hypot(X, Y - NY, Z - NZ)); dm[i * 4 + 2] = MA[(py * 1024 + px) * 4] / 255; dm[i * 4 + 3] = earX(X, Y, Z); }
+        G.body.setAttribute('aDm', new T.BufferAttribute(dm, 4)); G.NT = [P[nt * 3], P[nt * 3 + 1], P[nt * 3 + 2]]; }
       { const uv = G.body.attributes.uv.array, nr = G.body.attributes.normal.array; G.palm = {};
         for (const sd of ['l', 'r']) { const d = new T.Vector3(); let n = 0;
           for (let i = 0; i < G.dom.length; i++) { const b = G.dom[i]; if (!b.endsWith('_' + sd) || !/^(index|middle|ring|pinky)_03/.test(b)) continue;
@@ -86,6 +110,15 @@ const HK = (() => {
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const sst = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
   // fill in hairstyle / beard / tattoo / eye colour deterministically for any look (old saves, NPCs)
+  // procedural hairline extension (forehead / temples) and ear exclusion, in eye-relative metres
+  const hairExt = (X, Y, Z) => Z > -.06 ? sst(.072, .082, Y - 7 * X * X) * sst(-.06, -.04, Z) + (Z <= -.04 ? 0 : 0) : 0;
+  const earX = (X, Y, Z) => sst(.07, .076, Math.abs(X)) * sst(-.055, -.045, Y) * sst(.04, .03, Y) * sst(-.12, -.11, Z) * sst(-.045, -.055, Z);
+  // eyebrows as a tapered arch above each eye (eye-relative metres); bs = [height offset, thickness, arch]
+  function browAt(X, Y, Z, bs) {
+    if (Z < -.04) return 0; const t = (Math.abs(X) - .009) / .047; if (t < 0 || t > 1) return 0;
+    const yc = .0188 + bs[0] + (.0028 + bs[2] * .6) * Math.sin(Math.PI * Math.min(1, t * 1.25)) - .003 * t, hw = .0072 * bs[1] * (1 - t * .55);
+    return sst(hw, hw * .45, Math.abs(Y - yc)) * sst(0, .12, t) * sst(1, .8, t) * .92;
+  }
   function fillLook(look, fid) {
     if (look.hfix && look.hs != null && look.bs != null && look.tat != null && look.eye) return look;
     const q = rng(hash(fid || look.skin + look.hair)), dk = 1 - lightOf(look.skin);
@@ -99,28 +132,64 @@ const HK = (() => {
   }
   kit.fillLook = fillLook;
   // ---- crowd of real (low-poly) people: one InstancedMesh per pose, per-instance clothing colours ----
-  const SKINS = ['#f1c9a5', '#e0ac85', '#c68e65', '#a86f4a', '#7d4f32', '#5a3a26', '#f5d5b8'], HAIRS = ['#1b1410', '#3b2516', '#6b4423', '#a07240', '#d8b36a', '#222', '#777'];
-  const SHIRTS = ['#111', '#1d1d1d', '#e8e8e8', '#b3261e', '#1d3f9a', '#2f6b4f', '#555', '#8a3b3b', '#d8b33a', '#3a5f8f', '#6b3fa0', '#222'], PANTS = ['#1a2333', '#222', '#3b3f46', '#2a3d5c', '#4a4038', '#111'];
+  const SKINS = ['#f1c9a5', '#e0ac85', '#c68e65', '#a86f4a', '#7d4f32', '#5a3a26', '#f5d5b8', '#d9a07a', '#3e2a1e'], HAIRS = ['#1b1410', '#3b2516', '#6b4423', '#a07240', '#d8b36a', '#222', '#777', '#bbb'];
+  const SHIRTS = ['#111', '#1d1d1d', '#e8e8e8', '#b3261e', '#1d3f9a', '#2f6b4f', '#555', '#8a3b3b', '#d8b33a', '#3a5f8f', '#6b3fa0', '#222', '#e86a1a', '#7a8b99', '#f2f2f2', '#14324f'], PANTS = ['#1a2333', '#222', '#3b3f46', '#2a3d5c', '#4a4038', '#111', '#5b5346'];
+  const HATS = ['#111', '#b3261e', '#1d3f9a', '#e8e8e8', '#2f6b4f', '#d8b33a', '#333'];
   function crowdMat(dim) {
     const m = new T.MeshLambertMaterial({ color: '#ffffff' });
     m.onBeforeCompile = sh => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float reg; attribute vec3 cSkin; attribute vec3 cShirt; attribute vec3 cPants; attribute vec3 cHair; varying vec3 vCol;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCol = reg < .5 ? cSkin : reg < 1.5 ? cShirt : reg < 2.5 ? cPants : reg < 3.5 ? vec3(.06) : cHair;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol;').replace('vec4 diffuseColor = vec4( diffuse, opacity );', `vec4 diffuseColor = vec4( diffuse * vCol * ${dim ? '.55' : '1.0'}, opacity );`);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float reg; attribute vec3 cSkin; attribute vec3 cShirt; attribute vec3 cPants; attribute vec3 cHair; attribute vec3 cAcc; attribute vec2 cPat; varying vec3 vCol; varying vec3 vAcc; varying vec3 vCp; varying float vPat;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCol = ( reg < .5 ? cSkin : reg < 1.5 ? cShirt : reg < 2.5 ? cPants : reg < 3.5 ? vec3(.06) : cHair ) * cPat.y; vAcc = cAcc * cPat.y; vCp = position; vPat = reg > .5 && reg < 1.5 ? cPat.x : 0.;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol; varying vec3 vAcc; varying vec3 vCp; varying float vPat;').replace('vec4 diffuseColor = vec4( diffuse, opacity );', `vec3 cc = vCol;
+        if ( vPat > .5 ) { float y = vCp.y, k = 0.;
+          if ( vPat < 1.5 ) k = step( .5, fract( y * 16. ) );                 // hoops
+          else if ( vPat < 2.5 ) k = step( .165, abs( vCp.x ) );                // contrast sleeves
+          else if ( vPat < 3.5 ) k = step( abs( vCp.x ), .035 );               // centre stripe
+          else k = step( .5, fract( ( vCp.x + y ) * 9. ) );                     // diagonal print
+          cc = mix( cc, vAcc, k ); }
+        vec4 diffuseColor = vec4( diffuse * cc * ${dim ? '.55' : '1.0'}, opacity );`);
     };
     return m;
+  }
+  let signTex = null;
+  function signs() { // generic hand-made boards: colour blocks and shapes, no lettering
+    if (signTex) return signTex;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d'), r = rng(31);
+    for (let k = 0; k < 4; k++) { const ox = (k % 2) * 128, oy = Math.floor(k / 2) * 128;
+      x.fillStyle = '#f4f1ea'; x.fillRect(ox + 2, oy + 2, 124, 124); x.fillStyle = ['#b3261e', '#1d3f9a', '#111', '#d8b33a'][k];
+      if (k === 0) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.57, rr = i % 2 ? 22 : 50; x.lineTo(ox + 64 + Math.cos(a) * rr, oy + 66 + Math.sin(a) * rr); } x.fill(); }
+      else if (k === 1) { for (let i = 0; i < 4; i++) x.fillRect(ox + 10, oy + 14 + i * 28, 108, 14); }
+      else if (k === 2) { x.lineWidth = 9; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(ox + 14, oy + 30 + i * 32); for (let j = 1; j < 8; j++) x.lineTo(ox + 14 + j * 15, oy + 30 + i * 32 + (r() - .5) * 16); x.stroke(); } }
+      else { x.beginPath(); x.arc(ox + 64, oy + 64, 44, 0, 7); x.fill(); x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(ox + 64, oy + 64, 24, 0, 7); x.fill(); } }
+    signTex = new T.CanvasTexture(cv); signTex.encoding = T.sRGBEncoding; signTex._shared = true; return signTex;
   }
   kit.crowd = (pts, dim) => { // pts: [x, y, z, standing]; returns {meshes, list}
     if (!G.crowd) return null;
     const n = pts.length, col = new T.Color(), mk = k => { const a = new Float32Array(n * 3); return [a, k]; };
-    const attrs = [mk('cSkin'), mk('cShirt'), mk('cPants'), mk('cHair')];
-    pts.forEach((p, i) => { [SKINS, SHIRTS, PANTS, HAIRS].forEach((L, j) => { col.set(L[Math.floor(Math.random() * L.length)]).convertSRGBToLinear(); col.toArray(attrs[j][0], i * 3); }); });
+    const attrs = [mk('cSkin'), mk('cShirt'), mk('cPants'), mk('cHair'), mk('cAcc')], pat = new Float32Array(n * 2);
+    pts.forEach((p, i) => {
+      [SKINS, SHIRTS, PANTS, HAIRS, SHIRTS].forEach((L, j) => { col.set(L[Math.floor(Math.random() * L.length)]).convertSRGBToLinear(); col.toArray(attrs[j][0], i * 3); });
+      if (Math.random() < .22) { col.set(HATS[Math.floor(Math.random() * HATS.length)]).convertSRGBToLinear(); col.toArray(attrs[3][0], i * 3); } // caps / beanies
+      pat[i * 2] = Math.random() < .55 ? 0 : 1 + Math.floor(Math.random() * 4); pat[i * 2 + 1] = .78 + Math.random() * .3;
+    });
     const mat = crowdMat(dim), meshes = {};
     for (const k of ['stand', 'cheer', 'sit']) {
-      const g = G.crowd[k].clone(); for (const [a, nm] of attrs) g.setAttribute(nm, new T.InstancedBufferAttribute(a, 3));
+      const g = G.crowd[k].clone(); for (const [a, nm] of attrs) g.setAttribute(nm, new T.InstancedBufferAttribute(a, 3)); g.setAttribute('cPat', new T.InstancedBufferAttribute(pat, 2));
       const im = new T.InstancedMesh(g, mat, n); im.frustumCulled = false; im.castShadow = false; meshes[k] = im;
     }
-    const list = pts.map(([x, y, z, st]) => ({ x, y, z, base: st ? 'stand' : 'sit', s: .9 + Math.random() * .18, ry: Math.atan2(-x, -z) + (Math.random() - .5) * .5, ph: Math.random() * 6.3, cheer: 0 }));
+    const list = pts.map(([x, y, z, st]) => ({ x, y, z, base: st ? 'stand' : 'sit', s: .9 + Math.random() * .18, ry: Math.atan2(-x, -z) + (Math.random() - .5) * .5, ph: Math.random() * 6.3, cheer: 0, sign: st && Math.random() < .07 ? 1 + Math.floor(Math.random() * 4) : 0 }));
+    // a few fans hold up boards while cheering: one instanced quad mesh, UV-picked per board
+    const holders = list.filter(p => p.sign);
+    if (holders.length) {
+      if (!G.signY) { const P = G.crowd.cheer.attributes.position.array; let my = 0; for (let i = 1; i < P.length; i += 3) my = Math.max(my, P[i]); G.signY = my; }
+      const g = new T.PlaneGeometry(.55, .4), uo = new Float32Array(holders.length * 2);
+      holders.forEach((p, k) => { p.si = k; uo[k * 2] = ((p.sign - 1) % 2) * .5; uo[k * 2 + 1] = (Math.floor((p.sign - 1) / 2) ? 0 : .5); });
+      g.setAttribute('uOff', new T.InstancedBufferAttribute(uo, 2));
+      const sm = new T.MeshLambertMaterial({ map: signs(), side: T.DoubleSide });
+      sm.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec2 uOff;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vUv = vUv * .5 + uOff;'); };
+      sm.customProgramCacheKey = () => 'hksign' + (dim ? 1 : 0); if (dim) sm.color.setScalar(.55);
+      const im = new T.InstancedMesh(g, sm, holders.length); im.frustumCulled = false; meshes.sign = im;
+    }
     return { meshes, list };
   };
   const m4c = new T.Matrix4(), qc = new T.Quaternion(), vc = new T.Vector3(), sc0 = new T.Vector3(), zero = new T.Vector3(0, 0, 0), up = new T.Vector3(0, 1, 0);
@@ -131,56 +200,386 @@ const HK = (() => {
       const k = p.cheer > 0 ? 'cheer' : p.base, bob = p.cheer > 0 ? Math.abs(Math.sin(t * 9 + p.ph)) * .08 : Math.sin(t * 1.5 + p.ph) * .006;
       qc.setFromAxisAngle(up, p.ry);
       for (const m of ['stand', 'cheer', 'sit']) { vc.set(p.x, p.y + (m === k ? bob : -50), p.z); sc0.setScalar(m === k ? p.s : .0001); m4c.compose(vc, qc, sc0); meshes[m].setMatrixAt(i, m4c); }
+      if (p.sign && meshes.sign) { const up = k === 'cheer'; vc.set(0, up ? G.signY * p.s + .12 + bob : -50, .06).applyQuaternion(qc); vc.x += p.x; vc.y += up ? p.y : 0; vc.z += p.z; sc0.setScalar(up ? p.s : .0001); m4c.compose(vc, qc, sc0); meshes.sign.setMatrixAt(p.si, m4c); }
     });
     for (const m of Object.values(meshes)) m.instanceMatrix.needsUpdate = true;
   };
 
-  function skinTex(look, cav) {
-    const key = [look.skin, look.hair, look.hs, look.bs, look.tat, look.tsd, cav].join('|');
+  // ---- bind-pose "position map": every texel of the body UV knows its 3D rest position, normal and bone.
+  // Built once; lets tattoos, veins, freckles and blush be designed in 3D (seam-free) yet baked into textures. ----
+  let PM = null;
+  const S1 = 1024;
+  const h3 = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  function vnoise(x, y, z) {
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(h3(ix, iy, iz), h3(ix + 1, iy, iz), u), l(h3(ix, iy + 1, iz), h3(ix + 1, iy + 1, iz), u), v),
+      l(l(h3(ix, iy, iz + 1), h3(ix + 1, iy, iz + 1), u), l(h3(ix, iy + 1, iz + 1), h3(ix + 1, iy + 1, iz + 1), u), v), w);
+  }
+  const JP = n => HP[BI[n]];
+  // cylinder frame along a limb segment; seam placed on the side facing `inward`
+  function cylFrame(a, b, out) {
+    const A = JP(a), B = JP(b), d = B.clone().sub(A), L = d.length(); d.divideScalar(L);
+    const e1 = out.clone().addScaledVector(d, -out.dot(d)).normalize(), e2 = new T.Vector3().crossVectors(d, e1);
+    return { A, d, L, e1, e2 };
+  }
+  function cylUV(f, x, y, z) { // -> [angle 0..1 (0.5 = `out` side), t along segment in metres, radius]
+    const px = x - f.A.x, py = y - f.A.y, pz = z - f.A.z, t = px * f.d.x + py * f.d.y + pz * f.d.z;
+    const rx = px - f.d.x * t, ry = py - f.d.y * t, rz = pz - f.d.z * t;
+    const a = Math.atan2(rx * f.e2.x + ry * f.e2.y + rz * f.e2.z, rx * f.e1.x + ry * f.e1.y + rz * f.e1.z);
+    return [a / (2 * Math.PI) + .5, t, Math.hypot(rx, ry, rz)];
+  }
+  function posMap() {
+    if (PM) return PM;
+    const t0 = performance.now();
+    const S = S1, n = S * S, pos = new Float32Array(n * 3), nrm = new Int8Array(n * 3), bone = new Uint8Array(n).fill(255);
+    const A = G.body.attributes, P = A.position.array, N = A.normal.array, U = A.uv.array, I = G.body.index.array, db = G.dom.map(b => BI[b]);
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t], b = I[t + 1], c = I[t + 2];
+      const ax = U[a * 2] * S - .5, ay = (1 - U[a * 2 + 1]) * S - .5, bx = U[b * 2] * S - .5, by = (1 - U[b * 2 + 1]) * S - .5, cx = U[c * 2] * S - .5, cy = (1 - U[c * 2 + 1]) * S - .5;
+      const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(den) < 1e-9) continue;
+      const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(S - 1, Math.ceil(Math.max(ay, by, cy)));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const w0 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / den, w1 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / den, w2 = 1 - w0 - w1;
+        if (w0 < -.03 || w1 < -.03 || w2 < -.03) continue;
+        const i = y * S + x;
+        for (let k = 0; k < 3; k++) { pos[i * 3 + k] = P[a * 3 + k] * w0 + P[b * 3 + k] * w1 + P[c * 3 + k] * w2; nrm[i * 3 + k] = Math.round((N[a * 3 + k] * w0 + N[b * 3 + k] * w1 + N[c * 3 + k] * w2) * 126); }
+        bone[i] = db[w0 >= w1 && w0 >= w2 ? a : w1 >= w2 ? b : c];
+      }
+    }
+    const ins = bone.slice(), core = new Uint8Array(n).fill(255); // core = island interior (1px eroded): edge texels carry anti-aliased mask junk
+    for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (ins[i] !== 255 && ins[i - 1] !== 255 && ins[i + 1] !== 255 && ins[i - S] !== 255 && ins[i + S] !== 255) core[i] = ins[i]; }
+    for (let pass = 0; pass < 4; pass++) { // dilate islands so seams never show unpainted texels
+      const prev = bone.slice();
+      for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+        const i = y * S + x; if (prev[i] !== 255) continue;
+        const j = prev[i - 1] !== 255 ? i - 1 : prev[i + 1] !== 255 ? i + 1 : prev[i - S] !== 255 ? i - S : prev[i + S] !== 255 ? i + S : -1;
+        if (j < 0) continue; bone[i] = prev[j]; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = pos[j * 3 + k]; nrm[i * 3 + k] = nrm[j * 3 + k]; }
+      }
+    }
+    // landmarks from the mesh itself
+    const hv = []; for (let i = 0; i < G.dom.length; i++) if (G.dom[i] === 'head') hv.push(i);
+    let nose = hv[0]; for (const i of hv) if (P[i * 3 + 2] > P[nose * 3 + 2]) nose = i;
+    const NT = new T.Vector3(P[nose * 3], P[nose * 3 + 1], P[nose * 3 + 2]);
+    let earL = hv[0]; for (const i of hv) if (P[i * 3] > P[earL * 3]) earL = i;
+    const EAR = new T.Vector3(P[earL * 3], P[earL * 3 + 1], P[earL * 3 + 2]);
+    const ar = [new T.Vector3(), new T.Vector3()], an = [0, 0];
+    for (let i = 0; i < n; i++) if (MB[i * 4 + 1] > 140 && bone[i] !== 255) { const s = pos[i * 3] > 0 ? 0 : 1; ar[s].x += pos[i * 3]; ar[s].y += pos[i * 3 + 1]; ar[s].z += pos[i * 3 + 2]; an[s]++; }
+    ar.forEach((v, s) => v.divideScalar(Math.max(1, an[s])));
+    // shared fields: mottling, blush/redness, veins
+    const mot = new Uint8Array(n), red = new Uint8Array(n), vein = new Uint8Array(n);
+    const blobs = [[NT.x, NT.y - .004, NT.z - .008, .022, .55], [.042, NT.y + .006, NT.z - .05, .03, .5], [-.042, NT.y + .006, NT.z - .05, .03, .5], [EAR.x - .01, EAR.y, EAR.z, .03, .6], [-EAR.x + .01, EAR.y, EAR.z, .03, .6], [0, NT.y - .075, NT.z - .035, .022, .25]];
+    for (const s of ['l', 'r']) {
+      for (const f of ['index', 'middle', 'ring', 'pinky']) { const p = JP(`${f}_01_${s}`); blobs.push([p.x, p.y, p.z, .014, .75]); const q = JP(`${f}_02_${s}`); blobs.push([q.x, q.y, q.z, .009, .45]); }
+      const e = JP('lowerarm_' + s); blobs.push([e.x, e.y + .01, e.z - .04, .035, .6]);
+      const k = JP('calf_' + s); blobs.push([k.x, k.y + .01, k.z + .05, .045, .5]);
+      const f = JP('ball_' + s); blobs.push([f.x, f.y + .02, f.z + .06, .04, .45]);
+      const h = JP('hand_' + s); blobs.push([h.x, h.y, h.z, .045, .25]);
+    }
+    const vfr = ['l', 'r'].map(s => ({ s, fa: cylFrame('lowerarm_' + s, 'hand_' + s, new T.Vector3(s === 'l' ? 1 : -1, 0, 0)), ua: cylFrame('upperarm_' + s, 'lowerarm_' + s, new T.Vector3(0, 0, 1)),
+      lb: BI['lowerarm_' + s], hb: BI['hand_' + s], ub: BI['upperarm_' + s] }));
+    const VEINS = [[.32, 1.3, .03, .2], [.55, 1.8, .035, 1.4], [.75, 1.1, .025, 2.6], [.43, 2.4, .02, 4]];
+    // blobs only tested against texels of nearby bones; smooth fields evaluated at half resolution
+    const bb = H.bones.map(() => []);
+    for (const bl of blobs) { let best = 0, bd = 1e9; H.bones.forEach((nm, k) => { const p = HP[k], d = (p.x - bl[0]) ** 2 + (p.y - bl[1]) ** 2 + (p.z - bl[2]) ** 2; if (d < bd) { bd = d; best = k; } });
+      H.bones.forEach((nm, k) => { const p = HP[k], d = Math.sqrt((p.x - bl[0]) ** 2 + (p.y - bl[1]) ** 2 + (p.z - bl[2]) ** 2); if (k === best || d < bl[3] * 2 + .13) bb[k].push(bl); }); }
+    bb[BI.head] = blobs.slice(0, 6); for (const k of ['neck_01', 'spine_03', 'clavicle_l', 'clavicle_r']) bb[BI[k]] = [];
+    const armB = new Set(vfr.flatMap(F => [F.lb, F.hb, F.ub]));
+    for (let i = 0; i < n; i++) {
+      const b = bone[i]; if (b === 255) continue;
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], px = i % S, py = (i / S) | 0, an = (py & ~1) * S + (px & ~1);
+      if (an !== i && bone[an] === b) { mot[i] = mot[an]; red[i] = red[an]; }
+      else {
+        mot[i] = Math.min(255, (vnoise(x * 18, y * 18, z * 18) * .65 + vnoise(x * 55 + 9, y * 55, z * 55) * .35) * 255);
+        let rd = 0;
+        for (const [bx, by, bz, br, bs] of bb[b]) { const dx = x - bx, dy = y - by, dz = z - bz, d2 = dx * dx + dy * dy + dz * dz; if (d2 < br * br * 4) rd += bs * Math.exp(-d2 / (br * br)); }
+        red[i] = Math.min(255, rd * 255);
+      }
+      if (armB.has(b)) for (const F of vfr) {
+        let v = 0;
+        if (b === F.lb || b === F.hb) { // forearm: a few winding veins on the outer/top side
+          const [a, t, r] = cylUV(F.fa, x, y, z), tn = t / F.fa.L;
+          if (tn > -.05 && tn < 1.15) for (const [a0, fr, am, ph] of VEINS) {
+            const ac = a0 + Math.sin(tn * fr * 3 + ph) * am + (tn - .5) * .06, d = Math.abs(((a - ac + 1.5) % 1) - .5) * 2 * Math.PI * r;
+            v = Math.max(v, sst(.006, .0015, d) * sst(-.05, .25, tn) * sst(1.15, .85, tn) * sst(.25, .6, vnoise(tn * 6 + ph * 3, a0 * 9, 1.5)));
+          }
+        } else if (b === F.ub) { // biceps: cephalic vein
+          const [a, t, r] = cylUV(F.ua, x, y, z), tn = t / F.ua.L, ac = .5 + (F.s === 'l' ? 1 : -1) * (.08 + Math.sin(tn * 5) * .025);
+          const d = Math.abs(((a - ac + 1.5) % 1) - .5) * 2 * Math.PI * r; v = sst(.0048, .0014, d) * sst(.25, .55, tn) * sst(1.05, .85, tn);
+        }
+        if (v) vein[i] = Math.max(vein[i], v * 255);
+      }
+    }
+    kit._pmMs = performance.now() - t0;
+    return (PM = { S, pos, nrm, bone, ins, core, mot, red, vein, ar, NT, EAR });
+  }
+
+  // ---- procedural tattoos: original designs drawn on small canvases, wrapped onto limbs / torso in 3D ----
+  const INK = '#15191f', INKS = ['#15191f', '#15191f', '#1b2a3a'];
+  function drawCanvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); fn(x, w, h); return { w, h, d: x.getImageData(0, 0, w, h).data }; }
+  function swoosh(x, q, px, py, ang, len, wid, curl) { // tapered tribal blade
+    const L = [], R = []; let a = ang, cx = px, cy = py; const st = 24;
+    for (let i = 0; i <= st; i++) { const t = i / st, w = wid * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), .75) * (1 - t * .5) + .4;
+      const nx = -Math.sin(a), ny = Math.cos(a); L.push([cx + nx * w, cy + ny * w]); R.push([cx - nx * w, cy - ny * w]);
+      cx += Math.cos(a) * len / st; cy += Math.sin(a) * len / st; a += curl / st * (1 + t); }
+    x.beginPath(); L.forEach(p => x.lineTo(p[0], p[1])); R.reverse().forEach(p => x.lineTo(p[0], p[1])); x.closePath(); x.fill();
+  }
+  function scriptLine(x, q, x0, y0, len, hgt, lw) { // illegible cursive flourish (no real text)
+    x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); let px = x0; x.moveTo(px, y0);
+    while (px < x0 + len) { const k = q(); if (k < .18) { px += hgt * .5; x.moveTo(px, y0); continue; }
+      const lh = hgt * (k > .8 ? 1.6 : .7 + q() * .4), wd = hgt * (.35 + q() * .35);
+      x.bezierCurveTo(px + wd * .2, y0 - lh, px + wd * .9, y0 - lh, px + wd * .6, y0); px += wd * .7;
+      if (q() < .3) { x.bezierCurveTo(px + wd * .1, y0 + lh * .5, px - wd * .2, y0 + lh * .6, px + wd * .3, y0); } }
+    x.stroke();
+  }
+  function rose(x, q, cx, cy, r) {
+    x.save(); x.lineWidth = Math.max(1, r * .07); x.strokeStyle = INK;
+    const g = x.createRadialGradient(cx, cy, r * .1, cx, cy, r * 1.05); g.addColorStop(0, 'rgba(21,25,31,.75)'); g.addColorStop(1, 'rgba(21,25,31,.15)'); x.fillStyle = g;
+    x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    for (let i = 0; i < 7; i++) { const rr = r * (1 - i * .13), a0 = q() * 6.28; x.beginPath(); x.arc(cx + (q() - .5) * r * .1, cy + (q() - .5) * r * .1, rr, a0, a0 + 3.6 + q()); x.stroke(); }
+    x.fillStyle = INK; for (let i = 0; i < 3; i++) { const a = q() * 6.28; x.save(); x.translate(cx + Math.cos(a) * r * 1.25, cy + Math.sin(a) * r * 1.25); x.rotate(a); x.beginPath(); x.ellipse(0, 0, r * .5, r * .2, 0, 0, 7); x.fill(); x.restore(); }
+    x.restore();
+  }
+  function mandala(x, q, cx, cy, r) {
+    x.save(); x.strokeStyle = INK; x.fillStyle = INK; x.lineWidth = Math.max(2, r * .05);
+    const rings = 3 + Math.floor(q() * 3);
+    for (let k = 0; k < rings; k++) { const rr = r * (k + 1) / rings, np = 8 + 4 * Math.floor(q() * 3), sty = Math.floor(q() * 3);
+      x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.stroke();
+      for (let i = 0; i < np; i++) { const a = i / np * 6.283; x.save(); x.translate(cx + Math.cos(a) * rr * .82, cy + Math.sin(a) * rr * .82); x.rotate(a);
+        if (sty === 0) { x.beginPath(); x.ellipse(0, 0, rr / rings * .5, rr * .14, 0, 0, 7); x.stroke(); }
+        else if (sty === 1) { x.beginPath(); x.arc(0, 0, r * .03, 0, 7); x.fill(); }
+        else { x.beginPath(); x.moveTo(-rr / rings * .4, -rr * .12); x.lineTo(rr / rings * .5, 0); x.lineTo(-rr / rings * .4, rr * .12); x.fill(); }
+        x.restore(); } }
+    x.beginPath(); x.arc(cx, cy, r * .12, 0, 7); x.fill(); x.restore();
+  }
+  function star(x, cx, cy, r, fill) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - Math.PI / 2, rr = i % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } x.lineWidth = Math.max(1.2, r * .12); x.strokeStyle = INK; x.stroke(); }
+  function polyBand(x, q, y0, y1, w, kind) {
+    x.fillStyle = INK; x.strokeStyle = INK; const h = y1 - y0;
+    if (kind === 0) { const n = Math.round(w / (h * .8)); for (let i = 0; i < n; i++) { const a = i * w / n; x.beginPath(); x.moveTo(a, y1); x.lineTo(a + w / n / 2, y0); x.lineTo(a + w / n, y1); x.fill(); } } // shark teeth
+    else if (kind === 1) { x.lineWidth = h * .22; x.beginPath(); const n = Math.round(w / h); for (let i = 0; i <= n; i++) x.lineTo(i * w / n, i % 2 ? y0 + h * .2 : y1 - h * .2); x.stroke(); } // zigzag
+    else if (kind === 2) { for (let k = 0; k < 3; k++) x.fillRect(0, y0 + k * h / 3, w, h / 7); } // pinstripes
+    else if (kind === 3) { const n = Math.round(w / (h * .6)); for (let i = 0; i < n; i++) { x.beginPath(); x.arc((i + .5) * w / n, (y0 + y1) / 2, h * .2, 0, 7); x.fill(); } } // dots
+    else if (kind === 4) { x.fillRect(0, y0 + h * .3, w, h * .4); } // bar
+    else { const n = Math.round(w / h); for (let i = 0; i < n; i++) { const a = i * w / n; x.beginPath(); x.moveTo(a, (y0 + y1) / 2); x.lineTo(a + w / n * .5, y0); x.lineTo(a + w / n, (y0 + y1) / 2); x.lineTo(a + w / n * .5, y1); x.fill(); } } // diamonds
+  }
+  // sleeve canvas: x = around the limb (wraps; centre = outer side), y = shoulder (top, incl. shoulder cap) -> wrist (bottom)
+  function sleeveDesign(style, seed, cover) {
+    const q = rng(seed), sd0 = seed;
+    return drawCanvas(256, 640, (x, w, h) => {
+      const y0 = h * .02, y1 = h * (cover === 0 ? .52 : cover === 1 ? .97 : .97), yA = cover === 2 ? h * .58 : y0;
+      x.fillStyle = INK; x.strokeStyle = INK;
+      const wrap = f => { for (const o of [-w, 0, w]) { x.save(); x.translate(o, 0); f(); x.restore(); } };
+      if (style === 0) { // tribal blades
+        const n = 18 + Math.floor(q() * 10);
+        for (let i = 0; i < n; i++) { const px = q() * w, py = yA + q() * (y1 - yA) * .85, a = (q() < .5 ? 1 : -1) * (.6 + q() * 1.4) + Math.PI / 2 * (q() < .5 ? 1 : -1), L = 50 + q() * 110, W = 5 + q() * 9, c = (q() - .5) * 3.4;
+          wrap(() => swoosh(x, q, px, py, a, L, W, c)); }
+      } else if (style === 1) { // polynesian bands
+        let y = yA; while (y < y1 - 10) { const bh = 10 + q() * 26; wrap(() => polyBand(x, q, y, Math.min(y1, y + bh), w, Math.floor(q() * 6))); y += bh + 4 + q() * 8; }
+      } else if (style === 2) { // blackwork: soft grey wash + roses + stars
+        for (let i = 0; i < 22; i++) { const px = q() * w, py = yA + q() * (y1 - yA), r = 30 + q() * 55; wrap(() => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(21,25,31,.45)'); g.addColorStop(1, 'rgba(21,25,31,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }); }
+        const nr = 3 + Math.floor(q() * 3); for (let i = 0; i < nr; i++) { const px = w * (.15 + q() * .7), py = yA + 40 + q() * (y1 - yA - 80), r = 24 + q() * 18; wrap(() => rose(x, rng(sd0 + i), px, py, r)); }
+        for (let i = 0; i < 4; i++) star(x, w * (.2 + q() * .6), yA + q() * (y1 - yA), 6 + q() * 7, INK);
+      } else if (style === 3) { // geometric / mandala on the shoulder + linework
+        mandala(x, q, w / 2, yA + (cover === 2 ? 70 : 80), 62 + q() * 15);
+        x.lineWidth = 4; for (let i = 0; i < 6; i++) { const yy = yA + 160 + i * 18; if (yy > y1) break; wrap(() => { x.beginPath(); x.moveTo(0, yy); x.lineTo(w, yy + (i % 2 ? 6 : -6)); x.stroke(); }); }
+        for (let i = 0; i < 140; i++) { const yy = yA + 150 + q() * (y1 - yA - 150); x.beginPath(); x.arc(w * (.2 + q() * .6), yy, 1.8 + q() * 1.5, 0, 7); x.fill(); }
+        for (let i = 0; i < 3; i++) { const yy = yA + 230 + i * 70; if (yy > y1 - 20) break; wrap(() => polyBand(x, q, yy, yy + 16, w, 5)); }
+      } else { // old school flash pieces with a little colour
+        const cols = ['#8e1b1b', '#245a3c', '#b38a1c', '#2b4c7e'];
+        const no = cover === 0 ? 3 : 5; for (let i = 0; i < no; i++) { const py = yA + 50 + i * (y1 - yA - 90) / (no - 1), px = w * ((i % 2 ? .28 : .62) + q() * .12), r = 30 + q() * 14, k = Math.floor(q() * 3), c = cols[Math.floor(q() * cols.length)];
+          if (k === 0) star(x, px, py, r, c);
+          else if (k === 1) { x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r * .7, py); x.lineTo(px, py + r); x.lineTo(px - r * .7, py); x.closePath(); x.fillStyle = c; x.fill(); x.lineWidth = 4; x.strokeStyle = INK; x.stroke(); }
+          else { x.fillStyle = c; x.beginPath(); x.arc(px, py, r * .7, 0, 7); x.fill(); x.lineWidth = 4; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.arc(px, py, r * .35, 0, 7); x.stroke(); }
+          for (let j = 0; j < 4; j++) { x.fillStyle = INK; x.beginPath(); x.arc(px + (q() - .5) * r * 3, py + (q() - .5) * r * 2, 2 + q() * 2, 0, 7); x.fill(); } }
+      }
+      if (cover !== 0 && q() < .5) { x.fillStyle = INK; for (const yy of [y1 - 14, y1 - 4]) wrap(() => x.fillRect(0, yy, w, 4)); } // wrist bands
+    });
+  }
+  // torso canvases (x across, y down); drawn as half + mirror for symmetric pieces
+  function torsoDesign(kind, seed, w, h) {
+    const q = rng(seed);
+    return drawCanvas(w, h, (x) => {
+      x.fillStyle = INK; x.strokeStyle = INK;
+      const mirror = f => { f(); x.save(); x.translate(w, 0); x.scale(-1, 1); f(rng(seed)); x.restore(); };
+      if (kind === 'wings') mirror((qq = rng(seed + 1)) => {
+        for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const t = i / 8, a = -.35 - t * 1.1 + row * .18, L = (55 - row * 12) * (1 - t * .35) * w / 512, px = w * .47 - Math.cos(t * 1.3) * w * (.08 + row * .05) - t * w * .3, py = h * (.3 + row * .14) + Math.sin(t * 2.2) * h * .12;
+          x.save(); x.translate(px, py); x.rotate(Math.PI - a); x.beginPath(); x.ellipse(L * .5, 0, L * .55, L * .14, 0, 0, 7); x.globalAlpha = .55 + row * .15; x.fill(); x.restore(); } x.globalAlpha = 1; });
+      else if (kind === 'tribal') mirror((qq = rng(seed + 2)) => { for (let i = 0; i < 7; i++) swoosh(x, qq, w * (.5 - qq() * .35), h * (.25 + qq() * .5), Math.PI + (qq() - .5) * 1.6, w * (.1 + qq() * .16), 5 + qq() * 9, (qq() - .5) * 3); });
+      else if (kind === 'script') { const lines = 1 + Math.floor(q() * 2); for (let i = 0; i < lines; i++) scriptLine(x, q, w * .12 + q() * 20, h * (.45 + i * .3), w * .72, h * .16, 2.6); }
+      else if (kind === 'mandala') mandala(x, q, w / 2, h / 2, Math.min(w, h) * .42);
+      else if (kind === 'cross') { const cx = w / 2; x.fillRect(cx - w * .03, h * .08, w * .06, h * .84); x.fillRect(cx - w * .16, h * .28, w * .32, w * .06); rose(x, q, cx, h * .78, w * .07); }
+    });
+  }
+  const tatCache = new Map();
+  function tattooPlan(look) {
+    const key = look.tat + '|' + look.tsd;
+    if (tatCache.has(key)) return tatCache.get(key);
+    const tat = look.tat | 0, q = rng((look.tsd | 0) + 11), style = Math.floor(q() * 5), plan = [];
+    const sleeve = s => { const cover = Math.floor(q() * 3), sd = Math.floor(q() * 1e6), D = sleeveDesign(q() < .7 ? style : Math.floor(q() * 5), sd, cover);
+      const out = new T.Vector3(s === 'l' ? 1 : -1, 0, 0);
+      const ua = cylFrame('upperarm_' + s, 'lowerarm_' + s, out), fa = cylFrame('lowerarm_' + s, 'hand_' + s, out);
+      plan.push({ type: 'arm', D, ua, fa, bones: new Set(['clavicle_' + s, 'upperarm_' + s, 'lowerarm_' + s, 'hand_' + s].map(b => BI[b])), side: s === 'l' ? 1 : -1 }); };
+    if (tat & 1) sleeve('l'); if (tat & 2) sleeve('r');
+    if (tat & 4) {
+      const kinds = ['wings', 'tribal', 'mandala', 'cross', 'script'], k1 = kinds[Math.floor(q() * kinds.length)], front = q() < .6;
+      const D = torsoDesign(k1, Math.floor(q() * 1e6), 512, k1 === 'script' ? 160 : 320);
+      plan.push({ type: 'plane', D, cx: 0, cy: front ? 1.33 : 1.3, w: front ? .4 : .44, h: (front ? .4 : .44) * D.h / D.w, nz: front ? 1 : -1 });
+      if (q() < .4) { const D2 = torsoDesign(front ? 'wings' : 'script', Math.floor(q() * 1e6), 512, front ? 320 : 160); plan.push({ type: 'plane', D: D2, cx: 0, cy: front ? 1.3 : 1.12, w: front ? .44 : .3, h: (front ? .44 : .3) * D2.h / D2.w, nz: front ? -1 : 1 }); }
+    }
+    if (tat && q() < .35) { // ribs script
+      const D = torsoDesign('script', Math.floor(q() * 1e6), 512, 160), s = q() < .5 ? 1 : -1;
+      plan.push({ type: 'side', D, cz: .0, cy: 1.15, w: .22, h: .22 * D.h / D.w, sx: s });
+    }
+    tatCache.set(key, plan); return plan;
+  }
+  function sampleD(D, u, v) { // -> [alpha, r, g, b]
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) return null;
+    const o = (Math.floor(v * D.h) * D.w + Math.floor(u * D.w)) * 4, a = D.d[o + 3]; return a ? [a / 255, D.d[o], D.d[o + 1], D.d[o + 2]] : null;
+  }
+  function tattooAt(plan, b, x, y, z, nx, ny, nz) {
+    for (const p of plan) {
+      if (p.type === 'arm') {
+        if (!p.bones.has(b) || x * p.side < .14) continue;
+        let a, v;
+        const [a1, t1] = cylUV(p.ua, x, y, z), tn = t1 / p.ua.L;
+        if (tn < 1.02) { a = a1; v = .12 + Math.max(-.12, tn) * .4; if (tn < -.12) continue; }
+        else { const [a2, t2] = cylUV(p.fa, x, y, z); a = a2; v = .52 + Math.min(1, t2 / p.fa.L) * .48; }
+        const r = sampleD(p.D, (a + 1) % 1, v); if (r) { r[0] *= sst(.03, .12, v); return r; }
+      } else if (p.type === 'plane') {
+        if (nz * p.nz < .2 || b === BI.head) continue;
+        const r = sampleD(p.D, ((x - p.cx) * p.nz) / p.w + .5, (p.cy - y) / p.h + .5); if (r) return r;
+      } else if (p.type === 'side') {
+        if (nx * p.sx < .45 || b === BI.head) continue;
+        const r = sampleD(p.D, ((z - p.cz) * p.sx * -1) / p.w + .5, (p.cy - y) / p.h + .5); if (r) return r;
+      }
+    }
+    return null;
+  }
+
+  function skinTex(look, cav, ageB) {
+    ageB = ageB || 0;
+    const key = [look.skin, look.hair, look.hs, look.bs, look.tat, look.tsd, cav, ageB].join('|');
     if (texCache.has(key)) return texCache.get(key);
+    const pm = posMap(), PB = pm.bone, PP = pm.pos, PN = pm.nrm;
     const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
     const x = cv.getContext('2d'), id = x.createImageData(S, S), d = id.data;
     const sk = hex(look.skin).map((v, i, a) => { const L = (a[0] + a[1] + a[2]) / 765; return Math.min(255, v * (L < .3 ? 1.28 : L < .42 ? 1.1 : 1)); }), hr = hex(look.hair || '#222');
     const lum = (sk[0] * .3 + sk[1] * .59 + sk[2] * .11) / 255;
     const hs = look.hs, hairA = [.12, .8, .92, .95, .95, .25, .9, .95, .95][hs] ?? .9;
-    const bs = look.bs, beardA = [0, .25, .88, .95, 0, .22][bs] || 0, gtA = bs === 4 || bs === 5 ? .72 : 0;
+    const bs = look.bs, beardA = [0, .36, .88, .95, 0, .3][bs] || 0, gtA = bs === 4 || bs === 5 ? .72 : 0;
     const brow = hex(new T.Color(look.hair || '#222').multiplyScalar(lum > .5 ? .7 : .5));
-    const tq = rng(look.tsd || 1), k1 = 30 + tq() * 50, k2 = 20 + tq() * 40, k3 = 25 + tq() * 45, k4 = 15 + tq() * 30, tat = 0;
-    const ink = [28, 34, 46], inkA = .78 - lum * .1;
-    const cs = cav;
+    const fq = rng((look.tsd | 0) + 5), frk = lum > .55 && fq() < .4 ? .35 + fq() * .5 : 0, mot = .07 + fq() * .05, bh = lum > .4 && lightOf(look.hair) < .45 && fq() < .35 ? .5 + fq() * .5 : 0;
+    const BHB = new Set(['spine_01', 'spine_02', 'spine_03', 'pelvis', 'lowerarm_l', 'lowerarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'].map(b => BI[b])), sp3 = BI.spine_03, sp2 = BI.spine_02, sp1 = BI.spine_01, pel = BI.pelvis;
+    const vs = sst(.45, 1.05, cav), plan = tattooPlan(look), tatB = new Set();
+    for (const p of plan) if (p.bones) p.bones.forEach(b => tatB.add(b)); else ['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'neck_01', 'pelvis', 'upperarm_l', 'upperarm_r'].forEach(b => tatB.add(BI[b]));
+    const redK = .32 + lum * .35, spine3 = BI.spine_03, [A0, A1] = pm.ar, arR = .0125 + fq() * .003;
+    const sc3 = 1 / .0065, ey0 = H.eyes[0][1], ez0 = H.eyes[0][2], bseed = [fq() * .003 - .0015, .85 + fq() * .35, fq() * .004];
     let seed = 1;
     for (let i = 0; i < S * S; i++) {
       const o = i * 4;
       seed = (seed * 16807) % 2147483647; const nz = seed / 2147483647;
-      let r = sk[0], g = sk[1], b = sk[2]; { const L = r * .3 + g * .59 + b * .11; r += (L - r) * .18; g += (L - g) * .18; b += (L - b) * .1; }
-      const v = .97 + nz * .05; r *= v; g *= v; b *= v;
+      let r = sk[0], g = sk[1], b = sk[2]; { const L = r * .3 + g * .59 + b * .11, k = lum > .7 ? .06 : .16; r += (L - r) * k; g += (L - g) * k; b += (L - b) * k * .6; }
+      const v = .975 + nz * .04 + (pm.mot[i] / 255 - .5) * mot; r *= v; g *= v * (1 - (pm.mot[i] / 255 - .5) * .03); b *= v;
       // muscle definition: concave = darker, convex = slightly lighter
-      const c = MC[o + 1] / 255 - .5 + .07, sh = 1 - c * cs * 1.4; r *= sh; g *= sh * .99; b *= sh * .98;
-      const lips = MA[o] / 255 * .55; r += (sk[0] * .78 + 20 - r) * lips; g += (sk[1] * .5 - g) * lips; b += (sk[2] * .52 - b) * lips;
-      const lid = MB[o + 2] / 255 * .25; r *= 1 - lid * .3; g *= 1 - lid * .35; b *= 1 - lid * .3;
-      const ar = MB[o + 1] / 255 * .6; r += (sk[0] * .62 - r) * ar; g += (sk[1] * .45 - g) * ar; b += (sk[2] * .42 - b) * ar;
-      const nl = MB[o] / 255 * .55; r += (235 - r) * nl * .5; g += (200 - g) * nl * .5; b += (190 - b) * nl * .5;
-      if (tat) {
-        const reg = ((tat & 1) ? MD[o] : 0) + ((tat & 2) ? MD[o + 1] : 0) + ((tat & 4) ? MD[o + 2] : 0);
-        if (reg > 60) {
-          const u = (i % S) / S, w = Math.floor(i / S) / S;
-          const f = Math.sin(u * k1 + Math.sin(w * k2) * 3) * Math.sin(w * k3 + Math.sin(u * k4) * 2.5);
-          const af = Math.abs(f), a = ((look.tsd & 1) ? sst(.3, .34, af) - sst(.4, .44, af) + sst(.7, .74, af) : sst(.55, .6, af) - sst(.66, .71, af) + sst(.9, .93, af)) * sst(60, 160, reg) * inkA;
-          r += (ink[0] - r) * a; g += (ink[1] - g) * a; b += (ink[2] - b) * a;
-        }
+      const c = MC[o + 1] / 255 - .5 + .07, sh = 1 - c * cav * 1.4; r *= sh; g *= sh * .99; b *= sh * .98;
+      // blush / redness on nose, cheeks, ears, knuckles, elbows, knees
+      const rd = pm.red[i] / 255 * redK; if (rd > 0) { r *= 1 + rd * .05; g *= 1 - rd * .22; b *= 1 - rd * .2; }
+      const lips = MA[o] / 255 * .5; r += (sk[0] * .74 + 8 - r) * lips; g += (sk[1] * .5 - g) * lips; b += (sk[2] * .54 - b) * lips;
+      if (ageB && PB[i] === BI.head) { // forehead lines + crow's feet + nasolabial shading for veterans
+        const X = PP[i * 3], Y = PP[i * 3 + 1] - ey0, Z = PP[i * 3 + 2] - ez0; let wr = 0;
+        if (Z > -.03 && Y > .035 && Y < .075 && Math.abs(X) < .05) wr = Math.pow(Math.abs(Math.sin((Y + X * X * 2) * 520)), 12) * sst(.05, .03, Math.abs(X)) * sst(.035, .045, Y) * sst(.075, .062, Y);
+        const ax = Math.abs(X); if (ax > .04 && ax < .065 && Math.abs(Y) < .014 && Z > -.05) wr = Math.max(wr, Math.pow(Math.abs(Math.sin(Math.atan2(Y, ax - .03) * 9)), 10) * sst(.04, .047, ax) * sst(.065, .055, ax) * .8);
+        if (Y < -.03 && Y > -.075 && Z > -.01) wr = Math.max(wr, sst(.006, .001, Math.abs(ax - .024 + (Y + .03) * .25)) * .6);
+        wr *= ageB * .22; r *= 1 - wr; g *= 1 - wr * 1.1; b *= 1 - wr * 1.1;
       }
+      const lid = MB[o + 2] / 255 * .25; r *= 1 - lid * .3; g *= 1 - lid * .35; b *= 1 - lid * .3;
+      const bn = PB[i];
+      if (bn === spine3) { // areolae
+        const px = PP[i * 3], py = PP[i * 3 + 1], pz = PP[i * 3 + 2], C = px > 0 ? A0 : A1, dd = Math.hypot(px - C.x, py - C.y, pz - C.z);
+        if (dd < arR * 1.3) { const a = sst(arR, arR * .7, dd) * .55 + sst(.0045, .003, dd) * .25; r += (sk[0] * .66 - r) * a; g += (sk[1] * .46 - g) * a; b += (sk[2] * .44 - b) * a; }
+      }
+      // veins: faint blue-green under fair skin
+      const vn = pm.vein[i]; if (vn) { const a = vn / 255 * vs * (.1 + lum * .22); r *= 1 - a * 1.1; g *= 1 - a * .7; b *= 1 - a * .25; }
+      // freckles
+      if (frk && bn !== 255 && PP[i * 3 + 1] > 1.2) {
+        const px = PP[i * 3], py = PP[i * 3 + 1], pz = PP[i * 3 + 2], cx = Math.floor(px * sc3), cy = Math.floor(py * sc3), cz = Math.floor(pz * sc3);
+        if (h3(cx, cy, cz) < frk * .5) { const jx = (cx + .2 + h3(cy, cz, cx) * .6) / sc3, jy = (cy + .2 + h3(cz, cx, cy) * .6) / sc3, jz = (cz + .2 + h3(cx + 7, cy, cz) * .6) / sc3, dd = Math.hypot(px - jx, py - jy, pz - jz);
+          const a = sst(.0016, .0007, dd) * (.25 + h3(cx, cy + 3, cz) * .3); r *= 1 - a * .25; g *= 1 - a * .42; b *= 1 - a * .55; }
+      }
+      // body hair: chest, belly line, forearms, legs (short dark hairs read as fine speckle)
+      if (bh && BHB.has(bn)) {
+        const px = PP[i * 3], py = PP[i * 3 + 1], pz = PP[i * 3 + 2]; let w = 0;
+        if (bn === sp3 || bn === sp2 || bn === sp1 || bn === pel) { if (PN[i * 3 + 2] > 30) w = Math.exp(-(px * px) / .0045 - (py - 1.3) * (py - 1.3) / .006) * .9 + (py < 1.16 && py > .96 ? Math.exp(-(px * px) / .00025) * .8 : 0); }
+        else if (bn === BI.lowerarm_l || bn === BI.lowerarm_r) w = .45; else w = .45 * sst(.08, .2, py);
+        if (w > .02) { const cx = Math.floor(px * 420), cy = Math.floor(py * 160), cz = Math.floor(pz * 420), hv = h3(cx, cy, cz);
+          if (hv > .45) { const a = w * bh * (hv - .45) * 1.1 * (.7 + nz * .3); r += (hr[0] - r) * a; g += (hr[1] - g) * a; b += (hr[2] - b) * a; } }
+      }
+      // tattoos (ink sits under the skin: multiply, slightly blurred by the dermis)
+      if (plan.length && tatB.has(bn)) {
+        const tt = tattooAt(plan, bn, PP[i * 3], PP[i * 3 + 1], PP[i * 3 + 2], PN[i * 3] / 126, PN[i * 3 + 1] / 126, PN[i * 3 + 2] / 126);
+        if (tt) { const a = tt[0] * (.82 + nz * .1) * (.9 - lum * .08), kr = Math.max(.1, tt[1] / 255 * 1.6), kg = Math.max(.12, tt[2] / 255 * 1.6), kb = Math.max(.15, tt[3] / 255 * 1.6);
+          r *= 1 - a * (1 - Math.min(1, kr)); g *= 1 - a * (1 - Math.min(1, kg)); b *= 1 - a * (1 - Math.min(1, kb)); }
+      }
+      const nl = MB[o] / 255 * .55; r += (235 - r) * nl * .5; g += (200 - g) * nl * .5; b += (190 - b) * nl * .5;
       let scA = hairA;
       if (hs === 7) { const u = (i % S) / S; scA *= .55 + .45 * Math.sin(u * 260) ** 2; }
-      const sc = MA[o + 1] / 255 * scA * (.7 + nz * .45), bd = Math.max(MA[o + 2] / 255 * beardA, MC[o + 2] / 255 * gtA) * (.55 + nz * .6), bw = MC[o] / 255 * .9 * (.6 + nz * .5);
+      let scm = MA[o + 1] / 255; if (bn === BI.head && hs > 0 && hs !== 5 && hs !== 7) { const X = PP[i * 3], Y = PP[i * 3 + 1] - ey0, Z = PP[i * 3 + 2] - ez0; scm = Math.max(scm, hairExt(X, Y, Z)) * (1 - earX(X, Y, Z)); }
+      const sc = scm * scA * (.7 + nz * .45), bd = Math.max(MA[o + 2] / 255 * beardA, MC[o + 2] / 255 * gtA) * (.55 + nz * .6) * (1 - sst(.05, .3, MA[o] / 255)), bw = bn === BI.head ? browAt(PP[i * 3], PP[i * 3 + 1] - ey0, PP[i * 3 + 2] - ez0, bseed) * (.62 + nz * .38) : 0;
       const ha = Math.min(1, Math.max(sc, bd));
       r += (hr[0] - r) * ha; g += (hr[1] - g) * ha; b += (hr[2] - b) * ha;
       const ba = Math.min(1, bw); r += (brow[0] - r) * ba; g += (brow[1] - g) * ba; b += (brow[2] - b) * ba;
       d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
     }
+    // moles: a few small dark spots stamped in UV space
+    { const nm = 3 + Math.floor(fq() * 9);
+      for (let k = 0, tries = 0; k < nm && tries < 400; tries++) { const i = Math.floor(fq() * S * S), bn = pm.core[i]; if (bn === 255 || /^(index|middle|ring|pinky|thumb|ball|foot)/.test(H.bones[bn])) continue;
+        k++; const cx = i % S, cy = Math.floor(i / S), rr = .8 + fq() * 1.4;
+        for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { const dd = Math.hypot(xx, yy); if (dd > rr + 1) continue; const a = Math.min(1, rr + .5 - dd) * .55, o = ((cy + yy) * S + cx + xx) * 4;
+          d[o] *= 1 - a * .45; d[o + 1] *= 1 - a * .55; d[o + 2] *= 1 - a * .6; } } }
+    dilate(d, pm.core, S, 7);
     x.putImageData(id, 0, 0);
     const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-    if (texCache.size > 40) { const k0 = texCache.keys().next().value; texCache.get(k0).dispose(); texCache.delete(k0); }
+    if (texCache.size > 20) { const k0 = texCache.keys().next().value; texCache.get(k0).dispose(); texCache.delete(k0); }
     texCache.set(key, t); return t;
+  }
+  function dilate(d, ins, S, passes) { // push island colours outward so filtering / mips never pick up off-island texels
+    let fill = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) fill[i] = ins[i] !== 255 ? 1 : 0;
+    for (let p = 0; p < passes; p++) { const nf = fill.slice();
+      for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (fill[i]) continue;
+        const j = fill[i - 1] ? i - 1 : fill[i + 1] ? i + 1 : fill[i - S] ? i - S : fill[i + S] ? i + S : -1; if (j < 0) continue;
+        d[i * 4] = d[j * 4]; d[i * 4 + 1] = d[j * 4 + 1]; d[i * 4 + 2] = d[j * 4 + 2]; d[i * 4 + 3] = d[j * 4 + 3]; nf[i] = 1; }
+      fill = nf; }
+  }
+  // ---- baked detail normal map (muscle definition, veins, nipples) + roughness variation in alpha ----
+  const nrmCache = new Map();
+  function nrmTex(cav) {
+    if (nrmCache.has(cav)) return nrmCache.get(cav);
+    const pm = posMap(), S = 1024, hgt = new Float32Array(S * S), vs = sst(.45, 1.05, cav), [A0, A1] = pm.ar, sp3 = BI.spine_03;
+    for (let i = 0; i < S * S; i++) {
+      const gy = sst(1.42, 1.52, pm.pos[i * 3 + 1]); let h = (MC[i * 4 + 1] / 255 - .5) * (.35 * gy + (.6 + cav * 1.6) * (1 - gy)) + pm.vein[i] / 255 * vs * .2;
+      if (pm.bone[i] === sp3) { const px = pm.pos[i * 3], C = px > 0 ? A0 : A1, dd = Math.hypot(px - C.x, pm.pos[i * 3 + 1] - C.y, pm.pos[i * 3 + 2] - C.z); h += sst(.0055, .002, dd) * .8 + sst(.013, .009, dd) * .15; }
+      hgt[i] = h;
+    }
+    { const tmp = new Float32Array(S * S); // soften: 3-tap blur both ways (kills stretch-mark-like streaks)
+      for (let y = 0; y < S; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; tmp[i] = (hgt[i - 1] + hgt[i] * 2 + hgt[i + 1]) / 4; }
+      for (let y = 1; y < S - 1; y++) for (let x = 0; x < S; x++) { const i = y * S + x; hgt[i] = (tmp[i - S] + tmp[i] * 2 + tmp[i + S]) / 4; } }
+    { let fill = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) fill[i] = pm.core[i] !== 255 ? 1 : 0; // dilate heights from island cores
+      for (let p = 0; p < 8; p++) { const nf = fill.slice(); for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (fill[i]) continue;
+        let a = 0, c = 0; for (const j of [i - 1, i + 1, i - S, i + S]) if (fill[j]) { a += hgt[j]; c++; } if (c) { hgt[i] = a / c; nf[i] = 1; } } fill = nf; } }
+    const d = new Uint8Array(S * S * 4), NT = pm.NT;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = y * S + x, B = pm.ins, xl = x > 0 ? i - 1 : i, xr = x < S - 1 ? i + 1 : i, yu = y > 0 ? i - S : i, yd = y < S - 1 ? i + S : i;
+      const dx = (hgt[xr] - hgt[xl]) * 2.2, dy = (hgt[yd] - hgt[yu]) * 2.2, l = Math.hypot(dx, dy, 1), o = i * 4;
+      d[o] = (-dx / l * .5 + .5) * 255; d[o + 1] = (dy / l * .5 + .5) * 255; d[o + 2] = (1 / l * .5 + .5) * 255;
+      // roughness multiplier (x1.5 in shader): oily T-zone, glossy lips, matte elsewhere
+      let rf = 1;
+      if (pm.bone[i] === BI.head) { const px = pm.pos[i * 3], py = pm.pos[i * 3 + 1], pz = pm.pos[i * 3 + 2];
+        if (Math.abs(px) < .03 && pz > NT.z - .06 && py > NT.y - .02) rf = .82; rf -= MA[o] / 255 * .3; rf += MA[o + 1] / 255 * .15; }
+      d[o + 3] = Math.max(0, Math.min(255, rf / 1.5 * 255));
+    }
+    const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.flipY = true; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+    nrmCache.set(cav, t); return t;
   }
   // ---- hair / beard shells: offset copies of the scalp / jaw triangles ----
   let strand = null;
@@ -189,7 +588,7 @@ const HK = (() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
     x.fillStyle = '#bbb'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 2600; i++) { const l = 140 + Math.random() * 115 | 0; x.strokeStyle = `rgba(${l},${l},${l},.55)`; x.lineWidth = .6 + Math.random(); const px = Math.random() * 256, py = Math.random() * 256; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.random() * 4 - 2, py + 8 + Math.random() * 14); x.stroke(); }
-    strand = new T.CanvasTexture(cv); strand.wrapS = strand.wrapT = T.RepeatWrapping; strand.repeat.set(14, 14); strand.encoding = T.sRGBEncoding;
+    strand = new T.CanvasTexture(cv); strand._shared = true; strand.wrapS = strand.wrapT = T.RepeatWrapping; strand.repeat.set(14, 14); strand.encoding = T.sRGBEncoding;
     return strand;
   }
   function shell(key, wfn) {
@@ -211,20 +610,94 @@ const HK = (() => {
     g.setAttribute('normal', cp(src.attributes.normal, 3)); g.setAttribute('uv', cp(src.attributes.uv, 2));
     g.setAttribute('skinIndex', cp(src.attributes.skinIndex, 4)); g.setAttribute('skinWeight', cp(src.attributes.skinWeight, 4));
     g.setIndex(tri);
-    g.morphAttributes.position = src.morphAttributes.position.map(m => cp(m, 3)); g.morphTargetsRelative = true;
+    { const mk = [], ma = []; src.morphAttributes.position.forEach((m, k) => { let nz = false; for (const v of keep) { if (m.array[v * 3] || m.array[v * 3 + 1] || m.array[v * 3 + 2]) { nz = true; break; } } if (nz) { mk.push(H.morphs[k]); ma.push(cp(m, 3)); } });
+      if (ma.length) { g.morphAttributes.position = ma; g.morphTargetsRelative = true; } g.userData.mk = mk; } // only the morphs that move these vertices
     g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6; g._shared = true;
     return (G[key] = g);
+  }
+  // ---- fur shells: L stacked copies of the scalp / beard / brow triangles, alpha-tested against a strand noise ----
+  let furNoise = null;
+  function furTex() { // every mip level is fresh noise (not an average) so strand coverage holds at any distance
+    if (furNoise) return furNoise;
+    const r = rng(4242), lv = [];
+    for (let N = 256; N >= 1; N >>= 1) { const d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { const v = r() * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } lv.push({ data: d, width: N, height: N }); }
+    furNoise = new T.DataTexture(lv[0].data, 256, 256, T.RGBAFormat); furNoise.mipmaps = lv; furNoise.generateMipmaps = false;
+    furNoise.wrapS = furNoise.wrapT = T.RepeatWrapping; furNoise.magFilter = T.NearestFilter; furNoise.minFilter = T.NearestMipmapLinearFilter; furNoise.needsUpdate = true;
+    return furNoise;
+  }
+  function furGeo(key, wfn, L) { // wfn(i, x, y, z) -> [thickness, density] or null
+    if (G[key] !== undefined) return G[key];
+    const src = G.body, P = src.attributes.position.array, N = src.attributes.normal.array, nv = P.length / 3;
+    const ez = (H.eyes[0][2] + H.eyes[1][2]) / 2, ey = (H.eyes[0][1] + H.eyes[1][1]) / 2;
+    const tk = new Float32Array(nv), dn = new Float32Array(nv);
+    for (let i = 0; i < nv; i++) { const r = wfn(i, P[i * 3], P[i * 3 + 1] - ey, P[i * 3 + 2] - ez); if (r) { tk[i] = r[0]; dn[i] = r[1]; } else tk[i] = -1; }
+    const idx = src.index.array, map = new Int32Array(nv).fill(-1), keep = [], tri = [];
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+      if (tk[a] <= 0 && tk[b] <= 0 && tk[c] <= 0) continue;
+      for (const v of [a, b, c]) { if (map[v] < 0) { map[v] = keep.length; keep.push(v); } tri.push(map[v]); }
+    }
+    if (!tri.length) return (G[key] = null);
+    const n = keep.length, g = new T.BufferGeometry(), all = [];
+    for (let l = 0; l < L; l++) for (const t of tri) all.push(t + l * n);
+    const cp = (attr, sz, off) => { const A = new attr.array.constructor(n * sz * L); for (let l = 0; l < L; l++) keep.forEach((v, j) => { for (let c = 0; c < sz; c++) A[(l * n + j) * sz + c] = attr.array[v * sz + c] + (off ? off(v, c, l) : 0); }); return new T.BufferAttribute(A, sz); };
+    g.setAttribute('position', cp(src.attributes.position, 3, (v, c, l) => N[v * 3 + c] * Math.max(0, tk[v]) * (l + 1) / L));
+    g.setAttribute('normal', cp(src.attributes.normal, 3)); g.setAttribute('uv', cp(src.attributes.uv, 2));
+    g.setAttribute('skinIndex', cp(src.attributes.skinIndex, 4)); g.setAttribute('skinWeight', cp(src.attributes.skinWeight, 4));
+    const fa = new Float32Array(n * L * 2); for (let l = 0; l < L; l++) keep.forEach((v, j) => { fa[(l * n + j) * 2] = (l + 1) / L; fa[(l * n + j) * 2 + 1] = tk[v] > 0 ? dn[v] : 0; });
+    g.setAttribute('aFur', new T.BufferAttribute(fa, 2));
+    g.setIndex(all);
+    { const mk = [], ma = []; src.morphAttributes.position.forEach((m, k) => { let nz = false; for (const v of keep) { if (m.array[v * 3] || m.array[v * 3 + 1] || m.array[v * 3 + 2]) { nz = true; break; } } if (nz) { mk.push(H.morphs[k]); ma.push(cp(m, 3)); } });
+      if (ma.length) { g.morphAttributes.position = ma; g.morphTargetsRelative = true; } g.userData.mk = mk; } // only the morphs that move these vertices
+    g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6; g._shared = true;
+    return (G[key] = g);
+  }
+  function furMat(col, rep, base, tip, rough, grey, recede) { // base/tip: fraction of strands missing at the innermost / outermost layer (uniforms: one shared program)
+    const m = new T.MeshLambertMaterial({ color: col }); // fur: diffuse only (cheap, avoids grey plastic sheen on dark hair)
+    const u = { uFur: { value: furTex() }, uFurP: { value: new T.Vector3(rep, base, tip) }, uFurG: { value: new T.Vector2(grey || 0, recede || 0) }, uEye: { value: new T.Vector2(H.eyes[0][1], H.eyes[0][2]) } };
+    m.userData.fu = u;
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'attribute vec2 aFur; uniform vec3 uFurP; varying vec2 vFur; varying vec2 vFuv; varying vec3 vRp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFur = aFur; vFuv = uv * uFurP.x; vRp = position;');
+      sh.fragmentShader = 'uniform sampler2D uFur; uniform vec3 uFurP; uniform vec2 uFurG, uEye; varying vec2 vFur; varying vec2 vFuv; varying vec3 vRp;\n' + sh.fragmentShader
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          float fn = texture2D( uFur, vFuv ).r, fl = vFur.x;
+          float rc = 0.; if ( uFurG.y > 0. ) { float Y = vRp.y - uEye.x, Z = vRp.z - uEye.y; float rec = .074 + uFurG.y * ( .6 + 400. * vRp.x * vRp.x ); rc = smoothstep( -.075, -.03, Z ) * ( 1. - smoothstep( rec, rec + .012, Y - 3. * vRp.x * vRp.x ) ); }
+          if ( fn < mix( uFurP.y, uFurP.z, fl ) + ( 1. - vFur.y ) * .95 + rc ) discard;`)
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( mix( diffuse, vec3( .24, .23, .22 ), step( 1. - uFurG.x, fract( fn * 7.31 ) ) * .8 ) * ( .55 + .45 * fl ) * ( .8 + .4 * fn ), opacity );');
+    };
+    m.customProgramCacheKey = () => 'hkfur3';
+    return m;
   }
   const HAIRW = {
     2: (s, x, y, z) => .006 + .006 * sst(.03, .1, y),
     3: (s, x, y, z) => .004 + .03 * sst(.04, .11, y) * sst(-.09, .0, z),
-    4: (s, x, y, z) => .035 + .02 * sst(.03, .12, y),
+    4: (s, x, y, z) => .02 + .012 * sst(.03, .12, y),
     5: (s, x, y, z) => Math.abs(x) < .028 ? .045 * (1 - sst(.012, .028, Math.abs(x))) * sst(.0, .06, y) + .002 : -1,
     6: (s, x, y, z) => .008, 7: (s, x, y, z) => .003, 8: (s, x, y, z) => .01 + .004 * sst(.04, .1, y),
   };
+  const FURH = { 1: { L: 2, base: .1, tip: .5 }, 2: { L: 5, base: .05, tip: .7 }, 3: { L: 6, base: .05, tip: .7 }, 4: { L: 8, base: 0, tip: .45 }, 5: { L: 6, base: .05, tip: .7 }, 6: { L: 4, base: .05, tip: .65 }, 7: { L: 2, base: .2, tip: .6 }, 8: { L: 5, base: .05, tip: .65 } };
+  HAIRW[1] = () => .0028;
+  function hairFur(hs) { const f = HAIRW[hs], F = FURH[hs]; if (!f || !F) return null;
+    return furGeo('fh' + hs, (i, x, y, z) => { const s = G.scf[i]; if (s < .1) return null; const t = f(s, x, y, z); return t > 0 ? [t * sst(.1, .5, s), sst(.1, .55, s)] : null; }, F.L); }
+  const FURB = { 2: [4, .0045, 1, .1, .72], 3: [6, .01, 1, .05, .7], 4: [3, .0035, .9, .15, .72], 5: [3, .0035, .9, .15, .72] }; // L, thickness, density, base, tip
+  function beardFur(bs) { const F = FURB[bs]; if (!F) return null;
+    return furGeo('fb' + bs, (i, x, y, z) => { let s = G.bdf[i]; if (bs === 4 || bs === 5) s = G.gtf[i] * .85; if (s < .15) return null;
+      return [F[1] * sst(.15, .6, s) * (bs === 3 ? .5 + .5 * sst(-.07, -.1, y) : 1), sst(.15, .6, s) * F[2]]; }, F[0]); }
+  function browFur() { return furGeo('fbrow', i => { const s = G.brw[i]; return s > .25 ? [.0014 * sst(.25, .7, s), sst(.25, .8, s) * .8] : null; }, 2); }
   const TOP = new Set(['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'neck_01']), BOT = new Set(['pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r']), FEET = new Set(['foot_l', 'foot_r', 'ball_l', 'ball_r']);
   const clothGeo = k => k === 'shirt' ? shell('shirt', (i, x, y) => TOP.has(G.dom[i]) && (G.dom[i] !== 'neck_01' || y < -.17) ? .011 : -1)
     : k === 'pants' ? shell('pants', i => BOT.has(G.dom[i]) ? .013 : -1) : shell('shoes', i => FEET.has(G.dom[i]) ? .01 : -1);
+  const WAIST = new Set(['pelvis', 'spine_01', 'spine_02', 'thigh_l', 'thigh_r']);
+  function waistGeo() { return shell('waist', (i, x, y) => WAIST.has(G.dom[i]) && Math.abs(x) < .22 && y + H.eyes[0][1] > .97 && y + H.eyes[0][1] < 1.055 ? .019 : -1); }
+  const ANK = new Set(['calf_l', 'calf_r', 'foot_l', 'foot_r']);
+  function ankleGeo() { return shell('ankle', (i, x, y) => ANK.has(G.dom[i]) && y + H.eyes[0][1] > .035 && y + H.eyes[0][1] < .19 ? .0035 : -1); }
+  const ANKLE_FRAG = `{ float y = vRp.y; if ( y < .045 || y > .175 ) discard; diffuseColor.rgb *= .9 + .1 * step( .5, fract( y * 260. ) ); diffuseColor.rgb = mix( diffuseColor.rgb, uTrim, step( .162, y ) ); }`;
+  let HF = null;
+  function handFrame() { // left-hand frame in the bind pose (gloves are mirrored with abs(x))
+    if (HF) return HF; const c = JP('hand_l').clone().add(JP('middle_01_l')).multiplyScalar(.5), d = JP('middle_01_l').clone().sub(JP('hand_l')).normalize(), n = G.palm.l.clone().negate();
+    n.addScaledVector(d, -n.dot(d)).normalize(); return (HF = { c, d, n });
+  }
   function hairGeo(hs) { const f = HAIRW[hs]; if (!f) return null; return shell('hair' + hs, (i, x, y, z) => { const s = G.sc[i] / 255; return s < .12 ? -1 : f(s, x, y, z) * sst(.12, .55, s); }); }
   function beardGeo(bs) {
     return null; // beards are painted into the skin: shells looked like masks
@@ -254,26 +727,121 @@ const HK = (() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'), im = cx.createImageData(N, N), d = im.data;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = (bl[y * N + (x + 1) % N] - bl[y * N + (x + N - 1) % N]) * 2.2, dy = (bl[((y + 1) % N) * N + x] - bl[((y + N - 1) % N) * N + x]) * 2.2, l = Math.hypot(dx, dy, 1);
       d[i * 4] = (-dx / l * .5 + .5) * 255; d[i * 4 + 1] = (-dy / l * .5 + .5) * 255; d[i * 4 + 2] = (1 / l * .5 + .5) * 255; d[i * 4 + 3] = 255; }
-    cx.putImageData(im, 0, 0); poreTex = new T.CanvasTexture(cv); return poreTex;
+    cx.putImageData(im, 0, 0); poreTex = new T.CanvasTexture(cv); poreTex.wrapS = poreTex.wrapT = T.RepeatWrapping; return poreTex;
+  }
+  // ---- sweat beads: tiling normal map (xy) + bead mask (alpha) ----
+  let dropTex = null;
+  function drops() {
+    if (dropTex) return dropTex;
+    const N = 256, d = new Uint8Array(N * N * 4), r = rng(99), hx = new Float32Array(N * N);
+    for (let k = 0; k < 140; k++) { const cx = r() * N, cy = r() * N, rr = 1.2 + r() * r() * 4.5, el = 1 + r() * .8;
+      for (let y = -12; y <= 12; y++) for (let x = -8; x <= 8; x++) { const dd = Math.hypot(x / rr, y / (rr * el)); if (dd >= 1) continue; const i = ((Math.floor(cy) + y + N) % N) * N + (Math.floor(cx) + x + N) % N; hx[i] = Math.max(hx[i], Math.sqrt(1 - dd * dd) * rr); } }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = (hx[y * N + (x + 1) % N] - hx[y * N + (x + N - 1) % N]) * .5, dy = (hx[((y + 1) % N) * N + x] - hx[((y + N - 1) % N) * N + x]) * .5, l = Math.hypot(dx, dy, 1);
+      d[i * 4] = (-dx / l * .5 + .5) * 255; d[i * 4 + 1] = (dy / l * .5 + .5) * 255; d[i * 4 + 2] = 255; d[i * 4 + 3] = hx[i] > 0 ? 255 : 0; }
+    dropTex = new T.DataTexture(d, N, N, T.RGBAFormat); dropTex.wrapS = dropTex.wrapT = T.RepeatWrapping; dropTex.magFilter = T.LinearFilter; dropTex.minFilter = T.LinearMipmapLinearFilter; dropTex.generateMipmaps = true; dropTex.needsUpdate = true;
+    return dropTex;
   }
   // ---- skin: soft light bleed through the skin (subsurface look), sweat and facial damage ----
   const SSS = T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
     '{ float nl = dot( geometry.normal, directLight.direction ); vec3 w = vec3( .42, .2, .14 ); vec3 wr = clamp( ( vec3( nl ) + w ) / ( 1. + w ), 0., 1. ); wr *= mix( vec3( 1. ), vec3( 1., .78, .7 ), smoothstep( .5, -.1, nl ) ); reflectedLight.directDiffuse += wr * directLight.color * BRDF_Lambert( material.diffuseColor ); }');
-  function skinMat(look, cav) {
-    const m = new T.MeshPhysicalMaterial({ map: skinTex(look, cav), normalMap: pores(), normalScale: new T.Vector2(.06, .06), roughness: .5, clearcoat: .12, clearcoatRoughness: .45, sheen: .3, sheenRoughness: .6, sheenColor: new T.Color(look.skin).lerp(new T.Color('#ff9a80'), .35).multiplyScalar(.45), envMapIntensity: .6 });
-    const u = { uSweat: { value: 0 }, uDmg: { value: 0 } }; m.userData.u = u;
+  function skinMat(look, cav, ageB) {
+    const m = new T.MeshPhysicalMaterial({ map: skinTex(look, cav, ageB), normalMap: nrmTex(cav), normalScale: new T.Vector2(1, 1), roughness: .55, ior: 1.4, clearcoat: .07, clearcoatRoughness: .45, sheen: .3, sheenRoughness: .6, sheenColor: new T.Color(look.skin).lerp(new T.Color('#ff9a80'), .35).multiplyScalar(.45), envMapIntensity: .6 });
+    const u = { uSweat: { value: 0 }, uDmg: { value: 0 }, uPore: { value: pores() }, uDrop: { value: drops() }, uCaul: { value: 0 }, uCut: { value: new T.Vector3() }, uNose: { value: new T.Vector3(...G.NT) } }; m.userData.u = u;
+    if (kit.dbg.nm != null) m.normalScale.setScalar(kit.dbg.nm); if (kit.dbg.sheen != null) m.sheen = kit.dbg.sheen; if (kit.dbg.env != null) m.envMapIntensity = kit.dbg.env;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'attribute float aFace; varying float vFace;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFace = aFace;');
-      sh.fragmentShader = 'uniform float uSweat, uDmg; varying float vFace;\n' + sh.fragmentShader
+      sh.vertexShader = 'attribute float aFace; attribute vec4 aDm; uniform float uDmg, uCaul; varying float vFace; varying vec4 vDm; varying vec3 vRp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vFace = aFace; vDm = aDm; vRp = position;
+        transformed += normal * ( aDm.x * smoothstep( .3, 1., uDmg ) * .0026 + aDm.y * smoothstep( .6, 1., uDmg ) * .002
+          + aDm.w * uCaul * ( .0028 + .0016 * sin( position.y * 900. ) * sin( position.z * 700. + position.x * 300. ) ) );`);
+      sh.fragmentShader = 'uniform float uSweat, uDmg; uniform vec3 uCut, uNose; uniform sampler2D uPore, uDrop; varying float vFace; varying vec4 vDm; varying vec3 vRp;\n' + sh.fragmentShader
+        .replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = nrmS.xyz * 2.0 - 1.0;')
+        .replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale; mapN.xy += ( texture2D( uPore, vUv * 18. ).xy * 2. - 1. ) * ${(kit.dbg.np ?? .22).toFixed(3)};
+          mapN.xy += ( drp.xy * 2. - 1. ) * drp.a * uSweat * 1.6;`)
         .replace('#include <lights_physical_pars_fragment>', SSS)
-        .replace('#include <color_fragment>', '#include <color_fragment>\n { float k = vFace * uDmg; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, .52, .5 ) + vec3( .05, 0., .01 ), clamp( k * .75, 0., .75 ) ); }')
-        .replace('float roughnessFactor = roughness;', 'float roughnessFactor = mix( roughness, .26, uSweat );');
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float blood = 0.;
+          { float k = vFace * uDmg; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, .55, .52 ) + vec3( .04, 0., .01 ), clamp( k * .6, 0., .6 ) );
+            float bz = vDm.x * smoothstep( .25, .85, uDmg ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .62, .36, .48 ), bz * .75 );
+            diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .9, .5, .5 ), vDm.y * smoothstep( .4, .9, uDmg ) * .6 );
+            if ( uDmg > .45 && vFace > .01 ) { // cut over the brow + a trickle of blood running down
+              vec3 q = vRp - uCut; float on = smoothstep( .45, .6, uDmg ), len = .012 + smoothstep( .5, 1., uDmg ) * .07;
+              float gash = smoothstep( .0016, .0006, abs( q.y + q.x * .25 ) ) * step( abs( q.x ), .007 );
+              float wx = q.x - sin( q.y * 140. ) * .0018 + q.y * .06, wd = .0016 * ( 1. + q.y / len );
+              float tr = smoothstep( wd, wd * .4, abs( wx ) ) * step( q.y, 0. ) * smoothstep( -len, -len * .8, q.y );
+              blood = max( gash, tr * .9 ) * on; }
+            if ( uDmg > .7 ) { vec3 q = vRp - uNose; float ln = smoothstep( .7, 1., uDmg ) * .03; float wx = abs( abs( q.x ) - .0065 - q.y * .05 );
+              blood = max( blood, smoothstep( .0022, .0008, wx ) * step( q.y, -.012 ) * smoothstep( -.012 - ln, -.01 - ln * .8, q.y ) * step( 0., q.z + .03 ) ); }
+            diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .28, .015, .02 ), blood ); }`)
+        .replace('float roughnessFactor = roughness;', 'vec4 nrmS = texture2D( normalMap, vUv ), drp = texture2D( uDrop, vUv * 9. ); float roughnessFactor = mix( mix( roughness * nrmS.a * 1.5, .4, uSweat * .8 ), .12, max( blood, drp.a * uSweat ) );');
     };
-    m.customProgramCacheKey = () => 'hkskin2';
+    m.customProgramCacheKey = () => 'hkskin5';
     return m;
   }
-  function wear(c, sweat, dmg) { const m = c.hm && c.hm.skinM; if (!m) return; m.userData.u.uSweat.value = sweat; m.userData.u.uDmg.value = dmg; m.clearcoat = .12 + sweat * .6; m.clearcoatRoughness = .45 - sweat * .28; }
+  function wear(c, sweat, dmg) { const m = c.hm && c.hm.skinM; if (!m) return; m.userData.u.uSweat.value = sweat; m.userData.u.uDmg.value = dmg; m.clearcoat = .07 + sweat * .22; m.clearcoatRoughness = .45 - sweat * .17; }
+  // ---- clothing / gloves detail: patterns computed in the bind pose (rest position varying), no textures ----
+  function restPatch(m, key, uni, frag, vtx) {
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, uni);
+      sh.vertexShader = 'varying vec3 vRp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRp = position;' + (vtx || ''));
+      sh.fragmentShader = 'varying vec3 vRp;\n' + Object.keys(uni).map(k => `uniform ${uni[k].t || 'float'} ${k};`).join('\n') + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag);
+    };
+    m.customProgramCacheKey = () => key;
+    return m;
+  }
+  const ACC = ['#f2f2f2', '#111111', '#d8b33a', '#b3261e', '#1d3f9a', '#2f6b4f', '#6b3fa0', '#e86a1a', '#9aa3ad'];
+  function shortsStyle(look, fid) {
+    const q = rng(hash('sh' + (fid || look.skin + look.hair) + look.shorts)), base = new T.Color(look.shorts || '#333'), lb = lightOf(look.shorts);
+    let acc = new T.Color(ACC[Math.floor(q() * ACC.length)]); if (Math.abs(lightOf('#' + acc.getHexString()) - lb) < .18) acc = new T.Color(lb > .45 ? '#111' : '#f2f2f2');
+    const trim = q() < .5 ? new T.Color(lb > .45 ? '#151515' : '#efefef') : acc.clone().lerp(new T.Color('#fff'), .3);
+    return { pat: Math.floor(q() * 7), acc, trim, sd: q() * 6.28, band: q() < .5 ? base.clone().multiplyScalar(.55) : acc.clone() };
+  }
+  const SHORTS_FRAG = `{
+    vec3 p = vRp; if ( p.y > .99 ) discard; float lx = abs( p.x ) - .105, a = atan( lx, p.z - .01 ), ou = abs( a - 1.62 ), y = p.y;
+    float m = 0., t = 0.;
+    if ( uPat < .5 ) { m = step( ou, .42 ); t = step( abs( ou - .42 ), .035 ); }
+    else if ( uPat < 1.5 ) { t = step( abs( ou - .14 ), .035 ) + step( abs( ou - .3 ), .035 ); }
+    else if ( uPat < 2.5 ) { m = step( y, .745 ); t = step( abs( y - .752 ), .005 ); }
+    else if ( uPat < 3.5 ) { float d = y - ( .69 + max( 0., abs( p.x ) - .08 ) * 1.93 ); m = step( d, 0. ); t = step( abs( d ), .006 ); }
+    else if ( uPat < 4.5 ) { float d = y - ( .765 + .035 * sin( a * 4. + uSd ) + .015 * sin( a * 11. + uSd * 2. ) ) - step( ou, .5 ) * ( .07 + .04 * sin( y * 30. + uSd ) ); m = step( d, 0. ); t = step( abs( d ), .005 ); }
+    else if ( uPat < 5.5 ) { m = step( ou, .3 ) * step( .5, fract( ( y + ou * .12 ) * 13. ) ); t = step( abs( ou - .3 ), .03 ); }
+    else { m = step( ou, .55 ) * step( .5, fract( y * 22. ) ) * step( .8, y ); t = step( abs( y - .695 ), .006 ); }
+    diffuseColor.rgb = mix( diffuseColor.rgb, uAcc, clamp( m, 0., 1. ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, uTrim, clamp( t, 0., 1. ) );
+    diffuseColor.rgb *= 1. - .45 * step( ou, .02 ) * step( y, .73 ); // side slit
+    diffuseColor.rgb *= 1. - .25 * step( abs( y - .69 ), .0016 ); // hem stitch
+  }`;
+  const BAND_FRAG = `{ float y = vRp.y; if ( y < .982 || y > 1.036 ) discard;
+    diffuseColor.rgb = mix( diffuseColor.rgb, uTrim, step( abs( y - .99 ), .0022 ) + step( abs( y - 1.029 ), .0022 ) );
+    diffuseColor.rgb *= .9 + .1 * step( .5, fract( atan( vRp.x, vRp.z ) * 60. ) ); // elastic ribs
+    if ( abs( vRp.x ) < .045 && vRp.z > 0. ) diffuseColor.rgb *= .78; }`; // velcro flap
+  const GLOVE_FRAG = `{ vec3 p = vRp; p.x = abs( p.x ); vec3 r = p - uHc;
+    float al = dot( r, uHd ), nn = dot( r, uHn ), sd = dot( r, cross( uHd, uHn ) );
+    float seam = smoothstep( .0026, .0008, abs( nn + .004 ) );
+    float stitch = step( .45, fract( al * 260. + sd * 260. ) ) * smoothstep( .0042, .0028, abs( nn + .0005 ) ) * step( nn, .005 );
+    diffuseColor.rgb *= 1. - .45 * seam - .25 * stitch;
+    diffuseColor.rgb = mix( diffuseColor.rgb, uAcc, uPanel * smoothstep( .004, .002, abs( sd ) - .012 ) * step( .03, al ) * step( .0, nn ) );
+  }`;
+  const WRAP_FRAG = `{ vec3 p = vRp; float w = sin( dot( p, vec3( 1.7, 2.3, .9 ) ) * 260. ) * .5 + .5, w2 = sin( dot( p, vec3( -1.2, 2.6, 1.4 ) ) * 190. ) * .5 + .5;
+    diffuseColor.rgb *= .86 + .1 * w + .06 * w2; }`;
+  // ---- eyes: iris + pupil painted on a spherical cap that hugs the eyeball (polar texture: x = angle, y = radius) ----
+  let irisG = null; const irisC = new Map();
+  function irisGeo() { if (!irisG) { irisG = new T.SphereGeometry(H.eyeR * 1.012, 28, 8, 0, Math.PI * 2, 0, .43); irisG.rotateX(Math.PI / 2); irisG._shared = true; } return irisG; }
+  function irisTex(col) {
+    if (irisC.has(col)) return irisC.get(col);
+    const W = 128, Hh = 64, q = rng(hash(col)), c = new T.Color(col), cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+    const x = cv.getContext('2d'), im = x.createImageData(W, Hh), d = im.data, base = [c.r * 255, c.g * 255, c.b * 255], fib = [...Array(W)].map(() => q());
+    for (let y = 0; y < Hh; y++) for (let i = 0; i < W; i++) {
+      const r = y / (Hh - 1), o = (y * W + i) * 4, f = (fib[i] * .6 + fib[(i + 1) % W] * .4);
+      let k = .75 + f * .5 - r * .15; if (r > .3 && r < .45) k *= 1.25; // lighter collarette around the pupil
+      let R = base[0] * k, Gc = base[1] * k, B = base[2] * k;
+      const lim = sst(.74, .9, r); R *= 1 - lim * .75; Gc *= 1 - lim * .75; B *= 1 - lim * .7; // dark limbal ring
+      const pu = sst(.3, .26, r); R *= 1 - pu * .97; Gc *= 1 - pu * .97; B *= 1 - pu * .97; // pupil
+      const sc = sst(.92, 1, r); R += (205 - R) * sc; Gc += (196 - Gc) * sc; B += (186 - B) * sc; // fade into the sclera
+      d[o] = R; d[o + 1] = Gc; d[o + 2] = B; d[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t._shared = true; irisC.set(col, t); return t;
+  }
   // ---- build a human for a procedural rig ----
   function attach(c, look, o) {
     const hk = new T.Group(); hk.scale.setScalar(K); c.root.add(hk);
@@ -282,21 +850,32 @@ const HK = (() => {
     const rootB = bones.filter((b, i) => H.parent[i] < 0);
     fillLook(look, o.fid);
     const mus0 = o.mus ?? .45, fat0 = o.fat ?? .22, cav = Math.round(Math.max(.15, Math.min(1.1, .25 + mus0 * 1.3 - fat0 * 1.6)) * 4) / 4;
-    const skinM = skinMat(look, cav);
+    const skinM = skinMat(look, cav, Math.max(0, Math.min(3, Math.floor(((o.age || 25) - 29) / 4))));
+    { const q = rng(hash('dm' + (o.fid || look.skin))), sd = q() < .5 ? 1 : -1, ey = H.eyes[0][1], ez = H.eyes[0][2];
+      skinM.userData.u.uCut.value.set(sd * (.022 + q() * .016), ey + .024 + q() * .008, ez + .006);
+      skinM.userData.u.uCaul.value = o.caul != null ? o.caul : (o.age || 25) > 29 && q() < .45 ? .5 + q() * .5 : q() < .08 ? .6 : 0; }
     const body = new T.SkinnedMesh(G.body, skinM);
     rootB.forEach(b => body.add(b)); body.updateMatrixWorld(true);
     const skel = new T.Skeleton(bones); body.bind(skel);
     const parts = [body];
     const add = (g, m) => { const s = new T.SkinnedMesh(g, m); s.bind(skel, body.bindMatrix); parts.push(s); return s; };
     add(G.eyes, new T.MeshPhysicalMaterial({ color: '#9d9489', roughness: .35, clearcoat: .8, clearcoatRoughness: .08, envMapIntensity: .7 }));
-    const shc = new T.Color(look.shorts || '#333'), dark = lightOf(look.shorts) > .45;
+    const shc = new T.Color(look.shorts || '#333'), st = shortsStyle(look, o.fid);
     const fabM = (c, sh) => new T.MeshPhysicalMaterial({ color: c, roughness: .82, sheen: sh, sheenRoughness: .45, sheenColor: c.clone().lerp(new T.Color('#fff'), .4), side: T.DoubleSide, envMapIntensity: .6 });
-    const shorts = add(G.shorts, [fabM(shc, .6), fabM(shc.clone().multiplyScalar(dark ? .82 : .78), .3)]); shorts.material[1].visible = false; // waistband tabs looked like blocks
-    const gc = o.noGloves ? '#f1f1f1' : (o.gloves || '#b3261e');
-    const gloves = add(G.gloves, [new T.MeshPhysicalMaterial({ color: gc, roughness: o.noGloves ? .9 : .38, clearcoat: o.noGloves ? 0 : .55, clearcoatRoughness: .3, envMapIntensity: 1.1 }), new T.MeshStandardMaterial({ color: o.noGloves ? '#e8e8e8' : '#1b1b1b', roughness: .6 })]);
-    const hairM = new T.MeshStandardMaterial({ color: new T.Color(look.hair || '#222').multiplyScalar(.85), map: strandTex(), roughness: .78 });
-    const hg = hairGeo(look.hs), bg = beardGeo(look.bs), hairParts = [];
-    if (hg) hairParts.push(add(hg, hairM)); if (bg) hairParts.push(add(bg, hairM));
+    const shorts = add(G.shorts, [restPatch(fabM(shc, .6), 'hkshorts', { uAcc: { value: st.acc, t: 'vec3' }, uTrim: { value: st.trim, t: 'vec3' }, uPat: { value: st.pat }, uSd: { value: st.sd } }, SHORTS_FRAG), fabM(shc, .3)]);
+    shorts.material[1].visible = false; // the source mesh's waistband tabs looked like blocks: replaced by a band shell
+    const wb = !o.outfit && waistGeo(); if (wb) { const bmat = restPatch(fabM(st.band, .4), 'hkband', { uTrim: { value: st.trim, t: 'vec3' } }, BAND_FRAG); bmat.polygonOffset = true; bmat.polygonOffsetFactor = -2; bmat.polygonOffsetUnits = -4; const bm = add(wb, bmat); bm.userData.band = 1; }
+    const gc = o.noGloves ? '#f1f1f1' : (o.gloves || '#b3261e'), gq = rng(hash('gl' + (o.fid || '')));
+    if (!o.outfit && gq() < .3) { const ag = ankleGeo(); if (ag) { const ac = new T.Color(['#111', '#1a1a1a', '#e9e9e9', '#3a3a3a'][Math.floor(gq() * 4)]); const am = add(ag, restPatch(fabM(ac, .3), 'hkankle', { uTrim: { value: gq() < .5 ? st.trim : ac, t: 'vec3' } }, ANKLE_FRAG)); am.userData.band = 1; } }
+    const gm0 = new T.MeshPhysicalMaterial({ color: gc, roughness: o.noGloves ? .9 : .38, clearcoat: o.noGloves ? 0 : .55, clearcoatRoughness: .3, envMapIntensity: 1.1 });
+    const gm1 = new T.MeshStandardMaterial({ color: o.noGloves ? '#e8e8e8' : '#1b1b1b', roughness: .6 });
+    if (o.noGloves) { restPatch(gm0, 'hkwrap', {}, WRAP_FRAG); restPatch(gm1, 'hkwrap', {}, WRAP_FRAG); }
+    else { const hf = handFrame(); restPatch(gm0, 'hkglove', { uHc: { value: hf.c, t: 'vec3' }, uHd: { value: hf.d, t: 'vec3' }, uHn: { value: hf.n, t: 'vec3' }, uAcc: { value: new T.Color(gq() < .5 ? '#111' : '#eee'), t: 'vec3' }, uPanel: { value: gq() < .6 ? 1 : 0 } }, GLOVE_FRAG); }
+    const gloves = add(G.gloves, [gm0, gm1]);
+    const hcol = new T.Color(look.hair || '#222'), hairParts = [];
+    const ag = o.age || 25, aq = rng(hash('age' + (o.fid || look.skin))), grey = ag > 33 ? Math.min(.45, (ag - 33) * .04 + aq() * .08) : 0, recede = ag > 30 && aq() < .45 ? Math.min(.03, (ag - 28) * .0025 + aq() * .008) : 0;
+    { const F = FURH[look.hs], hg = hairFur(look.hs); if (hg) hairParts.push(add(hg, furMat(hcol, 6, F.base, F.tip, 0, grey * .7, look.hs === 5 || look.hs === 7 ? 0 : recede))); }
+    { const F = FURB[look.bs], bg = beardFur(look.bs); if (bg) hairParts.push(add(bg, furMat(hcol.clone().multiplyScalar(.9), 7, F[3], F[4], 0, grey))); }
     if (o.outfit) { // dressed person (referee): shirt, trousers, shoes; no shorts/gloves
       const fab = c => new T.MeshStandardMaterial({ color: c, roughness: .85 });
       hairParts.push(add(clothGeo('shirt'), fab(o.outfit.shirt)), add(clothGeo('pants'), fab(o.outfit.pants)), add(clothGeo('shoes'), new T.MeshStandardMaterial({ color: '#0c0c0c', roughness: .4 })));
@@ -304,19 +883,17 @@ const HK = (() => {
     }
     for (const p of parts) { p.castShadow = true; p.receiveShadow = false; p.frustumCulled = false; hk.add(p); }
     // irises
-    const hb = bones[BI.head], iris = new T.MeshStandardMaterial({ color: look.eye || '#3b2a1e', roughness: .15 });
+    const hb = bones[BI.head];
     if (look.hs === 6 || look.hs === 8) { // bun / ponytail
       let top = -9, back = 9; const P = G.body.attributes.position.array; for (let i = 0; i < G.sc.length; i++) if (G.sc[i] > 200) { top = Math.max(top, P[i * 3 + 1]); back = Math.min(back, P[i * 3 + 2]); }
-      const hm = new T.MeshStandardMaterial({ color: hairM.color, map: hairM.map, roughness: .78 });
+      const hm = new T.MeshLambertMaterial({ color: new T.Color(look.hair || '#222').multiplyScalar(.7), map: strandTex() });
       const m = look.hs === 6 ? new T.Mesh(new T.SphereGeometry(.034, 14, 10), hm) : new T.Mesh(new T.CapsuleGeometry(.022, .16, 4, 10), hm);
       if (look.hs === 6) m.position.set(0, top - .035, back + .035); else { m.position.set(0, top - .12, back - .03); m.rotation.x = .35; }
       m.position.sub(HP[BI.head]); m.castShadow = true; hb.add(m);
     }
-    const pup = new T.MeshBasicMaterial({ color: '#050505' });
-    const irisM = [];
+    const irisM = [], icap = irisGeo(), imat = new T.MeshPhysicalMaterial({ map: irisTex(look.eye || '#3b2a1e'), roughness: .45, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.2 });
     for (const [j, e] of H.eyes.entries()) {
-      const ic = new T.Mesh(new T.CircleGeometry(H.eyeR * .56, 18), iris); ic.position.set(e[0], e[1], e[2] + H.eyeR * 1.01).sub(HP[BI.head]); hb.add(ic);
-      const pc = new T.Mesh(new T.CircleGeometry(H.eyeR * .2, 12), pup); pc.position.copy(ic.position); pc.position.z += .0004; hb.add(pc); irisM.push([ic, pc, j, ic.position.clone()]);
+      const ic = new T.Mesh(icap, imat); ic.position.set(e[0], e[1], e[2]).sub(HP[BI.head]); hb.add(ic); irisM.push([ic, j, ic.position.clone()]);
     }
     // body shape morphs
     const mus = o.mus ?? .45, fat = o.fat ?? .22;
@@ -332,9 +909,9 @@ const HK = (() => {
       hump: r(11) * .6, nvol: r(12) * .5, nlen: r(13) * .5, flare: r(14) * .5 + (dk > .55 ? .3 : 0), ears: r(15) * .5, eyes: r(16) * .35, eyeup: r(17) * .4,
       lipv: r(18) * .4 + (dk > .55 ? .3 : 0), fhead: r(19) * .5,
       neck: Math.max(0, mu) * .7 + r(20) * .2, vshape: Math.max(0, mu) * .7 + r(21) * .15, pecs: Math.max(0, mu) * .6, lats: Math.max(0, mu) * .5, abs: Math.max(0, Math.min(1, mu - wt * 1.2)) * .8 };
-    setM(body, H.morphs, fv); setM(shorts, H.sub, gm); setM(gloves, H.sub, gm); for (const hp of hairParts) setM(hp, H.morphs, fv);
+    setM(body, H.morphs, fv); setM(shorts, H.sub, gm); setM(gloves, H.sub, gm); for (const hp of hairParts) setM(hp, hp.geometry.userData.mk || H.morphs, fv); for (const p of parts) if (p.userData.band) setM(p, p.geometry.userData.mk || H.morphs, fv);
     const eyeMesh = parts[1]; setM(eyeMesh, H.morphs, fv);
-    irisM.forEach(([ic, pc, j, base]) => { const d = [0, 0, 0]; H.morphs.forEach((k, mi) => { const w = fv[k] || 0; if (w) for (let c = 0; c < 3; c++) d[c] += G.eyeMD[mi][j][c] * w; }); ic.position.copy(base).add(new T.Vector3(...d)); pc.position.copy(ic.position); pc.position.z += .0004; });
+    irisM.forEach(([ic, j, base]) => { const d = [0, 0, 0]; H.morphs.forEach((k, mi) => { const w = fv[k] || 0; if (w) for (let c = 0; c < 3; c++) d[c] += G.eyeMD[mi][j][c] * w; }); ic.position.copy(base).add(new T.Vector3(...d)); });
     // fists
     const fist = (side) => {
       const pm = G.palm[side];
@@ -406,6 +983,6 @@ const HK = (() => {
   function syncAll(scene) { scene.traverse(o => { if (o.userData.hmc) sync(o.userData.hmc); }); }
   function dispose(c) { if (!c.hm) return; for (const p of c.hm.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; ms.forEach(m => { if (m.map !== undefined && m.map && !texShared(m.map)) m.map.dispose(); m.dispose(); }); } c.hm.skel.dispose(); }
   const texShared = t => [...texCache.values()].includes(t);
-  Object.assign(kit, { attach, sync, syncAll, dispose, env, wear });
+  Object.assign(kit, { attach, sync, syncAll, dispose, env, wear, _G: G, _skinTex: skinTex, _nrmTex: nrmTex });
   return kit;
 })();
