@@ -1,4 +1,10 @@
 // ===== Fight simulation =====
+// Event log (m.ev / result.ev): one object per exchange. Common fields: k, r (round), tm ('m:ss' left), hp[2], st[2], pos ('stand'|'clinch'|'ground'),
+// top (-1 | fighter index), gp (ground position of top fighter: guard|half|side|mount|back), mo (momentum, + = red corner), cuts[2], txt.
+//   k: round | bell | end{winner} | move | clinch{a} (clinch entry / cage control) | strike{a,kind,land,dmg,crit,kd,cl (thrown in clinch)}
+//      | td{a,ok,cl} | pounce{a} | gnp{a,land,dmg} | sub{a,ok,sub} | ctrl{a,gp} | up{a} | ko{a,kind}
+// Result tot[i]: l/t (exchanges landed/thrown), ss/sa (significant strikes landed/attempted, incl. volume between featured exchanges),
+//   td/tda (takedowns landed/attempted), sub (sub attempts), kd, ctl (control ticks ~10s each).
 const sig = x => 1 / (1 + Math.exp(-x));
 
 function cutInfo(f) {
@@ -71,28 +77,48 @@ const MISS = ['swings and misses', 'is just short', 'gets blocked', 'misses wild
 function makeFight(A, B, opt) {
   const F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)];
   if (opt.fire) for (const k of ['str', 'pow', 'wre', 'grp']) S[1][k] += opt.fire * 1.5; // opponent fired up (+) or rattled (−) by the press conference
+  for (let i = 0; i < 2; i++) { // form on the night, experience, size
+    const fm = gauss() * 4, rc = F[i].rec ? allRec(F[i]) : { w: 0, l: 0 }, ex = Math.min(1, (rc.w + rc.l) / 22);
+    for (const [k] of ATTRS) S[i][k] += fm + gauss() * 1.4;
+    S[i].iq += ex * 4 - 2; S[i].ex = ex;
+  }
+  for (const [k] of ATTRS) { const m = (S[0][k] + S[1][k]) / 2; S[0][k] = m + (S[0][k] - m) * .8; S[1][k] = m + (S[1][k] - m) * .8; } // no fight is decided on paper
+  if (A.wc && B.wc && A.wc !== B.wc) { const la = wcById(A.wc).lim, lb = wcById(B.wc).lim, wd = (la - lb) / ((la + lb) / 2) * 100;
+    S[0].pow += wd * .4; S[0].wre += wd * .5; S[0].spd -= wd * .3; S[1].pow -= wd * .4; S[1].wre -= wd * .5; S[1].spd += wd * .3; }
+  const refK = gauss() * .05; // referees differ: some stop fights early, some late
+  const jw = [0, 1, 2].map(() => ({ s: 1 + gauss() * .18, g: 1 + gauss() * .22, b: gauss() * 1.8 })); // judges: striking vs grappling bias
   const plans = [opt.plans[0], opt.plans[1]];
   const push0 = [0, 0]; // per-round pace boost
   const ln = [A.last, B.last];
   const hp = [100, 100], st = [100, 100], sc = [0, 0], cuts = [0, 0];
   let mo = 0; const ord = [null, null], ordT = [0, 0], obey = [0, 0]; let gen = null; // momentum (+ = red corner), live corner calls
   const ev = []; const cards = [[0, 0], [0, 0], [0, 0]];
-  let pos = 'stand', top = -1, winner = null, method = '', fr = 0, ftm = '';
+  let pos = 'stand', top = -1, gp = 'guard', winner = null, method = '', fr = 0, ftm = '';
+  const scG = [0, 0], rtd = [0, 0]; // grappling share of the round score, takedowns landed this round
   const push = (o, r, tick) => { const sg = o.a === 0 ? 1 : -1;
     if (o.k === 'strike' && o.land) mo += sg * ((o.dmg || 0) * 1.6 + (o.crit ? 12 : 0) + (o.kd ? 22 : 0)); else if (o.k === 'td' && o.ok) mo += sg * 9; else if (o.k === 'gnp' && o.land) mo += sg * (o.dmg || 0) * 1.2; else if (o.k === 'sub') mo += sg * 3;
     mo = clamp(mo, -100, 100);
-    ev.push({ ...o, kind: o.kind, r, tm: fmtT(300 - tick * 10), hp: [...hp], st: [...st], pos, top, mo, cuts: [...cuts] }); };
+    ev.push({ ...o, kind: o.kind, r, tm: fmtT(300 - tick * 10), hp: [...hp], st: [...st], pos, top, gp, mo, cuts: [...cuts] }); };
   const fmtT = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
   const reachD = (S[0].reach - S[1].reach);
   const roundStats = [];
 
-  const tot = [{ l: 0, t: 0, td: 0, sub: 0 }, { l: 0, t: 0, td: 0, sub: 0 }];
+  const tot = [{ l: 0, t: 0, td: 0, tda: 0, sub: 0, ss: 0, sa: 0, kd: 0, ctl: 0 }, { l: 0, t: 0, td: 0, tda: 0, sub: 0, ss: 0, sa: 0, kd: 0, ctl: 0 }];
+  const binom = (n, p) => { let k = 0; for (let j = 0; j < n; j++) if (R() < p) k++; return k; };
+  const GPM = { guard: { g: .75, s: .7, e: 1.15 }, half: { g: .9, s: .85, e: 1 }, side: { g: 1.05, s: 1, e: .85 }, mount: { g: 1.3, s: 1.2, e: .7 }, back: { g: 1.1, s: 1.6, e: .6 } };
+  const ADV = { guard: ['half', 'passes into half guard'], half: ['side', 'passes to side control'], side: [null, ''], mount: ['back', 'takes the back as he turns!'], back: [null, ''] };
+  // background volume: jabs, feints, low kicks and combinations between the featured exchanges (stats + judging + slow accumulation)
+  function volume(tick) {
+    for (let i = 0; i < 2; i++) { const sa = S[i], sd = S[1 - i]; const n = binom(3, clamp((.25 + sa.spd / 260 + sa.str / 400) * (.6 + st[i] / 250) * (plans[i] === 'pressure' ? 1.2 : plans[i] === 'counter' ? .85 : 1), .1, .9));
+      if (!n) continue; const lp = clamp(.36 + (sa.str - sd.def) / 190 + (i === 0 ? reachD : -reachD) * .004, .15, .7), k = binom(n, lp);
+      tot[i].sa += n; tot[i].ss += k; if (k) { const dm = k * .22 * (.45 + sa.pow / 95) * (1.4 - sd.chn / 100 * .75); hp[1 - i] -= dm; sc[i] += k * .55; } }
+  }
   let r = 0;
   function runRound() { const g = roundG(); while (!g.next().done); }
   const on = (i, k) => ord[i] === k && obey[i];
   function* roundG() {
     r++;
-    sc[0] = sc[1] = 0; pos = 'stand'; top = -1;
+    sc[0] = sc[1] = 0; scG[0] = scG[1] = 0; rtd[0] = rtd[1] = 0; pos = 'stand'; top = -1;
     for (let i = 0; i < 2; i++) if (cuts[i] >= 3 && R() < .3) { winner = 1 - i; method = 'TKO'; fr = r; ftm = '0:00'; push({ k: 'ko', a: 1 - i, kind: 'cut', txt: `The doctor won't let ${ln[i]} continue — that cut is too deep. TKO (doctor stoppage)!` }, r, 0); return; }
     push({ k: 'round', txt: `Round ${r}` }, r, 0);
     for (let tick = 1; tick <= 30 && winner === null; tick++) {
@@ -104,6 +130,8 @@ function makeFight(A, B, opt) {
       // stamina drain
       for (let i = 0; i < 2; i++) st[i] = clamp(st[i] - (0.9 + push0[i] * .6 + (plans[i] === 'pressure' ? .7 : 0) + (pos === 'ground' ? .4 : 0) + (on(i, 'pressure') ? .6 : 0) + (on(i, 'finish') ? 1.1 : 0)) * (1.6 - S[i].car / 100) * (1 - .06 * (S[i].tt.marathon || 0)), 3, 100);
       // quiet moment?
+      if (pos === 'stand') volume(tick);
+      if (pos === 'ground') tot[top].ctl++;
       if (pos === 'stand' && R() < .3) { if (R() < .25) push({ k: 'move', txt: pick([`${ln[0]} and ${ln[1]} circle, feeling each other out.`, `${ln[R() < .5 ? 0 : 1]} feints and resets.`, 'Big crowd noise as they trade looks.']) }, r, tick); continue; }
       // who acts
       const aggr0 = i => S[i].spd * .45 + S[i].iq * .25 + st[i] * .25 + ({ pressure: 25, counter: -12, strike: 6, wrestle: 8, grapple: 4 }[plans[i]] || 0) + (has(F[i], 'hothead') ? 10 : 0) + push0[i] * 18 + (r === 1 && S[i].pk.fastStart ? 15 : 0) + (r === 1 ? 3 * (S[i].tt.blitz || 0) : 0);
@@ -117,19 +145,23 @@ function makeFight(A, B, opt) {
 
       if (pos === 'stand') {
         const wStrike = sa.str + sa.pow * .3 + ({ strike: 45, pressure: 35, counter: 20, wrestle: -20, grapple: -10 }[pl] || 0);
-        const wTD = opt.bk ? 0 : sa.wre * .7 + ({ wrestle: 70, grapple: 45, strike: -30, counter: -25 }[pl] || 0) + (hp[a] < 40 ? 20 : 0) + (on(a, 'takedown') ? 110 : 0) - (on(a, 'finish') || on(a, 'body') ? 40 : 0);
-        if (opt.bk || R() < wStrike / (wStrike + Math.max(5, wTD))) {
+        const wTD = opt.bk ? 0 : sa.wre * .38 + ({ wrestle: 70, grapple: 45, strike: -30, counter: -25 }[pl] || 0) + (hp[a] < 40 ? 20 : 0) + (on(a, 'takedown') ? 110 : 0) - (on(a, 'finish') || on(a, 'body') ? 40 : 0);
+        const wCl = opt.bk ? 0 : 8 + sa.wre * .22 + sa.str * .06 + ({ pressure: 22, wrestle: 18, grapple: 10, counter: -8 }[pl] || 0) + (on(a, 'takedown') ? 20 : 0);
+        if (!opt.bk && R() < wCl / (wCl + wStrike + Math.max(5, wTD))) { // tie up
+          if (R() < clamp(.45 + (sa.wre + sa.str * .3 - sd.wre - sd.def * .3) / 200, .2, .8)) { pos = 'clinch'; top = -1; sc[a] += .6; scG[a] += .6; push({ k: 'clinch', a, txt: `${ln[a]} ${pick(['ties up and pushes him to the fence', 'clinches and pins him against the cage', 'grabs a collar tie in close', 'locks up an over-under clinch'])}.` }, r, tick); }
+          else push({ k: 'move', a: d, txt: `${ln[d]} ${pick(['frames off and circles out', 'pummels free and resets', 'shoves him off and resets in the centre'])}.` }, r, tick);
+        } else if (opt.bk || R() < wStrike / (wStrike + Math.max(5, wTD))) {
           // striking exchange
           const ac = sa.tt.acrobat || 0, isK = k => ['leg', 'body', 'head', 'sbk', 'shk'].includes(k);
           const kind = wpick(Object.keys(STRIKES), k => (SPINS.includes(k) ? (.45 + ac * 1.5) * (1 + (sa.mv[k] || 0) * .25) : STRIKES[k].w * (1 + (sa.mv[k] || 0) * .04)) * (k === 'body' && on(a, 'body') ? 5 : 1) * (on(a, 'finish') && ['hook', 'cross', 'upper', 'knee'].includes(k) ? 1.8 : 1) * (k === 'head' && sa.spd + sa.str < 120 ? .3 : 1) * (isK(k) ? 1 + ac * .15 : 1));
           const K = STRIKES[kind];
-          const acc = clamp(.36 + K.acc + (a === 0 ? mo : -mo) / 1100 - (on(d, 'survive') ? .08 : 0) - (on(a, 'finish') ? .04 : 0) + (sa.str - sd.def) / 170 + (sa.iq - sd.iq) / 500 + (a === 0 ? reachD : -reachD) * .006 + (st[a] - st[d]) / 400 + (100 - hp[d]) / 600 + [0, .03, .05, .08][sa.tt.sniper || 0] + (isK(kind) ? [0, .03, .05, .08][ac] : 0) - [0, .02, .04, .06][sd.tt.slick || 0], .08, .88);
-          tot[a].t++;
+          const acc = clamp(.36 + K.acc + (a === 0 ? mo : -mo) / 1100 - (on(d, 'survive') ? .08 : 0) - (on(a, 'finish') ? .04 : 0) + (sa.str - sd.def) / 200 + (sa.iq - sd.iq) / 500 + (a === 0 ? reachD : -reachD) * .006 + (st[a] - st[d]) / 400 + (100 - hp[d]) / 600 + [0, .03, .05, .08][sa.tt.sniper || 0] + (isK(kind) ? [0, .03, .05, .08][ac] : 0) - [0, .02, .04, .06][sd.tt.slick || 0], .08, .88);
+          tot[a].t++; { const n = 1 + binom(2, .3 + sa.spd / 250); tot[a].sa += n; tot[a].ss += binom(n - 1, acc * .8); }
           if (R() < Math.min(.92, acc * (1 + mvB(sa, kind)))) {
-            tot[a].l++;
+            tot[a].l++; tot[a].ss++;
             let dmg = (opt.bk ? 1.6 : 1.3) * K.d * (.45 + sa.pow / 95) * rf(.7, 1.3) * (1.4 - sd.chn / 100 * .75) * stf(a) * (1 + mvB(sa, kind));
             let crit = false;
-            if (['cross', 'hook', 'upper', 'head', 'knee', 'shk', 'sbf'].includes(kind) && R() < (.05 + sa.pow / 900 + (has(F[a], 'koPower') ? .05 : 0)) * (1 + .1 * (sa.tt.headhunter || 0))) { dmg *= 2.6; crit = true; }
+            if (['cross', 'hook', 'upper', 'head', 'knee', 'shk', 'sbf'].includes(kind) && R() < (.065 + sa.pow / 1000 + (has(F[a], 'koPower') ? .05 : 0)) * (1 + .1 * (sa.tt.headhunter || 0)) * (.75 + st[a] / 250) * (r === 1 ? 2.3 : r === 2 ? 1.3 : 1)) { dmg *= 2.4; crit = true; }
             if (has(F[d], 'glassJaw')) dmg *= 1.15;
             if (kind === 'body' || kind === 'sbk') st[d] -= dmg * 1.2 * (1 + [0, .2, .35, .5][sa.tt.bodysnatcher || 0]);
             if (kind === 'leg') { sd.spd = Math.max(10, sd.spd - .6); st[d] -= 1; }
@@ -138,9 +170,9 @@ function makeFight(A, B, opt) {
               if (cuts[d] >= 3 && R() < .45) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind, txt: `The doctor stops it — ${ln[d]} can't see out of that cut!` }, r, tick); break; } }
             let kd = false;
             if (crit || hp[d] < 30) {
-              const koP = clamp((crit ? .42 : .06) + (40 - hp[d]) / 70 + (sa.pk.killer ? .08 : 0) - (sd.chn - 50) / 220 - (has(F[d], 'ironChin') ? .15 : 0), 0, .95);
+              const koP = clamp((crit ? .38 : .05) + refK + (40 - hp[d]) / 85 + (sa.pk.killer ? .08 : 0) - (sd.chn - 50) / 220 - (has(F[d], 'ironChin') ? .15 : 0), 0, .95);
               if (hp[d] <= 0 || R() < koP) { winner = a; method = crit && R() < .6 ? 'KO' : 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind, txt: `${ln[a]} ${pick(K.txt)} — ${ln[d]} IS DOWN! The referee waves it off!`, dmg }, r, tick); break; }
-              if (crit) { kd = true; sc[a] += 10; }
+              if (crit) { kd = true; sc[a] += 10; tot[a].kd++; }
             }
             push({ k: 'strike', a, kind, land: true, crit, kd, dmg, txt: kd ? `${ln[a]} ${pick(K.txt)} — ${ln[d]} drops! He's hurt!` : `${ln[a]} ${pick(K.txt)}.` }, r, tick);
             if (kd) { pos = 'ground'; top = a; push({ k: 'pounce', a, txt: `${ln[a]} jumps on top looking to finish!` }, r, tick); }
@@ -149,53 +181,80 @@ function makeFight(A, B, opt) {
             // counter
             if (R() < .12 + (plans[d] === 'counter' ? .2 : 0) + (on(d, 'counter') ? .18 : 0) + (sd.pk.counter ? .12 : 0) + (sd.iq - sa.iq) / 300) {
               const dmg = 5 * (.45 + sd.pow / 95) * rf(.7, 1.3) * (1.4 - sa.chn / 100 * .75);
-              hp[a] -= dmg; sc[d] += dmg + 1;
+              hp[a] -= dmg; sc[d] += dmg + 1; tot[d].ss++; tot[d].sa++;
               push({ k: 'strike', a: d, kind: 'cross', land: true, dmg, txt: `${ln[d]} makes him pay with a counter!` }, r, tick);
               if (hp[a] <= 0) { winner = d; method = 'KO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a: d, kind: 'hook', txt: `Counter-shot lands flush — ${ln[a]} is OUT!` }, r, tick); break; }
             }
           }
         } else {
           const hd = (a === 0 ? 1 : -1) * (S[0].h - S[1].h);
-          const p = clamp(.3 + (sa.wre - sd.wre) / 105 + (st[a] - st[d]) / 300 - hd * .006 + (100 - hp[d]) / 400 + [0, .03, .05, .08][sa.tt.bulldozer || 0] - [0, .03, .05, .08][sd.tt.sprawl || 0], .05, .85) * (1 + mvB(sa, 'td'));
+          const p = clamp(.24 + (sa.wre - sd.wre) / 150 - (sd.def - 50) / 900 + (st[a] - st[d]) / 300 - hd * .006 + (100 - hp[d]) / 400 + [0, .03, .05, .08][sa.tt.bulldozer || 0] - [0, .03, .05, .08][sd.tt.sprawl || 0], .05, .85) * (1 + mvB(sa, 'td'));
           st[a] -= 3;
-          if (R() < p) { tot[a].td++; pos = 'ground'; top = a; sc[a] += 5; push({ k: 'td', a, ok: true, txt: `${ln[a]} ${pick(['shoots a double-leg and gets it!', 'chains to a single and finishes', 'hits a beautiful trip takedown', 'scoops him up and slams him!'])}` }, r, tick); }
+          tot[a].tda++;
+          if (R() < p) { tot[a].td++; rtd[a]++; pos = 'ground'; top = a; gp = R() < .45 ? 'half' : 'guard'; sc[a] += 5; scG[a] += 5; push({ k: 'td', a, ok: true, txt: `${ln[a]} ${pick(['shoots a double-leg and gets it!', 'chains to a single and finishes', 'hits a beautiful trip takedown', 'scoops him up and slams him!'])}` }, r, tick); }
           else { sc[d] += 1.5; st[a] -= 2; push({ k: 'td', a, ok: false, txt: `${ln[a]} shoots, but ${ln[d]} ${pick(['sprawls hard', 'stuffs it', 'defends against the fence'])}.` }, r, tick); }
         }
+      } else if (pos === 'clinch') {
+        const c = wpick(['k', 'd', 't', 'c', 'b'], x => Math.max(3, { k: 22 + sa.str * .25 + (sa.mv.knee || 0) * 4, d: 16 + sa.str * .2, t: sa.wre * .33 + ({ wrestle: 24, grapple: 16 }[pl] || 0) + (on(a, 'takedown') ? 60 : 0), c: 18 + sa.wre * .25, b: 14 + ({ strike: 25, counter: 25 }[pl] || 0) + (on(a, 'survive') ? 30 : 0) }[x]));
+        if (c === 'k' || c === 'd') {
+          const kind = c === 'k' ? 'knee' : pick(['upper', 'hook']), K = STRIKES[kind]; tot[a].t++; tot[a].sa += 2;
+          if (R() < clamp(.48 + (sa.str - sd.def) / 170 + (st[a] - st[d]) / 400, .2, .85)) {
+            const dmg = (c === 'k' ? .75 : .55) * K.d * (.45 + sa.pow / 95) * rf(.7, 1.3) * (1.4 - sd.chn / 100 * .75) * stf(a) * (1 + mvB(sa, kind));
+            tot[a].l++; tot[a].ss += 1 + binom(1, .5); hp[d] -= dmg; sc[a] += dmg + .5; if (c === 'k' && R() < .4) st[d] -= dmg * .8;
+            if (hp[d] <= 0 || hp[d] < 18 && R() < .25 + refK) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind, txt: `${ln[a]} ${c === 'k' ? 'drives knee after knee' : 'unloads in close'} — ${ln[d]} folds against the fence! TKO!`, dmg }, r, tick); break; }
+            push({ k: 'strike', a, kind, land: true, dmg, cl: true, txt: `${ln[a]} ${c === 'k' ? pick(['drives a knee to the body from the clinch', 'lands a knee up the middle', 'digs knees into the thigh']) : pick(['lands short dirty boxing on the break', 'cracks an uppercut inside the clinch', 'hammers short hooks in close'])}.` }, r, tick);
+          } else push({ k: 'strike', a, kind, land: false, cl: true, txt: `${ln[d]} ${pick(['controls the wrists and smothers it', 'blocks the knee with his thigh', 'ducks his head and ties up'])}.` }, r, tick);
+        } else if (c === 't') {
+          tot[a].tda++; st[a] -= 2;
+          const p = clamp(.3 + (sa.wre - sd.wre) / 140 + (st[a] - st[d]) / 300 + [0, .03, .05, .08][sa.tt.bulldozer || 0] - [0, .03, .05, .08][sd.tt.sprawl || 0], .06, .8) * (1 + mvB(sa, 'td'));
+          if (R() < p) { tot[a].td++; rtd[a]++; pos = 'ground'; top = a; gp = R() < .5 ? 'half' : 'guard'; sc[a] += 5; scG[a] += 5; push({ k: 'td', a, ok: true, cl: true, txt: `${ln[a]} ${pick(['hits a trip from the clinch!', 'drags him down off the fence', 'body-lock takedown — he is down!', 'outside trip puts him on the mat'])}` }, r, tick); }
+          else { sc[d] += 1; push({ k: 'td', a, ok: false, cl: true, txt: `${ln[a]} looks for the trip but ${ln[d]} ${pick(['balances on the fence', 'whizzers out of it', 'stays upright'])}.` }, r, tick); }
+        } else if (c === 'c') { sc[a] += 1; scG[a] += 1; tot[a].ctl++; st[d] -= 1.2; push({ k: 'clinch', a, txt: `${ln[a]} ${pick(['grinds him against the cage', 'leans his weight on him at the fence', 'controls the wrists against the cage'])}.` }, r, tick); }
+        else { pos = 'stand'; top = -1; push({ k: 'move', a, txt: `${ln[a]} ${pick(['breaks off the clinch', 'spins off the fence', 'separates with an elbow on the break'])}.` }, r, tick); }
+        if (pos === 'clinch' && R() < .06) { pos = 'stand'; push({ k: 'move', a: 0, txt: 'The referee separates them.' }, r, tick); }
       } else { // ground
-        const isTop = a === top;
+        const isTop = a === top, gm = GPM[gp] || GPM.guard;
         if (isTop) {
           const wG = sa.pow + ({ pressure: 40, wrestle: 25 }[pl] || 0) + (hp[d] < 40 ? 40 : 0) + (on(a, 'finish') ? 60 : 0);
           const wS = sa.grp * .45 + ({ grapple: 45 }[pl] || 0) - 8;
-          const wC = 40 + sa.wre * .4;
+          const wC = (ADV[gp] && ADV[gp][0] || gp === 'side' ? 40 : 12) + sa.wre * .4;
           const c = wpick(['g', 's', 'c'], x => Math.max(5, { g: wG, s: wS, c: wC }[x]));
           if (c === 'g') {
-            if (R() < clamp(.52 + (sa.grp + sa.wre - sd.grp - sd.wre) / 400, .2, .85)) {
-              const dmg = (sa.pk.gnp ? 6.2 : 5) * (.45 + sa.pow / 95) * rf(.6, 1.3) * (1.35 - sd.chn / 100 * .6) * stf(a) * (1 + mvB(sa, 'gnp'));
+            if (R() < clamp((.52 + (sa.grp + sa.wre - sd.grp - sd.wre) / 400) * (.75 + gm.g * .25), .2, .88)) {
+              tot[a].ss += 1 + binom(2, .45); tot[a].sa += 3;
+              const dmg = gm.g * (sa.pk.gnp ? 6.2 : 5) * (.45 + sa.pow / 95) * rf(.6, 1.3) * (1.35 - sd.chn / 100 * .6) * stf(a) * (1 + mvB(sa, 'gnp'));
               hp[d] -= dmg; sc[a] += dmg + .5;
-              if (hp[d] < 22 && R() < .4 || hp[d] <= 0) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind: 'gnp', txt: `${ln[a]} rains down punches — ${ln[d]} can't defend himself. TKO!` }, r, tick); break; }
+              if (hp[d] < 22 && R() < .4 + refK + (gp === 'mount' ? .15 : 0) || hp[d] <= 0) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind: 'gnp', txt: `${ln[a]} rains down punches — ${ln[d]} can't defend himself. TKO!` }, r, tick); break; }
               push({ k: 'gnp', a, land: true, dmg, txt: `${ln[a]} ${pick(['lands heavy ground and pound', 'drops elbows from the top', 'postures up and lands a big shot'])}.` }, r, tick);
             } else push({ k: 'gnp', a, land: false, txt: `${ln[d]} ties up the arms from the bottom.` }, r, tick);
           } else if (c === 's') {
-            const sub = pick(SUBS);
+            const sub = gp === 'back' ? (R() < .75 ? 'Rear-Naked Choke' : 'Body Triangle Choke') : gp === 'guard' ? pick(['Guillotine Choke', "D'Arce Choke", 'Kimura']) : pick(SUBS.filter(x => x !== 'Rear-Naked Choke'));
             tot[a].sub++;
-            const p = (sa.pk.subHunter ? 1.35 : 1) * (1 + .1 * (sa.tt.choke || 0)) * clamp(.014 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28) * (1 + mvB(sa, 'sub'));
+            const p = gm.s * .8 * (sa.pk.subHunter ? 1.35 : 1) * (1 + .1 * (sa.tt.choke || 0)) * clamp(.014 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28) * (1 + mvB(sa, 'sub'));
             sc[a] += 2; st[a] -= 2;
             if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `${ln[a]} locks in a ${sub}... ${ln[d]} TAPS!` }, r, tick); break; }
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} hunts a ${sub} but ${ln[d]} escapes.` }, r, tick);
             if (R() < .25) { pos = 'stand'; top = -1; push({ k: 'up', a: d, txt: `They scramble back to the feet.` }, r, tick); }
-          } else { sc[a] += 1; push({ k: 'ctrl', a, txt: `${ln[a]} ${pick(['passes to side control', 'takes the back!', 'grinds from half guard', 'moves to full mount!'])}` }, r, tick); }
+          } else {
+            sc[a] += 1; scG[a] += 1;
+            let nx = ADV[gp] && ADV[gp][0], tx = ADV[gp] && ADV[gp][1];
+            if (gp === 'side') { nx = R() < .6 ? 'mount' : 'back'; tx = nx === 'mount' ? 'moves to full mount!' : 'takes the back!'; }
+            if (nx && R() < clamp(.32 + (sa.grp - sd.grp) / 160 + (sa.wre - sd.wre) / 300, .08, .7)) { gp = nx; sc[a] += 2; scG[a] += 2; push({ k: 'ctrl', a, gp, txt: `${ln[a]} ${tx}` }, r, tick); }
+            else push({ k: 'ctrl', a, gp, txt: `${ln[a]} ${pick({ guard: ['works from inside the guard', 'postures up in the guard'], half: ['grinds from half guard', 'flattens him out in half guard'], side: ['pins him in side control', 'drives a shoulder into the jaw from side control'], mount: ['sits heavy in full mount', 'controls from mount'], back: ['hunts the neck from the back', 'keeps the hooks in from the back'] }[gp] || ['keeps top control'])}.` }, r, tick);
+          }
         } else {
           // bottom fighter acts
-          if (R() < .18 + (sa.grp > sd.grp ? .12 : 0) && pl !== 'strike') {
+          if ((gp === 'guard' || gp === 'half' && R() < .3) && R() < .18 + (sa.grp > sd.grp ? .12 : 0) && pl !== 'strike') {
             const sub = pick(['Triangle Choke', 'Armbar', 'Guillotine Choke', 'Kimura', 'Heel Hook']);
             const p = clamp(.012 + (sa.grp - sd.grp) / 320, .004, .18) * (1 + mvB(sa, 'sub'));
             sc[a] += 1.5;
             if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `From his back, ${ln[a]} snatches a ${sub}! TAP! What a reversal!` }, r, tick); break; }
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} throws up a ${sub} off his back — no dice.` }, r, tick);
           } else {
-            const p = clamp(.22 + (on(a, 'survive') ? .15 : 0) + (sa.pk.scrambler ? .1 : 0) + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
-            if (R() < p) { pos = 'stand'; top = -1; sc[a] += 1; push({ k: 'up', a, txt: `${ln[a]} ${pick(['wall-walks back to his feet', 'hits a sweep and stands', 'explodes back up'])}.` }, r, tick); }
-            else push({ k: 'ctrl', a: d, txt: `${ln[d]} keeps him pinned down.` }, r, tick);
+            const p = gm.e * clamp(.22 + (on(a, 'survive') ? .15 : 0) + (sa.pk.scrambler ? .1 : 0) + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
+            if ((gp === 'guard' || gp === 'half') && R() < p * .3 * (.6 + sa.grp / 120)) { top = a; gp = 'guard'; sc[a] += 3; scG[a] += 3; push({ k: 'ctrl', a, gp, sweep: true, txt: `${ln[a]} ${pick(['hits a beautiful sweep and comes up on top!', 'reverses the position — now HE is on top!', 'scissor sweep! The tables have turned.'])}` }, r, tick); }
+            else if (R() < p) { pos = 'stand'; top = -1; sc[a] += 1; push({ k: 'up', a, txt: `${ln[a]} ${pick(['wall-walks back to his feet', 'hits a sweep and stands', 'explodes back up'])}.` }, r, tick); }
+            else { sc[d] += .8; scG[d] += .8; push({ k: 'ctrl', a: d, gp, txt: `${ln[d]} keeps him pinned down.` }, r, tick); }
           }
         }
         if (pos === 'ground' && R() < .05) { pos = 'stand'; top = -1; push({ k: 'up', a: 0, txt: 'The referee stands them up for inactivity.' }, r, tick); }
@@ -206,14 +265,16 @@ function makeFight(A, B, opt) {
     // score round
     const rs = [];
     for (let j = 0; j < 3; j++) {
-      const df = sc[0] - sc[1] + gauss() * 4;
+      const J = jw[j], st0 = sc[0] - scG[0], st1 = sc[1] - scG[1];
+      const df = (st0 - st1) * J.s + (scG[0] - scG[1]) * J.g + J.b + gauss() * 4.6;
       let s0 = 10, s1 = 10;
-      if (Math.abs(df) > 1) { if (df > 0) s1 = Math.abs(df) > 28 ? 8 : 9; else s0 = Math.abs(df) > 28 ? 8 : 9; }
+      const dom = Math.abs(df) > 30 && (Math.abs(sc[0] - sc[1]) > 26);
+      if (df > 0) s1 = dom ? 8 : 9; else s0 = dom ? 8 : 9;
       cards[j][0] += s0; cards[j][1] += s1; rs.push([s0, s1]);
     }
     roundStats.push(rs);
     // between rounds recovery
-    for (let i = 0; i < 2; i++) { st[i] = clamp(st[i] + 18 + S[i].car / 6, 0, 100); hp[i] = clamp(hp[i] + 4 + S[i].chn / 30 + 2 * (S[i].tt.ironwill || 0), 0, 100); }
+    for (let i = 0; i < 2; i++) { st[i] = clamp(st[i] + 18 + S[i].car / 6, 0, 100); hp[i] = clamp(hp[i] + 9 + S[i].chn / 20 + 2 * (S[i].tt.ironwill || 0), 0, 100); }
     push({ k: 'bell', txt: `End of round ${r}. Judges: ${rs.map(x => x.join('-')).join(', ')}` }, r, 30);
   }
   function corner(i, c) { // c: {plan, pace:'push'|'calm'|'' }
@@ -225,7 +286,13 @@ function makeFight(A, B, opt) {
   }
   function aiCorner(i) {
     const lead = roundStats.reduce((t, rs) => t + rs.filter(x => x[i] > x[1 - i]).length - rs.filter(x => x[i] < x[1 - i]).length, 0);
-    corner(i, { pace: cuts[i] >= 2 ? 'cut' : lead < 0 && r >= opt.rounds - 1 ? 'push' : hp[i] < 45 ? 'calm' : '' });
+    let plan = '';
+    if (R() < .4 + S[i].iq / 250) { // read the fight and adjust
+      if (rtd[1 - i] >= 2 && S[i].wre < S[1 - i].wre) plan = S[i].str >= S[i].grp ? 'counter' : 'grapple'; // keep it standing / work off the back
+      else if (lead < 0 && S[i].wre > S[1 - i].wre + 6 && plans[i] !== 'wrestle') plan = 'wrestle';
+      else if (lead < 0 && S[i].str + S[i].pow * .5 > S[1 - i].str + S[1 - i].pow * .5 + 6 && plans[i] !== 'strike') plan = 'strike';
+    }
+    corner(i, { plan, pace: cuts[i] >= 2 ? 'cut' : lead < 0 && r >= opt.rounds - 1 ? 'push' : hp[i] < 45 ? 'calm' : '' });
   }
   function call(i, k) { ord[i] = k; ordT[i] = 7; obey[i] = 0; }
   function aiCall(i) { const me = i === 0 ? 1 : -1; call(i, hp[1 - i] < 38 ? 'finish' : hp[i] < 35 ? 'survive' : mo * me < -30 ? 'counter' : S[i].wre > S[i].str + 8 ? 'takedown' : R() < .5 ? 'pressure' : 'body'); }

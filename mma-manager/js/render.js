@@ -352,6 +352,7 @@ function animEvent(v, e) {
     case 'round': v.banner = { t: e.txt, life: 1.4 }; setPose(v, 0, 'guard', C - 110); setPose(v, 1, 'guard', C + 110); return [];
     case 'bell': v.banner = { t: 'BELL', life: 1 }; setPose(v, 0, 'stand', C - 200); setPose(v, 1, 'stand', C + 200); return [];
     case 'move': setPose(v, 0, 'guard', C - 70 + rf(-20, 20)); setPose(v, 1, 'guard', C + 70 + rf(-20, 20)); return [];
+    case 'clinch': { const cx = C + (a === 0 ? 40 : -40); setPose(v, a, 'knee', cx - 22 * (a === 0 ? 1 : -1)); setPose(v, d, 'hit', cx + 22 * (a === 0 ? 1 : -1)); return [[380, () => { setPose(v, a, 'guard'); setPose(v, d, 'guard'); }]]; }
     case 'strike': {
       if (v.tp[a] === POSES.bottom || v.tp[a] === POSES.top) groundPos(v, -1);
       { const RNG = { jab: 50, cross: 48, hook: 40, upper: 34, head: 60, leg: 56, body: 58, knee: 30, sbk: 62, shk: 60, sbf: 44 }[e.kind] || 46; setPose(v, a, e.kind, v.x[d] - v.fc[a] * (e.land ? RNG : RNG + 14)); }
