@@ -248,3 +248,4 @@ const FX = (() => {
     get timeScale() { return S ? S.ts : 1; }, get active() { return !!S; }, _s: () => S };
   return api;
 })();
+window.FX = FX;

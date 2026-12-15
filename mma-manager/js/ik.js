@@ -204,3 +204,4 @@ const IK = (() => {
   };
   return kit;
 })();
+window.IK = IK;

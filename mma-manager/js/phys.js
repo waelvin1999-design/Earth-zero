@@ -263,3 +263,4 @@ const PHYS = (() => {
   function debug(scene) { S.dbg = scene || null; }
   return { init, ready, track, ragdoll, recover, step, show, has, clear, reset, dispose, debug, get ms() { return S.ms; }, _S: S };
 })();
+window.PHYS = PHYS;

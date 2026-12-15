@@ -1121,9 +1121,9 @@ const R3D = (() => {
   function walk(i, name, corner) {
     if (!fx || !fx.tun) return;
     if (fx.walk && fx.walk.who >= 0) fx.wd[fx.walk.who] = true;
-    if (i < 0) { if (fx.tun.name) { fx.tun.name = ''; wallDraw(fx.tun, fx.t); } fx.walk = null; fx.wd = [true, true]; fx.chars.forEach(c => { c.root.visible = true; }); fx.wsp.intensity = 0; fx.wbeam.visible = false;
+    if (i < 0) { try { HK.gear && fx.chars.forEach(c => HK.gear(c, 'fight')); } catch (e) { } if (fx.tun.name) { fx.tun.name = ''; wallDraw(fx.tun, fx.t); } fx.walk = null; fx.wd = [true, true]; fx.chars.forEach(c => { c.root.visible = true; }); fx.wsp.intensity = 0; fx.wbeam.visible = false;
       fx.ent.forEach((e, k) => { e.root.visible = true; e.root.position.set(-5.1, 0, k ? .7 : -.7); e.root.rotation.y = PI / 2; e.cur = null; applyPose(e, POSE3.stand, 1); }); return; }
-    fx.walk = { who: i, t: 0, dur: 7.2 }; tunnelScreen(fx.tun, name, corner);
+    fx.walk = { who: i, t: 0, dur: 7.2 }; tunnelScreen(fx.tun, name, corner); try { HK.gear && HK.gear(fx.chars[i], 'walk'); } catch (e) { }
     fx.chars[i].cur = null; fx.ent.forEach(e => e.cur = null);
     // pyro burst at the arch
     for (let k = 0; k < 70; k++) {
@@ -1203,6 +1203,9 @@ const R3D = (() => {
     fx = { r, scene, cam, chars, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, an, rc, rnd: 0, clk: 300, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
       all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null };
     { const host = canvas.parentElement; let ov = host.querySelector('#rpov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rpov'; ov.innerHTML = '<i></i><i></i><b>REPLAY</b>'; host.appendChild(ov); } ov.classList.remove('on'); fx.ov = ov; if (!host.querySelector('#vign')) { const vg = document.createElement('div'); vg.id = 'vign'; host.appendChild(vg); } }
+    try { if (window.FX && FX.ok) FX.init(scene, { renderer: r, host: canvas.parentElement }); } catch (e) { console.error(e); }
+    try { if (HK.gear) { chars.forEach((c, i) => HK.gear(c, 'fight', { col: v.col[i] })); if (ref) HK.dressRef(ref); ent.forEach(e => HK.dressCorner(e)); } } catch (e) { console.error(e); }
+    try { if (window.PHYS && !v.bk) PHYS.init({ arena: 'cage' }); } catch (e) { }
     sfx.start(kind, P.tier);
     return fx;
   }
@@ -1225,6 +1228,13 @@ const R3D = (() => {
         if (h.big && !h.ko && R() < .3) { fx.shot = 'tight'; fx.shotT = rf(2.5, 4); fx.cut = true; }
       }
       fx.kick = Math.max(fx.kick, pw);
+      if (window.FX && FX.active) {
+        FX.impact(pos, dir, pw, h.zone, live);
+        if ((h.big || h.ko) && h.zone === 'head' && R() < (fx.kind === 'bk' ? .9 : .55)) FX.blood(pos, h.ko ? .9 : .5, dir, live);
+        if (live && h.ko) { FX.flash(.45); try { if (window.PHYS && PHYS.ready()) PHYS.ragdoll(dc, { x: dir, y: .15, z: 0 }, 1.2, { now: fx.rt }); } catch (e) { } }
+        fx.flash.position.copy(pos); fx.flash.intensity = h.big ? 9 : 4; sfx.hit(h.zone, pw); if (h.big) sfx.crowd(.9); fx.hype = Math.max(fx.hype || 0, h.ko ? 3 : h.big ? 1.4 : .5);
+        return;
+      }
       const add = (geo, color, p, s, vel, life, o = {}) => { const m = mesh(geo, new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, ...o }), [p.x, p.y, p.z], [s, s, s], fx.scene, false); fx.parts.push({ m, v: vel, life, max: life, ...o.p }); return m; };
       // sweat spray
       for (let k = 0; k < (h.ko ? 46 : h.big ? 30 : 14); k++) add(GEO.sph, R() < .3 ? '#ffffff' : '#cfe3ff', pos, rf(.006, .016), new T.Vector3(dir * rf(1, 4.5) * pw, rf(-.3, 2.6), rf(-1.6, 1.6)), rf(.25, .6), { opacity: .85 });
@@ -1250,6 +1260,7 @@ const R3D = (() => {
     if (!fit(fx.r, fx.cam, canvas, 1.75)) return;
     const rdt = dt;
     if (fx.stop > 0) { fx.stop -= dt; dt *= .06; } else if (fx.slow > 0) { fx.slow -= dt; dt *= .35; }
+    if (window.FX && FX.active) dt *= FX.timeScale;
     fx.t += dt; const t = fx.t;
     fx.rt += rdt;
     let ground = false;
@@ -1261,6 +1272,7 @@ const R3D = (() => {
       c.root.position.set((v.x[i] - 450) / 70, 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
       { const sp = name === 'sbk' || name === 'shk' || name === 'sbf'; if (c.cur && c.wasSpin && !sp) c.cur.ry -= 2 * PI; c.wasSpin = sp; } // spins carry on round instead of unwinding
       applyPose(c, POSE3[name] || GD, Math.min(1, dt * (c.wasSpin ? 16 : 13)));
+      if (window.FX && FX.active && !fx.rp && !v.intro) FX.feet(i, c.root.position.x, c.root.position.z);
       if (name === 'guard') { c.J.body.position.y += Math.sin(t * 6 + i * 2) * .012; c.J.body.rotation.y += Math.sin(t * 2.1 + i) * .05; }
       const rc = fx.react[i];
       if (rc) {
@@ -1375,7 +1387,11 @@ const R3D = (() => {
       for (let k = 0; k < (v.celebrate.title ? 220 : 90); k++) { const m = new T.Mesh(new T.PlaneGeometry(.05, .03), new T.MeshBasicMaterial({ color: pick(['#e8c547', '#ffffff', '#d2453a', '#4aa3ff']), side: T.DoubleSide, transparent: true })); m.position.set(rf(-4, 4), rf(6, 9), rf(-4, 4)); fx.scene.add(m); fx.parts.push({ m, v: new T.Vector3(rf(-.3, .3), rf(-1.2, -.6), rf(-.3, .3)), life: 6, max: 6, conf: true, spin: rf(2, 6) }); }
       sfx.roar(); fx.hype = 3;
     }
-    if (HK.ready) { if (!fx.scene.environment) fx.scene.environment = HK.env(fx.r); HK.syncAll(fx.scene); } POST(fx.r, fx.scene, fx.cam, .45);
+    if (HK.ready) { if (!fx.scene.environment) fx.scene.environment = HK.env(fx.r); HK.syncAll(fx.scene);
+      try { if (window.IK && IK.enabled) IK.apply(fx.chars[0], fx.chars[1], fx.walk || v.intro || fx.rp ? null : v, dt); } catch (e) { }
+      try { if (window.PHYS && PHYS.ready()) { if (fx.rp) PHYS.show(fx.rp.pt); else PHYS.step(dt, fx.rt); } } catch (e) { } }
+    if (window.FX && FX.active) FX.update(dt, fx.cam, rdt);
+    POST(fx.r, fx.scene, fx.cam, .45);
     // overlay banners
     const bn = document.getElementById('fban'), sb = document.getElementById('fsub');
     if (bn) { if (v.banner && v.banner.life > 0) { v.banner.life -= dt; bn.textContent = v.banner.t; bn.style.opacity = 1; } else bn.style.opacity = 0; }
@@ -1417,7 +1433,7 @@ const R3D = (() => {
     if (HK.ready) { if (!tt.scene.environment) tt.scene.environment = HK.env(tt.r); HK.syncAll(tt.scene); } POST(tt.r, tt.scene, tt.cam, .3);
   }
   function titleDispose() { if (!tt.r) return; disposeObj(tt.scene); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
-  function fightDispose() { if (!fx) return; sfx.stop(); disposeObj(fx.scene); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
+  function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
 
   return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd };
 })();

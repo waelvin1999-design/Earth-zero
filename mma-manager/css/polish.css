@@ -201,3 +201,6 @@ body.sheet #snav button{display:flex;align-items:center;gap:6px;min-height:34px!
 #modal .dlg .row{row-gap:6px}
 
 @media (prefers-reduced-motion:reduce){.toast,.empty,#modal.on .dlg,.result h2,#tload i{animation:none!important}}
+/* nav labels: fit "Training/Scouting/Finances/Trophies" without ellipsis in the 2-column rail */
+body.sheet #snav button{font-size:10.5px!important;padding:0 6px!important;gap:5px!important;letter-spacing:0!important}
+#snav .nic,#snav .nic svg{width:13px;height:13px}

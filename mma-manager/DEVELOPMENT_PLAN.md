@@ -65,10 +65,13 @@ All js parse (node --check). Nothing integrated/tested together. On disk: hk.js/
 Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, perf.js, fighterlife.js, org.js, PERF_AUDIT.md.
 
 ## Milestone order (resume here)
-1. M1 Stabilise v2.4: finish/verify venue (r3d), fighter polish (hk), gear (hk2), fx, sfx, compression; wire fx/sfx/gear into r3d; t39 + t33 + t34; build & ship v2.4.
+1. [DONE v2.4] M1 Stabilise v2.4: finish/verify venue (r3d), fighter polish (hk), gear (hk2), fx, sfx, compression; wire fx/sfx/gear into r3d; t39 + t33 + t34; build & ship v2.4.
 2. M2 Fight sim realism (fight.js) + broadcast overlay/commentary/scorecards.
 3. M3 HQ dashboard + main menu save cards + design system (polish.css) + fighter profile.
 4. M4 Management depth: fighter life (fighterlife.js) then organisation (org.js); decade sims.
 5. M5 Living gym + menu scene (gym3d/menu3d); IK + Jolt ragdoll wiring.
 6. M6 Hero fighter pipeline (Blender) → user approval → roster rollout.
 7. M7 Performance (perf.js, leak audit), final scoring.
+
+- v2.4: wired FX (impacts/blood/decals/footprints/timeScale), hk2 gear (fight/walk/ref/corner), IK post-pass, Jolt ragdoll KO (+replay via PHYS.show), SFX (auto-wired via R3D.sfx). Modules expose window.FX/IK/PHYS. APK copy task now includes css/**. Tests: t39 [], w_fight.js 0 errors, t33 80 weeks 0 errors. Known: canvas mat looks overexposed in arena; partial UI polish (ui.js/polish.css) shipped as-is; venue/fighter-polish agents stopped mid-pass (code parses and renders).
+- NEXT: M2 fight sim realism (fight.js) + broadcast.

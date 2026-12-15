@@ -7,8 +7,8 @@ android {
         applicationId "com.mmamanager.game"
         minSdk 24
         targetSdk 34
-        versionCode 15
-        versionName "2.3"
+        versionCode 16
+        versionName "2.4"
     }
     signingConfigs {
         game { storeFile file('mma.keystore'); storePassword 'mmamanager'; keyAlias 'mma'; keyPassword 'mmamanager' }
@@ -21,7 +21,7 @@ android {
 }
 // copy the HTML5 game into the APK's assets
 tasks.register('copyGame', Copy) {
-    from("$rootDir/..") { include 'index.html', 'js/**' }
+    from("$rootDir/..") { include 'index.html', 'js/**', 'css/**' }
     into "$projectDir/src/main/assets/www"
 }
 preBuild.dependsOn copyGame
