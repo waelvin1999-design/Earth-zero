@@ -73,7 +73,7 @@ function addFighter(f, stip) { delete f.scoutPot; delete f.scoutErr; f.contract 
 // ---- Member call-ups ----
 function memberWeek() {
   if (G.fighters.length >= rosterCap() || G.events.length) return;
-  if (R() > Math.min(.18, G.members / 650 + .03)) return;
+  if (G.t < 40 || G.t % 40 !== 0 || R() > .5) return;
   const gem = R() < .08;
   const f = capOvr(genFighter({ age: ri(16, 31), quality: gem ? rf(.55, .85) : rf(0, .45) }), 44);
   f.diet = 'basic';
@@ -154,6 +154,7 @@ function choosePick(id) {
 
 function careerWeek() { scoutWeek(); memberWeek(); if (G.t % 8 === 0) G.scoutPool = [genScout(), genScout(), genScout()]; }
 function careerFix() {
+  if (!G.clubRec) { G.clubRec = { w: 0, l: 0, d: 0 }; for (const f of G.fighters || []) for (const b of ['am', 'semi', 'pro', 'bk']) if (f.rec && f.rec[b]) for (const k of ['w', 'l', 'd']) G.clubRec[k] += f.rec[b][k] || 0; }
   if (!G.fac.size) G.fac.size = 3;
   G.scouts = G.scouts || []; G.leads = G.leads || []; G.events = G.events || [];
   if (!G.scoutPool) G.scoutPool = [genScout(), genScout(), genScout()];

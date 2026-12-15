@@ -122,7 +122,9 @@ const R3D = (() => {
     const bar = grp(chest, [0, .33, -.07]); bar.visible = false;
     mesh(GEO.cyl, mat('#777', .3, { metalness: .8 }), [0, 0, 0], [.015, 1.5, .015], bar).rotation.z = PI / 2;
     for (const k of [-1, 1]) mesh(GEO.cyl, mat('#1a1a1a', .5), [k * .62, 0, 0], [.2, .05, .2], bar).rotation.z = PI / 2;
-    return { root, J, hd, bar, cur: null, s };
+    const c = { root, J, hd, bar, cur: null, s };
+    if (HK.ready && !o.shirt) { try { HK.attach(c, look, o); root.userData.hmc = c; } catch (e) { console.error(e); } }
+    return c;
   }
 
   // ---------- poses ----------
@@ -351,7 +353,7 @@ const R3D = (() => {
     const ids = new Set(G_.fighters.map(f => f.id));
     for (const [id, c] of gym.chars) if (!ids.has(id) || c.lk !== lookKey(G_.fighters.find(f => f.id === id))) { gym.scene.remove(c.root); disposeObj(c.root); gym.chars.delete(id); }
     for (const f of G_.fighters) if (!gym.chars.has(f.id)) {
-      const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); c.lk = lookKey(f); c.root.userData.fid = f.id; gym.scene.add(c.root); gym.chars.set(f.id, c);
+      const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45, cty: f.c, age: age(f), fid: f.id }); c.lk = lookKey(f); c.root.userData.fid = f.id; gym.scene.add(c.root); gym.chars.set(f.id, c);
     }
     const nm = Math.min(Math.round(4 + 8 * gym.sx), Math.floor(G_.members / 8));
     while (gym.mem.length > nm) { const m = gym.mem.pop(); gym.scene.remove(m.root); disposeObj(m.root); }
@@ -360,7 +362,7 @@ const R3D = (() => {
       c.x = rf(-6, 6) * gym.sx; c.z = rf(1.5, 6.5) * gym.sz; c.tx = c.x; c.tz = c.z; gym.scene.add(c.root); gym.mem.push(c);
     }
   }
-  const lookKey = f => f ? f.look.skin + f.look.shorts + f.look.hair + f.look.bald + f.look.beard + Math.round(f.h) + (f.body ? Math.round(f.body.fat * 10) + '/' + Math.round(f.body.mus * 10) : '') + Math.round(f.wt / 8) : '';
+  const lookKey = f => f ? f.look.skin + f.look.shorts + f.look.hair + f.look.bald + f.look.beard + Math.round(f.h) + (f.body ? Math.round(f.body.fat * 10) + '/' + Math.round(f.body.mus * 10) : '') + Math.round(f.wt / 8) + (HK.ready ? 'H' : '') : '';
   function gymRender(canvas, dt, home) {
     if (!gym.r) return;
     G_ = G;
@@ -410,7 +412,7 @@ const R3D = (() => {
     const dd = home ? 17 : gym.dist, yaw = home ? Math.sin(t * .05) * .25 : gym.yaw, pit = home ? .55 : gym.pitch;
     gym.cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pit) * dd, tgt.y + Math.sin(pit) * dd, tgt.z + Math.cos(yaw) * Math.cos(pit) * dd);
     gym.cam.lookAt(tgt);
-    gym.r.render(gym.scene, gym.cam);
+    HK.ready && HK.syncAll(gym.scene); gym.r.render(gym.scene, gym.cam);
   }
   function gymLabels() {
     const out = []; const w = gym.r._w, h = gym.r._h;
@@ -434,7 +436,7 @@ const R3D = (() => {
     }
     if (!fit(hero.r, hero.cam, canvas, 2)) return;
     const key = f ? f.id + lookKey(f) : '';
-    if (key !== hero.key) { if (hero.c) { hero.scene.remove(hero.c.root); disposeObj(hero.c.root); hero.c = null; } hero.key = key; if (f) { hero.c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); hero.scene.add(hero.c.root); } }
+    if (key !== hero.key) { if (hero.c) { hero.scene.remove(hero.c.root); disposeObj(hero.c.root); hero.c = null; } hero.key = key; if (f) { hero.c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45, cty: f.c, age: age(f), fid: f.id }); hero.scene.add(hero.c.root); } }
     if (!hero.c) { hero.r.clear(); return; }
     const t = performance.now() / 1000;
     applyPose(hero.c, POSE3[f.inj ? 'crutch' : 'heroG'], Math.min(1, dt * 8));
@@ -443,7 +445,7 @@ const R3D = (() => {
     const hh = f.h * IN, a = hero.cam.aspect;
     const fov = hero.cam.fov * PI / 180, dist = Math.max((hh * .62) / Math.tan(fov / 2), (hh * .42) / (Math.tan(fov / 2) * a));
     hero.cam.position.set(0, hh * .56, dist); hero.cam.lookAt(0, hh * .5, 0);
-    hero.r.render(hero.scene, hero.cam);
+    HK.ready && HK.syncAll(hero.scene); hero.r.render(hero.scene, hero.cam);
   }
 
   // ================= TRAINING TILE ART =================
@@ -458,12 +460,12 @@ const R3D = (() => {
     }
     if (!fit(art.r, art.cam, canvas, 1.5)) return;
     const key = f ? f.id + lookKey(f) : '';
-    if (key !== art.key) { if (art.c) { art.scene.remove(art.c.root); disposeObj(art.c.root); art.c = null; } art.key = key; if (f) { art.c = makeChar(f.look, { h: 1.8, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); art.c.root.rotation.y = PI / 2; art.c.root.position.x = -.25; art.scene.add(art.c.root); } }
+    if (key !== art.key) { if (art.c) { art.scene.remove(art.c.root); disposeObj(art.c.root); art.c = null; } art.key = key; if (f) { art.c = makeChar(f.look, { h: 1.8, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45, cty: f.c, age: age(f), fid: f.id }); art.c.root.rotation.y = PI / 2; art.c.root.position.x = -.25; art.scene.add(art.c.root); } }
     const t = performance.now() / 1000; const ph = Math.floor(t * 2.4) % 4;
     if (art.c) applyPose(art.c, POSE3[['guard', 'jab', 'guard', 'cross'][ph]], Math.min(1, dt * 18));
     art.bag.rotation.z = ph % 2 ? -.08 : Math.sin(t * 4) * .03;
     art.cam.position.set(.2, 1.3, 3.6); art.cam.lookAt(.2, 1.05, 0);
-    art.r.render(art.scene, art.cam);
+    HK.ready && HK.syncAll(art.scene); art.r.render(art.scene, art.cam);
   }
 
   // ================= PORTRAITS =================
@@ -477,11 +479,11 @@ const R3D = (() => {
       pr.r.setSize(256, 256, false);
       pr.scene.add(new T.AmbientLight(0xffffff, .5)); const k = new T.DirectionalLight(0xfff0dd, 1.6); k.position.set(2, 3, 4); pr.scene.add(k); const rim = new T.DirectionalLight(0x6fa8ff, 1); rim.position.set(-2, 2, -3); pr.scene.add(rim);
     }
-    const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); applyPose(c, POSE3.heroG, 1); c.root.rotation.y = -.25; pr.scene.add(c.root);
+    const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45, cty: f.c, age: age(f), fid: f.id }); applyPose(c, POSE3.heroG, 1); c.root.rotation.y = -.25; pr.scene.add(c.root);
     const hh = f.h * IN;
     if (big) { pr.cam.position.set(0, hh * .55, hh * 2.35); pr.cam.lookAt(0, hh * .5, 0); }
     else { pr.cam.position.set(0, hh * .83, hh * .95); pr.cam.lookAt(0, hh * .8, 0); }
-    pr.r.render(pr.scene, pr.cam);
+    HK.ready && HK.syncAll(pr.scene); pr.r.render(pr.scene, pr.cam);
     const out = document.createElement('canvas'); out.width = out.height = 256; out.getContext('2d').drawImage(pr.r.domElement, 0, 0);
     pr.scene.remove(c.root); disposeObj(c.root);
     pc.set(key, out); if (pc.size > 300) pc.delete(pc.keys().next().value);
@@ -490,37 +492,124 @@ const R3D = (() => {
 
   // ================= FIGHT =================
   let fx = null;
-  function fightInit(canvas, v, promo, A, B) {
-    fightDispose();
-    const r = mkRenderer(canvas, { shadow: true, exp: 1.15 });
-    const scene = new T.Scene(); scene.background = new T.Color('#050407'); scene.fog = new T.Fog('#050407', 14, 34);
-    const cam = new T.PerspectiveCamera(40, 1, .1, 80);
+  // crowd of instanced people; pts = [x, y, z, standing]
+  function crowd(scene, pts, dim) {
+    const cm = new T.MeshStandardMaterial({ roughness: .9 }), hm = new T.MeshStandardMaterial({ roughness: .8 });
+    const bodies = new T.InstancedMesh(cap(.22, .45), cm, pts.length), heads = new T.InstancedMesh(GEO.sph, hm, pts.length);
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color();
+    pts.forEach(([x, y, z, st], i) => {
+      const hgt = st ? rf(.95, 1.12) : .8;
+      m4.compose(new T.Vector3(x, y + .45 * hgt, z), q, new T.Vector3(1, hgt, 1)); bodies.setMatrixAt(i, m4);
+      bodies.setColorAt(i, col.setHSL(R(), .35 * (dim ? .5 : 1), (dim ? .05 : .12) + R() * (dim ? .08 : .2)));
+      m4.compose(new T.Vector3(x, y + 1.0 * hgt + (st ? .12 : 0), z), q, new T.Vector3(.14, .16, .14)); heads.setMatrixAt(i, m4);
+      heads.setColorAt(i, col.set(pick(SKIN)).multiplyScalar(dim ? .25 : .7));
+    });
+    bodies.castShadow = !dim; scene.add(bodies); scene.add(heads);
+    return pts;
+  }
+  const ringPts = (r0, rows, gap, rise, step, st, jit = 0) => { const per = []; for (let k = 0; k < rows; k++) { const rad = r0 + k * gap, n = Math.floor(2 * PI * rad / step); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + k * .2 + rf(-jit, jit) / rad; per.push([Math.cos(a) * (rad + rf(-jit, jit)), .15 + k * rise, Math.sin(a) * (rad + rf(-jit, jit)), st]); } } return per; };
+  function venueGarden(scene) {
+    scene.background = new T.Color('#2a3352'); scene.fog = new T.Fog('#2a3352', 16, 40);
+    scene.add(new T.HemisphereLight(0x9fb4ff, 0x2e3a1c, .55)); scene.add(new T.AmbientLight(0xffe0c0, .18));
+    const sun = new T.DirectionalLight(0xffb27a, .9); sun.position.set(-10, 7, 6); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 }); sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+    const flood = new T.SpotLight(0xfff0d0, 1.6, 0, .7, .6, 1); flood.position.set(3, 6, 5); scene.add(flood); scene.add(flood.target);
+    // lawn
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+    x.fillStyle = '#3f5a2a'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 5000; i++) { x.fillStyle = `hsl(${85 + R() * 30},${30 + R() * 25}%,${16 + R() * 18}%)`; x.fillRect(R() * 256, R() * 256, 1, 2 + R() * 3); }
+    x.fillStyle = 'rgba(90,70,40,.35)'; x.beginPath(); x.ellipse(128, 128, 60, 60, 0, 0, 7); x.fill();
+    const gt = new T.CanvasTexture(cv); gt.wrapS = gt.wrapT = T.RepeatWrapping; gt.repeat.set(6, 6); gt.encoding = T.sRGBEncoding;
+    const lawn = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshStandardMaterial({ map: gt, roughness: 1 })); lawn.rotation.x = -PI / 2; lawn.receiveShadow = true; scene.add(lawn);
+    // rope ring: 4 wooden posts, 2 ropes
+    const S = 4.2, wood = mat('#6b4a2e', .9), rope = mat('#d9cfb5', .8);
+    for (const [px, pz] of [[-S, -S], [S, -S], [S, S], [-S, S]]) mesh(GEO.box, wood, [px, .65, pz], [.14, 1.3, .14], scene);
+    for (const h of [.6, 1.1]) for (const [x1, z1, x2, z2] of [[-S, -S, S, -S], [S, -S, S, S], [S, S, -S, S], [-S, S, -S, -S]]) {
+      const r = mesh(GEO.box, rope, [(x1 + x2) / 2, h, (z1 + z2) / 2], [Math.hypot(x2 - x1, z2 - z1), .04, .04], scene, false); r.rotation.y = -Math.atan2(z2 - z1, x2 - x1); r.position.y -= .05; }
+    // fence + house
+    const fence = mat('#5b4330', .95);
+    for (let i = -14; i <= 14; i += 1.9) { mesh(GEO.box, fence, [i, .9, -13], [1.85, 1.8, .08], scene); mesh(GEO.box, fence, [-14, .9, i], [.08, 1.8, 1.85], scene); mesh(GEO.box, fence, [14, .9, i], [.08, 1.8, 1.85], scene); }
+    mesh(GEO.box, mat('#8c5a43', .95), [0, 3, 14.5], [24, 6, .4], scene);
+    const win = new T.MeshStandardMaterial({ color: '#ffd89a', emissive: '#ffb050', emissiveIntensity: 1.2 });
+    for (const wx of [-7, -2.5, 4, 8]) mesh(GEO.box, win, [wx, 3.6, 14.25], [1.6, 1.3, .05], scene, false);
+    mesh(GEO.box, mat('#2e1f17', .8), [1, 1.2, 14.25], [1.2, 2.4, .05], scene, false);
+    mesh(GEO.box, mat('#8f8a80', .9), [0, .1, 12.8], [8, .2, 3], scene);
+    // festoon bulbs
+    const bulb = new T.MeshStandardMaterial({ color: '#fff', emissive: '#ffcf7a', emissiveIntensity: 2.5 });
+    for (let i = 0; i < 18; i++) { const t = i / 17; mesh(GEO.sph, bulb, [-9 + t * 18, 3.2 - Math.sin(t * PI) * .7, -9 + t * 18 * .9], [.07, .09, .07], scene, false); }
+    const bl = new T.PointLight(0xffc070, .8, 14); bl.position.set(0, 3, 0); scene.add(bl);
+    // bbq + bench
+    mesh(GEO.cyl, mat('#1a1a1a', .5, { metalness: .5 }), [9, .5, 8], [.5, 1, .5], scene);
+    mesh(GEO.box, mat('#7a5a3a', .9), [-9, .25, 9], [3, .5, .6], scene);
+    // standing crowd in a loose ring, 2-3 deep
+    return crowd(scene, ringPts(6.6, 3, .75, 0, .9, 1, .3), false);
+  }
+  function venueHall(scene, promo) {
+    scene.background = new T.Color('#2b2a28'); scene.fog = new T.Fog('#2b2a28', 18, 38);
+    scene.add(new T.AmbientLight(0xffffff, .45)); scene.add(new T.HemisphereLight(0xf4f6ff, 0x4a3a2a, .55));
+    const sp = new T.SpotLight(0xffffff, 2.2, 0, .7, .5, 1); sp.position.set(0, 9, 1); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0004; scene.add(sp); scene.add(sp.target);
+    // sports hall floor with court lines
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d');
+    for (let i = 0; i < 64; i++) { x.fillStyle = `hsl(32,${45 + R() * 10}%,${50 + R() * 8}%)`; x.fillRect(0, i * 8, 512, 8); }
+    x.strokeStyle = '#2a6fd6'; x.lineWidth = 4; x.strokeRect(20, 40, 472, 432); x.strokeStyle = '#d23'; x.beginPath(); x.arc(256, 256, 90, 0, 7); x.stroke();
+    const ft = new T.CanvasTexture(cv); ft.encoding = T.sRGBEncoding;
+    const fl = new T.Mesh(new T.PlaneGeometry(36, 36), new T.MeshStandardMaterial({ map: ft, roughness: .45 })); fl.rotation.x = -PI / 2; fl.position.y = -.3; fl.receiveShadow = true; scene.add(fl);
+    const wall = mat('#c9c4b6', .95), brick = mat('#8e8476', .95);
+    mesh(GEO.box, wall, [0, 4, -15], [36, 8.6, .3], scene, false); mesh(GEO.box, wall, [-15, 4, 0], [.3, 8.6, 36], scene, false); mesh(GEO.box, wall, [15, 4, 0], [.3, 8.6, 36], scene, false); mesh(GEO.box, brick, [0, 4, 15], [36, 8.6, .3], scene, false);
+    mesh(GEO.box, mat('#9a3a2e', .8), [0, 5.5, -14.8], [8, 1.2, .05], scene, false);
+    const tube = new T.MeshStandardMaterial({ color: '#fff', emissive: '#eef3ff', emissiveIntensity: 1.8 });
+    for (let i = -2; i <= 2; i++) for (const z of [-6, 0, 6]) mesh(GEO.box, tube, [i * 5, 8.2, z], [1.8, .08, .2], scene, false);
+    octagon(scene, 4.4, promo, promo.split(' ')[0]);
+    // folding chairs + seated crowd, 2 rows
+    const chair = mat('#2b2d33', .6), pts = ringPts(6.4, 2, 1, 0, .85, 0, .05);
+    for (const [px, , pz] of pts) mesh(GEO.box, chair, [px, -.05, pz], [.45, .5, .45], scene, false);
+    for (const p of pts) p[1] = -.1;
+    return crowd(scene, pts.filter(() => R() < .7), false);
+  }
+  function venueClub(scene, promo) {
+    scene.background = new T.Color('#07040c'); scene.fog = new T.Fog('#07040c', 10, 26);
+    scene.add(new T.AmbientLight(0xffffff, .14)); scene.add(new T.HemisphereLight(0xaa44ff, 0x110022, .3));
+    const sp = new T.SpotLight(0xffeedd, 3, 0, .5, .55, 1); sp.position.set(0, 8, 1); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0004; scene.add(sp); scene.add(sp.target);
+    for (const [x, z, c] of [[-6, -5, 0xff2fa0], [6, -5, 0x2fd6ff], [0, 7, 0x8a3bff], [-6, 5, 0x2fd6ff]]) { const l = new T.SpotLight(c, 1.8, 0, .5, .7); l.position.set(x, 6, z); scene.add(l); }
+    const fl = new T.Mesh(new T.PlaneGeometry(30, 30), mat('#121016', .35, { metalness: .2 })); fl.rotation.x = -PI / 2; fl.position.y = -.3; fl.receiveShadow = true; scene.add(fl);
+    octagon(scene, 4.4, promo, promo.split(' ')[0]);
+    const neon = (c) => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2.2 });
+    mesh(GEO.box, mat('#0e0b12', .9), [0, 3, -11], [26, 7, .3], scene, false);
+    mesh(GEO.box, neon('#ff2fa0'), [0, 4.6, -10.8], [7, .12, .05], scene, false); mesh(GEO.box, neon('#2fd6ff'), [0, 4.2, -10.8], [5, .08, .05], scene, false);
+    mesh(GEO.box, mat('#1b1620', .6), [-9, .5, -8], [5, 1.1, 1], scene); mesh(GEO.box, neon('#ffb030'), [-9, 1.08, -7.5], [5, .04, .04], scene, false);
+    const truss = mat('#222', .5, { metalness: .6 });
+    for (const [x, z, w, d] of [[0, -3, 9, .2], [0, 3, 9, .2]]) mesh(GEO.box, truss, [x, 6.5, z], [w, .2, d], scene, false);
+    return crowd(scene, ringPts(6.4, 4, .7, 0, .62, 1, .25).map(p => (p[1] = -.25, p)), true);
+  }
+  function venueArena(scene, promo, tier) {
+    scene.background = new T.Color('#050407'); scene.fog = new T.Fog('#050407', 14, 34 + tier * 3);
     scene.add(new T.AmbientLight(0xffffff, .22)); scene.add(new T.HemisphereLight(0x8899ff, 0x221111, .25));
     const sp = new T.SpotLight(0xfff2dd, 3.2, 0, .55, .55, 1); sp.position.set(0, 10, 1); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0004; scene.add(sp); scene.add(sp.target);
     for (const [x, z, c] of [[-8, -6, 0xff3355], [8, -6, 0x3366ff], [0, 9, 0xffaa44]]) { const l = new T.SpotLight(c, 1.2, 0, .5, .7); l.position.set(x, 7, z); scene.add(l); }
     octagon(scene, 4.4, promo, promo.split(' ')[0]);
-    // lighting truss
     const truss = mat('#222', .5, { metalness: .6 });
     for (const [x, z, w, d] of [[0, -3, 9, .2], [0, 3, 9, .2], [-4.5, 0, .2, 6], [4.5, 0, .2, 6]]) mesh(GEO.box, truss, [x, 8, z], [w, .2, d], scene, false);
     for (let i = 0; i < 8; i++) mesh(GEO.cyl, mat('#fff', .3, { emissive: '#fff4d6', emissiveIntensity: 2 }), [-3.5 + i, 7.85, -3], [.18, .1, .18], scene, false);
-    // crowd
-    const rows = 9, per = [], cm = new T.MeshStandardMaterial({ roughness: .9 }), hm = new T.MeshStandardMaterial({ roughness: .8 });
-    for (let k = 0; k < rows; k++) { const rad = 7.2 + k * 1.05, n = Math.floor(2 * PI * rad / .75); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + k * .2; per.push([Math.cos(a) * rad, .15 + k * .55, Math.sin(a) * rad, a]); } }
-    const bodies = new T.InstancedMesh(cap(.22, .45), cm, per.length), heads = new T.InstancedMesh(GEO.sph, hm, per.length);
-    const m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color();
-    per.forEach(([x, y, z], i) => {
-      m4.compose(new T.Vector3(x, y + .45, z), q, new T.Vector3(1, 1, 1)); bodies.setMatrixAt(i, m4);
-      bodies.setColorAt(i, col.setHSL(R(), .35, .05 + R() * .08));
-      m4.compose(new T.Vector3(x, y + 1.0, z), q, new T.Vector3(.14, .16, .14)); heads.setMatrixAt(i, m4);
-      heads.setColorAt(i, col.set(pick(SKIN)).multiplyScalar(.25));
-    });
-    scene.add(bodies); scene.add(heads);
-    // risers
+    const rows = [5, 5, 8, 11][tier - 2] || 6;
+    if (tier >= 4) { // jumbotron
+      const scr = new T.MeshStandardMaterial({ color: '#111', emissive: '#3355aa', emissiveIntensity: .8 });
+      for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, b = mesh(GEO.box, scr, [Math.cos(a) * 1.4, 9.6, Math.sin(a) * 1.4], [1.6, 1, .08], scene, false); b.rotation.y = -a + PI / 2; }
+    }
+    const per = crowd(scene, ringPts(7.2, rows, 1.05, .55, .75, 0), true);
     for (let k = 0; k < rows; k += 2) { const rr = new T.Mesh(new T.CylinderGeometry(7.2 + k * 1.05 + 1, 7.2 + k * 1.05 + 1, .3, 48, 1, true), mat('#0b0a0c', .9, { side: T.DoubleSide })); rr.position.y = k * .55; scene.add(rr); }
-    const flashes = []; for (let i = 0; i < 14; i++) { const fl = mesh(GEO.sph, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 }), [0, 0, 0], [.08, .08, .08], scene, false); flashes.push(fl); }
-    const chars = [A, B].map((F, i) => { const c = makeChar(F.look, { h: F.h * IN, bulk: bulkOf(F), fat: F.body ? F.body.fat : .2, mus: F.body ? F.body.mus : .45, gloves: v.col[i], noGloves: v.bk }); scene.add(c.root); return c; });
+    return per;
+  }
+  function fightInit(canvas, v, promo, A, B) {
+    fightDispose();
+    const P = PROMOS.find(p => p.n === promo) || { lvl: 'pro', tier: 3 };
+    const r = mkRenderer(canvas, { shadow: true, exp: 1.15 });
+    const scene = new T.Scene();
+    const cam = new T.PerspectiveCamera(40, 1, .1, 80);
+    const kind = v.bk || P.lvl === 'bk' ? 'bk' : P.lvl === 'semipro' ? 'club' : P.lvl === 'pro' ? 'arena' : 'hall';
+    const per = kind === 'bk' ? venueGarden(scene) : kind === 'hall' ? venueHall(scene, promo) : kind === 'club' ? venueClub(scene, promo) : venueArena(scene, promo, P.tier);
+    const flashes = []; const nf = kind === 'arena' ? 14 : kind === 'bk' ? 4 : 2;
+    for (let i = 0; i < nf; i++) { const fl = mesh(GEO.sph, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 }), [0, 0, 0], [.08, .08, .08], scene, false); flashes.push(fl); }
+    const chars = [A, B].map((F, i) => { const c = makeChar(F.look, { h: F.h * IN, bulk: bulkOf(F), fat: F.body ? F.body.fat : .2, mus: F.body ? F.body.mus : .45, cty: F.c, age: age(F), fid: F.id, gloves: v.col[i], noGloves: v.bk }); scene.add(c.root); return c; });
     const parts = [];
-    fx = { r, scene, cam, chars, flashes, per, parts, t: 0, ang: .35 };
+    fx = { r, scene, cam, chars, flashes, per, parts, t: 0, ang: .35, kind };
     return fx;
   }
   function fightRender(canvas, v, dt) {
@@ -571,7 +660,7 @@ const R3D = (() => {
     const want = new T.Vector3(mid + Math.sin(fx.ang) * dist, hgt + sh, Math.cos(fx.ang) * dist);
     fx.cam.position.lerp(want, Math.min(1, dt * 2.5));
     fx.cam.lookAt(mid + sh, ground ? .5 : 1.05, 0);
-    fx.r.render(fx.scene, fx.cam);
+    HK.ready && HK.syncAll(fx.scene); fx.r.render(fx.scene, fx.cam);
     // overlay banners
     const bn = document.getElementById('fban'), sb = document.getElementById('fsub');
     if (bn) { if (v.banner && v.banner.life > 0) { v.banner.life -= dt; bn.textContent = v.banner.t; bn.style.opacity = 1; } else bn.style.opacity = 0; }

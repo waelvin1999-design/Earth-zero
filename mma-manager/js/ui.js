@@ -67,7 +67,7 @@ function hud() {
     <div class="tile" data-sheet="staff"><span class="ic">${ICON.staff}</span><h3>Staff</h3><p>${Object.keys(G.coaches).length}/5 coaches</p></div>
     <div class="tile" data-sheet="leagues"><span class="ic">${ICON.leagues}</span><h3>Rankings</h3><p>Promotions & champions</p></div>
     <div class="sbar" data-sheet="leagues"><span>My rank</span><b>${rankTxt(f)}</b></div>
-    <div class="sbar" data-hist><span>History</span><b>${ar ? `${ar.w}W-${ar.l}L-${ar.d}D` : '—'}</b></div>
+    <div class="sbar" data-hist><span>Club record</span><b>${G.clubRec.w}W-${G.clubRec.l}L-${G.clubRec.d}D</b></div>
     <div class="sbar" style="gap:6px"><button class="sm" data-sheet="money" style="flex:1">Finances</button><button class="sm" data-sheet="goals" style="flex:1">Goals</button><button class="sm" data-sheet="menu" style="flex:1">Menu</button></div>`;
     { const tt = $('[data-train]'); if (tt) tt.prepend(artCv); }
     $('#hovr').innerHTML = f ? `${ovr(f)}<small>OVERALL</small>` : '';
@@ -461,6 +461,7 @@ if (!load() || !G || !G.fighters) {
   $('#startg').onclick = () => { G.gymName = $('#gn').value.trim() || 'Iron Will MMA'; G.country = $('#gc').value; genPicks(); refreshRecruits(); G.log[0].text = `Welcome to ${G.gymName}. Rent is due every week — build the gym, build the fighters.`; save(); closeModal(); render(); showPicker(); };
 } else { careerFix(); if (G.picks) setTimeout(showPicker, 50); }
 render();
+HK.onReady(() => render());
 const hcv = $('#heroc');
 let lastT = performance.now();
 const labBox = $('#glabels'), labEls = new Map();

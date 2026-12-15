@@ -508,6 +508,7 @@ function applyResult(f, res) {
   f.rec.bk = f.rec.bk || { w: 0, l: 0, d: 0 }; if (opp) opp.rec.bk = opp.rec.bk || { w: 0, l: 0, d: 0 };
   f.rec[bucket][win ? 'w' : draw ? 'd' : 'l']++;
   if (opp) opp.rec[bucket][win ? 'l' : draw ? 'd' : 'w']++;
+  G.clubRec = G.clubRec || { w: 0, l: 0, d: 0 }; G.clubRec[win ? 'w' : draw ? 'd' : 'l']++;
   const finish = /KO|Sub/.test(res.method);
   // money
   const purse = fi.show + (win ? fi.win : 0);
