@@ -15,6 +15,7 @@ const PERKS = {
 };
 const CAMP = {
   int: { light: { n: 'Light camp', d: 'Fresher, fewer injuries, −1 all stats' }, normal: { n: 'Normal camp', d: 'Standard preparation' }, hard: { n: 'Hard camp', d: '+2 all stats, more fatigue & injuries' } },
+  cut: { safe: { n: 'Safe cut', d: '+4 cardio, −1 power & wrestling' }, normal: { n: 'Normal cut', d: 'Standard weight cut' }, hard: { n: 'Hard cut', d: '+3 power +2 wrestling (size edge), −5 cardio, 12% risk of missing weight' } },
   media: { respectful: { n: 'Respectful', d: '+5 morale, +1 hype' }, confident: { n: 'Confident', d: '+3 hype' }, trash: { n: 'Trash talk', d: '+7 hype, bigger PPV & fans, +2 power −2 defense (emotional)' } },
 };
 const GOALS = [

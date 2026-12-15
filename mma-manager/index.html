@@ -494,6 +494,14 @@ body.sheet #snav{display:grid!important}
 #hub{bottom:78px!important;grid-template-rows:1.25fr 1fr auto!important}
 #hub .chips{padding-right:0!important;flex-wrap:nowrap!important}
 #hub .chips button{flex:1 1 auto;padding:0 6px!important;font-size:11px!important;white-space:nowrap}
+#fs .mom{position:relative;width:150px;height:5px;margin:3px auto 0;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#fs .mom:after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff}
+#fs .mom i{position:absolute;top:0;bottom:0;transition:all .3s}#fs .mom i.r{background:linear-gradient(90deg,#ff3b2b,#ff8a3c)}#fs .mom i.b{background:linear-gradient(90deg,#4a8dff,#1d4fa3)}
+#fs .cutb{color:#ff4d3d;font-size:13px;text-shadow:0 0 6px rgba(255,0,0,.6)}
+#calls{position:absolute;left:50%;transform:translateX(-50%);bottom:66px;z-index:8;display:flex;gap:6px;align-items:center}
+#calls button{min-height:34px;padding:0 12px;border-radius:11px;font:900 italic 12px var(--cond);text-transform:uppercase;letter-spacing:.03em;color:#fff;background:rgba(14,12,15,.78);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#calls button.on{background:linear-gradient(135deg,#ff3b2b,#ff8a3c);border-color:transparent}
+#calls button.hot{border-color:#ff3b2b;box-shadow:0 0 14px rgba(255,59,43,.6);animation:rpb 1s infinite}
+#calls.cd button:not(.on){opacity:.4}#callcd{font:800 12px var(--cond);color:#ffb08a;min-width:24px}
 </style>
 </head>
 <body class="home">

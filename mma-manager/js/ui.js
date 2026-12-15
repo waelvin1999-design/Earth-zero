@@ -247,6 +247,7 @@ function campCard(f) {
   const c = f.fight.camp || {}, op = getF(f.fight.opp);
   return `<div class="card"><h3>Fight camp · vs ${esc(op ? op.last : '?')} · ${Math.max(0, f.fight.wk - G.t)}w</h3>
   <label class="mut">Intensity</label><select data-camp="int">${Object.entries(CAMP.int).map(([k, v]) => `<option value="${k}" ${(c.int || 'normal') === k ? 'selected' : ''}>${v.n} — ${v.d}</option>`).join('')}</select>
+  <label class="mut">Weight cut</label><select data-camp="cut">${Object.entries(CAMP.cut).map(([k, v]) => `<option value="${k}" ${(c.cut || 'normal') === k ? 'selected' : ''}>${v.n} — ${v.d}</option>`).join('')}</select>
   <label class="mut">Media approach</label><select data-camp="media"><option value="">Stay quiet</option>${Object.entries(CAMP.media).map(([k, v]) => `<option value="${k}" ${c.media === k ? 'selected' : ''}>${v.n} — ${v.d}</option>`).join('')}</select>
   <div class="row" style="margin-top:8px">${c.spar ? '<span class="chip g">Sparring partners ✓</span>' : `<button class="sm" data-campbuy="spar">Sparring partners ${money(campCost(f, 'spar'))}</button>`}${c.scout ? '<span class="chip g">Opponent scouted ✓</span>' : `<button class="sm" data-campbuy="scout">Scout tape ${money(campCost(f, 'scout'))}</button>`}</div>
   <p class="mut" style="font-size:11px">Partners: +2 striking/wrestling/BJJ. Scouting: +3 IQ, +2 defense, reveals exact opponent stats.</p></div>`;
@@ -423,8 +424,9 @@ function runQueue() {
   <div class="side">${fig(opp, 200).replace('<canvas', '<canvas data-flip="1"')}<div class="fname">${esc(fname(opp))}</div><div class="mut">${opp.nick ? '"' + esc(opp.nick) + '" · ' : ''}${opp.c} · ${rec(opp.rec.pro.w + opp.rec.pro.l ? opp.rec.pro : allRec(opp))}</div></div>
   </div></div>`, true);
   const go = watch => {
+    if (f.fight.camp && f.fight.camp.cut === 'hard' && !ci.miss && R() < .12) { f.fight.show = Math.round(f.fight.show * .8); f.morale -= 8; log(`⚖️ ${fname(f)} pushed the cut too far and MISSED WEIGHT (−20% purse).`, 'bad'); }
     const opt = { rounds: f.fight.rounds, plans: [$('#gp').value, autoPlan(opp)], mine: [true, false], title: f.fight.title, bk: p.lvl === 'bk' };
-    if (watch) { const m = makeFight(f, opp, opt); m.step(); watchFight(f, opp, p, m); }
+    if (watch) { const m = makeFight(f, opp, opt); m.tick(); watchFight(f, opp, p, m); }
     else finish(f, opp, p, simFight(f, opp, opt));
   };
   $('#quick').onclick = () => go(false); $('#watch').onclick = () => go(true);
@@ -434,12 +436,12 @@ function sizeFight(cv) { const dpr = Math.min(2, window.devicePixelRatio || 1); 
 function watchFight(f, opp, p, m) {
   let res = null; const evs = m.ev;
   modal(`<div id="fs"><canvas id="fightc"></canvas>
-  <div class="fhud"><div><div class="nm">${esc(f.last.toUpperCase())}</div><div class="bar"><i id="h0" style="width:100%;background:var(--grn)"></i></div><div class="bar" style="height:5px"><i id="s0" style="width:100%;background:var(--blu)"></i></div></div>
-  <div class="clock" id="clk">R1 5:00</div>
-  <div class="r"><div class="nm">${esc(opp.last.toUpperCase())}</div><div class="bar"><i id="h1" style="width:100%;background:var(--grn);left:auto;right:0"></i></div><div class="bar" style="height:5px"><i id="s1" style="width:100%;background:var(--blu);left:auto;right:0"></i></div></div></div>
+  <div class="fhud"><div><div class="nm">${esc(f.last.toUpperCase())}<span class="cutb" id="c0"></span></div><div class="bar"><i id="h0" style="width:100%;background:var(--grn)"></i></div><div class="bar" style="height:5px"><i id="s0" style="width:100%;background:var(--blu)"></i></div></div>
+  <div class="clock" id="clk">R1 5:00</div><div class="mom"><i id="mom"></i></div>
+  <div class="r"><div class="nm"><span class="cutb" id="c1"></span>${esc(opp.last.toUpperCase())}</div><div class="bar"><i id="h1" style="width:100%;background:var(--grn);left:auto;right:0"></i></div><div class="bar" style="height:5px"><i id="s1" style="width:100%;background:var(--blu);left:auto;right:0"></i></div></div></div>
   <div class="lower" id="pbp"><div>${esc(p.n)} — ${esc(fname(f))} vs ${esc(fname(opp))}</div></div>
   <div class="fctl"><button class="sm" data-sp="1">1×</button><button class="sm pri" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">Skip ⏭</button></div>
-  <div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
+  <div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
   const cv = $('#fightc'); sizeFight(cv);
   const v = makeFightView(f, opp, ['#b3261e', '#1d4fa3']); v.promo = p.n.toUpperCase(); v.bk = p.lvl === 'bk';
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
@@ -464,6 +466,8 @@ function watchFight(f, opp, p, m) {
   const hudU = e => {
     for (let k = 0; k < 2; k++) { const h = $('#h' + k); if (!h) return; h.style.width = Math.max(0, e.hp[k]) + '%'; h.style.background = e.hp[k] < 30 ? 'var(--red)' : e.hp[k] < 60 ? 'var(--gold)' : 'var(--grn)'; $('#s' + k).style.width = Math.max(0, e.st[k]) + '%'; }
     $('#clk').textContent = `R${e.r} ${e.tm}`;
+    if (e.mo !== undefined) { const mm = $('#mom'); const w = Math.abs(e.mo) / 2; mm.style.width = w + '%'; mm.style.left = e.mo > 0 ? (50 - w) + '%' : '50%'; mm.className = e.mo > 0 ? 'r' : 'b'; }
+    if (e.cuts) for (let k = 0; k < 2; k++) $('#c' + k).textContent = e.cuts[k] ? ' ✚'.repeat(Math.min(3, e.cuts[k])) : '';
     lines.unshift(e.txt); lines.length = Math.min(lines.length, 2);
     $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
   };
@@ -473,15 +477,15 @@ function watchFight(f, opp, p, m) {
   const showCorner = () => {
     paused = true;
     const hp = m.hp, st = m.st, rs = m.roundStats, me = rs.reduce((t, r) => t + r.filter(x => x[0] > x[1]).length - r.filter(x => x[0] < x[1]).length, 0);
-    const tip = hp[0] < 40 ? "You're hurt — survive this round." : st[0] < 40 ? 'Gas tank is low. Slow it down.' : me < 0 ? "You're losing on the cards. You need this round!" : me > 0 ? "You're up on the cards. Stay smart." : "It's close. Win the next round.";
+    const tip = m.cuts[0] >= 2 ? "That cut's bad — the doctor is watching. Get it closed or we lose this." : hp[0] < 40 ? "You're hurt — survive this round." : st[0] < 40 ? 'Gas tank is low. Slow it down.' : me < 0 ? "You're losing on the cards. You need this round!" : me > 0 ? "You're up on the cards. Stay smart." : "It's close. Win the next round.";
     $('#corner').innerHTML = `<div class="dlg" style="max-width:520px"><h2>Corner · after round ${m.r}</h2><p style="color:var(--gold)">"${tip}"</p>
     <p class="mut">Health ${Math.round(hp[0])}% · Stamina ${Math.round(st[0])}% — opponent ${Math.round(hp[1])}% / ${Math.round(st[1])}%</p>
     <select id="cplan">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${m.plans[0] === k ? 'selected' : ''}>Gameplan: ${v}</option>`).join('')}</select>
-    <div class="row" style="margin-top:8px;gap:6px"><button class="sm" data-pace="calm">Recover & breathe</button><button class="sm pri" data-pace="">Keep it up</button><button class="sm" data-pace="push">Push the pace!</button></div></div>`;
+    <div class="row" style="margin-top:8px;gap:6px">${m.cuts[0] ? '<button class="sm" data-pace="cut">🩹 Cutman: treat the cut</button>' : ''}<button class="sm" data-pace="calm">Recover & breathe</button><button class="sm pri" data-pace="">Keep it up</button><button class="sm" data-pace="push">Push the pace!</button></div></div>`;
     $('#corner').querySelectorAll('[data-pace]').forEach(b => b.onclick = e => {
       e.stopPropagation();
-      m.corner(0, { plan: $('#cplan').value, pace: b.dataset.pace }); m.aiCorner(1);
-      $('#corner').innerHTML = ''; m.step(); if (m.done) fin(); paused = false; nextAt = 0;
+      m.corner(0, { plan: $('#cplan').value, pace: b.dataset.pace, cutman: Object.keys(G.coaches || {}).length >= 3 ? 1 : 0 }); m.aiCorner(1);
+      $('#corner').innerHTML = ''; m.tick(); if (m.done && !m.live) fin(); paused = false; nextAt = 0;
     });
   };
   const loop = ts => {
@@ -489,6 +493,7 @@ function watchFight(f, opp, p, m) {
     const dt = Math.min(.05, (ts - last) / 1000); last = ts;
     introTick(dt);
     if (R3D.replaying && R3D.replaying()) nextAt = Math.max(nextAt, ts + 400);
+    if (!done && !paused && ts >= nextAt && i >= evs.length && m.live) m.tick();
     if (!done && !paused && ts >= nextAt && i < evs.length) {
       const e = evs[i++]; hudU(e);
       if (e.k === 'round') R3D.sfx.bell(1);
@@ -496,7 +501,7 @@ function watchFight(f, opp, p, m) {
       if (e.k === 'end') { R3D.sfx.bell(3); if (e.winner >= 0) v.celebrate = { w: e.winner, title: !!f.fight.title }; }
       for (const [ms, fn] of animEvent(v, e)) setTimeout(fn, ms / speed);
       nextAt = ts + ({ move: 500, round: 1600, bell: 1400, end: 600, ko: 2200 }[e.k] || 900) / speed;
-      if (i >= evs.length) {
+      if (i >= evs.length && !m.live) {
         if (!res && !m.done) setTimeout(showCorner, 900 / speed);
         else if (!res) fin();
         else { done = true; setTimeout(function ew() { R3D.replaying && R3D.replaying() ? setTimeout(ew, 300) : endWatch(); }, 1800 / speed); }
@@ -506,8 +511,14 @@ function watchFight(f, opp, p, m) {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+  let cdUntil = 0;
+  const CALLTXT = { pressure: 'Walk him down! Pressure!', takedown: 'Change levels — take him down!', body: 'Go to the body!', counter: "Make him miss, make him pay!", survive: 'Tie up, recover, survive!', finish: "He's hurt — FINISH HIM!" };
+  document.querySelectorAll('[data-call]').forEach(b => b.onclick = e => { e.stopPropagation(); const now = performance.now(); if (now < cdUntil || done || paused || !m.live) return;
+    m.call(0, b.dataset.call); cdUntil = now + 9000 / speed; lines.unshift('📣 Corner: "' + CALLTXT[b.dataset.call] + '"'); lines.length = 2; $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
+    document.querySelectorAll('[data-call]').forEach(x => x.classList.toggle('on', x === b)); });
+  const callTick = setInterval(() => { if (!$('#calls')) return clearInterval(callTick); if (done || ended) { $('#calls').style.display = 'none'; if (ended) { const fc = $('#fs .fctl'); fc && (fc.style.display = 'none'); } return; } const left = Math.max(0, cdUntil - performance.now()); $('#calls').classList.toggle('cd', left > 0 || done || paused); $('#callcd').textContent = left > 0 ? Math.ceil(left / 1000) + 's' : ''; if (!left) document.querySelectorAll('[data-call].on').forEach(x => x.classList.remove('on')); const fb = $('[data-call=finish]'); if (fb) fb.classList.toggle('hot', m.hp[1] < 45); }, 250);
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('pri', x === b)); });
-  $('#skip').onclick = () => { R3D.replayStop && R3D.replayStop(); introEnd(); $('#corner').innerHTML = ''; paused = false; while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
+  $('#skip').onclick = () => { R3D.replayStop && R3D.replayStop(); introEnd(); $('#corner').innerHTML = ''; paused = false; while (m.live) m.tick(); while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
 }
 
 function stamp(t) {

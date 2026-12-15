@@ -729,7 +729,7 @@ const R3D = (() => {
   function restore(st) { fx.all.forEach((c, i) => { const a = st[i], L = jl(c); c.root.position.set(a[0], a[1], a[2]); c.root.rotation.y = a[3];
     L.forEach((o, k) => { const b = 4 + k * 7; o.position.set(a[b], a[b + 1], a[b + 2]); o.quaternion.set(a[b + 3], a[b + 4], a[b + 5], a[b + 6]); }); }); }
   function rpEnd() { if (!fx || !fx.rp) return; restore(fx.rp.live); fx.rp = null; fx.ov && fx.ov.classList.remove('on'); }
-  const replaying = () => !!(fx && fx.rp);
+  const replaying = () => !!(fx && (fx.rp || (fx.koRT != null && !fx.rpDone)));
   function fightRender(canvas, v, dt) {
     if (!fx) return;
     if (!fit(fx.r, fx.cam, canvas, 1.75)) return;
