@@ -21,9 +21,10 @@ const SCOUT_TYPES = {
   gyms: { n: 'Local gyms', d: 'Visits boxing, wrestling & BJJ clubs' },
   shows: { n: 'Amateur shows', d: 'Works the smoker & amateur circuit' },
   youth: { n: 'Youth clubs', d: 'Finds kids 12-17 (needs Youth Academy)' },
-  abroad: { n: 'Overseas', d: 'Finds better, pricier talent abroad' },
+  abroad: { n: 'Overseas', d: 'Finds better, pricier talent abroad (needs Scouting Office L2)' },
 };
 const SCOUT_WAGE = [0, 90, 180, 320, 520, 850];
+const worldScout = () => facLvl('scout') >= 2; // new gyms recruit locally; an upgraded scouting office opens the world
 const WHERE = {
   gyms: ['at a boxing club in the city', 'rolling at a local BJJ academy', 'at a college wrestling room', 'sparring at a kickboxing gym', 'hitting pads at a leisure centre'],
   shows: ['after a big win at a smoker show', 'on an amateur card last weekend', 'losing a close one on an amateur show — but impressive', 'at an interclub event'],
@@ -32,7 +33,7 @@ const WHERE = {
 };
 function genScout() {
   const nm = genName(), st = clamp(Math.round(1 + R() * 2 + G.rep / 35 + gauss() * .6), 1, 5);
-  const type = pick(Object.keys(SCOUT_TYPES)), wage = Math.round(SCOUT_WAGE[st] * rf(.85, 1.2) / 10) * 10;
+  const type = pick(Object.keys(SCOUT_TYPES).filter(k => k !== 'abroad' || worldScout())), wage = Math.round(SCOUT_WAGE[st] * rf(.85, 1.2) / 10) * 10;
   return { id: 's' + (G.nextId++), name: `${nm.first} ${nm.last}`, st, type, wage, hire: Math.round(wage * rf(2, 4) / 50) * 50 };
 }
 const maxScouts = () => 1 + facLvl('scout');
@@ -48,12 +49,12 @@ function capOvr(f, mx) { const o = ovr(f); if (o > mx) { const k = mx / o; for (
 function scoutWeek() {
   for (const s of G.scouts) {
     if (R() > .14 + s.st * .06) continue;
-    const yth = s.type === 'youth' && facLvl('youth') > 0;
-    const f = capOvr(genFighter({ age: yth ? ri(12, 17) : s.type === 'shows' ? ri(17, 26) : ri(17, 30), quality: clamp(.08 + s.st * .09 + gauss() * .13 + (s.type === 'abroad' ? .08 : 0), 0, 1) }), 58);
+    const yth = s.type === 'youth' && facLvl('youth') > 0, abr = s.type === 'abroad' && worldScout();
+    const f = capOvr(genFighter({ age: yth ? ri(12, 17) : s.type === 'shows' ? ri(17, 26) : ri(17, 30), quality: clamp(.08 + s.st * .09 + gauss() * .13 + (abr ? .08 : 0), 0, 1), local: !abr }), 58);
     const noise = [16, 12, 8, 5, 2][s.st - 1];
     f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), 20, 99); f.scoutErr = noise;
-    const ask = Math.round(signCost(f).fee * rf(.8, 1.3) * (s.type === 'abroad' ? 1.4 : 1) / 50) * 50;
-    G.leads.push({ id: 'l' + G.nextId++, f, ask, where: pick(WHERE[yth ? 'youth' : s.type === 'youth' ? 'gyms' : s.type]), by: s.name, exp: 5 });
+    const ask = Math.round(signCost(f).fee * rf(.8, 1.3) * (abr ? 1.4 : 1) / 50) * 50;
+    G.leads.push({ id: 'l' + G.nextId++, f, ask, where: pick(WHERE[yth ? 'youth' : s.type === 'youth' || (s.type === 'abroad' && !abr) ? 'gyms' : s.type]), by: s.name, exp: 5 });
     log(`🔎 ${s.name} spotted ${fname(f)} ${G.leads[G.leads.length - 1].where}.`, 'good');
   }
   G.leads = G.leads.filter(l => --l.exp > 0);
@@ -75,7 +76,7 @@ function memberWeek() {
   if (G.fighters.length >= rosterCap() || G.events.length) return;
   if (G.t < 40 || G.t % 40 !== 0 || R() > .5) return;
   const gem = R() < .08;
-  const f = capOvr(genFighter({ age: ri(16, 31), quality: gem ? rf(.55, .85) : rf(0, .45) }), 44);
+  const f = capOvr(genFighter({ age: ri(16, 31), quality: gem ? rf(.55, .85) : rf(0, .45), local: true }), 44);
   f.diet = 'basic';
   G.events.push({ type: 'member', f, line: pick(['has been smashing the heavy bag every night', 'tapped two of your amateurs in open mat', 'never misses a class and is getting sharp', 'sparred one of your fighters and held his own', 'is built like a tank and hits hard']) });
 }
@@ -144,7 +145,7 @@ const untrained = () => G.fighters.filter(f => !f.inj && f.trained !== G.t);
 // ---- Starting picks ----
 function genPicks() {
   G.picks = [];
-  for (let i = 0; i < 6; i++) G.picks.push(capOvr(genFighter({ age: ri(16, 27), quality: rf(0, .7) }), ri(28, 44)));
+  for (let i = 0; i < 6; i++) G.picks.push(capOvr(genFighter({ age: ri(16, 27), quality: rf(0, .7), local: true }), ri(28, 44)));
 }
 function choosePick(id) {
   const f = (G.picks || []).find(x => x.id === id); if (!f) return;

@@ -30,9 +30,9 @@ function log(text, type = 'info') { G.log.unshift({ t: G.t, text, type }); if (G
 // ---------- Generation ----------
 // real, well-known fighters: never generate these exact names
 const REAL = new Set(['leon edwards', 'tom aspinall', 'paddy pimblett', 'michael bisping', 'darren till', 'conor mcgregor', 'jon jones', 'daniel cormier', 'israel adesanya', 'alex pereira', 'jose aldo', 'charles oliveira', 'max holloway', 'dustin poirier', 'justin gaethje', 'khabib nurmagomedov', 'islam makhachev', 'kamaru usman', 'colby covington', 'jorge masvidal', 'nate diaz', 'nick diaz', 'stipe miocic', 'francis ngannou', 'ciryl gane', 'tony ferguson', 'georges st-pierre', 'anderson silva', 'chuck liddell', 'randy couture', 'brock lesnar', 'cain velasquez', 'junior dos santos', 'fabricio werdum', 'robert whittaker', 'sean strickland', 'dricus du plessis', 'ilia topuria', 'alexander volkanovski', 'sean omalley', "sean o'malley", 'merab dvalishvili', 'aljamain sterling', 'henry cejudo', 'demetrious johnson', 'tj dillashaw', 'cody garbrandt', 'dominick cruz', 'belal muhammad', 'jack della maddalena', 'gilbert burns', 'leon edwards', 'jan blachowicz', 'jiri prochazka', 'glover teixeira', 'jamahal hill', 'magomed ankalaev', 'khamzat chimaev', 'arman tsarukyan', 'beneil dariush', 'michael chandler', 'eddie alvarez', 'frankie edgar', 'bj penn', 'matt hughes', 'rich franklin', 'forrest griffin', 'dan henderson', 'vitor belfort', 'lyoto machida', 'mauricio rua', 'rashad evans', 'quinton jackson', 'tito ortiz', 'ken shamrock', 'royce gracie', 'mark hunt', 'derrick lewis', 'curtis blaydes', 'tom duquesnoy', 'molly mccann', 'arnold allen', 'muhammad mokaev', 'lerone murphy', 'joe pyfer', 'chris weidman', 'luke rockhold', 'yoel romero', 'paulo costa', 'marvin vettori', 'jared cannonier', 'brandon moreno', 'deiveson figueiredo', 'alexandre pantoja', 'kai kara-france', 'petr yan', 'cory sandhagen', 'umar nurmagomedov', 'movsar evloev', 'yair rodriguez', 'brian ortega', 'calvin kattar', 'josh emmett', 'bryce mitchell', 'diego lopes', 'dan hooker', 'mateusz gamrot', 'renato moicano', 'shavkat rakhmonov', 'ian garry', 'stephen thompson', 'vicente luque', 'neil magny', 'kevin holland', 'sergei pavlovich', 'jailton almeida', 'alexander volkov', 'tai tuivasa']);
-function genName() {
+function genName(local) {
   for (let k = 0; k < 20; k++) {
-    const c = G && G.country && R() < .5 ? G.country : wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
+    const c = G && G.country && NAMES[G.country] && (local || R() < .5) ? G.country : wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
     const n = { c, first: pick(NAMES[c].f), last: pick(NAMES[c].l) };
     if (!REAL.has((n.first + ' ' + n.last).toLowerCase())) return n;
   }
@@ -47,7 +47,7 @@ function wcForWeight(w) { // walking weight -> class he'd cut to (≈8-12% cut)
 
 // opts: {age, quality(0..1), target(ovr for npc), wc}
 function genFighter(opts = {}) {
-  const nm = genName();
+  const nm = genName(opts.local);
   const ag = opts.age ?? ri(18, 30);
   const q = opts.quality ?? 0.4;
   // talent: hidden natural ability, skewed low; quality shifts it
@@ -162,7 +162,7 @@ function refreshRecruits() {
   for (let i = 0; i < n; i++) {
     const youth = yl > 0 && R() < .25 + yl * .12;
     const q = clamp(.15 + G.rep / 160 + sc * .06 + gauss() * .12, 0, 1);
-    const f = genFighter({ age: youth ? ri(12, 17) : ri(18, 31), quality: q });
+    const f = genFighter({ age: youth ? ri(12, 17) : ri(18, 31), quality: q, local: !(typeof worldScout === 'function' && worldScout()) });
     // scouting estimate of potential (noisy)
     const noise = [18, 12, 8, 5, 3][sc];
     f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), 20, 99);
