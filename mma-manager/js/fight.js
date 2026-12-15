@@ -42,7 +42,9 @@ function fightStats(f, mine, title) {
     if (c.media === 'trash') { s.pow += 2; s.def -= 2; }
     if (c.cut === 'hard') { s.pow += 3; s.wre += 2; s.car -= 5; s.chn -= 2; }
     if (c.cut === 'safe') { s.pow -= 1; s.wre -= 1; s.car += 4; }
+    if (typeof campLocStats === 'function') campLocStats(s, c);
   }
+  if (!mine && typeof diffOpp === 'function') { const d = diffOpp(); if (d) for (const [k] of ATTRS) s[k] += d; }
   if (f.lingering) s.spd -= 4;
   if (f.body) { s.pow += (f.body.mus - .45) * 12; s.car -= Math.max(0, f.body.fat - .25) * 20; s.spd -= Math.max(0, f.body.fat - .3) * 10; }
   s.reach = f.reach; s.h = f.h;
