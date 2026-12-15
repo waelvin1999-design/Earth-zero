@@ -59,8 +59,15 @@ const HK = (() => {
         for (const k of ['stand', 'cheer', 'sit']) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(arr(buf, 'c_' + k)), 3)); g.setAttribute('reg', new T.BufferAttribute(reg, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals(); g._shared = true; G.crowd[k] = g; } }
       { const si = G.body.attributes.skinIndex.array, sw = G.body.attributes.skinWeight.array, n = si.length / 4; G.dom = new Array(n);
         for (let i = 0; i < n; i++) { let b = 0; for (let k = 1; k < 4; k++) if (sw[i * 4 + k] > sw[i * 4 + b]) b = k; G.dom[i] = H.bones[si[i * 4 + b]]; } }
-      G.sc = new Uint8Array(arr(buf, 'b_sc')); G.bd = new Uint8Array(arr(buf, 'b_bd'));
+      G.sc = new Uint8Array(arr(buf, 'b_sc'));
+      G.needPalm = true; G.bd = new Uint8Array(arr(buf, 'b_bd'));
       [MA, MB, MC, MD] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC), imgData(H.maskD)]);
+      { const uv = G.body.attributes.uv.array, nr = G.body.attributes.normal.array; G.palm = {};
+        for (const sd of ['l', 'r']) { const d = new T.Vector3(); let n = 0;
+          for (let i = 0; i < G.dom.length; i++) { const b = G.dom[i]; if (!b.endsWith('_' + sd) || !/^(index|middle|ring|pinky)_03/.test(b)) continue;
+            const px = Math.min(1023, Math.max(0, Math.floor(uv[i * 2] * 1024))), py = Math.min(1023, Math.max(0, Math.floor((1 - uv[i * 2 + 1]) * 1024)));
+            if (MB[(py * 1024 + px) * 4] > 120) { d.x += nr[i * 3]; d.y += nr[i * 3 + 1]; d.z += nr[i * 3 + 2]; n++; } }
+          G.palm[sd] = n ? d.negate().normalize() : new T.Vector3(0, 0, 1); } }
       H.bin = null;
       kit.ready = true; kit.cbs.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } });
     } catch (e) { console.error('human load failed', e); kit.ok = false; }
@@ -69,14 +76,16 @@ const HK = (() => {
   // ---- skin texture compositing (cached per look) ----
   const texCache = new Map();
   const hex = c => { const o = new T.Color(c); return [o.r * 255, o.g * 255, o.b * 255]; };
+  const lightOf = h => { const c = parseInt(String(h || '#222').slice(1), 16), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return (Math.max(r, g, b) + Math.min(r, g, b)) / 510; };
   const hash = s => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const sst = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
   // fill in hairstyle / beard / tattoo / eye colour deterministically for any look (old saves, NPCs)
   function fillLook(look, fid) {
-    if (look.hs != null && look.bs != null && look.tat != null && look.eye) return look;
-    const q = rng(hash(fid || look.skin + look.hair)), dk = 1 - new T.Color(look.skin).getHSL({}).l;
-    if (look.hs == null && dk > .5 && new T.Color(look.hair || '#222').getHSL({}).l > .25) look.hair = ['#1b1410', '#222', '#2a1a10'][Math.floor(q() * 3)];
+    if (look.hfix && look.hs != null && look.bs != null && look.tat != null && look.eye) return look;
+    const q = rng(hash(fid || look.skin + look.hair)), dk = 1 - lightOf(look.skin);
+    if (!look.hfix && dk > .45 && lightOf(look.hair) > .2) look.hair = ['#1b1410', '#222', '#2a1a10'][Math.floor(q() * 3)];
+    look.hfix = 1;
     if (look.hs == null) look.hs = look.bald ? (q() < .6 ? 0 : 1) : dk > .55 ? [1, 1, 2, 4, 4, 7, 0, 6][Math.floor(q() * 8)] : [1, 2, 2, 3, 3, 5, 6, 8, 1, 2][Math.floor(q() * 10)];
     if (look.bs == null) look.bs = look.beard ? [1, 2, 2, 3, 4, 5][Math.floor(q() * 6)] : q() < .35 ? 1 : 0;
     if (look.tat == null) { const t = q(); look.tat = t < .45 ? 0 : t < .6 ? 1 : t < .72 ? 2 : t < .82 ? 4 : t < .92 ? 3 : 7; look.tsd = Math.floor(q() * 1e6); }
@@ -126,12 +135,12 @@ const HK = (() => {
     if (texCache.has(key)) return texCache.get(key);
     const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
     const x = cv.getContext('2d'), id = x.createImageData(S, S), d = id.data;
-    const sk = hex(look.skin), hr = hex(look.hair || '#222');
+    const sk = hex(look.skin).map((v, i, a) => { const L = (a[0] + a[1] + a[2]) / 765; return Math.min(255, v * (L < .3 ? 1.28 : L < .42 ? 1.1 : 1)); }), hr = hex(look.hair || '#222');
     const lum = (sk[0] * .3 + sk[1] * .59 + sk[2] * .11) / 255;
     const hs = look.hs, hairA = [.12, .8, .92, .95, .95, .25, .9, .95, .95][hs] ?? .9;
-    const bs = look.bs, beardA = [0, .35, .75, .95, 0, .3][bs] || 0, gtA = bs === 4 || bs === 5 ? .92 : 0;
+    const bs = look.bs, beardA = [0, .22, .75, .95, 0, .22][bs] || 0, gtA = bs === 4 || bs === 5 ? .72 : 0;
     const brow = hex(new T.Color(look.hair || '#222').multiplyScalar(lum > .5 ? .7 : .5));
-    const tq = rng(look.tsd || 1), k1 = 30 + tq() * 50, k2 = 20 + tq() * 40, k3 = 25 + tq() * 45, k4 = 15 + tq() * 30, tat = look.tat || 0;
+    const tq = rng(look.tsd || 1), k1 = 30 + tq() * 50, k2 = 20 + tq() * 40, k3 = 25 + tq() * 45, k4 = 15 + tq() * 30, tat = 0;
     const ink = [28, 34, 46], inkA = .78 - lum * .1;
     const cs = cav;
     let seed = 1;
@@ -214,7 +223,7 @@ const HK = (() => {
   function hairGeo(hs) { const f = HAIRW[hs]; if (!f) return null; return shell('hair' + hs, (i, x, y, z) => { const s = G.sc[i] / 255; return s < .12 ? -1 : f(s, x, y, z) * sst(.12, .55, s); }); }
   function beardGeo(bs) {
     if (bs !== 2 && bs !== 3 && bs !== 4) return null;
-    return shell('beard' + bs, (i, x, y, z) => { let s = G.bd[i] / 255; if (bs === 4) s *= sst(.03, .017, Math.abs(x)); return s < .2 ? -1 : (bs === 3 ? .008 : .0035) * sst(.2, .6, s); });
+    return shell('beard' + bs, (i, x, y, z) => { let s = G.bd[i] / 255; if (bs === 4) s *= sst(.03, .017, Math.abs(x)); return s < .2 ? -1 : (bs === 3 ? .007 : bs === 4 ? .0018 : .003) * sst(.2, .6, s); });
   }
 
   // ---- build a human for a procedural rig ----
@@ -231,9 +240,9 @@ const HK = (() => {
     const skel = new T.Skeleton(bones); body.bind(skel);
     const parts = [body];
     const add = (g, m) => { const s = new T.SkinnedMesh(g, m); s.bind(skel, body.bindMatrix); parts.push(s); return s; };
-    add(G.eyes, new T.MeshStandardMaterial({ color: '#cdc4b8', roughness: .25 }));
-    const shc = new T.Color(look.shorts || '#333'), dark = shc.getHSL({}).l > .45;
-    const shorts = add(G.shorts, [new T.MeshStandardMaterial({ color: shc, roughness: .7, side: T.DoubleSide }), new T.MeshStandardMaterial({ color: dark ? '#141414' : '#ececec', roughness: .6, side: T.DoubleSide })]);
+    add(G.eyes, new T.MeshStandardMaterial({ color: '#b9afa3', roughness: .35 }));
+    const shc = new T.Color(look.shorts || '#333'), dark = lightOf(look.shorts) > .45;
+    const shorts = add(G.shorts, [new T.MeshStandardMaterial({ color: shc, roughness: .7, side: T.DoubleSide }), new T.MeshStandardMaterial({ color: shc.clone().multiplyScalar(dark ? .55 : .5), roughness: .6, side: T.DoubleSide })]);
     const gc = o.noGloves ? '#f1f1f1' : (o.gloves || '#b3261e');
     const gloves = add(G.gloves, [new T.MeshStandardMaterial({ color: gc, roughness: o.noGloves ? .9 : .45 }), new T.MeshStandardMaterial({ color: o.noGloves ? '#e8e8e8' : '#1b1b1b', roughness: .6 })]);
     const hairM = new T.MeshStandardMaterial({ color: new T.Color(look.hair || '#222').multiplyScalar(.85), map: strandTex(), roughness: .78 });
@@ -257,7 +266,7 @@ const HK = (() => {
     const pup = new T.MeshBasicMaterial({ color: '#050505' });
     const irisM = [];
     for (const [j, e] of H.eyes.entries()) {
-      const ic = new T.Mesh(new T.CircleGeometry(H.eyeR * .5, 16), iris); ic.position.set(e[0], e[1], e[2] + H.eyeR * .93).sub(HP[BI.head]); hb.add(ic);
+      const ic = new T.Mesh(new T.CircleGeometry(H.eyeR * .56, 18), iris); ic.position.set(e[0], e[1], e[2] + H.eyeR * 1.01).sub(HP[BI.head]); hb.add(ic);
       const pc = new T.Mesh(new T.CircleGeometry(H.eyeR * .2, 12), pup); pc.position.copy(ic.position); pc.position.z += .0004; hb.add(pc); irisM.push([ic, pc, j, ic.position.clone()]);
     }
     // body shape morphs
@@ -267,7 +276,7 @@ const HK = (() => {
     gm[`${mk}_ave`] = a * (1 - b); gm[`ave_${wk}`] = (1 - a) * b; gm[`${mk}_${wk}`] = a * b;
     const setM = (mesh, keys, vals) => { mesh.morphTargetInfluences = keys.map(k => vals[k] || 0); };
     const hv = hash(o.fid || look.skin + look.hair), q = rng(hv), rv = [...Array(40)].map(() => q() * 2 - 1), r = i => rv[i];
-    const cty = o.cty || '', dk = 1 - (new T.Color(look.skin).getHSL({}).l);
+    const cty = o.cty || '', dk = 1 - (lightOf(look.skin));
     const fv = { ...gm, afr: Math.max(0, Math.min(1, (dk - .55) * 3)), asn: ['JPN', 'KOR', 'CHN'].includes(cty) ? .9 : 0,
       square: r(1) * .6, oval: r(2) * .4, chin: r(3) * .5, jaw: .2 + r(4) * .4, nose: r(5) * .5, cheek: r(6) * .5, brow: .3 + r(7) * .3, lips: r(8) * .3, age: Math.max(0, ((o.age || 25) - 30) / 14),
       [['round', 'rect', 'diamond', 'tri'][Math.floor((r(9) + 1) * 1.999)]]: .3 + (r(10) + 1) * .3,
@@ -279,12 +288,13 @@ const HK = (() => {
     irisM.forEach(([ic, pc, j, base]) => { const d = [0, 0, 0]; H.morphs.forEach((k, mi) => { const w = fv[k] || 0; if (w) for (let c = 0; c < 3; c++) d[c] += G.eyeMD[mi][j][c] * w; }); ic.position.copy(base).add(new T.Vector3(...d)); pc.position.copy(ic.position); pc.position.z += .0004; });
     // fists
     const fist = (side) => {
-      for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) for (let s = 1; s <= 3; s++) {
-        const bn = bones[BI[`${f}_0${s}_${side}`]]; if (!bn) continue;
-        const nx = BI[`${f}_0${s + 1}_${side}`], dir = (nx != null ? HP[nx].clone() : HP[BI[`${f}_0${s}_${side}`]].clone().multiplyScalar(2).sub(HP[BI[`${f}_0${s - 1}_${side}`] ?? BI['hand_' + side]])).sub(HP[BI[`${f}_0${s}_${side}`]]).normalize();
-        const palm = HP[BI['index_01_' + side]].clone().sub(HP[BI['pinky_01_' + side]]).normalize();
-        const ax = palm.multiplyScalar(side === 'l' ? 1 : -1);
-        bn.quaternion.setFromAxisAngle(ax, f === 'thumb' ? .5 : [0, 1.35, 1.5, 1.2][s]);
+      const pm = G.palm[side];
+      for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) for (let st = 1; st <= 3; st++) {
+        const id = BI[`${f}_0${st}_${side}`]; if (id == null) continue; const bn = bones[id], nx = BI[`${f}_0${st + 1}_${side}`];
+        const d = (nx != null ? HP[nx].clone() : HP[id].clone().multiplyScalar(2).sub(HP[BI[`${f}_0${st - 1}_${side}`] ?? BI['hand_' + side]])).sub(HP[id]).normalize();
+        const tgt = f === 'thumb' ? HP[BI['middle_02_' + side]].clone().sub(HP[id]).normalize().add(pm.clone().multiplyScalar(.6)) : pm;
+        const pp = tgt.clone().addScaledVector(d, -d.dot(tgt)).normalize(), ax = new T.Vector3().crossVectors(d, pp).normalize();
+        bn.quaternion.setFromAxisAngle(ax, f === 'thumb' ? [0, .55, .6, .5][st] : [0, 1.4, 1.55, 1.2][st]);
       }
     };
     fist('l'); fist('r');
@@ -309,6 +319,7 @@ const HK = (() => {
     bone.quaternion.setFromUnitVectors(bd, Q.d);
     outW.copy(parentW).multiply(bone.quaternion);
   }
+  const TW = { f: new T.Vector3(), p: new T.Vector3(), w: new T.Vector3(), c: new T.Vector3(), side: new T.Vector3(), dn: new T.Vector3(0, -.6, 0) };
   const hand0 = new T.Vector3(0, -.27, 0), foot0 = new T.Vector3(0, -.43, 0);
   function sync(c) {
     const h = c.hm; if (!h) return;
@@ -333,6 +344,12 @@ const HK = (() => {
       const cw = new T.Quaternion().copy(wSp).multiply(B[BI['clavicle_' + s]].quaternion);
       aim(B[BI['upperarm_' + s]], cw, bind['ua' + s], tv.copy(P.e[i]).sub(P.s[i]), W1);
       aim(B[BI['lowerarm_' + s]], W1, bind['la' + s], tv.copy(P.h[i]).sub(P.e[i]), W2);
+      { const fw = TW.f.copy(bind['la' + s]).applyQuaternion(W2), pw = TW.p.copy(G.palm[s]).applyQuaternion(W2);
+        const want = TW.w; // palm faces the body midline (and a little down)
+        TW.side.set(s === 'l' ? -1 : 1, 0, 0).applyQuaternion(Q.b); want.copy(TW.side).add(TW.dn);
+        pw.addScaledVector(fw, -fw.dot(pw)); want.addScaledVector(fw, -fw.dot(want));
+        let ang = 0; if (pw.lengthSq() > 1e-5 && want.lengthSq() > 1e-5) { pw.normalize(); want.normalize(); ang = Math.atan2(TW.c.crossVectors(pw, want).dot(fw), pw.dot(want)); }
+        B[BI['hand_' + s]].quaternion.setFromAxisAngle(bind['la' + s], Math.max(-2.4, Math.min(2.4, ang))); }
       aim(B[BI['thigh_' + s]], wPel, bind['th' + s], tv.copy(P.k[i]).sub(P.hp[i]), W1);
       aim(B[BI['calf_' + s]], W1, bind['ca' + s], tv.copy(P.f[i]).sub(P.k[i]), W2);
     });

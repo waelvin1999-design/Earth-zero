@@ -5,6 +5,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 let sheet = null, selF = null, selPromo = 'ckr', selWc = 'LW', fightQueue = [], fightOn = false;
 const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICON = {
+  train: I('<path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 11.5l3-3M18.5 21.5l3-3"/>'),
+  goals: I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
+  fighter: I('<circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>'),
   roster: I('<circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>'),
   offers: I('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
   scout: I('<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>'),
@@ -85,11 +88,40 @@ function render() {
   const sh = $('#sheet');
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); return; }
   const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, train: vTrain };
-  $('#stitle').textContent = TITLES[sheet];
+  $('#stitle').innerHTML = `<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${TITLES[sheet]}</b><small>${esc(subTitle(sheet))}</small></span>`;
+  sh.dataset.k = sheet;
   $('#sbody').innerHTML = views[sheet]();
+  enhanceSelects(sh);
   sh.classList.toggle('wide', sheet === 'fighter');
   sh.classList.add('on'); $('#veil').classList.add('on');
   drawPortraits(sh);
+}
+function subTitle(k) {
+  const unt = untrained().length, cf = (G.coaches && Object.values(G.coaches).filter(Boolean).length) || 0;
+  return ({ train: unt ? `${unt} fighter${unt > 1 ? 's' : ''} still to train this week` : 'Everyone has trained this week',
+    roster: `${G.fighters.length} of ${rosterCap()} roster spots signed`, offers: G.offers.length ? `${G.offers.length} offer${G.offers.length > 1 ? 's' : ''} on the table` : 'No offers this week',
+    scout: `${(G.scouts || []).length} scout${(G.scouts || []).length === 1 ? '' : 's'} on the road · ${(G.leads || []).length} report${(G.leads || []).length === 1 ? '' : 's'}`,
+    fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: 'Promotions, champions and the rankings',
+    money: `${money(G.money)} in the bank`, news: 'Everything happening at the gym', goals: `${(G.goals || []).length} of ${GOALS.length} milestones complete`,
+    menu: `${G.gymName} · save slot ${G.slot || 1}`, fighter: (getF(selF) ? fname(getF(selF)) : '') })[k] || '';
+}
+// ---- custom picker replaces native <select> dropdowns everywhere ----
+function enhanceSelects(root) {
+  root.querySelectorAll('select:not([data-enh])').forEach(s => {
+    s.dataset.enh = 1; s.style.display = 'none';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pick' + (s.disabled ? ' off' : ''); b.disabled = s.disabled;
+    const lab = () => { const o = s.options[s.selectedIndex]; b.innerHTML = `<span>${esc(o ? o.text : '')}</span><i></i>`; };
+    lab(); s.after(b); s._lab = lab;
+    b.onclick = e => { e.stopPropagation(); openPicker(s); };
+  });
+}
+function openPicker(s) {
+  const lb = s.closest('.card, .dlg, #tpanel')?.querySelector('label, h3'), title = s.dataset.title || (s.previousElementSibling && s.previousElementSibling.tagName === 'LABEL' ? s.previousElementSibling.textContent : '') || 'Choose';
+  const ov = document.createElement('div'); ov.id = 'picker';
+  ov.innerHTML = `<div class="pk"><div class="pkh"><b>${esc(title)}</b><button class="x" data-pkx>✕</button></div><div class="pkl">${[...s.options].map((o, i) => `<button class="pko ${i === s.selectedIndex ? 'on' : ''}" data-pki="${i}"><span class="pkt">${esc(o.text)}</span>${o.dataset.d ? `<small>${esc(o.dataset.d)}</small>` : ''}<i></i></button>`).join('')}</div></div>`;
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
+  const close = () => { ov.classList.remove('on'); setTimeout(() => ov.remove(), 180); };
+  ov.onclick = e => { const t = e.target.closest('[data-pki]'); if (t) { s.selectedIndex = +t.dataset.pki; s._lab && s._lab(); s.dispatchEvent(new Event('change', { bubbles: true })); s.dispatchEvent(new Event('input', { bubbles: true })); close(); } else if (e.target === ov || e.target.closest('[data-pkx]')) close(); };
 }
 function drawPortraits(root) { root.querySelectorAll('canvas[data-fig]').forEach(c => { const id = c.dataset.fig, f = getF(id) || G.recruits.find(r => r.id === id) || (G.picks || []).find(r => r.id === id) || (G.leads || []).map(l => l.f).find(r => r.id === id) || (G.events || []).map(e => e.f).find(r => r && r.id === id); if (f) portrait(c, f); }); }
 function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
@@ -271,6 +303,7 @@ document.addEventListener('click', e => {
   if ('export' in d) { $('#savebox').value = exportSave(); return; }
   if ('copy' in d) { navigator.clipboard?.writeText($('#savebox').value).then(() => toast('Copied'), () => { $('#savebox').select(); toast('Select and copy manually'); }); return; }
   if ('import' in d) { try { importSave($('#savebox').value); toast('Save loaded'); closeSheet(); } catch (er) { toast('That code is not a valid save'); } return; }
+  if (d.tf) { const f = G.fighters.find(x => String(x.id) === d.tf); if (f) { f.focus = d.tk; save(); render(); } return; }
   if ('tquit' in d) { save(); closeSheet(); showTitle(d.tquit || undefined); return; }
   if ('msave' in d) { save(); toast('Saved to slot ' + (G.slot || 1)); return; }
   if ('new' in d) { confirmBox('Start a new career? Your current save will be lost.', () => { newGame($('#newname').value.trim() || 'Iron Will MMA', $('#newcountry').value); closeSheet(); showPicker(); }); return; }
@@ -318,11 +351,17 @@ function showPicker() {
   <div style="margin-top:4px">${(f.tt || []).map(ttChip).join('')}</div><div class="row" style="margin-top:4px"><span class="mut sp">${f.traits.length ? f.traits.slice(0, 1).map(t => TRAITS[t].n).join('') + (f.traits.length > 1 ? ' +?' : '') : 'No obvious traits'}</span><button class="sm pri" data-pick="${f.id}">Sign</button></div></div>`).join('')}</div></div></div>`, true);
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { choosePick(b.dataset.pick); closeModal(); heroIdx = 0; render(); toast('Now hit Training, then advance the week'); });
 }
+const FOC_UI = { balanced: ['BAL', 'All-round'], striking: ['STR', 'Striking · speed · defence'], grappling: ['BJJ', 'Submissions'], wrestling: ['WRS', 'Takedowns · cardio'], strength: ['PWR', 'Power · chin'], cardio: ['CAR', 'Cardio · speed'], sparring: ['SPR', 'IQ · defence · risky'], film: ['IQ', 'Fight IQ · defence'], rest: ['RST', 'Recover fatigue'] };
 function vTrain() {
-  if (!G.fighters.length) return '<p>No fighters yet — find some in Scouting.</p>';
-  return `<div class="row" style="margin-bottom:6px"><span class="mut sp">Every fighter needs a session each week to improve. Choose a focus, then hit Train. Untrained fighters just rest.</span><button class="pri" data-trainall>Train all</button></div>
-  <div class="grid">${G.fighters.map(f => { const done = f.trained === G.t; return `<div class="card"><div class="frow">${fig(f, 54)}<div class="sp"><h3 style="margin:0">${esc(fname(f))}</h3><div class="mut">${bodyType(f)} · ${f.wt} lb · fatigue <b style="color:${f.fatigue > 60 ? 'var(--red)' : f.fatigue > 35 ? 'var(--gold)' : 'var(--grn)'}">${Math.round(f.fatigue)}</b>${f.fight ? ` · fight in ${f.fight.wk - G.t}w` : ''}</div></div><div class="ovr">${ovr(f)}<small>OVR</small></div></div>
-  ${f.inj ? `<p class="neg">Injured: ${esc(f.inj.n)} (${f.inj.wk}w) — rehab only</p>` : `<div class="row" style="gap:6px;margin-top:4px"><select data-tfocus="${f.id}" style="flex:1" ${done ? 'disabled' : ''}>${Object.entries(FOCUS).map(([k, v]) => `<option value="${k}" ${f.focus === k ? 'selected' : ''}>${v.n}${v.inj > 1.5 ? ' (injury risk!)' : ''}</option>`).join('')}</select>${done ? '<span class="chip g">✓ Trained</span>' : `<button class="sm pri" data-trainf="${f.id}">Train</button>`}</div>${done && f.lastGain ? `<p class="mut" style="margin:4px 0 0;color:var(--grn)">${esc(f.lastGain)}</p>` : ''}`}</div>`; }).join('')}</div>`;
+  if (!G.fighters.length) return '<div class="empty"><b>No fighters yet</b><span>Sign your first prospect in Scouting.</span></div>';
+  const unt = untrained().length;
+  return `<div class="trhead"><p class="mut">Pick a focus for each fighter, then train. Untrained fighters just rest.</p>${unt ? `<button class="pri big" data-trainall>Train all (${unt})</button>` : '<span class="chip g">✓ All trained</span>'}</div>
+  <div class="trlist">${G.fighters.map(f => { const done = f.trained === G.t, fat = Math.round(f.fatigue), fc = fat > 60 ? 'var(--red)' : fat > 35 ? 'var(--gold)' : 'var(--grn)';
+    return `<div class="card trc ${done ? 'done' : ''}"><div class="trl">${fig(f, 64)}<div class="sp"><h3>${esc(fname(f))}</h3><div class="mut">${bodyType(f)} · ${f.wt} lb${f.fight ? ` · <b style="color:var(--gold)">fight in ${f.fight.wk - G.t}w</b>` : ''}</div>
+      <div class="fatb"><span>Fatigue</span><div><i style="width:${Math.min(100, fat)}%;background:${fc}"></i></div><b style="color:${fc}">${fat}</b></div></div><div class="ovr">${ovr(f)}<small>OVR</small></div></div>
+    ${f.inj ? `<div class="injbox">Injured: ${esc(f.inj.n)} · ${f.inj.wk} weeks — rehab only</div>` : done ? `<div class="trdone"><span class="chip g">✓ Trained · ${esc(FOCUS[f.focus]?.n || '')}</span>${f.lastGain ? `<span class="gain">${esc(f.lastGain)}</span>` : ''}</div>`
+      : `<div class="foc">${Object.entries(FOCUS).map(([k, v]) => `<button class="ft ${f.focus === k ? 'on' : ''} ${v.inj > 1.5 ? 'risk' : ''}" data-tf="${f.id}" data-tk="${k}"><b>${FOC_UI[k] ? FOC_UI[k][0] : k.slice(0, 3).toUpperCase()}</b><span>${v.n}</span><small>${FOC_UI[k] ? FOC_UI[k][1] : ''}</small></button>`).join('')}</div>
+      <button class="pri trb" data-trainf="${f.id}">Train ${esc(FOCUS[f.focus]?.n || '')}</button>`}</div>`; }).join('')}</div>`;
 }
 $('#hprev').onclick = () => { heroIdx--; render(); };
 $('#hnext').onclick = () => { heroIdx++; render(); };
@@ -345,7 +384,7 @@ function negDlg(o) {
   const upd = () => { const p = +$('#negp').value, k = 1 + p / 100, c = negChance(o, f, p); $('#negv').textContent = `+${p}%`; $('#nega').textContent = `${money(Math.round(o.show * k / 50) * 50)} + ${money(Math.round(o.win * k / 50) * 50)}`; $('#negc').textContent = Math.round(c * 100) + '%'; $('#negc').style.color = c > .6 ? 'var(--grn)' : c > .3 ? 'var(--gold)' : 'var(--red)'; };
   $('#negp').oninput = upd; upd(); $('#negx').onclick = closeModal;
 }
-function modal(html, full) { $('#modal').innerHTML = full ? html : `<div class="dlg">${html}</div>`; $('#modal').classList.add('on'); drawPortraits($('#modal')); }
+function modal(html, full) { $('#modal').innerHTML = full ? html : `<div class="dlg">${html}</div>`; $('#modal').classList.add('on'); drawPortraits($('#modal')); enhanceSelects($('#modal')); }
 function closeModal() { $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; fightOn = false; if (R3D.ok) R3D.fightDispose(); }
 function confirmBox(msg, ok) {
   modal(`<p>${esc(msg)}</p><div class="row"><span class="sp"></span><button id="cno">Cancel</button><button class="pri" id="cyes">Confirm</button></div>`);
