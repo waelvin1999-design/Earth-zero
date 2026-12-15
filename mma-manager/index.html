@@ -435,6 +435,66 @@ body{background:radial-gradient(120% 90% at 30% 10%,#1d0d0d,#09080a)}
 #rpov b{position:absolute;top:12%;left:3%;font:900 italic 20px var(--cond);letter-spacing:.12em;color:#fff;padding:4px 12px;background:linear-gradient(90deg,#ff3b2b,#a0140a);border-radius:4px;animation:rpb 1s steps(2) infinite}
 @keyframes rpb{50%{opacity:.55}}
 </style>
+<style id="skin5">
+/* ===== concept layout: logo + stat pill, hero left, 3D deck right, nav rail + angled panel ===== */
+#top{background:linear-gradient(180deg,rgba(9,8,10,.85),rgba(9,8,10,0))!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;height:60px!important;gap:18px}
+#top .cal{display:none}
+#top .logo{font:900 italic 24px var(--cond);text-transform:uppercase;letter-spacing:-.01em;white-space:nowrap;max-width:26vw;overflow:hidden;text-overflow:ellipsis;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#top .logo span{margin-left:.25em;background:linear-gradient(90deg,#ff3b2b,#ff9a3c);-webkit-background-clip:text;background-clip:text;color:transparent}
+#top .tl{flex:1;min-width:0;opacity:.9}#top .tl .lab{font-size:10px}
+#top .stats{margin-left:auto;display:flex;gap:16px;padding:7px 16px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#top .st span{font:700 9px system-ui;letter-spacing:.16em;color:#a49a9b}#top .st b{font:800 15px system-ui;white-space:nowrap}#top .st b small{font-size:9px;color:#a49a9b}
+#top .st svg{display:none}
+#shade{background:radial-gradient(70% 90% at 18% 60%,rgba(9,8,10,0),rgba(9,8,10,.55)),linear-gradient(270deg,rgba(9,8,10,.9) 0%,rgba(9,8,10,.55) 55%,rgba(9,8,10,.15) 100%)!important}
+body.home #crumb{display:none}
+/* hero on the left */
+#hero{left:0!important;right:auto!important;width:36vw!important;top:60px!important}
+#hero .plate{left:max(18px,env(safe-area-inset-left));right:auto!important;bottom:14px!important;text-align:left}
+#hero .plate .pn{font:900 italic 34px/.9 var(--cond)!important}
+#hero .plate .pbar{margin:6px auto 4px 0!important}
+#hero .plate .pd{font-size:11px;color:#ff9a3c}
+#hero .hovr{right:auto!important;left:max(18px,env(safe-area-inset-left));top:8px}
+#hprev{left:6px}#hnext{right:6px;left:auto}
+/* 3D deck on the right */
+#hub{left:auto!important;right:max(16px,env(safe-area-inset-right))!important;top:70px!important;bottom:12px!important;width:min(60vw,760px)!important;display:grid!important;grid-template-columns:repeat(6,1fr)!important;grid-template-rows:1.25fr 1fr auto!important;gap:12px!important;transform-origin:100% 50%!important;transform:perspective(1100px) rotateY(calc(-11deg + var(--ty,0deg))) rotateX(calc(4deg + var(--tx,0deg)))!important}
+#hub .tile{grid-column:span 2;padding:12px 14px!important;justify-content:flex-start!important}
+#hub .tile.big,#hub .tile.tr{grid-column:span 3}
+#hub .tile .ic{position:relative!important;top:auto!important;right:auto!important;display:inline-grid;place-items:center;width:30px;height:30px;padding:0!important;margin-bottom:auto}
+#hub .tile .ic svg{width:16px!important;height:16px!important}
+#hub .tile h3{margin-top:8px!important}
+#hub .tile .k{position:absolute;right:14px;bottom:8px;font:900 34px system-ui;color:#fff;transform:translateZ(40px);text-shadow:0 6px 18px rgba(0,0,0,.4)}
+#hub .tile.big{background:linear-gradient(150deg,#ff3b2b,#9a1a0d 65%,#3a0805)!important;border:0!important;box-shadow:0 22px 44px rgba(255,59,43,.32),inset 0 1px 0 rgba(255,255,255,.3)!important}
+#hub .tile.big .ic{background:rgba(255,255,255,.2)!important;box-shadow:none}
+#hub .tile.big p{color:#ffd9d0!important}
+#hub .tile.big .vs{position:absolute;right:14px;top:6px;font:900 italic 54px system-ui;color:rgba(255,255,255,.16);transform:translateZ(20px)}
+#hub .tile .bar{position:relative;margin-top:10px;height:5px;border-radius:3px;background:rgba(255,255,255,.12);transform:translateZ(18px)}#hub .tile .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ff3b2b,#ff9a3c)}
+#hub .tile.tr{background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 60%,rgba(0,0,0,.25))!important;box-shadow:0 18px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)!important}
+#hub .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding-right:250px;transform:translateZ(10px)}
+#hub .chips button{min-height:30px;padding:0 12px;border-radius:10px;font:800 italic 12px var(--cond);text-transform:uppercase;letter-spacing:.04em;color:#d8cfcf;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+#hub .chips em,#snav em{font-style:normal;margin-left:6px;padding:0 6px;border-radius:8px;background:linear-gradient(135deg,#ff3b2b,#ff8a3c);color:#fff;font-size:11px}
+#hub.fly .chips{animation:flyin .7s .45s cubic-bezier(.2,.9,.3,1.15) both}
+/* nav rail + angled panel for every menu */
+#snav{position:fixed;left:max(16px,env(safe-area-inset-left));top:66px;bottom:12px;width:250px;z-index:9;display:none;flex-direction:column;gap:5px;overflow:auto;perspective:900px}
+body.sheet #snav{display:flex}
+body.sheet #hub,body.sheet #hero,body.sheet #crumb,body.sheet #advbox{display:none!important}
+#snav button{flex:none;text-align:left;min-height:31px;padding:0 14px;border-radius:11px;font:900 italic 14px var(--cond);text-transform:uppercase;letter-spacing:.02em;color:#9b9192;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);transition:transform .2s,background .2s;animation:navin .45s cubic-bezier(.2,.9,.3,1.1) both}
+#snav button:nth-child(2){animation-delay:.03s}#snav button:nth-child(3){animation-delay:.06s}#snav button:nth-child(4){animation-delay:.09s}#snav button:nth-child(5){animation-delay:.12s}#snav button:nth-child(6){animation-delay:.15s}#snav button:nth-child(7){animation-delay:.18s}#snav button:nth-child(n+8){animation-delay:.21s}
+@keyframes navin{from{opacity:0;transform:translateX(-30px) rotateY(25deg)}}
+#snav button.on{color:#fff;border-color:#ff3b2b;background:linear-gradient(90deg,rgba(255,59,43,.32),rgba(255,59,43,.04));transform:translateX(4px)}
+#snav .nadv{margin-top:auto;color:#fff;border:0;background:linear-gradient(135deg,#ff3b2b,#ff8a3c);box-shadow:0 8px 20px rgba(255,59,43,.35)}
+#veil{display:none!important}
+#sheet{top:66px!important;left:calc(max(16px,env(safe-area-inset-left)) + 266px)!important;right:max(14px,env(safe-area-inset-right))!important;bottom:12px!important;width:auto!important;border-radius:22px!important;border:1px solid rgba(255,255,255,.12)!important;background:linear-gradient(160deg,rgba(40,24,24,.92),rgba(14,12,15,.96) 45%)!important;box-shadow:0 30px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)!important;transform-origin:100% 50%!important;transform:perspective(1500px) translateX(40%) rotateY(-28deg)!important}
+#sheet.on{transform:perspective(1500px) rotateY(-4deg)!important}
+#sheet.wide{width:auto!important}
+@media (max-width:760px){#snav{width:170px}#sheet{left:calc(max(16px,env(safe-area-inset-left)) + 184px)!important}#hub .chips{padding-right:0}}
+#snav{display:none;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;align-content:start;gap:6px!important}
+body.sheet #snav{display:grid!important}
+#snav button{min-height:40px!important;padding:0 10px!important;font-size:13px!important}
+#snav .nadv{grid-column:1/-1;margin-top:6px!important;min-height:44px!important;text-align:center!important}
+#hub{bottom:78px!important;grid-template-rows:1.25fr 1fr auto!important}
+#hub .chips{padding-right:0!important;flex-wrap:nowrap!important}
+#hub .chips button{flex:1 1 auto;padding:0 6px!important;font-size:11px!important;white-space:nowrap}
+</style>
 </head>
 <body class="home">
 <canvas id="gymc"></canvas>
@@ -447,11 +507,12 @@ body{background:radial-gradient(120% 90% at 30% 10%,#1d0d0d,#09080a)}
 <div id="veil"></div>
 <aside id="sheet"><div id="shead"><span id="stitle"></span><button class="x" id="sclose">✕</button></div><div id="sbody"></div></aside>
 <div id="advbox"></div>
+<nav id="snav"></nav>
 <div id="modal"></div>
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v1.7</div></div>
+  <div class="tver">v1.8</div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/data.js"></script>

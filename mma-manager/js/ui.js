@@ -54,26 +54,24 @@ function hud() {
   } else { lab = `<span>No fight booked</span><span>Week ${((G.t - 1) % 52) + 1}</span>`; segs = '<i></i><i></i><i></i><i></i><i></i>' + FIST.replace('#fff', '#555'); }
   const opp = nf && getF(nf.fight.opp);
   $('#advbox').innerHTML = `<button id="next" data-next ${G.over ? 'disabled' : ''}><span class="tri">▶</span>Advance week</button>`;
-  $('#top').innerHTML = `<div class="cal"><div>WEEK</div><b>${((G.t - 1) % 52) + 1}</b><span>YEAR ${Math.floor((G.t - 1) / 52) + 1}</span></div>
+  const gw = esc(G.gymName || 'My Gym').split(' ');
+  $('#top').innerHTML = `<div class="logo">${gw[0]}<span>${gw.slice(1).join(' ')}</span></div>
   <div class="tl"><div class="lab">${lab}</div><div class="segs">${segs}</div></div>
-  <div class="stats"><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${SI.cash}${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${SI.wk}${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Gym rep</span><b>${SI.rep}${G.rep.toFixed(1)}</b></div><div class="st"><span>Members</span><b>${SI.mem}${G.members}</b></div></div>
-  ${opp ? `<div class="vsbox" data-open="${nf.id}">${fig(nf, 44)}<div>${esc(nf.last)}<br><span style="color:var(--gold)">vs</span><br>${esc(opp.last)}</div>${fig(opp, 44).replace('<canvas', '<canvas data-flip="1"')}</div>` : ''}`;
+  <div class="stats"><div class="st"><span>Week</span><b>${((G.t - 1) % 52) + 1}<small> Y${Math.floor((G.t - 1) / 52) + 1}</small></b></div><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Record</span><b>${G.clubRec.w}-${G.clubRec.l}</b></div><div class="st"><span>Rep</span><b>★ ${G.rep.toFixed(1)}</b></div><div class="st"><span>Members</span><b>${G.members}</b></div></div>`;
   $('#crumb').innerHTML = `<button data-mode="home" class="${mode === 'home' ? 'on' : ''}">Home</button><button data-mode="gym" class="${mode === 'gym' ? 'on' : ''}">Gym view</button>${mode === 'gym' ? '<span class="mut" style="text-shadow:0 1px 3px #000">Tap a fighter to open him</span>' : ''}`;
   if (mode === 'home') {
     const n = G.offers.length, ar = f ? allRec(f) : null;
     const feed = G.log.slice(0, 2).map(l => { const c = l.type === 'good' ? '#2f7a4c' : l.type === 'bad' ? '#8a2a24' : '#3a5f8f'; const ttl = /def\.|lost to|drew/.test(l.text) ? 'Fight result' : /offer|contract|booked|signed/i.test(l.text) ? 'Business' : /injur|withdraw|out \d/i.test(l.text) ? 'Medical' : 'Gym news'; return `<div class="it"><span class="av" style="background:${c}">${ttl[0]}</span><div><b>${ttl}</b><small>${esc(l.text.replace(/^[^\w$"]+\s*/, ''))}</small></div></div>`; }).join('');
-    $('#hub').innerHTML = `<div class="tile t-train sel" data-train><h3>Training</h3><p>${G.fighters.length ? (untrained().length ? `<b style="color:var(--gold)">${untrained().length} fighter${untrained().length > 1 ? 's' : ''} still to train</b>` : '✓ Everyone has trained this week') : 'Sign a fighter first'}</p></div>
-    <div class="tile feed" data-sheet="news">${feed}</div>
-    <div class="tile" data-sheet="offers"><span class="ic">${ICON.offers}</span>${n ? `<span class="cnt">${n}</span>` : ''}<h3>Fight offers</h3><p>${n ? n + ' waiting for you' : 'Promoters call weekly'}</p></div>
-    <div class="tile" data-sheet="scout"><span class="ic">${ICON.scout}</span><h3>Scouting</h3><p>${G.recruits.length} prospects available</p></div>
-    <div class="tile" data-sheet="fac"><span class="ic">${ICON.fac}</span><h3>Gym upgrades</h3><p>Equipment & recovery</p></div>
-    <div class="tile" data-sheet="roster"><span class="ic">${ICON.roster}</span><h3>Fighters</h3><p>${G.fighters.length}/${rosterCap()} on roster</p></div>
-    <div class="tile" data-sheet="staff"><span class="ic">${ICON.staff}</span><h3>Staff</h3><p>${Object.keys(G.coaches).length}/5 coaches</p></div>
-    <div class="tile" data-sheet="leagues"><span class="ic">${ICON.leagues}</span><h3>Rankings</h3><p>Promotions & champions</p></div>
-    <div class="sbar" data-sheet="leagues"><span>My rank</span><b>${rankTxt(f)}</b></div>
-    <div class="sbar" data-hist><span>Club record</span><b>${G.clubRec.w}W-${G.clubRec.l}L-${G.clubRec.d}D</b></div>
-    <div class="sbar" style="gap:6px"><button class="sm" data-sheet="money" style="flex:1">Finances</button><button class="sm" data-sheet="goals" style="flex:1">Goals</button><button class="sm" data-sheet="menu" style="flex:1">Menu</button></div>`;
-    { const tt = $('[data-train]'); if (tt) tt.prepend(artCv); }
+    const un = untrained().length, nfi = G.fighters.length, gl = Math.max(1, SIZE.indexOf(gymSize())), nxt = SIZE[gl + 1];
+    const fopp = nf && getF(nf.fight.opp), fwk = nf ? nf.fight.wk - G.t : 0;
+    const big = nf ? `<div class="tile big" data-open="${nf.id}"><span class="vs">VS</span><span class="ic">${ICON.offers}</span><h3>${nf.fight.title ? 'Title Fight' : 'Fight Night'}</h3><p>${esc(promoById(nf.fight.pid)?.n || 'Fight night')} · ${esc(nf.last)} vs ${esc(fopp ? fopp.last : '?')}</p><b class="k">${fwk <= 0 ? 'NOW' : fwk + 'w'}</b></div>`
+      : `<div class="tile big" data-sheet="offers"><span class="vs">VS</span><span class="ic">${ICON.offers}</span><h3>Fight Offers</h3><p>${n ? n + ' offer' + (n > 1 ? 's' : '') + ' waiting for you' : 'No fight booked · promoters call weekly'}</p><b class="k">${n}</b></div>`;
+    $('#hub').innerHTML = big + `
+    <div class="tile tr" data-train><span class="ic">${ICON.train}</span><h3>Training</h3><p>${nfi ? (un ? `${un} fighter${un > 1 ? 's' : ''} ready to train` : 'Everyone has trained this week') : 'Sign a fighter first'}</p><div class="bar"><i style="width:${nfi ? Math.round((nfi - un) / nfi * 100) : 0}%"></i></div></div>
+    <div class="tile" data-sheet="roster"><span class="ic">${ICON.roster}</span><h3>Roster</h3><p>${nfi} / ${rosterCap()} signed</p><b class="k">${nfi}</b></div>
+    <div class="tile" data-sheet="scout"><span class="ic">${ICON.scout}</span><h3>Scouting</h3><p>${G.recruits.length} prospects found</p><b class="k">${G.recruits.length}</b></div>
+    <div class="tile" data-sheet="fac"><span class="ic">${ICON.fac}</span><h3>Gym</h3><p>${nxt ? 'Next: ' + esc(nxt.n) : 'Fully expanded'}</p><b class="k">L${gl}</b></div>
+    <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="offers">Offers${n ? `<em>${n}</em>` : ''}</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
     $('#hovr').innerHTML = f ? `${ovr(f)}<small>OVERALL</small>` : '';
     $('#plate').innerHTML = f ? `<span class="tag">${lvlName(f.level)}</span>${f.nick ? ` <span class="tag" style="background:#333">"${esc(f.nick)}"</span>` : ''}${f.inj ? ' <span class="tag" style="background:#8a2a24">Injured</span>' : ''}<div class="pn">${esc(f.first)}<br>${esc(f.last)}</div><div class="pbar" style="width:${Math.round(ovr(f) * 2.2)}px"></div><div class="pd">${wcById(f.wc).name} · ${age(f)}y · ${fansTxt(f.fans)} fans · <i>${stars(potStars(potOvr(f)))}</i></div>` : '<div class="pn">No fighters</div>';
     $('#hprev').style.display = $('#hnext').style.display = G.fighters.length > 1 ? '' : 'none';
@@ -87,6 +85,9 @@ function closeSheet() { sheet = null; render(); }
 function render() {
   hud();
   const sh = $('#sheet');
+  document.body.classList.toggle('sheet', !!sheet);
+  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Fight offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['menu', 'Menu']];
+  $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}">${n}${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'train' && untrained().length ? `<em>${untrained().length}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}>Advance week ›</button>`;
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); return; }
   const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, train: vTrain };
   $('#stitle').innerHTML = `<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${TITLES[sheet]}</b><small>${esc(subTitle(sheet))}</small></span>`;
@@ -97,6 +98,7 @@ function render() {
   sh.classList.add('on'); $('#veil').classList.add('on');
   drawPortraits(sh);
 }
+function feedN() { return ''; }
 function subTitle(k) {
   const unt = untrained().length, cf = (G.coaches && Object.values(G.coaches).filter(Boolean).length) || 0;
   return ({ train: unt ? `${unt} fighter${unt > 1 ? 's' : ''} still to train this week` : 'Everyone has trained this week',
@@ -275,6 +277,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-open],[data-sheet],[data-train],[data-hist]'); if (!t) return;
   const d = t.dataset;
   if ('next' in d) { nextWeek(); return; }
+  if (d.nav) { d.nav === 'home' ? closeSheet() : openSheet(d.nav); return; }
   if (d.mode) { mode = d.mode; sheet = null; render(); return; }
   if ('train' in d) { openSheet('train'); return; }
   if ('hist' in d) { const f = heroF(); if (f) { selF = f.id; openSheet('fighter'); } else openSheet('scout'); return; }
