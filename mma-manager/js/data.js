@@ -15,6 +15,8 @@ const NAMES = {
   SWE: { f: ['Alexander','Khalil','Erik','Jonas','Oskar'], l: ['Gustafsson','Rountree','Lindqvist','Berg','Holm'] },
   CHN: { f: ['Li','Song','Wei','Zhang','Yan','Hao'], l: ['Jingliang','Yadong','Weili','Mingyang','Xiaonan','Tiequan'] },
 };
+const COUNTRY_N = { ENG: 'United Kingdom', IRL: 'Ireland', USA: 'United States', BRA: 'Brazil', RUS: 'Russia', MEX: 'Mexico', JPN: 'Japan', NGA: 'Nigeria', AUS: 'Australia', POL: 'Poland', KOR: 'South Korea', NZL: 'New Zealand', SWE: 'Sweden', CHN: 'China' };
+const CUR = { ENG: '£', IRL: '€', POL: '€', SWE: '€' };
 const COUNTRY_W = { USA: 26, BRA: 13, RUS: 10, MEX: 8, IRL: 4, ENG: 7, JPN: 4, NGA: 4, AUS: 5, POL: 4, KOR: 3, NZL: 2, SWE: 2, CHN: 3 };
 const NICKS = ['The Hammer','Bad Intentions','The Reaper','Iceman','Mad Dog','The Machine','Bulldozer','The Spider','Killa','Hurricane','The Natural','Stone Hands','Showtime','The Python','Wolverine','Lightning','The Eagle','Cyborg','Bones','Danger','The Butcher','Silent Assassin','Thunder','The Professor','Mayhem','Rumble','The Gentleman','Smokin','Pitbull','The Anaconda','Kid Dynamite','No Mercy','The Viking','Psycho','Black Mamba','Typhoon','The Prodigy','Ninja','Diamond','El Toro'];
 
@@ -57,7 +59,8 @@ const TRAITS = {
 
 // Facilities: level 0..5. cost[l] = price to reach level l. up = weekly upkeep per level.
 const FACS = [
-  { id: 'mats', n: 'Mat Room', d: 'Grappling & wrestling space. Raises roster capacity.', aff: { grp: 1, wre: 1 }, cost: [0, 1500, 6000, 16000, 40000, 90000], up: 30 },
+  { id: 'size', n: 'Gym Size', d: 'Lock-up unit → Small unit → Warehouse → Training centre → Performance institute. More fighters, more members, higher rent.', cost: [0, 0, 9000, 28000, 75000, 170000], up: 0 },
+  { id: 'mats', n: 'Mat Room', d: 'Grappling & wrestling space.', aff: { grp: 1, wre: 1 }, cost: [0, 1500, 6000, 16000, 40000, 90000], up: 30 },
   { id: 'bags', n: 'Striking Zone', d: 'Heavy bags, pads, speed bags.', aff: { str: 1, pow: .6, spd: .4 }, cost: [0, 1200, 5000, 14000, 35000, 80000], up: 25 },
   { id: 'cage', n: 'Sparring Cage', d: 'Boxing ring → full octagon. Sparring, IQ & defense.', aff: { iq: 1, def: 1, str: .3 }, cost: [0, 4000, 10000, 25000, 60000, 130000], up: 45 },
   { id: 'weights', n: 'Strength Room', d: 'Power and neck strength (chin).', aff: { pow: 1, chn: .5 }, cost: [0, 2000, 7000, 18000, 42000, 95000], up: 30 },
@@ -105,12 +108,13 @@ const INJURIES = [
 // Promotions
 const PROMOS = [
   { id: 'jr', n: 'Junior Grappling Open', lvl: 'youth', tier: 0, col: '#4aa3ff', fee: 60, rep: .3, opp: [10, 30], desc: 'Youth grappling tournaments (ages 12-17).' },
+  { id: 'bkb', n: 'Underground Bare Knuckle', lvl: 'bk', tier: 1, col: '#8a5a3c', fee: 0, show: 250, win: 250, rep: 0, opp: [28, 48], desc: 'Unlicensed bare-knuckle scraps. Quick cash for 18+ amateurs, but cuts and broken hands are common. No effect on your MMA record.' },
   { id: 'smk', n: 'Backyard Smoker Series', lvl: 'amateur', tier: 0, col: '#9b8f7a', fee: 120, show: 0, win: 0, rep: .5, opp: [22, 40], desc: 'Unsanctioned-feel local amateur shows. Everyone starts here.' },
   { id: 'ram', n: 'Regional Amateur League', lvl: 'amateur', tier: 1, col: '#3fae6b', fee: 180, show: 0, win: 0, rep: 1, opp: [34, 50], req: f => amW(f) >= 2, reqT: '2+ amateur wins', belt: 1, desc: 'Sanctioned amateur circuit with a title.' },
-  { id: 'icc', n: 'Iron Cage Semi-Pro', lvl: 'semipro', tier: 2, col: '#c98b2c', fee: 250, show: 500, win: 500, rep: 1.5, opp: [42, 57], belt: 1, desc: 'Semi-pro rules, small purses. Must be 18+.' },
-  { id: 'ckr', n: 'Cage Kings Regional', lvl: 'pro', tier: 3, col: '#d2453a', fee: 450, show: 1500, win: 1500, rep: 2.5, opp: [48, 64], roster: 1, desc: 'Entry-level pro promotion with rankings and a belt.' },
-  { id: 'tfa', n: 'Titan Fighting Alliance', lvl: 'pro', tier: 4, col: '#7b5cff', fee: 900, show: 7000, win: 7000, rep: 5, opp: [58, 75], roster: 1, req: f => f.rec.pro.w >= 5 && f.hype >= 20, reqT: '5+ pro wins, hype 20+', desc: 'National stage. TV deals and real money.' },
-  { id: 'afc', n: 'Apex Fighting Championship', lvl: 'pro', tier: 5, col: '#e8c547', fee: 2000, show: 22000, win: 22000, rep: 10, opp: [68, 92], roster: 1, req: f => f.rec.pro.w >= 9 && f.hype >= 45, reqT: '9+ pro wins, hype 45+', desc: 'The biggest show on earth. Legends are made here.' },
+  { id: 'icc', n: 'Iron Cage Semi-Pro', lvl: 'semipro', tier: 2, col: '#c98b2c', fee: 250, show: 400, win: 400, rep: 1.5, opp: [42, 57], belt: 1, desc: 'Semi-pro rules, small purses. Must be 18+.' },
+  { id: 'ckr', n: 'Cage Kings Regional', lvl: 'pro', tier: 3, col: '#d2453a', fee: 450, show: 1200, win: 1200, rep: 2.5, opp: [48, 64], roster: 1, desc: 'Entry-level pro promotion with rankings and a belt.' },
+  { id: 'tfa', n: 'Titan Fighting Alliance', lvl: 'pro', tier: 4, col: '#7b5cff', fee: 900, show: 4000, win: 4000, rep: 5, opp: [58, 75], roster: 1, req: f => f.rec.pro.w >= 5 && f.hype >= 20, reqT: '5+ pro wins, hype 20+', desc: 'National stage. TV deals and real money.' },
+  { id: 'afc', n: 'Apex Fighting Championship', lvl: 'pro', tier: 5, col: '#e8c547', fee: 2000, show: 12000, win: 12000, rep: 10, opp: [68, 92], roster: 1, req: f => f.rec.pro.w >= 9 && f.hype >= 45, reqT: '9+ pro wins, hype 45+', desc: 'The biggest show on earth. Legends are made here.' },
 ];
 const amW = f => f.rec.am.w + f.rec.semi.w;
 

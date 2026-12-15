@@ -27,6 +27,7 @@ function fightStats(f, mine, title) {
   if (has(f, 'ironChin')) s.chn += 6;
   if (!mine && !f.perks && !f.temp) { const ks = Object.keys(PERKS); f.perks = []; for (let n = clamp(Math.floor((ovr(f) - 48) / 7), 0, 5); n > 0; n--) { const k = pick(ks); if (!f.perks.includes(k)) f.perks.push(k); } }
   const pk = {}; (f.perks || []).forEach(p => pk[p] = 1); s.pk = pk;
+  s.tt = {}; for (const x of f.tt || []) s.tt[x.id] = x.t;
   if (pk.heavyHands) s.pow += 6;
   if (pk.ironLungs) s.car += 8;
   if (pk.granite) s.chn += 8;
@@ -41,6 +42,7 @@ function fightStats(f, mine, title) {
     if (c.media === 'trash') { s.pow += 2; s.def -= 2; }
   }
   if (f.lingering) s.spd -= 4;
+  if (f.body) { s.pow += (f.body.mus - .45) * 12; s.car -= Math.max(0, f.body.fat - .25) * 20; s.spd -= Math.max(0, f.body.fat - .3) * 10; }
   s.reach = f.reach; s.h = f.h;
   return s;
 }
@@ -53,6 +55,7 @@ const STRIKES = {
   leg: { w: 12, d: 2.5, acc: .08, txt: ['chops the lead leg', 'thuds a calf kick'] },
   body: { w: 9, d: 4, acc: .02, txt: ['sinks a kick to the body', 'digs a body shot'] },
   head: { w: 4, d: 13, acc: -.18, txt: ['HEAD KICK lands!', 'lands a high kick flush!'] },
+  spin: { w: 0, d: 13, acc: -.16, txt: ['SPINNING BACK KICK lands!', 'spinning heel kick CONNECTS!', 'spinning back fist cracks him!'] },
   knee: { w: 4, d: 10, acc: -.08, txt: ['drives a knee up the middle', 'flying knee connects!'] },
 };
 const MISS = ['swings and misses', 'is just short', 'gets blocked', 'misses wild', 'is slipped'];
@@ -62,10 +65,10 @@ function makeFight(A, B, opt) {
   const plans = [opt.plans[0], opt.plans[1]];
   const push0 = [0, 0]; // per-round pace boost
   const ln = [A.last, B.last];
-  const hp = [100, 100], st = [100, 100], sc = [0, 0];
+  const hp = [100, 100], st = [100, 100], sc = [0, 0], cuts = [0, 0];
   const ev = []; const cards = [[0, 0], [0, 0], [0, 0]];
   let pos = 'stand', top = -1, winner = null, method = '', fr = 0, ftm = '';
-  const push = (o, r, tick) => ev.push({ ...o, r, tm: fmtT(300 - tick * 10), hp: [...hp], st: [...st], pos, top });
+  const push = (o, r, tick) => ev.push({ ...o, kind: o.kind === 'spin' ? 'head' : o.kind, r, tm: fmtT(300 - tick * 10), hp: [...hp], st: [...st], pos, top });
   const fmtT = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
   const reachD = (S[0].reach - S[1].reach);
   const roundStats = [];
@@ -78,11 +81,11 @@ function makeFight(A, B, opt) {
     push({ k: 'round', txt: `Round ${r}` }, r, 0);
     for (let tick = 1; tick <= 30 && winner === null; tick++) {
       // stamina drain
-      for (let i = 0; i < 2; i++) st[i] = clamp(st[i] - (0.9 + push0[i] * .6 + (plans[i] === 'pressure' ? .7 : 0) + (pos === 'ground' ? .4 : 0)) * (1.6 - S[i].car / 100), 3, 100);
+      for (let i = 0; i < 2; i++) st[i] = clamp(st[i] - (0.9 + push0[i] * .6 + (plans[i] === 'pressure' ? .7 : 0) + (pos === 'ground' ? .4 : 0)) * (1.6 - S[i].car / 100) * (1 - .06 * (S[i].tt.marathon || 0)), 3, 100);
       // quiet moment?
       if (pos === 'stand' && R() < .3) { if (R() < .25) push({ k: 'move', txt: pick([`${ln[0]} and ${ln[1]} circle, feeling each other out.`, `${ln[R() < .5 ? 0 : 1]} feints and resets.`, 'Big crowd noise as they trade looks.']) }, r, tick); continue; }
       // who acts
-      const aggr = i => S[i].spd * .45 + S[i].iq * .25 + st[i] * .25 + ({ pressure: 25, counter: -12, strike: 6, wrestle: 8, grapple: 4 }[plans[i]] || 0) + (has(F[i], 'hothead') ? 10 : 0) + push0[i] * 18 + (r === 1 && S[i].pk.fastStart ? 15 : 0);
+      const aggr = i => S[i].spd * .45 + S[i].iq * .25 + st[i] * .25 + ({ pressure: 25, counter: -12, strike: 6, wrestle: 8, grapple: 4 }[plans[i]] || 0) + (has(F[i], 'hothead') ? 10 : 0) + push0[i] * 18 + (r === 1 && S[i].pk.fastStart ? 15 : 0) + (r === 1 ? 3 * (S[i].tt.blitz || 0) : 0);
       let a;
       if (pos === 'ground') a = R() < clamp(.62 + (S[top].wre + S[top].grp - S[1 - top].wre - S[1 - top].grp) / 400, .3, .88) ? top : 1 - top;
       else a = R() < aggr(0) / (aggr(0) + aggr(1)) ? 0 : 1;
@@ -92,22 +95,25 @@ function makeFight(A, B, opt) {
 
       if (pos === 'stand') {
         const wStrike = sa.str + sa.pow * .3 + ({ strike: 45, pressure: 35, counter: 20, wrestle: -20, grapple: -10 }[pl] || 0);
-        const wTD = sa.wre * .7 + ({ wrestle: 70, grapple: 45, strike: -30, counter: -25 }[pl] || 0) + (hp[a] < 40 ? 20 : 0);
-        if (R() < wStrike / (wStrike + Math.max(5, wTD))) {
+        const wTD = opt.bk ? 0 : sa.wre * .7 + ({ wrestle: 70, grapple: 45, strike: -30, counter: -25 }[pl] || 0) + (hp[a] < 40 ? 20 : 0);
+        if (opt.bk || R() < wStrike / (wStrike + Math.max(5, wTD))) {
           // striking exchange
-          const kind = wpick(Object.keys(STRIKES), k => STRIKES[k].w * (k === 'head' && sa.spd + sa.str < 120 ? .3 : 1));
+          const ac = sa.tt.acrobat || 0, isK = k => ['leg', 'body', 'head', 'spin'].includes(k);
+          const kind = wpick(Object.keys(STRIKES), k => (k === 'spin' ? ac * 1.5 : STRIKES[k].w) * (k === 'head' && sa.spd + sa.str < 120 ? .3 : 1) * (isK(k) ? 1 + ac * .15 : 1));
           const K = STRIKES[kind];
-          const acc = clamp(.36 + K.acc + (sa.str - sd.def) / 170 + (sa.iq - sd.iq) / 500 + (a === 0 ? reachD : -reachD) * .006 + (st[a] - st[d]) / 400 + (100 - hp[d]) / 600, .08, .85);
+          const acc = clamp(.36 + K.acc + (sa.str - sd.def) / 170 + (sa.iq - sd.iq) / 500 + (a === 0 ? reachD : -reachD) * .006 + (st[a] - st[d]) / 400 + (100 - hp[d]) / 600 + [0, .03, .05, .08][sa.tt.sniper || 0] + (isK(kind) ? [0, .03, .05, .08][ac] : 0) - [0, .02, .04, .06][sd.tt.slick || 0], .08, .88);
           tot[a].t++;
           if (R() < acc) {
             tot[a].l++;
-            let dmg = 1.3 * K.d * (.45 + sa.pow / 95) * rf(.7, 1.3) * (1.4 - sd.chn / 100 * .75) * stf(a);
+            let dmg = (opt.bk ? 1.6 : 1.3) * K.d * (.45 + sa.pow / 95) * rf(.7, 1.3) * (1.4 - sd.chn / 100 * .75) * stf(a);
             let crit = false;
-            if (['cross', 'hook', 'upper', 'head', 'knee'].includes(kind) && R() < .05 + sa.pow / 900 + (has(F[a], 'koPower') ? .05 : 0)) { dmg *= 2.6; crit = true; }
+            if (['cross', 'hook', 'upper', 'head', 'knee', 'spin'].includes(kind) && R() < (.05 + sa.pow / 900 + (has(F[a], 'koPower') ? .05 : 0)) * (1 + .1 * (sa.tt.headhunter || 0))) { dmg *= 2.6; crit = true; }
             if (has(F[d], 'glassJaw')) dmg *= 1.15;
-            if (kind === 'body') st[d] -= dmg * 1.2;
+            if (kind === 'body') st[d] -= dmg * 1.2 * (1 + [0, .2, .35, .5][sa.tt.bodysnatcher || 0]);
             if (kind === 'leg') { sd.spd = Math.max(10, sd.spd - .6); st[d] -= 1; }
             hp[d] -= dmg; sc[a] += dmg + (crit ? 6 : 0);
+            if (opt.bk && dmg > 7 && R() < .18) { cuts[d]++; push({ k: 'strike', a, kind, land: true, dmg: 0, txt: `${ln[d]} is CUT${cuts[d] > 1 ? ' again' : ''} — blood everywhere!` }, r, tick);
+              if (cuts[d] >= 3 && R() < .45) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind, txt: `The doctor stops it — ${ln[d]} can't see out of that cut!` }, r, tick); break; } }
             let kd = false;
             if (crit || hp[d] < 30) {
               const koP = clamp((crit ? .42 : .06) + (40 - hp[d]) / 70 + (sa.pk.killer ? .08 : 0) - (sd.chn - 50) / 220 - (has(F[d], 'ironChin') ? .15 : 0), 0, .95);
@@ -128,7 +134,7 @@ function makeFight(A, B, opt) {
           }
         } else {
           const hd = (a === 0 ? 1 : -1) * (S[0].h - S[1].h);
-          const p = clamp(.3 + (sa.wre - sd.wre) / 105 + (st[a] - st[d]) / 300 - hd * .006 + (100 - hp[d]) / 400, .05, .85);
+          const p = clamp(.3 + (sa.wre - sd.wre) / 105 + (st[a] - st[d]) / 300 - hd * .006 + (100 - hp[d]) / 400 + [0, .03, .05, .08][sa.tt.bulldozer || 0] - [0, .03, .05, .08][sd.tt.sprawl || 0], .05, .85);
           st[a] -= 3;
           if (R() < p) { tot[a].td++; pos = 'ground'; top = a; sc[a] += 5; push({ k: 'td', a, ok: true, txt: `${ln[a]} ${pick(['shoots a double-leg and gets it!', 'chains to a single and finishes', 'hits a beautiful trip takedown', 'scoops him up and slams him!'])}` }, r, tick); }
           else { sc[d] += 1.5; st[a] -= 2; push({ k: 'td', a, ok: false, txt: `${ln[a]} shoots, but ${ln[d]} ${pick(['sprawls hard', 'stuffs it', 'defends against the fence'])}.` }, r, tick); }
@@ -150,7 +156,7 @@ function makeFight(A, B, opt) {
           } else if (c === 's') {
             const sub = pick(SUBS);
             tot[a].sub++;
-            const p = (sa.pk.subHunter ? 1.35 : 1) * clamp(.014 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28);
+            const p = (sa.pk.subHunter ? 1.35 : 1) * (1 + .1 * (sa.tt.choke || 0)) * clamp(.014 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28);
             sc[a] += 2; st[a] -= 2;
             if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `${ln[a]} locks in a ${sub}... ${ln[d]} TAPS!` }, r, tick); break; }
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} hunts a ${sub} but ${ln[d]} escapes.` }, r, tick);
@@ -185,7 +191,7 @@ function makeFight(A, B, opt) {
     }
     roundStats.push(rs);
     // between rounds recovery
-    for (let i = 0; i < 2; i++) { st[i] = clamp(st[i] + 18 + S[i].car / 6, 0, 100); hp[i] = clamp(hp[i] + 4 + S[i].chn / 30, 0, 100); }
+    for (let i = 0; i < 2; i++) { st[i] = clamp(st[i] + 18 + S[i].car / 6, 0, 100); hp[i] = clamp(hp[i] + 4 + S[i].chn / 30 + 2 * (S[i].tt.ironwill || 0), 0, 100); }
     push({ k: 'bell', txt: `End of round ${r}. Judges: ${rs.map(x => x.join('-')).join(', ')}` }, r, 30);
   }
   function corner(i, c) { // c: {plan, pace:'push'|'calm'|'' }

@@ -40,48 +40,82 @@ const R3D = (() => {
 
   // ---------- character ----------
   function makeChar(look, o = {}) {
-    const s = (o.h || 1.8) / 1.8, b = o.bulk || 1;
-    const skin = mat(look.skin, .55), shorts = mat(look.shorts, .8), hair = mat(look.hair || '#222', .95), glove = mat(o.gloves || '#b3261e', .35), white = mat('#eeeeee', .6), eye = mat('#111', .3);
+    const s = (o.h || 1.8) / 1.8, b = (o.bulk || 1) * (1 + ((o.mus ?? .45) - .45) * .18), m = clamp(((o.mus ?? .45) - .2) / .6, 0, 1);
+    const hsh = [...(look.skin + look.hair + look.shorts)].reduce((t, c) => t * 31 + c.charCodeAt(0) >>> 0, 7);
+    const hs = look.hs ?? (look.bald ? 0 : hsh % 6); // 0 bald,1 buzz,2 crop,3 fade-top,4 mohawk,5 bun
+    const skin = new T.MeshPhysicalMaterial({ color: look.skin, roughness: .52, clearcoat: .08, clearcoatRoughness: .6 });
+    const skinD = new T.MeshStandardMaterial({ color: new T.Color(look.skin).multiplyScalar(.82), roughness: .6 });
+    const shorts = mat(look.shorts, .75), trim = mat(new T.Color(look.shorts).getHSL({}).l > .5 ? '#111' : '#f2f2f2', .6);
+    const hair = mat(look.hair || '#222', .9), glove = mat(o.gloves || '#b3261e', .45), white = mat('#f4f4f4', .7), eye = mat('#1a1410', .2), eyeW = mat('#f3efe8', .3), lip = mat(new T.Color(look.skin).lerp(new T.Color('#a0524a'), .35), .5);
     const shirt = o.shirt ? mat(o.shirt, .9) : null, torso = shirt || skin;
     const root = new T.Group(); root.scale.setScalar(s);
     const body = grp(root, [0, .95, 0]);
-    mesh(GEO.sph, shorts, [0, .02, 0], [.175 * b, .13, .135 * b], body);
+    // pelvis + shorts
+    mesh(GEO.sph, shorts, [0, .02, 0], [.178 * b, .135, .14 * b], body);
+    mesh(GEO.cyl, trim, [0, .1, 0], [.162 * b, .03, .126 * b], body);
+    for (const k of [-1, 1]) mesh(GEO.sph, shorts, [k * .07 * b, -.02, -.07 * b], [.085 * b, .1, .08 * b], body); // glutes
     const spine = grp(body, [0, .06, 0]);
-    mesh(cap(.12, .14), torso, [0, .13, 0], [1.12 * b, 1, .82 * b], spine);
+    mesh(cap(.12, .14), torso, [0, .13, 0], [1.1 * b, 1, .8 * b], spine);
+    if ((o.fat || 0) > .28) { const fz = (o.fat - .28) * 1.4; mesh(GEO.sph, torso, [0, .07, .05 + fz * .05], [.115 * b * (1 + fz * .5), .1 + fz * .03, .07 + fz * .07], spine); }
     const chest = grp(spine, [0, .24, 0]);
-    mesh(cap(.15, .12), torso, [0, .12, 0], [1.36 * b, 1, .8 * b], chest);
+    mesh(cap(.15, .12), torso, [0, .12, 0], [1.34 * b, 1, .8 * b], chest);
+    mesh(GEO.sph, torso, [0, .1, -.06], [.2 * b * (1 + m * .12), .17, .1], chest); // lats/back
     mesh(GEO.sph, torso, [0, .27, -.015], [.15 * b, .065, .085], chest);
+    for (const k of [-1, 1]) mesh(GEO.sph, torso, [k * .085 * b, .3, -.02], [.09 * b, .05 + m * .02, .07], chest); // traps
     if (!shirt) {
-      for (const k of [-1, 1]) mesh(GEO.sph, skin, [k * .078 * b, .15, .085 * b], [.085 * b, .062, .05], chest);
-      for (const y of [.06, .13, .2]) for (const k of [-1, 1]) mesh(GEO.sph, skin, [k * .03, y, .088 * b], [.028, .028, .02], spine);
+      for (const k of [-1, 1]) mesh(GEO.sph, skin, [k * .078 * b, .15, .08 * b], [.088 * b, .06 + m * .008, .045 + m * .015], chest); // pecs
+      const ab = .016 + m * .006 - Math.max(0, (o.fat || 0) - .2) * .04;
+      if (ab > .008) for (const y of [.045, .11, .175]) for (const k of [-1, 1]) mesh(GEO.sph, skin, [k * .032, y, .086 * b], [.03, .03, ab], spine);
+      for (const k of [-1, 1]) mesh(GEO.sph, skinD, [k * .1 * b, .08, .04 * b], [.03, .09, .04], spine); // obliques
     }
-    const neck = grp(chest, [0, .3, 0]); mesh(GEO.cyl, skin, [0, .04, 0], [.056 * b, .1, .056 * b], neck);
+    const neck = grp(chest, [0, .3, 0]); mesh(GEO.cyl, skin, [0, .04, 0], [.058 * b * (1 + m * .15), .11, .06 * b], neck);
     const head = grp(neck, [0, .09, 0]);
-    const hd = mesh(GEO.sph, skin, [0, .11, 0], [.1, .122, .11], head);
-    mesh(GEO.sph, skin, [0, .055, .025], [.082, .07, .087], head);
+    const hd = mesh(GEO.sph, skin, [0, .115, -.005], [.098, .12, .108], head); // cranium
+    mesh(GEO.sph, skin, [0, .045, .03], [.075, .06, .08], head); // jaw
+    mesh(GEO.sph, skin, [0, .02, .075], [.034, .03, .03], head); // chin
     for (const k of [-1, 1]) {
-      mesh(GEO.sph, skin, [k * .1, .11, -.005], [.02, .034, .026], head);
-      mesh(GEO.sph, eye, [k * .037, .128, .1], [.014, .01, .01], head);
-      mesh(GEO.box, hair, [k * .038, .152, .101], [.032, .008, .01], head);
+      mesh(GEO.sph, skin, [k * .05, .09, .07], [.024, .018, .022], head); // cheekbones
+      mesh(GEO.sph, skin, [k * .099, .11, -.01], [.016, .03, .024], head); // ears
+      mesh(GEO.sph, eyeW, [k * .034, .125, .092], [.013, .008, .006], head);
+      mesh(GEO.sph, eye, [k * .034, .125, .097], [.006, .006, .003], head);
+      mesh(GEO.box, hair, [k * .036, .142, .098], [.03, .006, .008], head).rotation.z = k * -.1; // brows
     }
-    mesh(GEO.sph, skin, [0, .1, .112], [.018, .028, .022], head);
-    if (!look.bald) mesh(GEO.half, hair, [0, .13, -.008], [.107, .088, .118], head);
-    if (look.beard) mesh(GEO.sph, hair, [0, .045, .03], [.084, .06, .086], head);
+    mesh(GEO.sph, skin, [0, .145, .08], [.064, .016, .024], head); // brow ridge
+    mesh(GEO.box, skin, [0, .108, .1], [.013, .04, .016], head).rotation.x = -.25; // nose bridge
+    mesh(GEO.sph, skin, [0, .088, .108], [.016, .013, .013], head); // nose tip
+    mesh(GEO.sph, lip, [0, .06, .096], [.019, .005, .007], head);
+    if (hs === 1) mesh(GEO.half, hair, [0, .125, -.008], [.101, .1, .112], head);
+    if (hs === 2) mesh(GEO.half, hair, [0, .13, -.006], [.106, .095, .117], head);
+    if (hs === 3) { mesh(GEO.half, hair, [0, .17, 0], [.096, .07, .1], head); mesh(GEO.half, hair, [0, .12, -.01], [.1, .07, .11], head); }
+    if (hs === 4) { mesh(GEO.half, hair, [0, .125, -.008], [.1, .085, .11], head); mesh(GEO.box, hair, [0, .22, -.01], [.025, .04, .2], head); }
+    if (hs === 5) { mesh(GEO.half, hair, [0, .13, -.006], [.106, .095, .117], head); mesh(GEO.sph, hair, [0, .2, -.09], [.04, .035, .04], head); }
+    if (look.beard) { mesh(GEO.sph, hair, [0, .038, .035], [.08, .055, .085], head); mesh(GEO.sph, hair, [0, .066, .1], [.03, .01, .012], head); }
     const J = { body, spine, chest, head };
     for (const [k, n] of [[1, 'l'], [-1, 'r']]) {
       const sh = grp(chest, [k * .2 * b, .2, 0]);
-      mesh(GEO.sph, torso === shirt ? shirt : skin, [0, 0, 0], [.078 * b, .082, .078 * b], sh);
-      mesh(cap(.052 * b, .2), skin, [0, -.16, 0], null, sh);
-      const el = grp(sh, [0, -.28, 0]); mesh(GEO.sph, skin, [0, 0, 0], [.05 * b, .05 * b, .05 * b], el); mesh(cap(.046 * b, .17), skin, [0, -.13, 0], null, el);
+      mesh(GEO.sph, torso === shirt ? shirt : skin, [k * .008, -.01, 0], [.07 * b * (1 + m * .12), .08, .07 * b], sh); // deltoid
+      mesh(cap(.05 * b, .2), skin, [0, -.16, 0], null, sh);
+      mesh(GEO.sph, skin, [0, -.14, .018], [.042 * b * (1 + m * .2), .09, .04 * b * (1 + m * .25)], sh); // bicep
+      mesh(GEO.sph, skin, [0, -.12, -.018], [.042 * b, .09, .036 * b * (1 + m * .15)], sh); // tricep
+      const el = grp(sh, [0, -.28, 0]); mesh(GEO.sph, skin, [0, 0, 0], [.043 * b, .043 * b, .043 * b], el);
+      mesh(cap(.044 * b, .17), skin, [0, -.13, 0], null, el);
+      mesh(GEO.sph, skin, [0, -.07, .006], [.046 * b * (1 + m * .15), .09, .041 * b], el); // forearm
       const hand = grp(el, [0, -.27, 0]);
-      if (!o.noGloves) { mesh(GEO.sph, glove, [0, -.025, .005], [.072, .082, .088], hand); mesh(GEO.cyl, white, [0, .055, 0], [.052, .045, .052], hand); }
-      else mesh(GEO.sph, skin, [0, 0, 0], [.045, .052, .04], hand);
+      if (!o.noGloves) { // 4oz MMA gloves
+        mesh(GEO.sph, glove, [0, -.03, .012], [.05, .045, .045], hand); mesh(GEO.sph, glove, [0, -.035, .035], [.044, .036, .03], hand);
+        mesh(GEO.cyl, glove, [0, .035, 0], [.044, .045, .044], hand); mesh(GEO.cyl, white, [0, .035, 0], [.046, .012, .046], hand);
+        mesh(GEO.sph, skin, [0, -.04, -.03], [.038, .03, .02], hand);
+      } else {
+        mesh(GEO.box, skin, [0, -.025, .01], [.07, .07, .065], hand); mesh(GEO.cyl, white, [0, .02, 0], [.04, .04, .04], hand);
+        mesh(GEO.box, white, [0, -.025, .045], [.072, .03, .012], hand);
+      }
       const hp = grp(body, [k * .095 * b, -.03, 0]);
-      mesh(cap(.077 * b, .27), skin, [0, -.22, 0], null, hp);
-      mesh(cap(.092 * b, .07), shorts, [0, -.08, 0], null, hp);
-      const kn = grp(hp, [0, -.43, 0]); mesh(GEO.sph, skin, [0, 0, 0], [.064 * b, .064 * b, .064 * b], kn); mesh(cap(.056 * b, .27), skin, [0, -.2, 0], null, kn);
-      mesh(GEO.sph, skin, [0, -.11, -.02], [.062 * b, .1, .06 * b], kn);
-      const ft = grp(kn, [0, -.43, 0]); mesh(GEO.box, skin, [0, -.02, .05], [.09, .05, .22], ft);
+      mesh(cap(.075 * b, .27), skin, [0, -.22, 0], null, hp);
+      mesh(GEO.sph, skin, [k * .01, -.19, .02], [.072 * b * (1 + m * .12), .16, .066 * b * (1 + m * .12)], hp); // quad
+      mesh(cap(.094 * b, .08), shorts, [0, -.08, 0], null, hp);
+      const kn = grp(hp, [0, -.43, 0]); mesh(GEO.sph, skin, [0, 0, 0], [.054 * b, .056 * b, .056 * b], kn); mesh(cap(.052 * b, .27), skin, [0, -.2, 0], null, kn);
+      mesh(GEO.sph, skin, [0, -.12, -.02], [.056 * b * (1 + m * .12), .11, .056 * b * (1 + m * .12)], kn); // calf
+      const ft = grp(kn, [0, -.43, 0]); mesh(GEO.sph, skin, [0, -.025, .05], [.045, .028, .115], ft); mesh(GEO.sph, skin, [0, -.02, -.015], [.035, .03, .04], ft);
       J[n + 'S'] = sh; J[n + 'E'] = el; J[n + 'H'] = hp; J[n + 'K'] = kn;
     }
     // barbell (shown when lifting)
@@ -224,13 +258,15 @@ const R3D = (() => {
     const L = facLvl; const tx = textures();
     if (gym.env) { gym.scene.remove(gym.env); disposeObj(gym.env); }
     const E = gym.env = new T.Group(); gym.scene.add(E);
-    const W = 22, D = 14;
+    const W = 22, D = 14, szL = L('size') || 3, sx = [1, .58, .7, .82, .92, 1][szL], sz = [1, .66, .76, .86, .94, 1][szL];
+    if (gym.sx !== sx) gym.dist = 19 * (.45 + .55 * sx);
+    gym.sx = sx; gym.sz = sz;
     const floor = mesh(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({ map: tx.wood, roughness: .7 }), [0, 0, 0], null, E); floor.rotation.x = -PI / 2; floor.castShadow = false;
     const brick = new T.MeshStandardMaterial({ map: tx.brick, roughness: .9 });
-    mesh(GEO.box, brick, [0, 3.5, -D / 2 - .1], [W, 7, .2], E);
-    mesh(GEO.box, brick, [-W / 2 - .1, 3.5, 0], [.2, 7, D], E);
-    mesh(GEO.box, brick, [W / 2 + .1, 3.5, 0], [.2, 7, D], E);
-    mesh(GEO.box, mat('#111'), [0, .1, -D / 2 + .02], [W, .2, .05], E);
+    const wb = mesh(GEO.box, brick, [0, 3.5, -D / 2 - .1], [W, 7, .2], E);
+    const wl = mesh(GEO.box, brick, [-W / 2 - .1, 3.5, 0], [.2, 7, D], E);
+    const wr = mesh(GEO.box, brick, [W / 2 + .1, 3.5, 0], [.2, 7, D], E);
+    const bb = mesh(GEO.box, mat('#111'), [0, .1, -D / 2 + .02], [W, .2, .05], E);
     // banner
     const ban = ctex(1024, 200, (c, w, h) => { c.fillStyle = '#b3261e'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 110px Arial Narrow, sans-serif'; c.textAlign = 'center'; c.fillText(G_.gymName.toUpperCase(), w / 2, 140); });
     mesh(new T.PlaneGeometry(7, 1.37), new T.MeshStandardMaterial({ map: ban, roughness: .8 }), [0, 5, -D / 2 + .01], null, E, false);
@@ -263,7 +299,7 @@ const R3D = (() => {
     // heavy bags along the right wall
     gym.bags = [];
     const nb = Math.min(6, L('bags') + 1);
-    mesh(GEO.box, mat('#222'), [9.6, 3.2, -1.2], [.2, .2, 10], E);
+    const rail = mesh(GEO.box, mat('#222'), [9.6, 3.2, -1.2], [.2, .2, 10], E);
     for (let i = 0; i < nb; i++) {
       const z = -5.5 + i * 1.7; const bg = grp(E, [9.6, 3.2, z]);
       mesh(GEO.cyl, mat('#888', .3, { metalness: .8 }), [0, -.45, 0], [.015, .9, .015], bg);
@@ -288,12 +324,16 @@ const R3D = (() => {
     if (L('sauna')) { mesh(GEO.box, mat('#a8743f', .8), [-9.6, 1.3, -5.6], [2.4, 2.6, 2.2], E); mesh(GEO.box, mat('#ffcf7a', .3, { emissive: '#ff9b3d', emissiveIntensity: .8 }), [-9.6, 1.5, -4.48], [.6, .9, .02], E, false); }
     if (L('medical')) { mesh(GEO.box, mat('#ececec'), [3.2, .4, 5.8], [1.9, .8, .7], E); mesh(GEO.box, mat('#c33', .5, { emissive: '#a00', emissiveIntensity: .3 }), [3.2, 2.4, D / 2 - .1], [.5, .14, .02], E); mesh(GEO.box, mat('#c33', .5, { emissive: '#a00', emissiveIntensity: .3 }), [3.2, 2.4, D / 2 - .1], [.14, .5, .02], E); }
     if (L('amen')) for (let i = 0; i < L('amen') + 1; i++) mesh(GEO.box, mat('#556', .6), [-10.7, .9, -2 + i * .6], [.4, 1.8, .5], E);
+    for (const c of E.children) { c.position.x *= sx; c.position.z *= sz; }
+    floor.scale.x *= sx; floor.scale.y *= sz; wb.scale.x *= sx; bb.scale.x *= sx; wl.scale.z *= sz; wr.scale.z *= sz; rail.scale.z *= sz;
+    gym.tubs = (gym.tubs || []).map(([x, z]) => [x * sx, z * sz]);
   }
   let G_ = null;
   function gymStations() {
     const L = facLvl, cy = gym.cageY || 0;
-    const bz = (gym.bags || []).map(b => [8.75, 0, b.position.z, PI / 2]);
-    return {
+    const bz = (gym.bags || []).map(b => [8.75 * gym.sx, 0, b.position.z, PI / 2]);
+    const S = a => a.map(([x, y, z, r]) => [x * gym.sx, y, z * gym.sz, r]);
+    const st = {
       mats: [[-9.4, .12, 3.6, PI / 2], [-8.55, .12, 3.6, -PI / 2], [-9.4, .12, 5.2, PI / 2], [-8.55, .12, 5.2, -PI / 2], [-7.2, .12, 4.4, 0]],
       bags: bz.length ? bz : [[8.75, 0, -5.5, PI / 2]],
       cage: [[-.75, cy, -1, PI / 2], [.75, cy, -1, -PI / 2], [-.75, cy, .2, PI / 2], [.75, cy, .2, -PI / 2]],
@@ -304,21 +344,23 @@ const R3D = (() => {
       youth: [[-9.3, .1, -4.4, PI / 2], [-8.3, .1, -4.4, -PI / 2], [-7.4, .1, -3.6, 0]],
       med: [[3.2, .8, 5.8, PI / 2]],
     };
+    for (const k of ['mats', 'cage', 'weights', 'cardio', 'film', 'youth', 'med']) st[k] = S(st[k]);
+    return st;
   }
   function syncChars() {
     const ids = new Set(G_.fighters.map(f => f.id));
     for (const [id, c] of gym.chars) if (!ids.has(id) || c.lk !== lookKey(G_.fighters.find(f => f.id === id))) { gym.scene.remove(c.root); disposeObj(c.root); gym.chars.delete(id); }
     for (const f of G_.fighters) if (!gym.chars.has(f.id)) {
-      const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f) }); c.lk = lookKey(f); c.root.userData.fid = f.id; gym.scene.add(c.root); gym.chars.set(f.id, c);
+      const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); c.lk = lookKey(f); c.root.userData.fid = f.id; gym.scene.add(c.root); gym.chars.set(f.id, c);
     }
-    const nm = Math.min(12, Math.floor(G_.members / 8));
+    const nm = Math.min(Math.round(4 + 8 * gym.sx), Math.floor(G_.members / 8));
     while (gym.mem.length > nm) { const m = gym.mem.pop(); gym.scene.remove(m.root); disposeObj(m.root); }
     while (gym.mem.length < nm) {
       const c = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#333', bald: R() < .3, beard: R() < .3 }, { h: rf(1.62, 1.9), bulk: rf(.85, 1.15), noGloves: true, shirt: pick(['#555', '#3a5f8f', '#777', '#4a4a6a', '#8a3b3b', '#2f6b4f']) });
-      c.x = rf(-6, 6); c.z = rf(1.5, 6.5); c.tx = c.x; c.tz = c.z; gym.scene.add(c.root); gym.mem.push(c);
+      c.x = rf(-6, 6) * gym.sx; c.z = rf(1.5, 6.5) * gym.sz; c.tx = c.x; c.tz = c.z; gym.scene.add(c.root); gym.mem.push(c);
     }
   }
-  const lookKey = f => f ? f.look.skin + f.look.shorts + f.look.hair + f.look.bald + f.look.beard + Math.round(f.h) : '';
+  const lookKey = f => f ? f.look.skin + f.look.shorts + f.look.hair + f.look.bald + f.look.beard + Math.round(f.h) + (f.body ? Math.round(f.body.fat * 10) + '/' + Math.round(f.body.mus * 10) : '') + Math.round(f.wt / 8) : '';
   function gymRender(canvas, dt, home) {
     if (!gym.r) return;
     G_ = G;
@@ -359,7 +401,7 @@ const R3D = (() => {
     for (const b of gym.bags || []) b.rotation.z = Math.sin(t * 3 + b.position.z) * .05;
     for (const m of gym.mem) {
       const dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz);
-      if (d < .1) { if (R() < .006) { m.tx = rf(-7, 7); m.tz = rf(1.2, 6.5); } applyPose(m, POSE3.stand, Math.min(1, dt * 6)); }
+      if (d < .1) { if (R() < .006) { m.tx = rf(-7, 7) * gym.sx; m.tz = rf(1.2, 6.5) * gym.sz; } applyPose(m, POSE3.stand, Math.min(1, dt * 6)); }
       else { m.x += dx / d * dt * 1.1; m.z += dz / d * dt * 1.1; m.root.rotation.y = Math.atan2(dx, dz); applyPose(m, POSE3[Math.floor(t * 4) % 2 ? 'run1' : 'run2'], Math.min(1, dt * 6)); }
       m.root.position.set(m.x, 0, m.z);
     }
@@ -392,7 +434,7 @@ const R3D = (() => {
     }
     if (!fit(hero.r, hero.cam, canvas, 2)) return;
     const key = f ? f.id + lookKey(f) : '';
-    if (key !== hero.key) { if (hero.c) { hero.scene.remove(hero.c.root); disposeObj(hero.c.root); hero.c = null; } hero.key = key; if (f) { hero.c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f) }); hero.scene.add(hero.c.root); } }
+    if (key !== hero.key) { if (hero.c) { hero.scene.remove(hero.c.root); disposeObj(hero.c.root); hero.c = null; } hero.key = key; if (f) { hero.c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); hero.scene.add(hero.c.root); } }
     if (!hero.c) { hero.r.clear(); return; }
     const t = performance.now() / 1000;
     applyPose(hero.c, POSE3[f.inj ? 'crutch' : 'heroG'], Math.min(1, dt * 8));
@@ -416,7 +458,7 @@ const R3D = (() => {
     }
     if (!fit(art.r, art.cam, canvas, 1.5)) return;
     const key = f ? f.id + lookKey(f) : '';
-    if (key !== art.key) { if (art.c) { art.scene.remove(art.c.root); disposeObj(art.c.root); art.c = null; } art.key = key; if (f) { art.c = makeChar(f.look, { h: 1.8, bulk: bulkOf(f) }); art.c.root.rotation.y = PI / 2; art.c.root.position.x = -.25; art.scene.add(art.c.root); } }
+    if (key !== art.key) { if (art.c) { art.scene.remove(art.c.root); disposeObj(art.c.root); art.c = null; } art.key = key; if (f) { art.c = makeChar(f.look, { h: 1.8, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); art.c.root.rotation.y = PI / 2; art.c.root.position.x = -.25; art.scene.add(art.c.root); } }
     const t = performance.now() / 1000; const ph = Math.floor(t * 2.4) % 4;
     if (art.c) applyPose(art.c, POSE3[['guard', 'jab', 'guard', 'cross'][ph]], Math.min(1, dt * 18));
     art.bag.rotation.z = ph % 2 ? -.08 : Math.sin(t * 4) * .03;
@@ -435,7 +477,7 @@ const R3D = (() => {
       pr.r.setSize(256, 256, false);
       pr.scene.add(new T.AmbientLight(0xffffff, .5)); const k = new T.DirectionalLight(0xfff0dd, 1.6); k.position.set(2, 3, 4); pr.scene.add(k); const rim = new T.DirectionalLight(0x6fa8ff, 1); rim.position.set(-2, 2, -3); pr.scene.add(rim);
     }
-    const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f) }); applyPose(c, POSE3.heroG, 1); c.root.rotation.y = -.25; pr.scene.add(c.root);
+    const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45 }); applyPose(c, POSE3.heroG, 1); c.root.rotation.y = -.25; pr.scene.add(c.root);
     const hh = f.h * IN;
     if (big) { pr.cam.position.set(0, hh * .55, hh * 2.35); pr.cam.lookAt(0, hh * .5, 0); }
     else { pr.cam.position.set(0, hh * .83, hh * .95); pr.cam.lookAt(0, hh * .8, 0); }
@@ -476,7 +518,7 @@ const R3D = (() => {
     // risers
     for (let k = 0; k < rows; k += 2) { const rr = new T.Mesh(new T.CylinderGeometry(7.2 + k * 1.05 + 1, 7.2 + k * 1.05 + 1, .3, 48, 1, true), mat('#0b0a0c', .9, { side: T.DoubleSide })); rr.position.y = k * .55; scene.add(rr); }
     const flashes = []; for (let i = 0; i < 14; i++) { const fl = mesh(GEO.sph, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 }), [0, 0, 0], [.08, .08, .08], scene, false); flashes.push(fl); }
-    const chars = [A, B].map((F, i) => { const c = makeChar(F.look, { h: F.h * IN, bulk: bulkOf(F), gloves: v.col[i] }); scene.add(c.root); return c; });
+    const chars = [A, B].map((F, i) => { const c = makeChar(F.look, { h: F.h * IN, bulk: bulkOf(F), fat: F.body ? F.body.fat : .2, mus: F.body ? F.body.mus : .45, gloves: v.col[i], noGloves: v.bk }); scene.add(c.root); return c; });
     const parts = [];
     fx = { r, scene, cam, chars, flashes, per, parts, t: 0, ang: .35 };
     return fx;

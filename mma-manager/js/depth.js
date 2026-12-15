@@ -207,7 +207,7 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   if (camp.media === 'trash') f.hype += win ? 7 : 2;
   // bonuses
   if (p.tier >= 3) {
-    const base = [0, 0, 0, 2500, 12000, 50000][p.tier];
+    const base = [0, 0, 0, 1500, 6000, 40000][p.tier];
     const close = res.method === 'Decision' && (res.dec !== 'Unanimous' || Math.min(...res.hp) < 45) || (finish && res.round >= 3);
     if (close && R() < .45) out.bonus.push(['Fight of the Night', base]);
     if (win && finish && R() < .5) out.bonus.push(['Performance of the Night', base]);

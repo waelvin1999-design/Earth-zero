@@ -6,7 +6,8 @@ const pick = a => a[Math.floor(R() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const wpick = (items, wf) => { const t = items.reduce((s, i) => s + wf(i), 0); let r = R() * t; for (const i of items) { r -= wf(i); if (r <= 0) return i; } return items[items.length - 1]; };
-const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString();
+const cur = () => (typeof G !== 'undefined' && G && CUR[G.country]) || (typeof G !== 'undefined' && G && G.country ? '$' : '£');
+const money = n => (n < 0 ? '-' : '') + cur() + Math.abs(Math.round(n)).toLocaleString();
 const ft = inch => { const r = Math.round(inch); return `${Math.floor(r / 12)}'${r % 12}"`; };
 
 let G = null; // game state
@@ -28,7 +29,7 @@ function log(text, type = 'info') { G.log.unshift({ t: G.t, text, type }); if (G
 
 // ---------- Generation ----------
 function genName() {
-  const c = wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
+  const c = G && G.country && R() < .5 ? G.country : wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
   return { c, first: pick(NAMES[c].f), last: pick(NAMES[c].l) };
 }
 
@@ -94,6 +95,9 @@ function genFighter(opts = {}) {
     f.level = 'pro'; f.rec.pro = { w: Math.max(w, 1), l: Math.max(fights - w, 0), d: R() < .1 ? 1 : 0 };
     f.hype = clamp(Math.round((opts.target - 45) * 1.4 + gauss() * 8), 0, 100);
   }
+  if (opts.target) f.wcLocked = true;
+  f.tt = genTT(q);
+  genBody(f);
   growUpdate(f);
   return f;
 }
@@ -105,7 +109,7 @@ function growUpdate(f) {
   const wg = ag >= 21 ? 1 : clamp(.58 + (ag - 12) * .047, .55, 1);
   f.h = Math.round(f.adultH * hg * 2) / 2;
   f.reach = Math.round((f.h + f.ape) * 2) / 2;
-  f.wt = Math.round(f.adultW * wg);
+  f.wt = Math.round(f.adultW * wg * bodyW(f));
   if (!f.wcLocked || WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === wcForWeight(f.wt)) - 1) f.wc = wcForWeight(f.wt);
 }
 
@@ -119,16 +123,14 @@ function signCost(f) {
 }
 
 // ---------- New game ----------
-function newGame(gymName) {
+function newGame(gymName, country) {
   G = {
-    v: 1, t: 52 * 0 + 1, money: 15000, rep: 5, members: 34, fee: 20, gymName: gymName || 'Iron Will MMA',
-    fac: { mats: 1, bags: 1 }, coaches: {}, coachPool: [], fighters: [], recruits: [], npc: {}, ranks: {}, belts: {},
-    offers: [], log: [], fin: [], debtWeeks: 0, loan: null, nextId: 1, over: false, lastWeek: null, titles: 0,
+    v: 2, t: 52 * 0 + 1, money: 15000, rep: 5, members: 30, fee: 12, gymName: gymName || 'Iron Will MMA',
+    fac: { size: 1, mats: 1, bags: 1 }, coaches: {}, coachPool: [], fighters: [], recruits: [], npc: {}, ranks: {}, belts: {},
+    country: country || 'ENG', offers: [], log: [], fin: [], debtWeeks: 0, loan: null, nextId: 1, over: false, lastWeek: null, titles: 0,
   };
   G.t = 52 * 0 + 1; // absolute week; year = floor((t-1)/52)+1
-  // starter roster: two raw adults + one teen
-  const s1 = genFighter({ age: 21, quality: .3 }); const s2 = genFighter({ age: 24, quality: .25 }); const s3 = genFighter({ age: 15, quality: .35 });
-  for (const f of [s1, s2, s3]) { const c = signCost(f); f.contract = { weeks: 104, cut: 20, stip: c.stip }; f.joined = G.t; G.fighters.push(f); }
+  careerFix(); genPicks();
   // promotions rosters
   for (const p of PROMOS.filter(p => p.roster)) {
     G.ranks[p.id] = {};
@@ -174,7 +176,7 @@ function refreshCoaches() { G.coachPool = COACH_ROLES.flatMap(r => [genCoach(r.i
 function facMul(k) {
   let m = 1;
   for (const fc of FACS) if (fc.aff && fc.aff[k]) m += facLvl(fc.id) * 0.09 * fc.aff[k];
-  for (const r of COACH_ROLES) { const c = G.coaches[r.id]; if (c && r.aff[k]) m += (c.q / 100) * 0.45 * r.aff[k]; }
+  for (const r of COACH_ROLES) { const c = G.coaches[r.id]; if (c && r.aff[k]) m += (c.q / 100) * 0.45 * r.aff[k]; if (c && c.sty && c.sty[k]) m += (c.q / 100) * .45 * c.sty[k]; }
   return m;
 }
 function ageMul(f) {
@@ -194,7 +196,7 @@ function trainWeek(f) {
   const wtrait = { wrestler: 'wre', bjj: 'grp' };
   for (const [k] of ATTRS) {
     const w = fo.w[k] || 0; if (!w) continue;
-    let g = 0.34 * w * mul * facMul(k);
+    let g = 0.34 * w * mul * facMul(k) * ttTrainMul(f, k);
     if (wtrait.wrestler === k && has(f, 'wrestler') || wtrait.bjj === k && has(f, 'bjj')) g *= 1.2;
     const room = (f.pot[k] - f.a[k]);
     g *= clamp(room / 18, 0, 1);
@@ -203,7 +205,7 @@ function trainWeek(f) {
   }
   // fatigue
   const recov = 12 + facLvl('ice') * 3 + facLvl('sauna') * 2 + diet.rec * .6;
-  f.fatigue = clamp(f.fatigue + fo.fat - recov + ({ hard: 6, light: -6 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
+  f.fatigue = clamp(f.fatigue + fo.fat * (1 - .1 * ttT(f, 'recovery')) - recov + ({ hard: 6, light: -6 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
   if (has(f, 'injuryProne')) ir *= 1.7; if (has(f, 'durable')) ir *= .55;
@@ -240,13 +242,15 @@ function ageing(f, npc) {
 
 // ---------- Weekly economy ----------
 function weeklyUpkeep() { return FACS.reduce((s, fc) => s + facLvl(fc.id) * fc.up, 0); }
-function memberCap() { return 30 + facLvl('mats') * 18 + facLvl('amen') * 30 + facLvl('bags') * 8 + facLvl('cardio') * 8 + facLvl('weights') * 6 + facLvl('youth') * 15; }
+const SIZE = [null, { n: 'Lock-up unit', spots: 6, roster: 3, rent: 250 }, { n: 'Small unit', spots: 12, roster: 5, rent: 420 }, { n: 'Warehouse', spots: 20, roster: 8, rent: 700 }, { n: 'Training centre', spots: 32, roster: 12, rent: 1100 }, { n: 'Performance institute', spots: 50, roster: 16, rent: 1800 }];
+const gymSize = () => SIZE[facLvl('size') || 1];
+function memberCap() { return Math.round(gymSize().spots * 8 * (1 + facLvl('amen') * .12 + facLvl('cardio') * .04 + facLvl('bags') * .04)); }
 function memberTarget() {
   const facQ = FACS.reduce((s, fc) => s + facLvl(fc.id), 0);
-  const priceMul = Math.pow(25 / G.fee, 1.1);
-  return Math.min(memberCap(), Math.round((18 + G.rep * 2.5 + facQ * 4.5 + facLvl('amen') * 10) * priceMul));
+  const priceMul = Math.pow(12 / G.fee, 1.1);
+  return Math.min(memberCap(), Math.round((18 + G.rep * 2.5 + facQ * 4.5 + facLvl('amen') * 10) * 1.6 * priceMul));
 }
-const RENT = 420;
+const rent = () => gymSize().rent;
 
 function advanceWeek() {
   if (G.over) return [];
@@ -257,7 +261,7 @@ function advanceWeek() {
   const tgt = memberTarget();
   G.members = Math.max(0, Math.round(G.members + (tgt - G.members) * .07 + gauss() * 1.2));
   F.members = G.members * G.fee;
-  F.rent = -RENT; F.upkeep = -weeklyUpkeep();
+  F.rent = -rent(); F.upkeep = -weeklyUpkeep();
   F.staff = -Object.values(G.coaches).reduce((s, c) => s + c.wage, 0);
   for (const f of G.fighters) { F.stipends -= f.contract.stip; F.diets -= DIETS.find(d => d.id === f.diet).cost; }
   // sponsorships for pros
@@ -268,7 +272,7 @@ function advanceWeek() {
   // fighters
   for (const f of [...G.fighters]) {
     const before = age(f);
-    trainWeek(f);
+    if (f.trained !== G.t - 1) restWeek(f);
     if (f.inj) { f.inj.wk -= 1 + (facLvl('medical') >= 3 && R() < .3 ? 1 : 0); if (f.inj.wk <= 0) { log(`✅ ${fname(f)} is cleared to train fully.`, 'good'); f.inj = null; } }
     if (f.susp > 0) f.susp--;
     ageing(f);
@@ -293,9 +297,11 @@ function advanceWeek() {
   if (G.rep > 10) G.rep -= .03;
   // offers
   G.offers = G.offers.filter(o => { o.exp--; return o.exp > 0; });
-  genOffers(); titleShots(); depthWeek(F);
+  genOffers(); titleShots(); depthWeek(F); careerWeek();
   if (G.t % 4 === 0) refreshRecruits();
   if (G.t % 8 === 0) refreshCoaches();
+  F.staff -= G.scouts.reduce((s, x) => s + x.wage, 0);
+  G.money -= G.scouts.reduce((s, x) => s + x.wage, 0);
   // bankruptcy
   if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log('⚠️ You are in the red. 8 weeks in debt and the bank closes the gym.', 'bad'); if (G.debtWeeks >= 8) { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } }
   else G.debtWeeks = 0;
@@ -370,6 +376,7 @@ function eligibleLevel(f, p) {
   if (p.lvl === 'amateur') return ag >= 16 && (f.level === 'amateur' || f.level === 'semipro');
   if (p.lvl === 'semipro') return ag >= 18 && f.level === 'semipro';
   if (p.lvl === 'pro') return ag >= 18 && f.level === 'pro';
+  if (p.lvl === 'bk') return ag >= 18 && (f.level === 'amateur' || f.level === 'semipro');
   return false;
 }
 function available(f) { return !f.inj && !f.fight && f.susp <= 0 && G.t - f.lastFight >= 3; }
@@ -389,7 +396,7 @@ function genOffers() {
         if (p.tier === 3 && R() < .2) fightOffer(f, p); // one-off regional bouts allowed
         continue;
       }
-      const chance = p.lvl === 'youth' ? .22 : .3 + G.rep / 400 + f.hype / 300;
+      const chance = p.lvl === 'youth' ? .22 : p.lvl === 'bk' ? .05 : .3 + G.rep / 400 + f.hype / 300;
       if (R() < chance) fightOffer(f, p);
     }
   }
@@ -419,7 +426,7 @@ function fightOffer(f, p, title) {
     const sk = clamp(ovr(f) + gauss() * 5, p.opp[0], p.opp[1]);
     const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 17) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
     opp = genFighter({ age: oa, target: Math.round(sk), wc: f.wc });
-    opp.level = p.lvl; const n = ri(0, 4) + p.tier * 2; const w = ri(Math.floor(n * .3), n);
+    opp.level = p.lvl === 'bk' ? 'amateur' : p.lvl; const n = ri(0, 4) + p.tier * 2; const w = ri(Math.floor(n * .3), n);
     opp.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } };
     opp.rec[p.lvl === 'pro' ? 'pro' : p.lvl === 'semipro' ? 'semi' : 'am'] = { w, l: n - w, d: 0 };
     opp.hype = p.lvl === 'pro' ? ri(0, 15) : 0;
@@ -485,7 +492,7 @@ function promote(f) {
 function applyResult(f, res) {
   const fi = f.fight; const p = promoById(fi.pid); const opp = getF(fi.opp);
   const win = res.winner === 0, draw = res.winner === -1;
-  const bucket = p.lvl === 'pro' ? 'pro' : p.lvl === 'semipro' ? 'semi' : 'am';
+  const bucket = p.lvl === 'bk' ? 'bk' : p.lvl === 'pro' ? 'pro' : p.lvl === 'semipro' ? 'semi' : 'am';
   let summary = '';
   if (fi.type === 'tourney') {
     // youth tournament: multiple matches, res.place
@@ -498,6 +505,7 @@ function applyResult(f, res) {
     log(`🏅 ${fname(f)} took ${['', 'GOLD 🥇', 'SILVER 🥈', 'BRONZE 🥉', 'an early exit'][place]} at the ${p.n}.`, place <= 2 ? 'good' : 'info');
     f.fight = null; f.lastFight = G.t; return;
   }
+  f.rec.bk = f.rec.bk || { w: 0, l: 0, d: 0 }; if (opp) opp.rec.bk = opp.rec.bk || { w: 0, l: 0, d: 0 };
   f.rec[bucket][win ? 'w' : draw ? 'd' : 'l']++;
   if (opp) opp.rec[bucket][win ? 'l' : draw ? 'd' : 'w']++;
   const finish = /KO|Sub/.test(res.method);
@@ -538,7 +546,8 @@ function applyResult(f, res) {
   if (res.method.includes('KO') && !win) { f.pot.chn = Math.max(10, f.pot.chn - 2); f.a.chn = Math.min(f.a.chn, f.pot.chn); }
   f.susp = res.method.includes('KO') && !win ? 8 : dmg > 55 ? 5 : 2;
   f.fatigue = clamp(f.fatigue + 30, 0, 100);
-  if (R() < dmg / 220 + .05) injure(f, 1);
+  if (p.lvl === 'bk' && R() < .35) injure(f, 1, { n: pick(['Deep cut over the eye', 'Broken hand', 'Fractured orbital', 'Split lip & cuts']), w: [2, 6] });
+  else if (R() < dmg / 220 + .05) injure(f, 1);
   // experience bonus
   for (const k of ['iq', 'def']) f.a[k] = Math.min(f.pot[k], f.a[k] + .6 + (win ? .2 : .4));
   f.hist.unshift({ t: G.t, res: win ? 'W' : draw ? 'D' : 'L', opp: fname(opp), how: `${res.method}${res.method === 'Decision' ? ` (${res.dec})` : ` R${res.round} ${res.time}`}`, promo: p.n, pro: bucket === 'pro' });
@@ -579,14 +588,14 @@ function upgradeFac(id) {
   const c = fc.cost[l + 1];
   if (G.money < c) return 'Not enough money';
   G.money -= c; G.fac[id] = l + 1;
-  log(`🔧 Upgraded ${fc.n} to level ${l + 1} (${money(c)}).`, 'good');
+  log(id === 'size' ? `🏗️ Moved into a bigger space: ${SIZE[l + 1].n} (${money(c)}). Rent is now ${money(SIZE[l + 1].rent)}/wk.` : `🔧 Upgraded ${fc.n} to level ${l + 1} (${money(c)}).`, 'good');
   if (id === 'scout' || id === 'youth') refreshRecruits();
   save(); return null;
 }
-function rosterCap() { return 4 + facLvl('mats') * 2 + (facLvl('youth') ? 2 : 0); }
+function rosterCap() { return gymSize().roster + (facLvl('youth') ? 2 : 0); }
 function signRecruit(id) {
   const f = G.recruits.find(r => r.id === id); if (!f) return 'Gone';
-  if (G.fighters.length >= rosterCap()) return 'Roster full — upgrade the Mat Room';
+  if (G.fighters.length >= rosterCap()) return 'Roster full — upgrade Gym Size';
   const c = signCost(f);
   if (G.money < c.fee) return 'Not enough money';
   G.money -= c.fee;
