@@ -1,0 +1,128 @@
+// ===== Static game data =====
+const NAMES = {
+  USA: { f: ['Jake','Tyler','Marcus','Dustin','Cody','Bryce','Darnell','Trevor','Logan','Mason','Andre','Colby','Travis','Jalen','Nate','Derek','Chase','Brandon'], l: ['Miller','Hayes','Johnson','Walker','Reed','Coleman','Brooks','Carter','Turner','Price','Holloway','Hunt','Lawson','Fletcher','Graves','Dalton'] },
+  BRA: { f: ['Thiago','Rafael','Lucas','Gabriel','Matheus','Diego','Joao','Paulo','Renan','Caio','Vitor','Bruno'], l: ['Silva','Santos','Oliveira','Souza','Lima','Pereira','Costa','Almeida','Barbosa','Ribeiro','Nogueira','Machado'] },
+  RUS: { f: ['Islam','Khabib','Magomed','Ruslan','Zaur','Shamil','Umar','Arman','Timur','Rustam','Murad','Said'], l: ['Magomedov','Nurmagov','Aliev','Gadzhiev','Khasbulaev','Evloev','Tsarukyan','Abdulov','Ismailov','Saidov','Bagautdinov'] },
+  MEX: { f: ['Carlos','Jose','Alejandro','Luis','Brandon','Yair','Daniel','Ricardo','Eduardo','Jorge'], l: ['Hernandez','Rodriguez','Lopez','Moreno','Garcia','Ramirez','Ortega','Flores','Vargas','Castillo'] },
+  IRL: { f: ['Conor','Sean','Liam','Darragh','Cian','Padraig','Rory','Eoin'], l: ["O'Brien",'Murphy','Kelly','Byrne','Walsh','Doyle','Gallagher','Quinn'] },
+  ENG: { f: ['Tom','Leon','Harry','Jack','Arnold','Molly','Paddy','Ollie','Callum','Danny'], l: ['Edwards','Aspinall','Pimblett','Allen','Smith','Taylor','Wright','Hughes','Clarke','Ward'] },
+  JPN: { f: ['Kai','Takeshi','Yuki','Ryo','Kenji','Hiroshi','Daichi','Shota'], l: ['Tanaka','Sato','Asakura','Horiguchi','Yamamoto','Nakamura','Kobayashi','Ito'] },
+  NGA: { f: ['Kamaru','Israel','Chidi','Tunde','Emeka','Femi','Kelechi','Obinna'], l: ['Usman','Adesanya','Okafor','Adeyemi','Eze','Nwosu','Balogun','Okonkwo'] },
+  AUS: { f: ['Alex','Robert','Tai','Jack','Mitch','Riley','Blake','Dane'], l: ['Volkanovski','Whittaker','Tuivasa','Della','Murray','Kennedy','Hooper','Fraser'] },
+  POL: { f: ['Jan','Mateusz','Kamil','Piotr','Marcin','Lukasz'], l: ['Blachowicz','Gamrot','Kowalski','Nowak','Wisniewski','Zielinski'] },
+  KOR: { f: ['Jung','Doo-ho','Chan','Min-woo','Seung','Hyun'], l: ['Kim','Choi','Park','Jung','Lee','Kang'] },
+  NZL: { f: ['Dan','Kai','Mark','Tane','Hemi','Ari'], l: ['Hooker','Kara-France','Hunt','Ngata','Parata','Tipene'] },
+  SWE: { f: ['Alexander','Khalil','Erik','Jonas','Oskar'], l: ['Gustafsson','Rountree','Lindqvist','Berg','Holm'] },
+  CHN: { f: ['Li','Song','Wei','Zhang','Yan','Hao'], l: ['Jingliang','Yadong','Weili','Mingyang','Xiaonan','Tiequan'] },
+};
+const COUNTRY_W = { USA: 26, BRA: 13, RUS: 10, MEX: 8, IRL: 4, ENG: 7, JPN: 4, NGA: 4, AUS: 5, POL: 4, KOR: 3, NZL: 2, SWE: 2, CHN: 3 };
+const NICKS = ['The Hammer','Bad Intentions','The Reaper','Iceman','Mad Dog','The Machine','Bulldozer','The Spider','Killa','Hurricane','The Natural','Stone Hands','Showtime','The Python','Wolverine','Lightning','The Eagle','Cyborg','Bones','Danger','The Butcher','Silent Assassin','Thunder','The Professor','Mayhem','Rumble','The Gentleman','Smokin','Pitbull','The Anaconda','Kid Dynamite','No Mercy','The Viking','Psycho','Black Mamba','Typhoon','The Prodigy','Ninja','Diamond','El Toro'];
+
+const WCS = [
+  { id: 'FLY', name: 'Flyweight', lim: 125, h: 65 },
+  { id: 'BW', name: 'Bantamweight', lim: 135, h: 67 },
+  { id: 'FW', name: 'Featherweight', lim: 145, h: 68.5 },
+  { id: 'LW', name: 'Lightweight', lim: 155, h: 70 },
+  { id: 'WW', name: 'Welterweight', lim: 170, h: 71.5 },
+  { id: 'MW', name: 'Middleweight', lim: 185, h: 73 },
+  { id: 'LHW', name: 'Light Heavyweight', lim: 205, h: 74.5 },
+  { id: 'HW', name: 'Heavyweight', lim: 265, h: 76 },
+];
+
+const ATTRS = [
+  ['str', 'Striking'], ['pow', 'Power'], ['grp', 'Grappling'], ['wre', 'Wrestling'],
+  ['car', 'Cardio'], ['chn', 'Chin'], ['spd', 'Speed'], ['iq', 'Fight IQ'], ['def', 'Defense'],
+];
+const OVR_W = { str: .16, pow: .10, grp: .13, wre: .13, car: .12, chn: .09, spd: .10, iq: .08, def: .09 };
+
+const TRAITS = {
+  ironChin:   { n: 'Iron Chin', d: 'Absorbs shots that would sleep others.', good: 1 },
+  glassJaw:   { n: 'Glass Jaw', d: 'Chin is a real weakness.', good: 0 },
+  koPower:    { n: 'KO Power', d: 'One-punch finishing power.', good: 1 },
+  wrestler:   { n: 'Natural Wrestler', d: 'Learns wrestling fast, higher ceiling.', good: 1 },
+  bjj:        { n: 'BJJ Savant', d: 'Born for the ground game.', good: 1 },
+  gasTank:    { n: 'Gas Tank', d: 'Never seems to tire.', good: 1 },
+  quick:      { n: 'Fast Twitch', d: 'Elite hand speed and reactions.', good: 1 },
+  cerebral:   { n: 'Cerebral', d: 'Reads fights and adapts mid-round.', good: 1 },
+  hardWorker: { n: 'Hard Worker', d: '+15% training gains.', good: 1 },
+  lazy:       { n: 'Lazy', d: '-15% training gains.', good: 0 },
+  injuryProne:{ n: 'Injury Prone', d: 'Gets hurt far more often.', good: 0 },
+  durable:    { n: 'Durable', d: 'Rarely injured.', good: 1 },
+  fastHealer: { n: 'Fast Healer', d: 'Recovers from injury quickly.', good: 1 },
+  showman:    { n: 'Showman', d: 'Crowds love him. Hype builds faster.', good: 1 },
+  hothead:    { n: 'Hothead', d: 'Abandons the gameplan and brawls.', good: 0 },
+  cutter:     { n: 'Weight Bully', d: 'Cuts weight with little penalty.', good: 1 },
+  late:       { n: 'Late Bloomer', d: 'Keeps improving into his 30s.', good: 1 },
+};
+
+// Facilities: level 0..5. cost[l] = price to reach level l. up = weekly upkeep per level.
+const FACS = [
+  { id: 'mats', n: 'Mat Room', d: 'Grappling & wrestling space. Raises roster capacity.', aff: { grp: 1, wre: 1 }, cost: [0, 1500, 6000, 16000, 40000, 90000], up: 30 },
+  { id: 'bags', n: 'Striking Zone', d: 'Heavy bags, pads, speed bags.', aff: { str: 1, pow: .6, spd: .4 }, cost: [0, 1200, 5000, 14000, 35000, 80000], up: 25 },
+  { id: 'cage', n: 'Sparring Cage', d: 'Boxing ring → full octagon. Sparring, IQ & defense.', aff: { iq: 1, def: 1, str: .3 }, cost: [0, 4000, 10000, 25000, 60000, 130000], up: 45 },
+  { id: 'weights', n: 'Strength Room', d: 'Power and neck strength (chin).', aff: { pow: 1, chn: .5 }, cost: [0, 2000, 7000, 18000, 42000, 95000], up: 30 },
+  { id: 'cardio', n: 'Conditioning', d: 'Treadmills, assault bikes, altitude room.', aff: { car: 1, spd: .5 }, cost: [0, 1800, 6500, 17000, 40000, 90000], up: 30 },
+  { id: 'ice', n: 'Ice Baths', d: 'Faster fatigue recovery.', rec: 1, cost: [0, 2500, 8000, 20000, 0, 0], max: 3, up: 35 },
+  { id: 'sauna', n: 'Sauna & Steam', d: 'Recovery and safer weight cuts.', rec: 1, cost: [0, 3000, 9000, 22000, 0, 0], max: 3, up: 35 },
+  { id: 'medical', n: 'Physio & Medical', d: 'Fewer injuries, faster healing.', cost: [0, 6000, 15000, 35000, 70000, 140000], up: 70 },
+  { id: 'kitchen', n: 'Nutrition Center', d: 'Boosts diet plans and weight cuts.', cost: [0, 4000, 12000, 30000, 0, 0], max: 3, up: 40 },
+  { id: 'youth', n: 'Youth Academy', d: 'Unlocks youth prospects (12-17).', cost: [0, 5000, 14000, 32000, 0, 0], max: 3, up: 60 },
+  { id: 'scout', n: 'Scouting Office', d: 'Bigger, better recruit pool & accurate reports.', cost: [0, 3000, 9000, 24000, 55000, 0], max: 4, up: 50 },
+  { id: 'amen', n: 'Members Lounge', d: 'Showers, lockers, branding. More members.', cost: [0, 2000, 7000, 20000, 50000, 110000], up: 35 },
+];
+
+const DIETS = [
+  { id: 'basic', n: 'Self-managed', cost: 0, gain: 1, rec: 0, cut: 0 },
+  { id: 'plan', n: 'Meal Plan', cost: 60, gain: 1.04, rec: 3, cut: 3 },
+  { id: 'nutri', n: 'Nutritionist', cost: 180, gain: 1.08, rec: 6, cut: 6 },
+  { id: 'elite', n: 'Elite Performance', cost: 450, gain: 1.13, rec: 10, cut: 10 },
+];
+
+// Training focuses: weights on attributes, fatigue added, injury risk
+const FOCUS = {
+  balanced:  { n: 'Balanced', w: { str: .5, pow: .3, grp: .5, wre: .5, car: .5, chn: .1, spd: .3, iq: .3, def: .4 }, fat: 14, inj: 1, st: 'mix' },
+  striking:  { n: 'Striking', w: { str: 1.2, pow: .5, spd: .4, def: .5 }, fat: 15, inj: 1, st: 'bags' },
+  grappling: { n: 'BJJ', w: { grp: 1.4, iq: .2 }, fat: 14, inj: 1.1, st: 'mats' },
+  wrestling: { n: 'Wrestling', w: { wre: 1.4, car: .3 }, fat: 17, inj: 1.2, st: 'mats' },
+  strength:  { n: 'Strength', w: { pow: 1.2, chn: .6 }, fat: 15, inj: 1, st: 'weights' },
+  cardio:    { n: 'Conditioning', w: { car: 1.4, spd: .4 }, fat: 18, inj: .7, st: 'cardio' },
+  sparring:  { n: 'Hard Sparring', w: { str: .5, def: .7, iq: .9, grp: .3, wre: .3, chn: .2 }, fat: 22, inj: 2.4, st: 'cage' },
+  film:      { n: 'Film & Tech', w: { iq: 1, def: .6 }, fat: 6, inj: .2, st: 'mix' },
+  rest:      { n: 'Rest', w: {}, fat: -25, inj: 0, st: 'rest' },
+};
+
+const PLANS = {
+  balanced: 'Balanced', strike: 'Keep it standing', wrestle: 'Wrestle-heavy', grapple: 'Hunt the submission', pressure: 'Pressure & brawl', counter: 'Counter-strike',
+};
+
+const INJURIES = [
+  { n: 'Bruised ribs', w: [2, 4], p: 22 }, { n: 'Sprained ankle', w: [2, 5], p: 18 }, { n: 'Deep cut', w: [2, 4], p: 12 },
+  { n: 'Concussion', w: [4, 8], p: 9 }, { n: 'Broken hand', w: [6, 10], p: 9 }, { n: 'Pulled hamstring', w: [3, 6], p: 12 },
+  { n: 'Torn MCL', w: [10, 18], p: 5 }, { n: 'Broken orbital', w: [10, 16], p: 3 }, { n: 'Herniated disc', w: [8, 20], p: 4 },
+  { n: 'Torn ACL', w: [30, 44], p: 2 }, { n: 'Shoulder dislocation', w: [8, 14], p: 4 },
+];
+
+// Promotions
+const PROMOS = [
+  { id: 'jr', n: 'Junior Grappling Open', lvl: 'youth', tier: 0, col: '#4aa3ff', fee: 60, rep: .3, opp: [10, 30], desc: 'Youth grappling tournaments (ages 12-17).' },
+  { id: 'smk', n: 'Backyard Smoker Series', lvl: 'amateur', tier: 0, col: '#9b8f7a', fee: 120, show: 0, win: 0, rep: .5, opp: [22, 40], desc: 'Unsanctioned-feel local amateur shows. Everyone starts here.' },
+  { id: 'ram', n: 'Regional Amateur League', lvl: 'amateur', tier: 1, col: '#3fae6b', fee: 180, show: 0, win: 0, rep: 1, opp: [34, 50], req: f => amW(f) >= 2, reqT: '2+ amateur wins', belt: 1, desc: 'Sanctioned amateur circuit with a title.' },
+  { id: 'icc', n: 'Iron Cage Semi-Pro', lvl: 'semipro', tier: 2, col: '#c98b2c', fee: 250, show: 500, win: 500, rep: 1.5, opp: [42, 57], belt: 1, desc: 'Semi-pro rules, small purses. Must be 18+.' },
+  { id: 'ckr', n: 'Cage Kings Regional', lvl: 'pro', tier: 3, col: '#d2453a', fee: 450, show: 1500, win: 1500, rep: 2.5, opp: [48, 64], roster: 1, desc: 'Entry-level pro promotion with rankings and a belt.' },
+  { id: 'tfa', n: 'Titan Fighting Alliance', lvl: 'pro', tier: 4, col: '#7b5cff', fee: 900, show: 7000, win: 7000, rep: 5, opp: [58, 75], roster: 1, req: f => f.rec.pro.w >= 5 && f.hype >= 20, reqT: '5+ pro wins, hype 20+', desc: 'National stage. TV deals and real money.' },
+  { id: 'afc', n: 'Apex Fighting Championship', lvl: 'pro', tier: 5, col: '#e8c547', fee: 2000, show: 22000, win: 22000, rep: 10, opp: [68, 92], roster: 1, req: f => f.rec.pro.w >= 9 && f.hype >= 45, reqT: '9+ pro wins, hype 45+', desc: 'The biggest show on earth. Legends are made here.' },
+];
+const amW = f => f.rec.am.w + f.rec.semi.w;
+
+const COACH_ROLES = [
+  { id: 'head', n: 'Head Coach', aff: { iq: 1, def: .6 } },
+  { id: 'striking', n: 'Striking Coach', aff: { str: 1, pow: .4, spd: .3 } },
+  { id: 'bjj', n: 'BJJ Coach', aff: { grp: 1 } },
+  { id: 'wrestling', n: 'Wrestling Coach', aff: { wre: 1 } },
+  { id: 'sc', n: 'S&C Coach', aff: { car: 1, pow: .4, chn: .3 } },
+];
+
+const SUBS = ['Rear-Naked Choke', 'Guillotine Choke', 'Armbar', 'Triangle Choke', 'Kimura', 'Arm-Triangle Choke', 'Heel Hook', "D'Arce Choke", 'Anaconda Choke'];
+const SKIN = ['#f1c9a5', '#e0ac85', '#c68e65', '#a86f4a', '#7d4f32', '#5a3a26', '#f5d5b8'];
+const HAIR = ['#1b1410', '#3b2516', '#6b4423', '#a07240', '#d8b36a', '#222', '#8a3b1d'];
+const SHORTS = ['#d2453a', '#2c6fd6', '#1f1f1f', '#e8c547', '#3fae6b', '#ffffff', '#7b5cff', '#ff7a1a', '#16a3a3'];

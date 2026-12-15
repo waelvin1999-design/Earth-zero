@@ -1,0 +1,613 @@
+// ===== Core engine =====
+const R = Math.random;
+const ri = (a, b) => Math.floor(a + R() * (b - a + 1));
+const rf = (a, b) => a + R() * (b - a);
+const pick = a => a[Math.floor(R() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const wpick = (items, wf) => { const t = items.reduce((s, i) => s + wf(i), 0); let r = R() * t; for (const i of items) { r -= wf(i); if (r <= 0) return i; } return items[items.length - 1]; };
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString();
+const ft = inch => { const r = Math.round(inch); return `${Math.floor(r / 12)}'${r % 12}"`; };
+
+let G = null; // game state
+const now = () => G.t; // absolute week counter
+const wcById = id => WCS.find(w => w.id === id);
+const promoById = id => PROMOS.find(p => p.id === id);
+const facLvl = id => G.fac[id] || 0;
+const age = f => Math.floor((G.t - f.born) / 52);
+const ovr = f => Math.round(ATTRS.reduce((s, [k]) => s + f.a[k] * OVR_W[k], 0));
+const potOvr = f => Math.round(ATTRS.reduce((s, [k]) => s + f.pot[k] * OVR_W[k], 0));
+const fname = f => `${f.first} ${f.last}`;
+const has = (f, t) => f.traits.includes(t);
+const getF = id => G.fighters.find(f => f.id === id) || G.npc[id];
+const isMine = id => G.fighters.some(f => f.id === id);
+const rec = r => `${r.w}-${r.l}${r.d ? '-' + r.d : ''}`;
+const allRec = f => ({ w: f.rec.am.w + f.rec.semi.w + f.rec.pro.w, l: f.rec.am.l + f.rec.semi.l + f.rec.pro.l, d: f.rec.am.d + f.rec.semi.d + f.rec.pro.d });
+
+function log(text, type = 'info') { G.log.unshift({ t: G.t, text, type }); if (G.log.length > 120) G.log.length = 120; }
+
+// ---------- Generation ----------
+function genName() {
+  const c = wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
+  return { c, first: pick(NAMES[c].f), last: pick(NAMES[c].l) };
+}
+
+function wcForWeight(w) { // walking weight -> class he'd cut to (≈8-12% cut)
+  const target = w * 0.9;
+  for (const c of WCS) if (target <= c.lim) return c.id;
+  return 'HW';
+}
+
+// opts: {age, quality(0..1), target(ovr for npc), wc}
+function genFighter(opts = {}) {
+  const nm = genName();
+  const ag = opts.age ?? ri(18, 30);
+  const q = opts.quality ?? 0.4;
+  // talent: hidden natural ability, skewed low; quality shifts it
+  const talent = clamp(0.15 + q * 0.5 + Math.abs(gauss()) * 0.18 * (R() < .5 ? 1 : -.4), 0.05, 1);
+  const wc = opts.wc || pick(WCS.slice(0, 7).concat(WCS)).id;
+  const W = wcById(wc);
+  const adultH = Math.round((W.h + gauss() * 2.2) * 2) / 2;
+  const ape = gauss() * 2.2 + 1.5;
+  const adultW = Math.round(W.lim * rf(1.06, 1.16) * (wc === 'HW' ? rf(.86, .97) : 1));
+  const traits = [];
+  const tpool = Object.keys(TRAITS);
+  const nt = R() < .25 ? 0 : R() < .6 ? 1 : R() < .85 ? 2 : 3;
+  while (traits.length < nt) {
+    const t = pick(tpool);
+    const clash = { ironChin: 'glassJaw', glassJaw: 'ironChin', hardWorker: 'lazy', lazy: 'hardWorker', injuryProne: 'durable', durable: 'injuryProne' };
+    if (!traits.includes(t) && !traits.includes(clash[t])) traits.push(t);
+  }
+  const pot = {}, a = {};
+  for (const [k] of ATTRS) {
+    let cap = 38 + talent * 52 + gauss() * 7;
+    pot[k] = cap;
+  }
+  const tb = { ironChin: ['chn', 14], glassJaw: ['chn', -18], koPower: ['pow', 12], wrestler: ['wre', 12], bjj: ['grp', 12], gasTank: ['car', 12], quick: ['spd', 12], cerebral: ['iq', 12] };
+  for (const t of traits) if (tb[t]) pot[tb[t][0]] += tb[t][1];
+  // body-type influence: long reach -> striking, short & stocky -> wrestling
+  pot.str += ape * 0.8; pot.wre -= ape * 0.4;
+  for (const [k] of ATTRS) pot[k] = Math.round(clamp(pot[k], 25, 99));
+  // current development based on age
+  const dev = ag <= 12 ? .28 : ag < 18 ? .28 + (ag - 12) * .045 : ag < 26 ? .55 + (ag - 18) * .04 : .82;
+  for (const [k] of ATTRS) a[k] = clamp(Math.round(pot[k] * clamp(dev + gauss() * .07, .2, .97)), 8, pot[k]);
+  if (opts.target) { // npc: scale to target ovr
+    const cur = ovr({ a });
+    const fct = opts.target / Math.max(cur, 1);
+    for (const [k] of ATTRS) { a[k] = Math.round(clamp(a[k] * fct + gauss() * 3, 10, 99)); pot[k] = Math.max(pot[k], a[k]); }
+  }
+  const id = 'f' + (G.nextId++);
+  const f = {
+    id, first: nm.first, last: nm.last, c: nm.c, nick: R() < .3 ? pick(NICKS) : '',
+    born: G.t - ag * 52 - ri(0, 51), adultH, ape: Math.round(ape * 2) / 2, adultW,
+    wc, stance: R() < .2 ? 'Southpaw' : 'Orthodox', talent, pot, a, traits,
+    level: ag < 16 ? 'youth' : 'amateur',
+    rec: { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } },
+    hist: [], fatigue: 0, morale: 70, inj: null, wear: 0, hype: 0, streak: 0,
+    focus: 'balanced', diet: 'basic', plan: 'balanced',
+    contract: null, promo: null, fight: null, lastFight: -99, susp: 0, belts: [], promoWins: {},
+    look: { skin: pick(SKIN), hair: pick(HAIR), shorts: pick(SHORTS), bald: R() < .25, beard: R() < .35 },
+  };
+  if (opts.target) { // npc fighters have records
+    const fights = ri(2, 6) + Math.round((opts.target - 40) / 4);
+    const w = Math.round(fights * clamp(.45 + (opts.target - 50) / 80 + gauss() * .1, .3, .95));
+    f.level = 'pro'; f.rec.pro = { w: Math.max(w, 1), l: Math.max(fights - w, 0), d: R() < .1 ? 1 : 0 };
+    f.hype = clamp(Math.round((opts.target - 45) * 1.4 + gauss() * 8), 0, 100);
+  }
+  growUpdate(f);
+  return f;
+}
+
+// height & weight follow age for youth
+function growUpdate(f) {
+  const ag = age(f);
+  const hg = ag >= 18 ? 1 : clamp(.82 + (ag - 12) * .03, .8, 1);
+  const wg = ag >= 21 ? 1 : clamp(.58 + (ag - 12) * .047, .55, 1);
+  f.h = Math.round(f.adultH * hg * 2) / 2;
+  f.reach = Math.round((f.h + f.ape) * 2) / 2;
+  f.wt = Math.round(f.adultW * wg);
+  if (!f.wcLocked || WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === wcForWeight(f.wt)) - 1) f.wc = wcForWeight(f.wt);
+}
+
+function signCost(f) {
+  const o = ovr(f), p = f.talent;
+  const ag = age(f);
+  const youthDisc = ag < 18 ? .6 : 1;
+  const fee = Math.round((200 + Math.pow(Math.max(o - 25, 0), 1.9) * 2.2 + p * 1500) * youthDisc / 50) * 50;
+  const stip = Math.round((ag < 18 ? 25 : 40 + Math.max(o - 35, 0) * 4.5) / 5) * 5;
+  return { fee, stip };
+}
+
+// ---------- New game ----------
+function newGame(gymName) {
+  G = {
+    v: 1, t: 52 * 0 + 1, money: 15000, rep: 5, members: 34, fee: 20, gymName: gymName || 'Iron Will MMA',
+    fac: { mats: 1, bags: 1 }, coaches: {}, coachPool: [], fighters: [], recruits: [], npc: {}, ranks: {}, belts: {},
+    offers: [], log: [], fin: [], debtWeeks: 0, loan: null, nextId: 1, over: false, lastWeek: null, titles: 0,
+  };
+  G.t = 52 * 0 + 1; // absolute week; year = floor((t-1)/52)+1
+  // starter roster: two raw adults + one teen
+  const s1 = genFighter({ age: 21, quality: .3 }); const s2 = genFighter({ age: 24, quality: .25 }); const s3 = genFighter({ age: 15, quality: .35 });
+  for (const f of [s1, s2, s3]) { const c = signCost(f); f.contract = { weeks: 104, cut: 20, stip: c.stip }; f.joined = G.t; G.fighters.push(f); }
+  // promotions rosters
+  for (const p of PROMOS.filter(p => p.roster)) {
+    G.ranks[p.id] = {};
+    for (const w of WCS) {
+      const list = [];
+      for (let i = 0; i < 14; i++) {
+        const tgt = Math.round(p.opp[1] - (p.opp[1] - p.opp[0]) * (i / 13) + gauss() * 2);
+        const n = genFighter({ age: ri(22, 35), target: tgt, wc: w.id });
+        G.npc[n.id] = n; list.push(n.id);
+      }
+      G.ranks[p.id][w.id] = list; // index 0 = champion
+    }
+  }
+  refreshRecruits(); refreshCoaches();
+  log(`Welcome to ${G.gymName}. Rent is due every week — build the gym, build the fighters.`, 'good');
+  save();
+}
+
+function refreshRecruits() {
+  const sc = facLvl('scout'), yl = facLvl('youth');
+  const n = 4 + sc * 2;
+  G.recruits = [];
+  for (let i = 0; i < n; i++) {
+    const youth = yl > 0 && R() < .25 + yl * .12;
+    const q = clamp(.15 + G.rep / 160 + sc * .06 + gauss() * .12, 0, 1);
+    const f = genFighter({ age: youth ? ri(12, 17) : ri(18, 31), quality: q });
+    // scouting estimate of potential (noisy)
+    const noise = [18, 12, 8, 5, 3][sc];
+    f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), 20, 99);
+    f.scoutErr = noise;
+    G.recruits.push(f);
+  }
+}
+
+function genCoach(roleId) {
+  const nm = genName();
+  const q = clamp(Math.round(35 + G.rep * .35 + gauss() * 14 + R() * 10), 25, 95);
+  return { id: 'c' + (G.nextId++), role: roleId, name: `${nm.first} ${nm.last}`, q, wage: Math.round((60 + Math.pow(q - 20, 1.75) * 1.1) / 10) * 10, hire: Math.round(q * q * .6 / 50) * 50 };
+}
+function refreshCoaches() { G.coachPool = COACH_ROLES.flatMap(r => [genCoach(r.id), genCoach(r.id)]); }
+
+// ---------- Training ----------
+function facMul(k) {
+  let m = 1;
+  for (const fc of FACS) if (fc.aff && fc.aff[k]) m += facLvl(fc.id) * 0.09 * fc.aff[k];
+  for (const r of COACH_ROLES) { const c = G.coaches[r.id]; if (c && r.aff[k]) m += (c.q / 100) * 0.45 * r.aff[k]; }
+  return m;
+}
+function ageMul(f) {
+  const ag = age(f);
+  let m = ag < 14 ? 1.3 : ag < 18 ? 1.25 : ag < 22 ? 1.12 : ag < 27 ? 1 : ag < 30 ? .7 : ag < 33 ? .4 : .15;
+  if (has(f, 'late') && ag >= 27 && ag < 34) m += .3;
+  return m;
+}
+function trainWeek(f) {
+  const ag = age(f);
+  if (f.inj) { f.fatigue = Math.max(0, f.fatigue - 20); return; }
+  const fo = FOCUS[f.focus] || FOCUS.balanced;
+  const diet = DIETS.find(d => d.id === f.diet);
+  let mul = ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
+  if (has(f, 'hardWorker')) mul *= 1.15; if (has(f, 'lazy')) mul *= .85;
+  const wtrait = { wrestler: 'wre', bjj: 'grp' };
+  for (const [k] of ATTRS) {
+    const w = fo.w[k] || 0; if (!w) continue;
+    let g = 0.34 * w * mul * facMul(k);
+    if (wtrait.wrestler === k && has(f, 'wrestler') || wtrait.bjj === k && has(f, 'bjj')) g *= 1.2;
+    const room = (f.pot[k] - f.a[k]);
+    g *= clamp(room / 18, 0, 1);
+    if (ag < 16 && (k === 'pow' || k === 'chn')) g *= .4; // kids don't build power fast
+    f.a[k] = Math.min(f.pot[k], f.a[k] + g * rf(.6, 1.4));
+  }
+  // fatigue
+  const recov = 12 + facLvl('ice') * 3 + facLvl('sauna') * 2 + diet.rec * .6;
+  f.fatigue = clamp(f.fatigue + fo.fat - recov + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
+  // injury roll
+  let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
+  if (has(f, 'injuryProne')) ir *= 1.7; if (has(f, 'durable')) ir *= .55;
+  ir *= 1 - facLvl('medical') * .1;
+  if (ag < 16) ir *= .5;
+  if (R() < ir) injure(f, fo.inj > 1.5 ? 1.3 : 1);
+}
+
+function injure(f, sev = 1, forced) {
+  const ij = forced || wpick(INJURIES, i => i.p);
+  let wk = ri(ij.w[0], ij.w[1]) * sev;
+  if (has(f, 'fastHealer')) wk *= .7;
+  wk *= 1 - facLvl('medical') * .07;
+  wk = Math.max(1, Math.round(wk));
+  if (f.inj && f.inj.wk >= wk) return;
+  f.inj = { n: ij.n, wk };
+  f.morale = clamp(f.morale - 8, 0, 100);
+  const bill = Math.round(wk * (60 + 40 * (f.level === 'pro' ? 2 : 1)) * (1 - facLvl('medical') * .1));
+  G.money -= bill; if (G.weekFin) G.weekFin.medical = (G.weekFin.medical || 0) - bill;
+  log(`🚑 ${fname(f)} suffered a ${ij.n.toLowerCase()} — out ${wk} weeks (medical ${money(bill)}).`, 'bad');
+  if (f.fight) { log(`${fname(f)} withdraws from his bout vs ${fname(getF(f.fight.opp))}.`, 'bad'); f.fight = null; f.hype = Math.max(0, f.hype - 2); }
+}
+
+function ageing(f, npc) {
+  const ag = age(f);
+  if (ag >= 31) {
+    const d = (ag - 30) * 0.018 * (has(f, 'late') ? .6 : 1);
+    for (const k of ['spd', 'car', 'chn', 'pow']) f.a[k] = Math.max(10, f.a[k] - d * rf(.5, 1.5) * (k === 'chn' ? 1 + f.wear / 60 : 1));
+    for (const k of ['spd', 'car', 'chn']) f.pot[k] = Math.max(f.a[k], f.pot[k] - d * .6);
+  }
+}
+
+// ---------- Weekly economy ----------
+function weeklyUpkeep() { return FACS.reduce((s, fc) => s + facLvl(fc.id) * fc.up, 0); }
+function memberCap() { return 30 + facLvl('mats') * 18 + facLvl('amen') * 30 + facLvl('bags') * 8 + facLvl('cardio') * 8 + facLvl('weights') * 6 + facLvl('youth') * 15; }
+function memberTarget() {
+  const facQ = FACS.reduce((s, fc) => s + facLvl(fc.id), 0);
+  const priceMul = Math.pow(25 / G.fee, 1.1);
+  return Math.min(memberCap(), Math.round((18 + G.rep * 2.5 + facQ * 4.5 + facLvl('amen') * 10) * priceMul));
+}
+const RENT = 420;
+
+function advanceWeek() {
+  if (G.over) return [];
+  G.t++;
+  G.weekFin = { members: 0, purses: 0, sponsors: 0, rent: 0, upkeep: 0, staff: 0, stipends: 0, diets: 0, medical: 0, fights: 0, loan: 0, signing: 0, other: 0 };
+  const F = G.weekFin;
+  // members
+  const tgt = memberTarget();
+  G.members = Math.max(0, Math.round(G.members + (tgt - G.members) * .07 + gauss() * 1.2));
+  F.members = G.members * G.fee;
+  F.rent = -RENT; F.upkeep = -weeklyUpkeep();
+  F.staff = -Object.values(G.coaches).reduce((s, c) => s + c.wage, 0);
+  for (const f of G.fighters) { F.stipends -= f.contract.stip; F.diets -= DIETS.find(d => d.id === f.diet).cost; }
+  // sponsorships for pros
+  for (const f of G.fighters) if (f.level === 'pro' && f.hype > 5) {
+    const sp = Math.round(f.hype * f.hype * .9 * (f.promo ? promoById(f.promo.id).tier / 3 : .7));
+    F.sponsors += Math.round(sp * f.contract.cut / 100);
+  }
+  if (G.loan) { F.loan = -G.loan.pay; G.loan.left--; if (G.loan.left <= 0) { log('Bank loan fully repaid.', 'good'); G.loan = null; } }
+  G.money += F.members + F.rent + F.upkeep + F.staff + F.stipends + F.diets + F.sponsors + F.loan;
+
+  // fighters
+  for (const f of [...G.fighters]) {
+    const before = age(f);
+    trainWeek(f);
+    if (f.inj) { f.inj.wk -= 1 + (facLvl('medical') >= 3 && R() < .3 ? 1 : 0); if (f.inj.wk <= 0) { log(`✅ ${fname(f)} is cleared to train fully.`, 'good'); f.inj = null; } }
+    if (f.susp > 0) f.susp--;
+    ageing(f);
+    if (age(f) !== before) { growUpdate(f); onBirthday(f); }
+    // morale drift
+    const idle = G.t - f.lastFight;
+    if (idle > 14 && f.level !== 'youth') f.morale -= .6;
+    f.morale += (65 - f.morale) * .03;
+    f.morale = clamp(f.morale, 0, 100);
+    f.hype = Math.max(0, f.hype - (idle > 20 ? .25 : .05));
+    // contract
+    f.contract.weeks--;
+    if (f.contract.weeks === 4) renewalOffer(f);
+    if (f.contract.weeks <= 0) { const o = G.offers.find(o => o.type === 'renew' && o.fid === f.id); if (o) { log(`${fname(f)} let his contract expire and left the gym.`, 'bad'); releaseFighter(f, true); } else f.contract.weeks = 52; }
+    if (f.morale < 12 && R() < .08) { log(`😠 ${fname(f)} is miserable and walked out of the gym.`, 'bad'); releaseFighter(f, true); }
+    if (age(f) >= 37 && R() < .03 || f.wear > 95) { log(`👋 ${fname(f)} announced his retirement (${rec(allRec(f))}).`, 'info'); releaseFighter(f, true); }
+  }
+  // npc ageing occasionally + promotion churn
+  if (G.t % 4 === 0) for (const id in G.npc) ageing(G.npc[id], true);
+  churnRankings();
+  // rep decay
+  if (G.rep > 10) G.rep -= .03;
+  // offers
+  G.offers = G.offers.filter(o => { o.exp--; return o.exp > 0; });
+  genOffers(); titleShots();
+  if (G.t % 4 === 0) refreshRecruits();
+  if (G.t % 8 === 0) refreshCoaches();
+  // bankruptcy
+  if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log('⚠️ You are in the red. 8 weeks in debt and the bank closes the gym.', 'bad'); if (G.debtWeeks >= 8) { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } }
+  else G.debtWeeks = 0;
+  // collect fights due
+  const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);
+  const net = Object.values(F).reduce((s, v) => s + v, 0);
+  G.fin.push({ t: G.t, net, money: G.money }); if (G.fin.length > 104) G.fin.shift();
+  G.lastWeek = F;
+  save();
+  return due;
+}
+
+function onBirthday(f) {
+  const ag = age(f);
+  if (ag === 16 && f.level === 'youth') { f.level = 'amateur'; log(`🎂 ${fname(f)} turned 16 and can now compete as an amateur.`, 'good'); }
+  else if (ag === 18) log(`🎂 ${fname(f)} turned 18 — eligible for semi-pro and pro bouts.`, 'good');
+}
+
+function renewalOffer(f) {
+  const o = ovr(f), h = f.hype;
+  const stip = Math.round((40 + Math.max(o - 35, 0) * 6 + h * 8) / 5) * 5;
+  const cut = clamp(Math.round(22 - h / 8 - (o - 50) / 8), 8, 25);
+  G.offers.push({ id: 'o' + G.nextId++, type: 'renew', fid: f.id, stip, cut, weeks: 104, exp: 4 });
+  log(`📝 ${fname(f)}'s contract is expiring. He wants ${money(stip)}/wk and a ${cut}% gym cut.`, 'info');
+}
+
+function releaseFighter(f, quiet) {
+  G.fighters = G.fighters.filter(x => x !== f);
+  G.offers = G.offers.filter(o => o.fid !== f.id);
+  if (f.promo) removeFromRanks(f.id);
+  if (!quiet) log(`${fname(f)} was released from the gym.`, 'info');
+}
+function removeFromRanks(id) { for (const p in G.ranks) for (const w in G.ranks[p]) G.ranks[p][w] = G.ranks[p][w].filter(x => x !== id); }
+
+// ---------- Promotions & rankings ----------
+function rankOf(id, pid, wc) { const l = G.ranks[pid]?.[wc]; return l ? l.indexOf(id) : -1; }
+
+function churnRankings() {
+  for (const pid in G.ranks) for (const wc in G.ranks[pid]) {
+    const L = G.ranks[pid][wc];
+    if (R() < .35) { // an npc bout
+      const i = ri(1, L.length - 2), j = i + 1;
+      const a = getF(L[i]), b = getF(L[j]);
+      if (!a || !b || isMine(a.id) || isMine(b.id)) continue;
+      const pa = 1 / (1 + Math.exp(-(ovr(a) - ovr(b)) / 6));
+      const [win, los] = R() < pa ? [a, b] : [b, a];
+      win.rec.pro.w++; los.rec.pro.l++;
+      if (win === b) { L[i] = b.id; L[j] = a.id; }
+    }
+    if (R() < .02) { // title defense
+      const c = getF(L[0]), ch = getF(L[1]);
+      if (c && ch && !isMine(c.id) && !isMine(ch.id)) {
+        const pa = 1 / (1 + Math.exp(-(ovr(c) - ovr(ch)) / 6));
+        if (R() > pa) { L[0] = ch.id; L[1] = c.id; ch.rec.pro.w++; c.rec.pro.l++; log(`📰 ${PROMOS.find(p => p.id === pid).n}: ${fname(ch)} won the ${wcById(wc).name} title!`, 'info'); }
+        else { c.rec.pro.w++; ch.rec.pro.l++; }
+      }
+    }
+    if (R() < .015) { // retirement + new blood
+      const k = ri(3, L.length - 1); const old = L[k];
+      if (!isMine(old)) {
+        const p = promoById(pid);
+        const n = genFighter({ age: ri(22, 29), target: ri(p.opp[0], p.opp[0] + 8), wc });
+        G.npc[n.id] = n; L.splice(k, 1); L.push(n.id); delete G.npc[old];
+      }
+    }
+  }
+}
+
+function eligibleLevel(f, p) {
+  const ag = age(f);
+  if (p.lvl === 'youth') return ag >= 12 && ag <= 17;
+  if (p.lvl === 'amateur') return ag >= 16 && (f.level === 'amateur' || f.level === 'semipro');
+  if (p.lvl === 'semipro') return ag >= 18 && f.level === 'semipro';
+  if (p.lvl === 'pro') return ag >= 18 && f.level === 'pro';
+  return false;
+}
+function available(f) { return !f.inj && !f.fight && f.susp <= 0 && G.t - f.lastFight >= 3; }
+
+function genOffers() {
+  for (const f of G.fighters) {
+    if (!available(f)) continue;
+    if (G.offers.some(o => o.fid === f.id && o.type === 'fight')) continue;
+    for (const p of PROMOS) {
+      if (!eligibleLevel(f, p)) continue;
+      if (f.promo && f.promo.id !== p.id) continue; // exclusive contract
+      if (p.req && !p.req(f) && !(f.promo && f.promo.id === p.id)) {
+        continue;
+      }
+      if (p.roster && !f.promo) { // contract offers instead
+        if (R() < .12 + f.hype / 300 && !G.offers.some(o => o.type === 'contract' && o.fid === f.id && o.pid === p.id)) contractOffer(f, p);
+        if (p.tier === 3 && R() < .2) fightOffer(f, p); // one-off regional bouts allowed
+        continue;
+      }
+      const chance = p.lvl === 'youth' ? .22 : .3 + G.rep / 400 + f.hype / 300;
+      if (R() < chance) fightOffer(f, p);
+    }
+  }
+}
+
+function contractOffer(f, p) {
+  const hm = 1 + f.hype / 60 + Math.max(0, ovr(f) - p.opp[0]) / 40;
+  const show = Math.round(p.show * hm / 100) * 100, win = Math.round(p.win * hm / 100) * 100;
+  G.offers.push({ id: 'o' + G.nextId++, type: 'contract', fid: f.id, pid: p.id, fights: ri(3, 5), show, win, exp: 3 });
+  log(`📄 ${p.n} offered ${fname(f)} a contract.`, 'good');
+}
+
+function fightOffer(f, p, title) {
+  let opp;
+  if (p.roster && f.promo && f.promo.id === p.id) {
+    const L = G.ranks[p.id][f.wc]; const my = L.indexOf(f.id);
+    if (title) opp = getF(L[0]);
+    else {
+      const lo = Math.max(1, my - 4), hi = Math.min(L.length - 1, my + 3);
+      const cands = L.slice(lo, hi + 1).filter(id => id !== f.id && !isMine(id));
+      if (!cands.length) return;
+      opp = getF(pick(cands));
+    }
+  } else {
+    const sk = clamp(ovr(f) + gauss() * 5, p.opp[0], p.opp[1]);
+    const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 17) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
+    opp = genFighter({ age: oa, target: Math.round(sk), wc: f.wc });
+    opp.level = p.lvl; const n = ri(0, 4) + p.tier * 2; const w = ri(Math.floor(n * .3), n);
+    opp.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } };
+    opp.rec[p.lvl === 'pro' ? 'pro' : p.lvl === 'semipro' ? 'semi' : 'am'] = { w, l: n - w, d: 0 };
+    opp.hype = p.lvl === 'pro' ? ri(0, 15) : 0;
+    G.npc[opp.id] = opp; opp.temp = true;
+  }
+  const hm = 1 + f.hype / 60;
+  const show = f.promo ? f.promo.show : Math.round((p.show || 0) * hm / 50) * 50;
+  const win = f.promo ? f.promo.win : Math.round((p.win || 0) * hm / 50) * 50;
+  const mult = title ? 2 : 1;
+  const rounds = title ? 5 : p.lvl === 'amateur' || p.lvl === 'youth' ? 3 : 3;
+  G.offers.push({ id: 'o' + G.nextId++, type: p.lvl === 'youth' ? 'tourney' : 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: ri(3, 7), show: show * mult, win: win * mult, title: !!title, rounds, exp: 2 });
+}
+
+function acceptOffer(oid) {
+  const o = G.offers.find(x => x.id === oid); if (!o) return;
+  const f = G.fighters.find(x => x.id === o.fid); if (!f) return;
+  const p = promoById(o.pid);
+  if (o.type === 'renew') {
+    f.contract = { weeks: o.weeks, cut: o.cut, stip: o.stip }; f.morale = clamp(f.morale + 10, 0, 100);
+    log(`✍️ ${fname(f)} re-signed for 2 years.`, 'good');
+  } else if (o.type === 'contract') {
+    f.promo = { id: p.id, fightsLeft: o.fights, show: o.show, win: o.win };
+    removeFromRanks(f.id);
+    const L = G.ranks[p.id][f.wc]; L.push(f.id);
+    G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'contract' || x.type === 'fight')));
+    log(`✍️ ${fname(f)} signed a ${o.fights}-fight deal with ${p.n} (${money(o.show)} + ${money(o.win)}).`, 'good');
+    f.hype += 3;
+  } else {
+    if (!available(f)) return;
+    f.fight = { opp: o.opp, pid: o.pid, bk: G.t, wk: G.t + o.wkIn, show: o.show, win: o.win, title: o.title, rounds: o.rounds, type: o.type };
+    G.money -= p.fee; G.weekFin && (G.weekFin.fights = (G.weekFin.fights || 0) - p.fee);
+    log(`🥊 ${fname(f)} vs ${fname(getF(o.opp))} booked — ${p.n}, in ${o.wkIn} weeks. (Camp/medicals ${money(p.fee)})`, 'good');
+    G.offers = G.offers.filter(x => !(x.fid === f.id && x.type !== 'renew' && x.type !== 'contract'));
+  }
+  G.offers = G.offers.filter(x => x.id !== oid);
+  save();
+}
+function declineOffer(oid) {
+  const o = G.offers.find(x => x.id === oid);
+  if (o && o.type === 'renew') { const f = G.fighters.find(x => x.id === o.fid); if (f) { log(`${fname(f)} leaves after you refused his terms.`, 'bad'); releaseFighter(f, true); } }
+  G.offers = G.offers.filter(x => x.id !== oid);
+  save();
+}
+
+// level progression
+function canPromote(f) {
+  const ag = age(f);
+  if (f.level === 'amateur') return ag >= 18 && f.rec.am.w >= 3 ? { to: 'semipro' } : { no: ag < 18 ? 'Must be 18' : 'Need 3 amateur wins' };
+  if (f.level === 'semipro') return ag >= 18 && (f.rec.semi.w >= 2 || amW(f) >= 7) ? { to: 'pro' } : { no: 'Need 2 semi-pro wins' };
+  return { no: f.level === 'youth' ? 'Youth (under 16)' : 'Already pro' };
+}
+function promote(f) {
+  const c = canPromote(f); if (!c.to) return;
+  f.level = c.to; f.hype += c.to === 'pro' ? 4 : 2;
+  G.offers = G.offers.filter(o => !(o.fid === f.id && o.type === 'fight'));
+  log(`⬆️ ${fname(f)} turned ${c.to === 'pro' ? 'PROFESSIONAL' : 'semi-pro'}!`, 'good');
+  save();
+}
+
+// ---------- Fight results ----------
+function applyResult(f, res) {
+  const fi = f.fight; const p = promoById(fi.pid); const opp = getF(fi.opp);
+  const win = res.winner === 0, draw = res.winner === -1;
+  const bucket = p.lvl === 'pro' ? 'pro' : p.lvl === 'semipro' ? 'semi' : 'am';
+  let summary = '';
+  if (fi.type === 'tourney') {
+    // youth tournament: multiple matches, res.place
+    const place = res.place;
+    G.rep += [0, .8, .4, .2, 0][place] || 0;
+    f.morale = clamp(f.morale + [0, 15, 8, 2, -5][place], 0, 100);
+    f.hype += place === 1 ? 2 : 0;
+    for (const k of ['grp', 'wre', 'iq']) f.a[k] = Math.min(f.pot[k], f.a[k] + .5);
+    f.hist.unshift({ t: G.t, res: ['', 'GOLD', 'SILVER', 'BRONZE', 'OUT'][place], opp: 'Tournament', how: p.n, pro: false });
+    log(`🏅 ${fname(f)} took ${['', 'GOLD 🥇', 'SILVER 🥈', 'BRONZE 🥉', 'an early exit'][place]} at the ${p.n}.`, place <= 2 ? 'good' : 'info');
+    f.fight = null; f.lastFight = G.t; return;
+  }
+  f.rec[bucket][win ? 'w' : draw ? 'd' : 'l']++;
+  if (opp) opp.rec[bucket][win ? 'l' : draw ? 'd' : 'w']++;
+  const finish = /KO|Sub/.test(res.method);
+  // money
+  const purse = fi.show + (win ? fi.win : 0);
+  const bonus = win && finish && p.tier >= 3 ? Math.round(fi.show * .5) : 0;
+  const gymCut = Math.round((purse + bonus) * f.contract.cut / 100);
+  G.money += gymCut; if (G.weekFin) G.weekFin.purses += gymCut;
+  // rep, hype, morale
+  if (win) {
+    G.rep += p.rep * (finish ? 1.3 : 1) * (fi.title ? 3 : 1);
+    f.hype += (2 + p.tier * 1.5 + (finish ? 3 : 0)) * (has(f, 'showman') ? 1.5 : 1) * (fi.title ? 2 : 1);
+    f.morale = clamp(f.morale + 15, 0, 100); f.streak = Math.max(1, f.streak + 1);
+    f.promoWins[p.id] = (f.promoWins[p.id] || 0) + 1;
+  } else if (!draw) {
+    G.rep = Math.max(0, G.rep - p.rep * .3);
+    f.hype = Math.max(0, f.hype - 4 - p.tier); f.morale = clamp(f.morale - 14, 0, 100); f.streak = Math.min(-1, f.streak - 1);
+  }
+  f.hype = clamp(f.hype, 0, 100); G.rep = clamp(G.rep, 0, 100);
+  // ranking movement
+  if (p.roster && f.promo && f.promo.id === p.id) {
+    const L = G.ranks[p.id][f.wc];
+    const mi = L.indexOf(f.id), oi = L.indexOf(opp.id);
+    if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(oi, 0, f.id); }
+    else if (!win && !draw && mi >= 0) { L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + 2), 0, f.id); }
+    else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - 2), 0, f.id); }
+    if (fi.title && win) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
+    f.promo.fightsLeft--;
+    if (f.streak <= -3 && p.tier >= 4) { log(`✂️ ${p.n} cut ${fname(f)} after three straight losses.`, 'bad'); removeFromRanks(f.id); f.promo = null; }
+    else if (f.promo.fightsLeft <= 0) { log(`📄 ${fname(f)}'s ${p.n} contract is complete — he is a free agent.`, 'info'); if (L.indexOf(f.id) !== 0) removeFromRanks(f.id); else removeFromRanks(f.id); f.promo = null; }
+  } else if (p.belt && win) {
+    if (fi.title) { f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 Title won!'; }
+  }
+  // damage / injuries / suspensions
+  const dmg = 100 - res.hp[0];
+  f.wear += dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0);
+  if (res.method.includes('KO') && !win) { f.pot.chn = Math.max(10, f.pot.chn - 2); f.a.chn = Math.min(f.a.chn, f.pot.chn); }
+  f.susp = res.method.includes('KO') && !win ? 8 : dmg > 55 ? 5 : 2;
+  f.fatigue = clamp(f.fatigue + 30, 0, 100);
+  if (R() < dmg / 220 + .05) injure(f, 1);
+  // experience bonus
+  for (const k of ['iq', 'def']) f.a[k] = Math.min(f.pot[k], f.a[k] + .6 + (win ? .2 : .4));
+  f.hist.unshift({ t: G.t, res: win ? 'W' : draw ? 'D' : 'L', opp: fname(opp), how: `${res.method}${res.method === 'Decision' ? ` (${res.dec})` : ` R${res.round} ${res.time}`}`, promo: p.n, pro: bucket === 'pro' });
+  log(`${win ? '✅' : draw ? '➖' : '❌'} ${fname(f)} ${win ? 'def.' : draw ? 'drew with' : 'lost to'} ${fname(opp)} by ${res.method}${res.method === 'Decision' ? ' (' + res.dec + ')' : ' R' + res.round}. Gym earns ${money(gymCut)}.${summary}`, win ? 'good' : 'bad');
+  // title shot offers for non-roster belt promos
+  if (p.belt && !p.roster && win && (f.promoWins[p.id] || 0) >= 3 && !f.belts.some(b => b.startsWith(p.n))) {
+    setTimeout(() => {}, 0); f.titleShot = p.id;
+  }
+  if (opp && opp.temp) delete G.npc[opp.id];
+  f.fight = null; f.lastFight = G.t;
+  // title offers for roster promos
+  if (f.promo) {
+    const L = G.ranks[f.promo.id][f.wc];
+    const r = L.indexOf(f.id);
+    if (r === 1 || (r === 2 && f.streak >= 3)) f.titleShot = f.promo.id;
+  }
+  save();
+}
+
+// offers for title shots get priority each week
+function titleShots() {
+  for (const f of G.fighters) if (f.titleShot && available(f) && !G.offers.some(o => o.fid === f.id && o.title)) {
+    const p = promoById(f.titleShot); f.titleShot = null;
+    if (!p) continue;
+    if (p.roster && (!f.promo || f.promo.id !== p.id)) continue;
+    if (p.roster && G.ranks[p.id][f.wc][0] === f.id) continue;
+    fightOffer(f, p, true);
+    const o = G.offers[G.offers.length - 1]; if (o) { o.exp = 4; o.title = true; }
+    log(`🏆 ${p.n} offers ${fname(f)} a TITLE SHOT!`, 'good');
+  }
+}
+
+// ---------- Gym actions ----------
+function upgradeFac(id) {
+  const fc = FACS.find(x => x.id === id); const l = facLvl(id); const max = fc.max || 5;
+  if (l >= max) return 'Maxed';
+  const c = fc.cost[l + 1];
+  if (G.money < c) return 'Not enough money';
+  G.money -= c; G.fac[id] = l + 1;
+  log(`🔧 Upgraded ${fc.n} to level ${l + 1} (${money(c)}).`, 'good');
+  if (id === 'scout' || id === 'youth') refreshRecruits();
+  save(); return null;
+}
+function rosterCap() { return 4 + facLvl('mats') * 2 + (facLvl('youth') ? 2 : 0); }
+function signRecruit(id) {
+  const f = G.recruits.find(r => r.id === id); if (!f) return 'Gone';
+  if (G.fighters.length >= rosterCap()) return 'Roster full — upgrade the Mat Room';
+  const c = signCost(f);
+  if (G.money < c.fee) return 'Not enough money';
+  G.money -= c.fee;
+  f.contract = { weeks: 104, cut: 20, stip: c.stip }; f.joined = G.t;
+  delete f.scoutPot; delete f.scoutErr;
+  G.fighters.push(f); G.recruits = G.recruits.filter(r => r !== f);
+  log(`🤝 Signed ${fname(f)} (age ${age(f)}) for ${money(c.fee)}.`, 'good');
+  save(); return null;
+}
+function hireCoach(id) {
+  const c = G.coachPool.find(x => x.id === id); if (!c) return 'Gone';
+  if (G.money < c.hire) return 'Not enough money';
+  G.money -= c.hire; G.coaches[c.role] = c; G.coachPool = G.coachPool.filter(x => x !== c);
+  log(`👔 Hired ${c.name} as ${COACH_ROLES.find(r => r.id === c.role).n}.`, 'good'); save(); return null;
+}
+function fireCoach(role) { const c = G.coaches[role]; if (!c) return; delete G.coaches[role]; G.money -= c.wage * 4; log(`${c.name} was let go (4 weeks severance).`, 'info'); save(); }
+function takeLoan() {
+  if (G.loan) return 'You already have a loan';
+  const amt = 10000 + Math.round(G.rep) * 300;
+  G.loan = { amt, pay: Math.round(amt * 1.18 / 52), left: 52 }; G.money += amt;
+  log(`🏦 Took a ${money(amt)} bank loan. ${money(G.loan.pay)}/week for 52 weeks.`, 'info'); save(); return null;
+}
+
+// ---------- Save / load ----------
+const SAVE_KEY = 'mmaManagerSave_v1';
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) { } }
+function load() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G = JSON.parse(s); return true; } } catch (e) { } return false; }
+function exportSave() { return btoa(unescape(encodeURIComponent(JSON.stringify(G)))); }
+function importSave(str) { const g = JSON.parse(decodeURIComponent(escape(atob(str.trim())))); if (!g.fighters) throw 0; G = g; save(); }
+const dateStr = t => `Year ${Math.floor((t - 1) / 52) + 1}, Week ${((t - 1) % 52) + 1}`;

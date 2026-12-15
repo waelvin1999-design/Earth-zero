@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.mmamanager.game'
+    compileSdk 34
+    buildToolsVersion "34.0.0"
+    defaultConfig {
+        applicationId "com.mmamanager.game"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        game { storeFile file('mma.keystore'); storePassword 'mmamanager'; keyAlias 'mma'; keyPassword 'mmamanager' }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.game; minifyEnabled false }
+        debug { signingConfig signingConfigs.game }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+// copy the HTML5 game into the APK's assets
+tasks.register('copyGame', Copy) {
+    from("$rootDir/..") { include 'index.html', 'js/**' }
+    into "$projectDir/src/main/assets/www"
+}
+preBuild.dependsOn copyGame
