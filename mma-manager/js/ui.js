@@ -49,9 +49,9 @@ function hud() {
     segs = [...Array(tot)].map((_, i) => `<i class="${i < cur ? 'on' : i === cur ? 'cur' : ''}"></i>`).join('') + FIST;
   } else { lab = `<span>No fight booked</span><span>Week ${((G.t - 1) % 52) + 1}</span>`; segs = '<i></i><i></i><i></i><i></i><i></i>' + FIST.replace('#fff', '#555'); }
   const opp = nf && getF(nf.fight.opp);
+  $('#advbox').innerHTML = `<button id="next" data-next ${G.over ? 'disabled' : ''}><span class="tri">▶</span>Advance week</button>`;
   $('#top').innerHTML = `<div class="cal"><div>WEEK</div><b>${((G.t - 1) % 52) + 1}</b><span>YEAR ${Math.floor((G.t - 1) / 52) + 1}</span></div>
   <div class="tl"><div class="lab">${lab}</div><div class="segs">${segs}</div></div>
-  <button id="next" data-next ${G.over ? 'disabled' : ''}><span class="tri">▶</span>Advance to next week</button>
   <div class="stats"><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${SI.cash}${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${SI.wk}${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Gym rep</span><b>${SI.rep}${G.rep.toFixed(1)}</b></div><div class="st"><span>Members</span><b>${SI.mem}${G.members}</b></div></div>
   ${opp ? `<div class="vsbox" data-open="${nf.id}">${fig(nf, 44)}<div>${esc(nf.last)}<br><span style="color:var(--gold)">vs</span><br>${esc(opp.last)}</div>${fig(opp, 44).replace('<canvas', '<canvas data-flip="1"')}</div>` : ''}`;
   $('#crumb').innerHTML = `<button data-mode="home" class="${mode === 'home' ? 'on' : ''}">Home</button><button data-mode="gym" class="${mode === 'gym' ? 'on' : ''}">Gym view</button>${mode === 'gym' ? '<span class="mut" style="text-shadow:0 1px 3px #000">Tap a fighter to open him</span>' : ''}`;
@@ -401,6 +401,22 @@ function watchFight(f, opp, p, m) {
   const v = makeFightView(f, opp, ['#b3261e', '#1d4fa3']); v.promo = p.n.toUpperCase(); v.bk = p.lvl === 'bk';
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
   let speed = 2, i = 0, last = performance.now(), nextAt = 0, done = false, ended = false;
+  // ---- introductions + tale of the tape ----
+  const odds = (() => { const d = ovr(f) - ovr(opp), pa = 1 / (1 + Math.exp(-d / 7)); const am = q => q >= .5 ? '-' + Math.round(q / (1 - q) * 100) : '+' + Math.round((1 - q) / q * 100); return [am(pa), am(1 - pa)]; })();
+  const rowT = (l, a, b) => `<tr><td>${a}</td><th>${l}</th><td>${b}</td></tr>`;
+  const card = (F, side) => `<div class="icard ${side}"><div class="icorner">${side === 'a' ? 'RED CORNER' : 'BLUE CORNER'}</div><div class="iname">${esc(F.first)}<b>${esc(F.last)}</b></div><div class="irec">${rec(F.level === 'pro' ? F.rec.pro : allRec(F))} · ${esc(COUNTRY_N[F.c] || F.c || '')}</div></div>`;
+  const introSteps = [
+    [0, () => { v.intro = { who: 0 }; $('#intro').innerHTML = card(f, 'a'); R3D.sfx.crowd(1.5); }],
+    [2300, () => { v.intro = { who: 1 }; $('#intro').innerHTML = card(opp, 'b'); R3D.sfx.crowd(1.5); }],
+    [4600, () => { v.intro = { who: -1 }; $('#intro').innerHTML = `<div class="tott"><h3>${v.bk ? 'BARE KNUCKLE' : esc(p.n)}${f.fight.title ? ' · <span style="color:var(--gold)">TITLE FIGHT</span>' : ''}</h3><div class="tnames"><b style="color:#ff6b5e">${esc(f.last)}</b><span>TALE OF THE TAPE</span><b style="color:#6fa8ff">${esc(opp.last)}</b></div><table>${rowT('Record', rec(f.level === 'pro' ? f.rec.pro : allRec(f)), rec(opp.level === 'pro' ? opp.rec.pro : allRec(opp)))}${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"')}${rowT('Overall', ovr(f), ovr(opp))}${rowT('Odds', odds[0], odds[1])}</table><p class="mut">Tap to skip</p></div>`; }],
+    [8200, () => { introEnd(); }],
+  ];
+  const introT = []; let introDone = false;
+  const introEnd = () => { if (introDone) return; introDone = true; introT.forEach(clearTimeout); v.intro = null; $('#intro') && ($('#intro').innerHTML = ''); $('#intro') && $('#intro').remove(); v.banner = { t: 'FIGHT!', life: 1.2 }; R3D.sfx.bell(1); paused = false; nextAt = 0; };
+  $('#fs').insertAdjacentHTML('beforeend', '<div id="intro"></div>');
+  $('#intro').onclick = introEnd;
+  let introClock = 0, introStep = 0;
+  const introTick = dt => { if (introDone) return; introClock += dt * 1000; while (introStep < introSteps.length && introClock >= introSteps[introStep][0]) introSteps[introStep++][1](); };
   const lines = [];
   const hudU = e => {
     for (let k = 0; k < 2; k++) { const h = $('#h' + k); if (!h) return; h.style.width = Math.max(0, e.hp[k]) + '%'; h.style.background = e.hp[k] < 30 ? 'var(--red)' : e.hp[k] < 60 ? 'var(--gold)' : 'var(--grn)'; $('#s' + k).style.width = Math.max(0, e.st[k]) + '%'; }
@@ -409,7 +425,7 @@ function watchFight(f, opp, p, m) {
     $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
   };
   const endWatch = () => { if (ended) return; ended = true; finish(f, opp, p, res, true); };
-  let paused = false;
+  let paused = true;
   const fin = () => { res = m.finish(); };
   const showCorner = () => {
     paused = true;
@@ -428,8 +444,12 @@ function watchFight(f, opp, p, m) {
   const loop = ts => {
     if (!$('#fightc')) return;
     const dt = Math.min(.05, (ts - last) / 1000); last = ts;
+    introTick(dt);
     if (!done && !paused && ts >= nextAt && i < evs.length) {
       const e = evs[i++]; hudU(e);
+      if (e.k === 'round') R3D.sfx.bell(1);
+      if (e.k === 'ko' || (e.k === 'sub' && e.ok)) stamp(e.k === 'ko' ? (/TKO|doctor|stop/i.test(e.txt) ? 'TKO!' : 'KNOCKOUT!') : 'TAP OUT!');
+      if (e.k === 'end') { R3D.sfx.bell(3); if (e.winner >= 0) v.celebrate = { w: e.winner, title: !!f.fight.title }; }
       for (const [ms, fn] of animEvent(v, e)) setTimeout(fn, ms / speed);
       nextAt = ts + ({ move: 500, round: 1600, bell: 1400, end: 600, ko: 2200 }[e.k] || 900) / speed;
       if (i >= evs.length) {
@@ -443,9 +463,22 @@ function watchFight(f, opp, p, m) {
   };
   requestAnimationFrame(loop);
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('pri', x === b)); });
-  $('#skip').onclick = () => { $('#corner').innerHTML = ''; paused = false; while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
+  $('#skip').onclick = () => { introEnd(); $('#corner').innerHTML = ''; paused = false; while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
 }
 
+function stamp(t) {
+  const s = document.createElement('div'); s.className = 'stamp'; s.textContent = t; ($('#fs') || document.body).appendChild(s);
+  R3D.sfx.roar(); setTimeout(() => s.remove(), 2600);
+}
+function boutStats(ev) {
+  const S = [0, 1].map(() => ({ thr: 0, land: 0, kd: 0, td: 0, tda: 0, sub: 0 }));
+  for (const e of ev || []) { const a = e.a ?? 0; if (!S[a]) continue;
+    if (e.k === 'strike' || e.k === 'gnp') { S[a].thr++; if (e.land) S[a].land++; if (e.kd) S[a].kd++; }
+    else if (e.k === 'ko') { S[a].thr++; S[a].land++; S[a].kd++; }
+    else if (e.k === 'td') { S[a].tda++; if (e.ok) S[a].td++; } else if (e.k === 'sub') S[a].sub++; }
+  return S;
+}
+function countUp(el) { const to = +el.dataset.to; let t0 = null; const step = ts => { t0 = t0 || ts; const k = Math.min(1, (ts - t0) / 1100); el.textContent = money(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 function finish(f, opp, p, res, inline) {
   const won = res.winner === 0;
   const purse = f.fight.show + (won ? f.fight.win : 0);
@@ -455,11 +488,15 @@ function finish(f, opp, p, res, inline) {
   const html = `<div class="result" style="border-top-color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}"><h2 style="font-size:30px;color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}">${won ? 'VICTORY' : res.winner === -1 ? 'DRAW' : 'DEFEAT'}${won && title ? ' — NEW CHAMPION 🏆' : ''}</h2>
   <p><b>${esc(fname(res.winner === 1 ? opp : f))}</b> ${res.winner === -1 ? 'and ' + esc(fname(opp)) + ' fight to a draw' : 'wins by ' + res.method + (res.dec ? ' (' + res.dec + ')' : '') + ', round ' + res.round + ' (' + res.time + ')'}</p>
   ${res.method === 'Decision' ? `<p class="mut">Scorecards: ${res.cards.map(c => c.join('-')).join(' · ')}</p>` : ''}
-  <p class="mut">Purse ${money(purse)} · gym cut ${money(cut)} · record ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}${f.inj ? ` · <span class="neg">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>` : ''}${f.susp ? ` · suspended ${f.susp}w` : ''}</p>
+  ${(() => { const S = boutStats(res.ev); const bar = (l, a, b) => { const tot = Math.max(1, a + b); return `<div class="srow"><b>${a}</b><div class="sbar2"><i style="width:${a / tot * 100}%"></i><u style="width:${b / tot * 100}%"></u></div><b>${b}</b><span>${l}</span></div>`; };
+    return `<div class="fstats"><div class="snames"><span style="color:#ff6b5e">${esc(f.last)}</span><span>FIGHT STATS</span><span style="color:#6fa8ff">${esc(opp.last)}</span></div>${bar('Strikes landed', S[0].land, S[1].land)}${bar('Strikes thrown', S[0].thr, S[1].thr)}${bar('Knockdowns', S[0].kd, S[1].kd)}${bar('Takedowns', S[0].td, S[1].td)}${bar('Sub attempts', S[0].sub, S[1].sub)}</div>`; })()}
+  <div class="earn"><div><span>Purse</span><b data-to="${purse}">£0</b></div><div><span>Gym cut</span><b data-to="${cut}">£0</b></div></div>
+  <p class="mut">Record ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}${f.inj ? ` · <span class="neg">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>` : ''}${f.susp ? ` · suspended ${f.susp}w` : ''}</p>
   ${(() => { const d = f.lastDepth; if (!d) return ''; return `<p>${d.bonus.map(b => `<span class="chip y">💰 ${b[0]} ${money(b[1])}</span>`).join(' ')}${d.ppv ? ` <span class="chip y">📺 PPV ${money(d.ppv)}</span>` : ''} <span class="chip g">+${d.ep} evolution pts</span> <span class="chip">${fansTxt(f.fans)} fans</span></p>`; })()}
   <button class="pri" id="cont">CONTINUE</button></div>`;
   if (inline && $('#after')) $('#after').innerHTML = html;
   else modal(`<div id="fs" style="overflow:auto"><div class="dlg" style="top:4%;transform:translateX(-50%)"><h2>${esc(fname(f))} vs ${esc(fname(opp))}</h2><div class="log" style="max-height:30vh;overflow:auto">${res.ev.slice().reverse().filter(e => e.k !== 'move').map(e => `<div>R${e.r} ${e.tm} — ${esc(e.txt)}</div>`).join('')}</div></div>${html}</div>`, true);
+  setTimeout(() => { document.querySelectorAll('.earn b[data-to]').forEach(countUp); if (purse > 0) setTimeout(() => R3D.sfx.cash(), 1000); }, 300);
   $('#cont').onclick = () => { closeModal(); runQueue(); };
   hud();
 }

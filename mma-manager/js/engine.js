@@ -28,9 +28,15 @@ const allRec = f => ({ w: f.rec.am.w + f.rec.semi.w + f.rec.pro.w, l: f.rec.am.l
 function log(text, type = 'info') { G.log.unshift({ t: G.t, text, type }); if (G.log.length > 120) G.log.length = 120; }
 
 // ---------- Generation ----------
+// real, well-known fighters: never generate these exact names
+const REAL = new Set(['leon edwards', 'tom aspinall', 'paddy pimblett', 'michael bisping', 'darren till', 'conor mcgregor', 'jon jones', 'daniel cormier', 'israel adesanya', 'alex pereira', 'jose aldo', 'charles oliveira', 'max holloway', 'dustin poirier', 'justin gaethje', 'khabib nurmagomedov', 'islam makhachev', 'kamaru usman', 'colby covington', 'jorge masvidal', 'nate diaz', 'nick diaz', 'stipe miocic', 'francis ngannou', 'ciryl gane', 'tony ferguson', 'georges st-pierre', 'anderson silva', 'chuck liddell', 'randy couture', 'brock lesnar', 'cain velasquez', 'junior dos santos', 'fabricio werdum', 'robert whittaker', 'sean strickland', 'dricus du plessis', 'ilia topuria', 'alexander volkanovski', 'sean omalley', "sean o'malley", 'merab dvalishvili', 'aljamain sterling', 'henry cejudo', 'demetrious johnson', 'tj dillashaw', 'cody garbrandt', 'dominick cruz', 'belal muhammad', 'jack della maddalena', 'gilbert burns', 'leon edwards', 'jan blachowicz', 'jiri prochazka', 'glover teixeira', 'jamahal hill', 'magomed ankalaev', 'khamzat chimaev', 'arman tsarukyan', 'beneil dariush', 'michael chandler', 'eddie alvarez', 'frankie edgar', 'bj penn', 'matt hughes', 'rich franklin', 'forrest griffin', 'dan henderson', 'vitor belfort', 'lyoto machida', 'mauricio rua', 'rashad evans', 'quinton jackson', 'tito ortiz', 'ken shamrock', 'royce gracie', 'mark hunt', 'derrick lewis', 'curtis blaydes', 'tom duquesnoy', 'molly mccann', 'arnold allen', 'muhammad mokaev', 'lerone murphy', 'joe pyfer', 'chris weidman', 'luke rockhold', 'yoel romero', 'paulo costa', 'marvin vettori', 'jared cannonier', 'brandon moreno', 'deiveson figueiredo', 'alexandre pantoja', 'kai kara-france', 'petr yan', 'cory sandhagen', 'umar nurmagomedov', 'movsar evloev', 'yair rodriguez', 'brian ortega', 'calvin kattar', 'josh emmett', 'bryce mitchell', 'diego lopes', 'dan hooker', 'mateusz gamrot', 'renato moicano', 'shavkat rakhmonov', 'ian garry', 'stephen thompson', 'vicente luque', 'neil magny', 'kevin holland', 'sergei pavlovich', 'jailton almeida', 'alexander volkov', 'tai tuivasa']);
 function genName() {
-  const c = G && G.country && R() < .5 ? G.country : wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
-  return { c, first: pick(NAMES[c].f), last: pick(NAMES[c].l) };
+  for (let k = 0; k < 20; k++) {
+    const c = G && G.country && R() < .5 ? G.country : wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
+    const n = { c, first: pick(NAMES[c].f), last: pick(NAMES[c].l) };
+    if (!REAL.has((n.first + ' ' + n.last).toLowerCase())) return n;
+  }
+  return { c: 'USA', first: 'Sam', last: 'Doyle' };
 }
 
 function wcForWeight(w) { // walking weight -> class he'd cut to (≈8-12% cut)

@@ -124,7 +124,7 @@ const R3D = (() => {
     mesh(GEO.cyl, mat('#777', .3, { metalness: .8 }), [0, 0, 0], [.015, 1.5, .015], bar).rotation.z = PI / 2;
     for (const k of [-1, 1]) mesh(GEO.cyl, mat('#1a1a1a', .5), [k * .62, 0, 0], [.2, .05, .2], bar).rotation.z = PI / 2;
     const c = { root, J, hd, bar, cur: null, s };
-    if (HK.ready && USEHK && !o.shirt) { try { HK.attach(c, look, o); root.userData.hmc = c; } catch (e) { console.error(e); } }
+    if (HK.ready && USEHK && (!o.shirt || o.outfit)) { try { HK.attach(c, look, o); root.userData.hmc = c; } catch (e) { console.error(e); } }
     return c;
   }
 
@@ -194,6 +194,9 @@ const R3D = (() => {
       },
       stop() { try { crowdSrc && crowdSrc.stop(); } catch (e) { } crowdSrc = null; },
       crowd(x) { if (!ac || !crowdG) return; const g = crowdG.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(base * (1 + x * 3), t + .15); g.linearRampToValueAtTime(base, t + 2.2); },
+      bell(n = 1) { if (!ctx()) return; for (let k = 0; k < n; k++) { const t = ac.currentTime + k * .35; for (const fq of [880, 1320, 2093]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = fq; g.gain.setValueAtTime(.18 / (fq / 880), t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.7); } } },
+      roar() { this.crowd(3.5); },
+      cash() { if (!ctx()) return; const t = ac.currentTime; [1568, 2093].forEach((fq, k) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = fq; g.gain.setValueAtTime(.12, t + k * .09); g.gain.exponentialRampToValueAtTime(.001, t + k * .09 + .4); o.connect(g).connect(ac.destination); o.start(t + k * .09); o.stop(t + k * .09 + .45); }); },
       hit(zone, pw) {
         if (!ctx()) return; const t = ac.currentTime;
         const n = ac.createBufferSource(); n.buffer = noise(.2); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = zone === 'body' ? 900 : zone === 'leg' ? 1400 : 2200;
@@ -386,7 +389,7 @@ const R3D = (() => {
     const nm = Math.min(Math.round(4 + 8 * gym.sx), Math.floor(G_.members / 8));
     while (gym.mem.length > nm) { const m = gym.mem.pop(); gym.scene.remove(m.root); disposeObj(m.root); }
     while (gym.mem.length < nm) {
-      const c = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#333', bald: R() < .3, beard: R() < .3 }, { h: rf(1.62, 1.9), bulk: rf(.85, 1.15), noGloves: true, shirt: pick(['#555', '#3a5f8f', '#777', '#4a4a6a', '#8a3b3b', '#2f6b4f']) });
+      const shc = pick(['#555', '#3a5f8f', '#777', '#4a4a6a', '#8a3b3b', '#2f6b4f', '#111', '#ddd']), c = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#333', bald: R() < .3, beard: R() < .3 }, { h: rf(1.62, 1.9), bulk: rf(.85, 1.15), noGloves: true, shirt: shc, outfit: { shirt: shc, pants: pick(['#222', '#2a3d5c', '#3b3f46', '#111']) }, fid: 'm' + Math.floor(R() * 1e6), mus: rf(.3, .6), fat: rf(.1, .4), age: ri(18, 45) });
       c.x = rf(-6, 6) * gym.sx; c.z = rf(1.5, 6.5) * gym.sz; c.tx = c.x; c.tz = c.z; gym.scene.add(c.root); gym.mem.push(c);
     }
   }
@@ -394,7 +397,7 @@ const R3D = (() => {
   function gymRender(canvas, dt, home) {
     if (!gym.r) return;
     G_ = G;
-    const sig = JSON.stringify(G.fac) + G.gymName + G.fighters.reduce((s, f) => s + f.belts.length, 0);
+    const sig = (HK.ready ? 'H' : '') + JSON.stringify(G.fac) + G.gymName + G.fighters.reduce((s, f) => s + f.belts.length, 0);
     if (sig !== gym.sig) { gym.sig = sig; buildGym(); }
     syncChars();
     if (!fit(gym.r, gym.cam, canvas, home ? .9 : 1.6)) return;
@@ -537,6 +540,10 @@ const R3D = (() => {
   }
   // crowd of instanced people; pts = [x, y, z, standing]
   function crowd(scene, pts, dim) {
+    if (HK.ready && HK.crowd) {
+      const cr = HK.crowd(pts.map(p => [p[0], p[3] ? p[1] - .15 : p[1] - .15, p[2], p[3]]), dim);
+      if (cr) { for (const m of Object.values(cr.meshes)) scene.add(m); (scene.userData.crowds = scene.userData.crowds || []).push(cr); HK.crowdUpdate(cr, 0, 0, 0); return pts; }
+    }
     const cm = new T.MeshStandardMaterial({ roughness: .9 }), hm = new T.MeshStandardMaterial({ roughness: .8 });
     const bodies = new T.InstancedMesh(cap(.22, .45), cm, pts.length), heads = new T.InstancedMesh(GEO.sph, hm, pts.length);
     const m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color();
@@ -641,7 +648,7 @@ const R3D = (() => {
     const dj = grp(scene, [8, 0, -9]); mesh(GEO.box, mat('#111', .5), [0, .55, 0], [3, 1.1, 1], dj); mesh(GEO.box, neon('#2fd6ff'), [0, 1.12, .5], [3, .05, .04], dj, false);
     mesh(GEO.box, banner(promo, '#0e0b12', '#ff2fa0'), [0, 5.6, -10.8], [7, 1, .05], scene, false);
     cageside(scene, 1);
-    return crowd(scene, ringPts(6.4, 4, .7, 0, .62, 1, .25).map(p => (p[1] = -.25, p)), true);
+    return crowd(scene, ringPts(6.4, 4, .7, 0, .62, 1, .25).map(p => (p[1] = -.15, p)), true);
   }
   const P_col = promo => (PROMOS.find(p => p.n === promo) || { col: '#e8c547' }).col;
   function venueArena(scene, promo, tier) {
@@ -676,13 +683,13 @@ const R3D = (() => {
     const cam = new T.PerspectiveCamera(40, 1, .1, 80);
     const kind = v.bk || P.lvl === 'bk' ? 'bk' : P.lvl === 'semipro' ? 'club' : P.lvl === 'pro' ? 'arena' : 'hall';
     const per = kind === 'bk' ? venueGarden(scene) : kind === 'hall' ? venueHall(scene, promo) : kind === 'club' ? venueClub(scene, promo) : venueArena(scene, promo, P.tier);
-    const flashes = []; const nf = kind === 'arena' ? 14 : kind === 'bk' ? 4 : 2;
+    const flashes = []; const nf = kind === 'arena' ? 14 : kind === 'club' ? 3 : 0;
     for (let i = 0; i < nf; i++) { const fl = mesh(GEO.sph, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 }), [0, 0, 0], [.08, .08, .08], scene, false); flashes.push(fl); }
     const chars = [A, B].map((F, i) => { const c = makeChar(F.look, { h: F.h * IN, bulk: bulkOf(F), fat: F.body ? F.body.fat : .2, mus: F.body ? F.body.mus : .45, cty: F.c, age: age(F), fid: F.id, gloves: v.col[i], noGloves: v.bk }); scene.add(c.root); return c; });
     const parts = [];
     const flash = new T.PointLight(0xfff0d0, 0, 3); scene.add(flash);
     let ref = null;
-    if (kind !== 'bk') { ref = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#111', bald: R() < .5, beard: R() < .3 }, { h: 1.78, bulk: 1, noGloves: true, shirt: '#151515' }); ref.root.position.set(0, 0, -1.9); scene.add(ref.root); }
+    if (kind !== 'bk') { ref = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#111', bald: R() < .5, beard: R() < .3 }, { h: 1.78, bulk: 1, noGloves: true, shirt: '#151515', outfit: { shirt: '#141414', pants: '#1c1c1f' }, fid: 'ref' + Math.floor(R() * 1e5), age: 45, mus: .4, fat: .3 }); ref.root.position.set(0, 0, -1.9); scene.add(ref.root); }
     fx = { r, scene, cam, chars, flashes, per, parts, t: 0, ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref };
     sfx.start(kind, P.tier);
     return fx;
@@ -739,15 +746,18 @@ const R3D = (() => {
       if ((h.big || h.ko) && h.zone === 'head' && R() < (fx.kind === 'bk' ? .9 : .55)) for (let k = 0; k < 10; k++) add(GEO.sph, '#8a0d0d', pos, rf(.008, .018), new T.Vector3(dir * rf(.6, 2.2), rf(0, 1.8), rf(-.8, .8)), rf(.5, .9), { opacity: 1, p: { blood: true } });
       fx.flash.position.copy(pos); fx.flash.intensity = h.big ? 9 : 4;
       sfx.hit(h.zone, pw);
-      if (h.big) sfx.crowd(.9);
+      if (h.big) sfx.crowd(.9); fx.hype = Math.max(fx.hype || 0, h.ko ? 3 : h.big ? 1.4 : .5);
     }
     fx.flash.intensity = Math.max(0, fx.flash.intensity - dt * 70);
+    fx.hype = Math.max(.04, (fx.hype || 0) - rdt * .35);
+    for (const cr of fx.scene.userData.crowds || []) HK.crowdUpdate(cr, fx.t, rdt, fx.hype);
     fx.kick = Math.max(0, fx.kick - dt * 3.5);
     v.sparks.length = 0;
     fx.parts = fx.parts.filter(p => {
       p.life -= dt;
       if (p.life <= 0) { fx.scene.remove(p.m); p.m.material.dispose(); if (p.m.geometry !== GEO.sph) p.m.geometry.dispose(); return false; }
       if (p.ring) { const k = 1 - p.life / p.max; p.m.scale.setScalar(.05 + k * p.grow); p.m.material.opacity = (1 - k) * .7; }
+      else if (p.conf) { p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += p.spin * dt; p.m.rotation.y += p.spin * .7 * dt; if (p.m.position.y < .01) p.v.set(0, 0, 0); }
       else if (p.v) {
         p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.min(1, p.life * 3);
         if (p.m.position.y < .02 && p.v.y < 0) { // hit the mat
@@ -766,9 +776,26 @@ const R3D = (() => {
     const dist = ko ? 3.6 : ground ? 5.2 : 6.3, hgt = ko ? 2.2 : ground ? 3.1 : 3.4;
     const sh = v.shake ? rf(-v.shake, v.shake) * .006 : 0; v.shake = Math.max(0, (v.shake || 0) - dt * 60);
     const want = new T.Vector3(mid + Math.sin(fx.ang) * dist, hgt + sh, Math.cos(fx.ang) * dist);
+    if (v.intro) { // walkout / introductions camera
+      const i = v.intro.who, c = fx.chars[i < 0 ? 0 : i], hp = new T.Vector3(); c.hd.getWorldPosition(hp);
+      if (i >= 0) { const s = i === 0 ? 1 : -1; want.set(hp.x + s * 1.25, hp.y - .05, .9 + Math.sin(t * .4) * .2); }
+      else want.set(Math.sin(t * .35) * 6.5, 3.8, Math.cos(t * .35) * 6.5);
+      fx.cam.position.lerp(want, Math.min(1, rdt * (i >= 0 ? 3 : 1.5))); fx.cam.lookAt(i >= 0 ? hp.x : 0, i >= 0 ? hp.y - .1 : 1, 0);
+    } else
     fx.cam.position.lerp(want, Math.min(1, rdt * 2.5));
     fx.cam.fov = 40 - fx.kick * 5; fx.cam.updateProjectionMatrix();
-    fx.cam.lookAt(mid + sh, ground ? .5 : 1.05, 0);
+    if (!v.intro) fx.cam.lookAt(mid + sh, ground ? .5 : 1.05, 0);
+    // celebration: confetti + belt
+    if (v.celebrate && !fx.celeb) {
+      fx.celeb = true; const w = fx.chars[v.celebrate.w];
+      if (v.celebrate.title) {
+        const belt = new T.Group(), gold = mat('#e8c547', .25, { metalness: 1 });
+        belt.add(new T.Mesh(new T.TorusGeometry(.17, .035, 8, 24), mat('#1a1a1a', .5))); const plate = new T.Mesh(new T.CylinderGeometry(.09, .09, .02, 20), gold); plate.rotation.x = PI / 2; plate.position.z = .17; belt.add(plate);
+        belt.rotation.x = PI / 2; belt.scale.set(1, 1.15, 1); belt.position.y = .98; w.root.add(belt);
+      }
+      for (let k = 0; k < (v.celebrate.title ? 220 : 90); k++) { const m = new T.Mesh(new T.PlaneGeometry(.05, .03), new T.MeshBasicMaterial({ color: pick(['#e8c547', '#ffffff', '#d2453a', '#4aa3ff']), side: T.DoubleSide, transparent: true })); m.position.set(rf(-4, 4), rf(6, 9), rf(-4, 4)); fx.scene.add(m); fx.parts.push({ m, v: new T.Vector3(rf(-.3, .3), rf(-1.2, -.6), rf(-.3, .3)), life: 6, max: 6, conf: true, spin: rf(2, 6) }); }
+      sfx.roar(); fx.hype = 3;
+    }
     HK.ready && HK.syncAll(fx.scene); fx.r.render(fx.scene, fx.cam);
     // overlay banners
     const bn = document.getElementById('fban'), sb = document.getElementById('fsub');

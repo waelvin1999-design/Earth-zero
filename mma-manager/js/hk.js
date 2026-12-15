@@ -55,6 +55,10 @@ const HK = (() => {
       G.body = geo(buf, 'b_', H.morphs, true); G.eyes = geo(buf, 'e_', H.morphs); G.shorts = geo(buf, 's_', H.sub); G.gloves = geo(buf, 'g_', H.sub);
       for (const g of [G.body, G.eyes, G.shorts, G.gloves]) g._shared = true;
       { const P = G.eyes.attributes.position.array, ms = G.eyes.morphAttributes.position; G.eyeMD = ms.map(m => H.eyes.map(e => { const a = [0, 0, 0]; let n = 0; for (let i = 0; i < P.length / 3; i++) if (Math.sign(P[i * 3]) === Math.sign(e[0])) { for (let c = 0; c < 3; c++) a[c] += m.array[i * 3 + c]; n++; } return a.map(v => v / Math.max(1, n)); })); }
+      { const idx = new Uint16Array(arr(buf, 'c_idx')), reg = new Float32Array(arr(buf, 'c_reg')); G.crowd = {};
+        for (const k of ['stand', 'cheer', 'sit']) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(arr(buf, 'c_' + k)), 3)); g.setAttribute('reg', new T.BufferAttribute(reg, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals(); g._shared = true; G.crowd[k] = g; } }
+      { const si = G.body.attributes.skinIndex.array, sw = G.body.attributes.skinWeight.array, n = si.length / 4; G.dom = new Array(n);
+        for (let i = 0; i < n; i++) { let b = 0; for (let k = 1; k < 4; k++) if (sw[i * 4 + k] > sw[i * 4 + b]) b = k; G.dom[i] = H.bones[si[i * 4 + b]]; } }
       G.sc = new Uint8Array(arr(buf, 'b_sc')); G.bd = new Uint8Array(arr(buf, 'b_bd'));
       [MA, MB, MC, MD] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC), imgData(H.maskD)]);
       H.bin = null;
@@ -80,6 +84,43 @@ const HK = (() => {
     return look;
   }
   kit.fillLook = fillLook;
+  // ---- crowd of real (low-poly) people: one InstancedMesh per pose, per-instance clothing colours ----
+  const SKINS = ['#f1c9a5', '#e0ac85', '#c68e65', '#a86f4a', '#7d4f32', '#5a3a26', '#f5d5b8'], HAIRS = ['#1b1410', '#3b2516', '#6b4423', '#a07240', '#d8b36a', '#222', '#777'];
+  const SHIRTS = ['#111', '#1d1d1d', '#e8e8e8', '#b3261e', '#1d3f9a', '#2f6b4f', '#555', '#8a3b3b', '#d8b33a', '#3a5f8f', '#6b3fa0', '#222'], PANTS = ['#1a2333', '#222', '#3b3f46', '#2a3d5c', '#4a4038', '#111'];
+  function crowdMat(dim) {
+    const m = new T.MeshLambertMaterial({ color: '#ffffff' });
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float reg; attribute vec3 cSkin; attribute vec3 cShirt; attribute vec3 cPants; attribute vec3 cHair; varying vec3 vCol;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCol = reg < .5 ? cSkin : reg < 1.5 ? cShirt : reg < 2.5 ? cPants : reg < 3.5 ? vec3(.06) : cHair;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol;').replace('vec4 diffuseColor = vec4( diffuse, opacity );', `vec4 diffuseColor = vec4( diffuse * vCol * ${dim ? '.55' : '1.0'}, opacity );`);
+    };
+    return m;
+  }
+  kit.crowd = (pts, dim) => { // pts: [x, y, z, standing]; returns {meshes, list}
+    if (!G.crowd) return null;
+    const n = pts.length, col = new T.Color(), mk = k => { const a = new Float32Array(n * 3); return [a, k]; };
+    const attrs = [mk('cSkin'), mk('cShirt'), mk('cPants'), mk('cHair')];
+    pts.forEach((p, i) => { [SKINS, SHIRTS, PANTS, HAIRS].forEach((L, j) => { col.set(L[Math.floor(Math.random() * L.length)]).convertSRGBToLinear(); col.toArray(attrs[j][0], i * 3); }); });
+    const mat = crowdMat(dim), meshes = {};
+    for (const k of ['stand', 'cheer', 'sit']) {
+      const g = G.crowd[k].clone(); for (const [a, nm] of attrs) g.setAttribute(nm, new T.InstancedBufferAttribute(a, 3));
+      const im = new T.InstancedMesh(g, mat, n); im.frustumCulled = false; im.castShadow = false; meshes[k] = im;
+    }
+    const list = pts.map(([x, y, z, st]) => ({ x, y, z, base: st ? 'stand' : 'sit', s: .9 + Math.random() * .18, ry: Math.atan2(-x, -z) + (Math.random() - .5) * .5, ph: Math.random() * 6.3, cheer: 0 }));
+    return { meshes, list };
+  };
+  const m4c = new T.Matrix4(), qc = new T.Quaternion(), vc = new T.Vector3(), sc0 = new T.Vector3(), zero = new T.Vector3(0, 0, 0), up = new T.Vector3(0, 1, 0);
+  kit.crowdUpdate = (cr, t, dt, hype) => {
+    const { meshes, list } = cr;
+    list.forEach((p, i) => {
+      if (p.cheer > 0) p.cheer -= dt; else if (Math.random() < hype * dt * .6) p.cheer = 1 + Math.random() * 2;
+      const k = p.cheer > 0 ? 'cheer' : p.base, bob = p.cheer > 0 ? Math.abs(Math.sin(t * 9 + p.ph)) * .08 : Math.sin(t * 1.5 + p.ph) * .006;
+      qc.setFromAxisAngle(up, p.ry);
+      for (const m of ['stand', 'cheer', 'sit']) { vc.set(p.x, p.y + (m === k ? bob : -50), p.z); sc0.setScalar(m === k ? p.s : .0001); m4c.compose(vc, qc, sc0); meshes[m].setMatrixAt(i, m4c); }
+    });
+    for (const m of Object.values(meshes)) m.instanceMatrix.needsUpdate = true;
+  };
+
   function skinTex(look, cav) {
     const key = [look.skin, look.hair, look.hs, look.bs, look.tat, look.tsd, cav].join('|');
     if (texCache.has(key)) return texCache.get(key);
@@ -110,7 +151,7 @@ const HK = (() => {
         if (reg > 60) {
           const u = (i % S) / S, w = Math.floor(i / S) / S;
           const f = Math.sin(u * k1 + Math.sin(w * k2) * 3) * Math.sin(w * k3 + Math.sin(u * k4) * 2.5);
-          const af = Math.abs(f), a = ((look.tsd & 1) ? sst(.3, .34, af) - sst(.4, .44, af) + sst(.7, .74, af) : sst(.5, .56, af)) * sst(60, 160, reg) * inkA;
+          const af = Math.abs(f), a = ((look.tsd & 1) ? sst(.3, .34, af) - sst(.4, .44, af) + sst(.7, .74, af) : sst(.55, .6, af) - sst(.66, .71, af) + sst(.9, .93, af)) * sst(60, 160, reg) * inkA;
           r += (ink[0] - r) * a; g += (ink[1] - g) * a; b += (ink[2] - b) * a;
         }
       }
@@ -167,6 +208,9 @@ const HK = (() => {
     5: (s, x, y, z) => Math.abs(x) < .028 ? .045 * (1 - sst(.012, .028, Math.abs(x))) * sst(.0, .06, y) + .002 : -1,
     6: (s, x, y, z) => .008, 7: (s, x, y, z) => .003, 8: (s, x, y, z) => .01 + .004 * sst(.04, .1, y),
   };
+  const TOP = new Set(['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'neck_01']), BOT = new Set(['pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r']), FEET = new Set(['foot_l', 'foot_r', 'ball_l', 'ball_r']);
+  const clothGeo = k => k === 'shirt' ? shell('shirt', (i, x, y) => TOP.has(G.dom[i]) && (G.dom[i] !== 'neck_01' || y < -.17) ? .011 : -1)
+    : k === 'pants' ? shell('pants', i => BOT.has(G.dom[i]) ? .013 : -1) : shell('shoes', i => FEET.has(G.dom[i]) ? .01 : -1);
   function hairGeo(hs) { const f = HAIRW[hs]; if (!f) return null; return shell('hair' + hs, (i, x, y, z) => { const s = G.sc[i] / 255; return s < .12 ? -1 : f(s, x, y, z) * sst(.12, .55, s); }); }
   function beardGeo(bs) {
     if (bs !== 2 && bs !== 3 && bs !== 4) return null;
@@ -195,6 +239,11 @@ const HK = (() => {
     const hairM = new T.MeshStandardMaterial({ color: new T.Color(look.hair || '#222').multiplyScalar(.85), map: strandTex(), roughness: .78 });
     const hg = hairGeo(look.hs), bg = beardGeo(look.bs), hairParts = [];
     if (hg) hairParts.push(add(hg, hairM)); if (bg) hairParts.push(add(bg, hairM));
+    if (o.outfit) { // dressed person (referee): shirt, trousers, shoes; no shorts/gloves
+      const fab = c => new T.MeshStandardMaterial({ color: c, roughness: .85 });
+      hairParts.push(add(clothGeo('shirt'), fab(o.outfit.shirt)), add(clothGeo('pants'), fab(o.outfit.pants)), add(clothGeo('shoes'), new T.MeshStandardMaterial({ color: '#0c0c0c', roughness: .4 })));
+      shorts.visible = false; gloves.visible = false;
+    }
     for (const p of parts) { p.castShadow = true; p.receiveShadow = true; p.frustumCulled = false; hk.add(p); }
     // irises
     const hb = bones[BI.head], iris = new T.MeshStandardMaterial({ color: look.eye || '#3b2a1e', roughness: .15 });
@@ -235,7 +284,7 @@ const HK = (() => {
         const nx = BI[`${f}_0${s + 1}_${side}`], dir = (nx != null ? HP[nx].clone() : HP[BI[`${f}_0${s}_${side}`]].clone().multiplyScalar(2).sub(HP[BI[`${f}_0${s - 1}_${side}`] ?? BI['hand_' + side]])).sub(HP[BI[`${f}_0${s}_${side}`]]).normalize();
         const palm = HP[BI['index_01_' + side]].clone().sub(HP[BI['pinky_01_' + side]]).normalize();
         const ax = palm.multiplyScalar(side === 'l' ? 1 : -1);
-        bn.quaternion.setFromAxisAngle(ax, (f === 'thumb' ? .5 : [0, 1.35, 1.5, 1.2][s]) * (side === 'l' ? -1 : 1));
+        bn.quaternion.setFromAxisAngle(ax, f === 'thumb' ? .5 : [0, 1.35, 1.5, 1.2][s]);
       }
     };
     fist('l'); fist('r');

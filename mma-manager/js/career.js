@@ -154,6 +154,7 @@ function choosePick(id) {
 
 function careerWeek() { scoutWeek(); memberWeek(); if (G.t % 8 === 0) G.scoutPool = [genScout(), genScout(), genScout()]; }
 function careerFix() {
+  for (const f of [...(G.fighters || []), ...Object.values(G.npc || {})]) if (typeof REAL !== 'undefined' && REAL.has((f.first + ' ' + f.last).toLowerCase())) { const n = genName(); f.first = n.first; f.last = n.last; }
   if (!G.clubRec) { G.clubRec = { w: 0, l: 0, d: 0 }; for (const f of G.fighters || []) for (const b of ['am', 'semi', 'pro', 'bk']) if (f.rec && f.rec[b]) for (const k of ['w', 'l', 'd']) G.clubRec[k] += f.rec[b][k] || 0; }
   if (!G.fac.size) G.fac.size = 3;
   G.scouts = G.scouts || []; G.leads = G.leads || []; G.events = G.events || [];
