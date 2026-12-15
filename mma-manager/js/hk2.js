@@ -69,7 +69,7 @@
   }, 3);
   const geoShort = () => shell('short', (b, x, y) => { // tee / polo / referee shirt
     if (y < .885 || y > 1.56) return -1;
-    if (TORSO.has(b) || b === 'thigh_l' || b === 'thigh_r') return .016 + .003 * sst(1.45, 1.53, y) + .02 * sst(1.08, .95, y); if (UARM.has(b)) return .015; return -1;
+    if (TORSO.has(b) || b === 'thigh_l' || b === 'thigh_r') return .016 + .007 * sst(1.4, 1.5, y) + .02 * sst(1.08, .95, y); if (UARM.has(b)) return .015; return -1;
   }, 3);
   const geoHead = () => shell('headgear', (b, x, y, z) => b === 'head' && y - EYE.y > -.16 ? .017 + .004 * sst(.02, .1, y - EYE.y) : -1);
   const geoGloves = () => shell('rgloves', (b, x, y, z) => HAND(b) ? .0026 : LARM.has(b) ? .0026 : -1);
@@ -245,7 +245,7 @@
     if (G2.mg) return G2.mg;
     const L = lipInfo(); if (!L) return null;
     const R = Math.max(.02, L.xw * .72), g = new T.TorusGeometry(R, .0048, 6, 18, Math.PI);
-    g.rotateX(Math.PI / 2); g.rotateY(Math.PI); g.scale(1, .6, 1.15); // arch opening backwards, slightly taller than thick
+    g.rotateX(Math.PI / 2); g.scale(1, .75, 1.15); // arch opening backwards, slightly taller than thick
     g._shared = true; g.userData.R = R * 1.15; return (G2.mg = g);
   }
   function mouthguard(c, colr) {
@@ -256,7 +256,7 @@
     const L = lipInfo(), body = c.hm.parts[0], inf = body.morphTargetInfluences || [], d = [0, 0, 0];
     L.md.forEach((m, k) => { const w = inf[k] || 0; if (w) for (let j = 0; j < 3; j++) d[j] += m[j] * w; });
     const m = new T.Mesh(geo, mat); m.userData.hk2 = 1; m.name = 'hk2_mg';
-    m.position.set(d[0], L.y + d[1], L.zs + d[2] - geo.userData.R - .0055 + .0024).sub(JP('head'));
+    m.position.set(d[0], L.y + d[1], L.zs + d[2] - geo.userData.R - .0055 + .0022).sub(JP('head'));
     hb.add(m); return (s.m.mg = m);
   }
 

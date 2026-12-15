@@ -85,7 +85,7 @@ function hud() {
     <div class="tile" data-sheet="roster"><span class="ic">${ICON.roster}</span><h3>Roster</h3><p>${nfi} signed</p><b class="k">${nfi}</b></div>
     <div class="tile" data-sheet="scout"><span class="ic">${ICON.scout}</span><h3>Scouting</h3><p>${G.recruits.length} prospects found</p><b class="k">${G.recruits.length}</b></div>
     <div class="tile" data-sheet="fac"><span class="ic">${ICON.fac}</span><h3>Gym</h3><p>${nxt ? 'Next: ' + esc(nxt.n) : 'Fully expanded'}</p><b class="k">L${gl}</b></div>
-    <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="offers">Offers${n ? `<em>${n}</em>` : ''}</button><button data-sheet="trophies">Trophies</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-sheet="legacy">Legacy</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
+    <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="trophies">Trophies</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-sheet="legacy">Legacy</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
     $('#hovr').innerHTML = f ? `${ovr(f)}<small>OVERALL</small>` : '';
     $('#plate').innerHTML = f ? `<span class="tag">${lvlName(f.level)}</span>${f.nick ? ` <span class="tag" style="background:#333">"${esc(f.nick)}"</span>` : ''}${f.inj ? ' <span class="tag" style="background:#8a2a24">Injured</span>' : ''}<div class="pn">${esc(f.first)}<br>${esc(f.last)}</div><div class="pbar" style="width:${Math.round(ovr(f) * 2.2)}px"></div><div class="pd">${wcById(f.wc).name} · ${age(f)}y · ${fansTxt(f.fans)} fans · <i>${stars(potStars(potOvr(f)))}</i></div>` : '<div class="pn">No fighters</div>';
     $('#hprev').style.display = $('#hnext').style.display = G.fighters.length > 1 ? '' : 'none';
@@ -155,17 +155,18 @@ function statusChips(f) {
   return h;
 }
 function fRow(f) {
-  return `<div class="card frow" data-open="${f.id}">${fig(f)}<div class="sp"><h3>${esc(fname(f))}${f.nick ? ` <span class="mut">"${esc(f.nick)}"</span>` : ''}</h3>
-  <div class="mut">${age(f)}y · ${wcById(f.wc).name} · ${ft(f.h)} · ${f.reach}" reach · ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}${f.level === 'pro' ? ' pro' : ''}</div>
-  <div>${statusChips(f)}</div>
-  <div class="row mut"><span>${FOCUS[f.focus].n}</span><span>Fatigue ${Math.round(f.fatigue)}</span><span>Morale ${Math.round(f.morale)}</span><span>Hype ${Math.round(f.hype)}</span></div></div>
-  <div class="ovr">${ovr(f)}<small>OVR</small></div></div>`;
+  const r = f.level === 'pro' ? f.rec.pro : allRec(f), ch = statusChips(f).replace(/^<span class="chip">[^<]*<\/span>/, '');
+  return `<div class="card frow fcard" data-open="${f.id}"><div class="fc-pt">${fig(f, 60)}<div class="ovr">${ovr(f)}<small>OVR</small></div></div><div class="sp">
+  <h3 class="fc-n">${esc(fname(f))}</h3><div class="fc-sub">${lvlName(f.level)} · ${wcById(f.wc).name} · ${age(f)}y${f.nick ? ` · "${esc(f.nick)}"` : ''}</div>
+  <div class="fc-rec"><b>${rec(r)}</b>${formG(f)}${potS(potStars(potOvr(f)))}</div>
+  <div class="fc-mini">${mbar('STR', f.a.str)}${mbar('GRP', grpl(f))}${mbar('ATH', athl(f))}</div>
+  ${ch ? `<div class="fc-ch">${ch}</div>` : ''}</div></div>`;
 }
 
 // ---------- Views ----------
 function vNews() { return `<div class="log">${G.log.slice(0, 80).map(l => `<div class="${l.type}"><span class="mut">${dateStr(l.t).replace('Year ', 'Y').replace(', Week ', ' W')}</span> ${esc(l.text)}</div>`).join('')}</div>`; }
 function vRoster() {
-  return `<p class="mut">Roster ${G.fighters.length} · Tap a fighter (or tap him in the gym) to set training, diet and gameplan.</p><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : '<p>Your roster is empty — go to Scout.</p>'}`;
+  return `<p class="mut">Roster ${G.fighters.length} · Tap a fighter (or tap him in the gym) to set training, diet and gameplan.</p><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : emptyB('roster', 'Roster empty', 'Sign prospects from Scouting to build your team.', '<button class="pri sm" data-sheet="scout">Go to Scouting</button>')}`;
 }
 function attrRows(f, showPot) {
   return ATTRS.map(([k, n]) => { const v = Math.round(f.a[k]), p = potShown(f.pot[k]); return `<div class="attr"><span>${n}</span><div class="bar">${showPot ? `<i style="width:${p}%;background:rgba(255,255,255,.13)"></i>` : ''}<i style="width:${v}%;background:${col(v)}"></i></div><b>${v}</b></div>`; }).join('');
@@ -175,8 +176,11 @@ function vFighter() {
   const pr = canPromote(f); const ci = cutInfo(f);
   const wcs = WCS.filter((w, i) => Math.abs(i - WCS.findIndex(x => x.id === wcForWeight(f.wt))) <= 1);
   return `<div class="row" style="margin-bottom:6px"><button class="sm" data-sheet="roster">‹ All fighters</button></div>
-  <div class="cols3"><div class="card"><div class="frow">${fig(f, 84)}<div class="sp"><h2 style="margin:0">${esc(fname(f))}</h2>${f.nick ? `<div class="mut">"${esc(f.nick)}"</div>` : ''}<div class="ovr" style="display:inline-block;margin-top:4px">${ovr(f)}<small>OVR</small></div></div></div>
-  <div style="margin:6px 0">${statusChips(f)}</div>
+  <div class="card fhero"><div class="fh-pt">${fig(f, 92)}</div><div class="sp fh-main"><h2>${esc(fname(f))}</h2>${f.nick ? `<div class="fh-nick">"${esc(f.nick)}"</div>` : ''}<div class="fh-ch">${statusChips(f)}</div>
+  <div class="fh-strip"><div><span>Record</span><b>${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}</b></div><div><span>Form</span>${formG(f)}</div><div><span>Division</span><b>${wcById(f.wc).name}</b></div><div><span>Age</span><b>${age(f)}</b></div><div><span>Rank</span><b>${rankTxt(f)}</b></div></div></div>
+  <div class="fh-ovr"><div class="ovr">${ovr(f)}<small>OVR</small></div>${potS(potStars(potOvr(f)))}<small class="mut">potential</small></div>
+  <div class="fh-cond">${mbar('Morale', f.morale)}${mbar('Fatigue', 100 - f.fatigue).replace(/<b>\d+<\/b>/, `<b>${Math.round(f.fatigue)}</b>`)}${mbar('Fresh', 100 - f.wear).replace('Fresh', 'Body')}</div></div>
+  <div class="cols3 fcols"><div class="card"><h3>Profile</h3>
   <div class="kv"><div><span>Age</span>${age(f)}</div><div><span>Nation</span>${f.c}</div><div><span>Height</span>${ft(f.h)}</div><div><span>Reach</span>${f.reach}" (${f.ape >= 0 ? '+' : ''}${f.ape})</div><div><span>Walks at</span>${f.wt} lb</div><div><span>Body</span>${bodyType(f)}</div>${f.rec.bk && (f.rec.bk.w + f.rec.bk.l) ? `<div><span>Bare knuckle</span>${rec(f.rec.bk)}</div>` : ''}<div><span>Stance</span>${f.stance}</div><div><span>Potential</span><span style="color:var(--gold);display:inline">${stars(potStars(potOvr(f)))}</span></div><div><span>Amateur</span>${rec(f.rec.am)}</div><div><span>Semi-pro</span>${rec(f.rec.semi)}</div><div><span>Pro</span>${rec(f.rec.pro)}</div><div><span>Hype</span>${Math.round(f.hype)}</div><div><span>Fans</span>${fansTxt(f.fans)}</div><div><span>Evo pts</span>${f.ep || 0}</div>${f.defs ? `<div><span>Defenses</span>${f.defs}</div>` : ''}${f.rival && getF(f.rival) ? `<div><span>Rival</span>${esc(getF(f.rival).last)}</div>` : ''}<div><span>Morale</span>${Math.round(f.morale)}</div><div><span>Fatigue</span>${Math.round(f.fatigue)}</div><div><span>Career wear</span>${Math.round(f.wear)}%</div></div>
   <p class="mut">Contract: ${f.contract.weeks}w left · ${money(f.contract.stip)}/wk · gym takes ${f.contract.cut}%</p>
   <div>${f.traits.map(t => `<span class="chip ${TRAITS[t].good ? 'g' : 'b'}">${TRAITS[t].n}</span>`).join('') || '<span class="mut">No notable traits</span>'}</div>
@@ -190,11 +194,11 @@ function vFighter() {
   ${ci.pen > 0 ? `<p class="chip b">Brutal cut: −${Math.round(ci.pen)} cardio on fight night${ci.miss ? ', likely to MISS WEIGHT' : ''}</p>` : ''}
   <div class="row" style="margin-top:8px">${pr.to ? `<button class="gold" data-promote="${f.id}">Turn ${pr.to === 'pro' ? 'Pro' : 'Semi-Pro'}</button>` : `<span class="mut">Next level: ${esc(pr.no)}</span>`}<span class="sp"></span>${eligibleLevel(f, promoById('bkb')) ? '<button class="sm" data-bk>Find bare-knuckle fight</button>' : ''}<button class="sm" data-release="${f.id}">Release</button></div></div></div>
   <div class="cols3">${campCard(f)}${movesCard(f)}${evoCard(f)}<div class="card"><h3>Sponsors</h3>${(f.spons || []).length ? f.spons.map(s => `<div class="row"><b class="sp">${esc(s.b)}</b><span>${money(s.pay)}/wk · ${s.wk}w</span></div><div class="mut" style="font-size:11px">+${money(s.wins)}/win · ${CLAUSE[s.cl]}</div>`).join('') : '<p class="mut">No deals yet. Brands call fighters with hype and fans.</p>'}${f.belts.length ? `<h3 style="margin-top:8px">Belts</h3>${[...new Set(f.belts)].map(b => `<div class="chip y">🏆 ${esc(b)}</div>`).join('')}` : ''}</div></div>
-  <div class="card"><h3>Fight history</h3>${f.hist.length ? `<table>${f.hist.slice(0, 25).map(h => `<tr><td><b style="color:${h.res === 'W' || h.res === 'GOLD' ? 'var(--grn)' : h.res === 'L' ? 'var(--red)' : 'var(--gold)'}">${h.res}</b></td><td>${esc(h.opp)}</td><td>${esc(h.how)}</td><td class="mut">${esc(h.promo || '')}</td></tr>`).join('')}</table>` : '<p class="mut">No fights yet.</p>'}</div>`;
+  <div class="card"><h3>Fight history</h3>${f.hist.length ? `<table>${f.hist.slice(0, 25).map(h => `<tr><td><b class="hres ${h.res === 'W' || h.res === 'GOLD' ? 'w' : h.res === 'L' ? 'l' : 'd'}">${h.res}</b></td><td>${esc(h.opp)}</td><td>${esc(h.how)}</td><td class="mut">${esc(h.promo || '')}</td></tr>`).join('')}</table>` : emptyB('offers', 'No fights yet', 'Accept a fight offer to start building a record.')}</div>`;
 }
 function vOffers() {
-  if (!G.offers.length) return `<p class="mut">No offers right now. Offers arrive weekly for healthy fighters without a booked fight. Gym rep and fighter hype make promoters call more.</p>`;
-  return `<div class="grid">` + G.offers.map(o => {
+  if (!G.offers.length) return emptyB('offers', 'No offers right now', 'Offers arrive weekly for healthy fighters without a booked fight. Gym rep and fighter hype make promoters call more.');
+  return `<div class="grid ogrid">` + G.offers.map(o => {
     const f = G.fighters.find(x => x.id === o.fid); if (!f && o.type !== 'gymsp') return '';
     const p = promoById(o.pid); let body = '';
     if (o.type === 'spons') body = `<h3 style="color:var(--gold)">🤝 ${esc(o.b)} — sponsorship</h3><p>${esc(fname(f))}: <b>${money(o.pay)}/wk</b> for ${o.weeks} weeks + ${money(o.wins)} per win. <span class="mut">${CLAUSE[o.cl]}. Gym takes ${f.contract.cut}%.</span></p>`;
@@ -205,10 +209,11 @@ function vOffers() {
     else {
       const op = getF(o.opp);
       body = o.type === 'tourney' ? `<h3 style="color:${p.col}">${esc(p.n)}</h3><p>${esc(fname(f))} — youth grappling bracket in ${o.wkIn} weeks. Entry ${money(p.fee)}.</p>`
-        : `<h3 style="color:${p.col}">${o.defense ? '🏆 TITLE DEFENSE · ' : o.title ? '🏆 TITLE FIGHT · ' : ''}${o.rematch ? '🔥 REMATCH · ' : ''}${esc(p.n)}</h3><div class="frow">${fig(f, 44)}<div class="sp"><b>${esc(fname(f))}</b> (${ovr(f)})<br>vs <b>${esc(fname(op))}</b> — ${rec(op.rec.pro.w + op.rec.pro.l ? op.rec.pro : allRec(op))}, ${age(op)}y, ${ft(op.h)}, ${op.reach}" reach, ~${Math.round(ovr(op) / 5) * 5} OVR</div>${fig(op, 44)}</div>
-        <p class="mut">${o.rounds} rounds · in ${o.wkIn} weeks · ${o.show || o.win ? `purse ${money(o.show)} + ${money(o.win)}` : 'no purse (amateur)'} · camp ${money(p.fee)} · your cut ${f.contract.cut}%</p>`;
+        : `<h3 style="color:${p.col}">${o.defense ? '<span class="otag t">Title defense</span>' : o.title ? '<span class="otag t">Title fight</span>' : ''}${o.rematch ? '<span class="otag r">Rematch</span>' : ''}${esc(p.n)}</h3>
+        <div class="ovs"><div class="oside">${fig(f, 46)}<div><b>${esc(fname(f))}</b><small>${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} · ${ovr(f)} OVR</small></div></div><span class="vsb">VS</span><div class="oside r"><div><b>${esc(fname(op))}</b><small>${rec(op.rec.pro.w + op.rec.pro.l ? op.rec.pro : allRec(op))} · ~${Math.round(ovr(op) / 5) * 5} OVR</small></div>${fig(op, 46)}</div></div>
+        <div class="ometa"><span class="chip">${o.rounds} rounds</span><span class="chip">In ${o.wkIn} weeks</span><span class="chip">${age(op)}y · ${ft(op.h)} · ${op.reach}"</span><span class="chip ${o.show || o.win ? 'y' : ''}">${o.show || o.win ? `Purse ${money(o.show)} + ${money(o.win)}` : 'No purse (amateur)'}</span><span class="chip">Camp ${money(p.fee)}</span><span class="chip">Your cut ${f.contract.cut}%</span></div>`;
     }
-    return `<div class="card">${body}<div class="row"><span class="mut sp">Expires in ${o.exp}w</span>${!o.neg && o.type !== 'surgery' && o.type !== 'tourney' && (o.show || o.pay || o.stip) ? `<button class="sm" data-neg="${o.id}">Negotiate</button>` : ''}<button class="sm" data-decline="${o.id}">${o.type === 'surgery' ? 'Rehab' : 'Decline'}</button><button class="sm pri" data-accept="${o.id}">${o.type === 'surgery' ? 'Surgery' : 'Accept'}</button></div></div>`;
+    return `<div class="card">${body}<div class="row oact"><span class="mut sp oexp">Expires in ${o.exp}w</span>${!o.neg && o.type !== 'surgery' && o.type !== 'tourney' && (o.show || o.pay || o.stip) ? `<button class="sm" data-neg="${o.id}">Negotiate</button>` : ''}<button class="sm" data-decline="${o.id}">${o.type === 'surgery' ? 'Rehab' : 'Decline'}</button><button class="sm pri" data-accept="${o.id}">${o.type === 'surgery' ? 'Surgery' : 'Accept'}</button></div></div>`;
   }).join('') + `</div>`;
 }
 function vScout() {
@@ -217,8 +222,8 @@ function vScout() {
   <p class="mut" style="margin:4px 0">${esc(l.by)} found him ${esc(l.where)}. Potential <b style="color:var(--gold)">${stars(potStars(f.scoutPot))}</b> ~${f.scoutPot} ±${f.scoutErr}. Wants ~${money(l.ask)} to sign. Report expires in ${l.exp}w.</p><div>${(f.tt || []).map(ttChip).join('')}</div>
   <div class="row" style="gap:4px"><button class="sm" data-lead="${l.id}" data-m=".7">Lowball ${short(Math.round(l.ask * .7 / 50) * 50)}</button><button class="sm" data-lead="${l.id}" data-m="1">Fair ${short(l.ask)}</button><button class="sm pri" data-lead="${l.id}" data-m="1.4">Generous ${short(Math.round(l.ask * 1.4 / 50) * 50)}</button></div></div>`; }).join('')}</div>` : `<p class="mut">${G.scouts.length ? 'Your scouts are out looking — reports arrive over the coming weeks.' : 'Hire a scout in Staff to have prospects found for you.'}</p>`}<h3 style="margin-top:10px">Free agents</h3>`;
   return leads + `<p class="mut">New prospects every 4 weeks. Scouting Office L${sc}: reports ±${[18, 12, 8, 5, 3][sc]} accurate. ${facLvl('youth') ? 'Youth academy finds 12-17 year olds — no pro fights until 18.' : 'Build a Youth Academy to find kids (12-17).'} Roster ${G.fighters.length}/${rosterCap()}.</p>
-  <div class="grid">${G.recruits.map(f => { const c = signCost(f); const showT = sc >= 2 ? f.traits : f.traits.slice(0, sc >= 1 ? 2 : 1); return `<div class="card"><div class="frow">${fig(f)}<div class="sp"><h3>${esc(fname(f))}</h3><div class="mut">${age(f)}y · ${f.c} · ${wcById(f.wc).name} · ${ft(f.h)} · ${f.reach}" reach</div></div><div class="ovr">${ovr(f)}<small>NOW</small></div></div>
-  <div class="row"><span>Potential <b style="color:var(--gold)">${stars(potStars(f.scoutPot))}</b> <span class="mut">~${f.scoutPot} ±${f.scoutErr}</span></span></div>
+  <div class="grid">${G.recruits.length ? '' : emptyB('scout', 'No free agents', 'New prospects arrive every 4 weeks.')}${G.recruits.map(f => { const c = signCost(f); const showT = sc >= 2 ? f.traits : f.traits.slice(0, sc >= 1 ? 2 : 1); return `<div class="card"><div class="frow">${fig(f)}<div class="sp"><h3>${esc(fname(f))}</h3><div class="mut">${age(f)}y · ${f.c} · ${wcById(f.wc).name} · ${ft(f.h)} · ${f.reach}" reach</div></div><div class="ovr">${ovr(f)}<small>NOW</small></div></div>
+  <div class="row"><span>Potential <b style="color:var(--gold)">${stars(potStars(f.scoutPot))}</b> ${f.scoutPot != null ? `<span class="mut">~${f.scoutPot} ±${f.scoutErr}</span>` : ''}</span></div>
   <div>${(f.tt || []).map(ttChip).join("")}${showT.map(t => `<span class="chip ${TRAITS[t].good ? 'g' : 'b'}">${TRAITS[t].n}</span>`).join('')}${f.traits.length > showT.length ? '<span class="chip">? hidden</span>' : ''}</div>
   <div class="attr"><span>Striking</span><div class="bar"><i style="width:${f.a.str}%;background:${col(f.a.str)}"></i></div><b>${Math.round(f.a.str)}</b></div>
   <div class="attr"><span>Grappling</span><div class="bar"><i style="width:${(f.a.grp + f.a.wre) / 2}%;background:${col((f.a.grp + f.a.wre) / 2)}"></i></div><b>${Math.round((f.a.grp + f.a.wre) / 2)}</b></div>
@@ -243,10 +248,10 @@ function vLeagues() {
   let body = `<div class="card"><h3 style="color:${p.col}">${esc(p.n)}</h3><p class="mut">${esc(p.desc)} Level: ${lvlName(p.lvl)} · Opponents ~${p.opp[0]}-${p.opp[1]} OVR · ${p.show ? `Purse ${money(p.show)} + ${money(p.win)}` : 'No purse'} · Camp ${money(p.fee)}${p.reqT ? ' · Requires ' + p.reqT : ''}${p.belt ? ' · Title shot after 3 wins' : ''}</p></div>`;
   if (p.roster) {
     const L = G.ranks[p.id][selWc];
-    body += `<div class="row" style="margin-bottom:6px">${WCS.map(w => `<button class="sm ${w.id === selWc ? 'pri' : ''}" data-wc="${w.id}">${w.id}</button>`).join('')}</div>
+    body += `<div class="tabs">${WCS.map(w => `<button class="sm ${w.id === selWc ? 'pri' : ''}" data-wc="${w.id}">${w.id}</button>`).join('')}</div>
     <div class="card"><table><tr><th>#</th><th>Fighter</th><th>Record</th><th>Age</th><th>OVR</th></tr>${L.map((id, i) => { const f = getF(id); if (!f) return ''; return `<tr class="${isMine(id) ? 'me' : ''}"><td>${i === 0 ? '👑' : i}</td><td>${esc(fname(f))}${isMine(id) ? ' ★' : ''}</td><td>${rec(f.rec.pro)}</td><td>${age(f)}</td><td>~${Math.round(ovr(f) / 5) * 5}</td></tr>`; }).join('')}</table></div>`;
   }
-  return `<div class="row" style="margin-bottom:8px">${PROMOS.map(x => `<button class="sm ${x.id === selPromo ? 'pri' : ''}" data-promo="${x.id}">${esc(x.n)}</button>`).join('')}</div>${body}`;
+  return `<div class="tabs">${PROMOS.map(x => `<button class="sm ${x.id === selPromo ? 'pri' : ''}" data-promo="${x.id}">${esc(x.n)}</button>`).join('')}</div>${body}`;
 }
 function vMoney() {
   const lw = G.lastWeek || {};
@@ -290,7 +295,7 @@ function vLegacy() {
 }
 function vGoals() {
   const done = G.goals || [];
-  return `<p class="mut">${done.length}/${GOALS.length} milestones complete. Each pays cash and/or reputation.</p><div class="grid">${GOALS.map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp">${done.includes(g.id) ? '✅' : '🎯'} ${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p></div>`).join('')}</div>`;
+  return `<p class="mut">${done.length}/${GOALS.length} milestones complete. Each pays cash and/or reputation.</p><div class="grid">${GOALS.map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp"><span class="gk ${done.includes(g.id) ? 'on' : ''}">${done.includes(g.id) ? '✓' : ''}</span>${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p></div>`).join('')}</div>`;
 }
 function vMenu() {
   return `<div class="mgrid">
@@ -594,17 +599,17 @@ function finish(f, opp, p, res, inline) {
   const cut = Math.round(purse * f.contract.cut / 100);
   const title = f.fight.title;
   f.lastDepth = null; applyResult(f, res);
-  const html = `<div class="result" style="border-top-color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}"><h2 style="font-size:30px;color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}">${won ? 'VICTORY' : res.winner === -1 ? 'DRAW' : 'DEFEAT'}${won && title ? ' — NEW CHAMPION 🏆' : ''}</h2>
+  const html = `<div class="result ${won ? 'rs-w' : res.winner === -1 ? 'rs-d' : 'rs-l'}" style="border-top-color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}"><h2 style="font-size:30px;color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}">${won ? 'VICTORY' : res.winner === -1 ? 'DRAW' : 'DEFEAT'}${won && title ? ' — NEW CHAMPION 🏆' : ''}</h2>
   <p><b>${esc(fname(res.winner === 1 ? opp : f))}</b> ${res.winner === -1 ? 'and ' + esc(fname(opp)) + ' fight to a draw' : 'wins by ' + res.method + (res.dec ? ' (' + res.dec + ')' : '') + ', round ' + res.round + ' (' + res.time + ')'}</p>
-  ${res.method === 'Decision' ? `<p class="mut">Scorecards: ${res.cards.map(c => c.join('-')).join(' · ')}</p>` : ''}
+  ${res.method === 'Decision' && res.cards ? `<div class="jcards">${res.cards.map((c, i) => `<div class="${c[0] > c[1] ? 'r' : c[1] > c[0] ? 'b' : ''}"><span>Judge ${i + 1}</span><b>${c.join('–')}</b></div>`).join('')}</div>` : ''}
   ${(() => { const S = boutStats(res.ev); const bar = (l, a, b) => { const tot = Math.max(1, a + b); return `<div class="srow"><b>${a}</b><div class="sbar2"><i style="width:${a / tot * 100}%"></i><u style="width:${b / tot * 100}%"></u></div><b>${b}</b><span>${l}</span></div>`; };
     return `<div class="fstats"><div class="snames"><span style="color:#ff6b5e">${esc(f.last)}</span><span>FIGHT STATS</span><span style="color:#6fa8ff">${esc(opp.last)}</span></div>${bar('Strikes landed', S[0].land, S[1].land)}${bar('Strikes thrown', S[0].thr, S[1].thr)}${bar('Knockdowns', S[0].kd, S[1].kd)}${bar('Takedowns', S[0].td, S[1].td)}${bar('Sub attempts', S[0].sub, S[1].sub)}</div>`; })()}
-  <div class="earn"><div><span>Purse</span><b data-to="${purse}">£0</b></div><div><span>Gym cut</span><b data-to="${cut}">£0</b></div></div>
+  ${purse > 0 ? `<div class="earn"><div><span>Purse</span><b data-to="${purse}">${money(0)}</b></div><div><span>Gym cut</span><b data-to="${cut}">${money(0)}</b></div></div>` : '<div class="earn nop"><div><span>Purse</span><b>Amateur bout</b></div></div>'}
   <p class="mut">Record ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}${f.inj ? ` · <span class="neg">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>` : ''}${f.susp ? ` · suspended ${f.susp}w` : ''}</p>
   ${(() => { const d = f.lastDepth; if (!d) return ''; return `<p>${d.bonus.map(b => `<span class="chip y">💰 ${b[0]} ${money(b[1])}</span>`).join(' ')}${d.ppv ? ` <span class="chip y">📺 PPV ${money(d.ppv)}</span>` : ''} <span class="chip g">+${d.ep} evolution pts</span> <span class="chip">${fansTxt(f.fans)} fans</span></p>`; })()}
   <button class="pri" id="cont">CONTINUE</button></div>`;
   if (inline && $('#after')) $('#after').innerHTML = html;
-  else modal(`<div id="fs" style="overflow:auto"><div class="dlg" style="top:4%;transform:translateX(-50%)"><h2>${esc(fname(f))} vs ${esc(fname(opp))}</h2><div class="log" style="max-height:30vh;overflow:auto">${res.ev.slice().reverse().filter(e => e.k !== 'move').map(e => `<div>R${e.r} ${e.tm} — ${esc(e.txt)}</div>`).join('')}</div></div>${html}</div>`, true);
+  else modal(`<div id="fs" class="rscr"><div class="rgrid">${html}<div class="rlog"><h3>${esc(f.last)} vs ${esc(opp.last)} · fight log</h3><div class="log">${res.ev.slice().reverse().filter(e => e.k !== 'move').map(e => `<div><span class="mut">R${e.r} ${e.tm}</span> ${esc(e.txt)}</div>`).join('')}</div></div></div></div>`, true);
   setTimeout(() => { document.querySelectorAll('.earn b[data-to]').forEach(countUp); if (purse > 0) setTimeout(() => R3D.sfx.cash(), 1000); }, 300);
   $('#cont').onclick = () => { closeModal(); runQueue(); };
   hud();
@@ -640,6 +645,10 @@ function showTitle(p) {
   const cont = slotInfo(+(localStorage.getItem('mmaLastSlot') || 1));
   $('#tmenu').innerHTML = `${cont ? `<button data-tm="cont"><b>Continue</b><span>${esc(cont.gym)} · ${dateStr(cont.t)}</span></button>` : ''}<button data-tm="new"><b>New Career</b><span>Open a new gym</span></button><button data-tm="load"><b>Load Career</b><span>Three save slots</span></button><button data-tm="set"><b>Settings</b><span>Sound & graphics</span></button><button data-tm="help"><b>How to Play</b><span>The basics</span></button>`;
   titlePanel(p || (cont ? 'cont' : 'new'));
+  if (typeof HK !== 'undefined' && !HK.ready && localStorage.getItem('mmaHK') !== '0' && !$('#tload')) {
+    $('#title').insertAdjacentHTML('beforeend', '<div id="tload"><i></i>Loading fighters…</div>');
+    const rm = () => { const e = $('#tload'); if (e) { e.classList.add('out'); setTimeout(() => e.remove(), 400); } }; HK.onReady(rm); setTimeout(rm, 30000);
+  }
 }
 function hideTitle() { titleOn = false; $('#title').classList.remove('on'); render(); flyHub(); }
 function flyHub() { const h = $('#hub'); if (!h) return; h.classList.remove('fly'); void h.offsetWidth; h.classList.add('fly'); clearTimeout(h._ft); h._ft = setTimeout(() => h.classList.remove('fly'), 1300); }

@@ -7,3 +7,6 @@ data/
 test-results/
 *private-key*.pem
 *checkpoint*.json
+art_src/**/*.npz
+art_src/**/*.blend1
+art_src/**/*.exr

@@ -1039,11 +1039,11 @@ const R3D = (() => {
     bake(scene, mat('#2c2c31', .4, { metalness: .75 }), TRI); bake(scene, mat('#141417', .5, { metalness: .4 }), FX); bake(scene, new T.MeshBasicMaterial({ color: new T.Color(3, 2.8, 2.4) }), LN);
     const jb = grp(scene, [0, 8.2, 0]);
     const jcv = document.createElement('canvas'); jcv.width = 512; jcv.height = 256; const jt = new T.CanvasTexture(jcv); jt.encoding = T.sRGBEncoding;
-    mesh(GEO.box, mat('#0c0c0f', .6, { envMapIntensity: 0 }), [0, 0, 0], [3.1, 1.9, 3.1], jb, false);
+    mesh(GEO.box, new T.MeshBasicMaterial({ color: '#060608' }), [0, 0, 0], [3.1, 1.9, 3.1], jb, false);
     const sm = new T.MeshBasicMaterial({ map: jt, color: new T.Color(1.15, 1.15, 1.15) });
     for (let i = 0; i < 4; i++) { const a = i * PI / 2, s = mesh(new T.PlaneGeometry(2.95, 1.6), sm, [Math.sin(a) * 1.56, -.05, Math.cos(a) * 1.56], null, jb, false); s.rotation.y = a; }
     bake(jb, glow(col, 2.2), [0, 1, 2, 3].flatMap(i => { const a = i * PI / 2, x = Math.sin(a) * 1.6, z = Math.cos(a) * 1.6; return [[GEO.box, [x, -.93, z], [Math.abs(z) > 1 ? 3.25 : .06, .06, Math.abs(x) > 1 ? 3.25 : .06]], [GEO.box, [x, .9, z], [Math.abs(z) > 1 ? 3.25 : .06, .05, Math.abs(x) > 1 ? 3.25 : .06]]]; }));
-    mesh(GEO.box, mat('#08080a', .7, { envMapIntensity: 0 }), [0, -.97, 0], [3.1, .04, 3.1], jb, false);
+    
     bake(jb, mat('#222', .5, { metalness: .6 }), [[-1.3, -1.3], [1.3, -1.3], [1.3, 1.3], [-1.3, 1.3]].map(([x, z]) => [GEO.box, [x, 5, z], [.03, 8, .03]]));
     let jbT = 0; anim(scene, (t, dt, v, f) => { if ((jbT -= dt) > 0) return; jbT = HI ? .25 : 1; jumboDraw(jcv.getContext('2d'), 512, 256, v, f, promo, col); jt.needsUpdate = true; });
     if (HI) { // moving heads: sweep the bowl during walkouts, idle low washes during the fight

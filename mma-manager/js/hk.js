@@ -75,12 +75,14 @@ const HK = (() => {
         for (let i = 0; i < nv; i++) nb.push([]);
         for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3]; nb[a].push(b); nb[b].push(a); }
         const smooth = (A, it) => { for (let n = 0; n < it; n++) { const B = A.slice(); for (let i = 0; i < nv; i++) { if (!nb[i].length) continue; let s = B[i] * 2; for (const j of nb[i]) s += B[j]; A[i] = s / (nb[i].length + 2); } } return A; };
-        const ey = H.eyes[0][1], ez = H.eyes[0][2]; G.scf = new Float32Array(nv); G.bdf = new Float32Array(nv); G.gtf = new Float32Array(nv);
+        const ey = H.eyes[0][1], ez = H.eyes[0][2]; G.scf = new Float32Array(nv); G.bdf = new Float32Array(nv); G.gtf = new Float32Array(nv); G.bdx = new Float32Array(nv);
         for (let i = 0; i < nv; i++) { if (G.dom[i] !== 'head' && G.dom[i] !== 'neck_01') continue;
           const px = Math.min(1023, Math.max(0, Math.floor(uv[i * 2] * 1024))), py = Math.min(1023, Math.max(0, Math.floor((1 - uv[i * 2 + 1]) * 1024))), lip = MA[(py * 1024 + px) * 4] / 255;
           const X = P[i * 3], Y = P[i * 3 + 1] - ey, Z = P[i * 3 + 2] - ez, ear = earX(X, Y, Z);
-          G.scf[i] = Math.max(G.sc[i] / 255, hairExt(X, Y, Z)) * (1 - ear); G.bdf[i] = G.bd[i] / 255 * (1 - sst(.05, .25, lip)) * (1 - ear); G.gtf[i] = G.gt[i] * (1 - sst(.05, .25, lip)); }
-        smooth(G.scf, 2); smooth(G.bdf, 3); smooth(G.gtf, 3);
+          G.scf[i] = Math.max(G.sc[i] / 255, hairExt(X, Y, Z)) * (1 - ear); { const nn = napeLine(X, Y, Z); if (nn >= 0) G.scf[i] = nn * (1 - ear); }
+          G.bdf[i] = G.bd[i] / 255 * (1 - sst(.05, .25, lip)) * (1 - ear); G.bdx[i] = Math.max(G.bdf[i], beardExt(X, Y, Z, 3) * (1 - sst(.05, .25, lip))); G.gtf[i] = G.gt[i] * (1 - sst(.05, .25, lip)); }
+        smooth(G.scf, 2); smooth(G.bdf, 3); smooth(G.gtf, 3); smooth(G.bdx, 2);
+        { const th = new Float32Array(nv); for (let i = 0; i < nv; i++) th[i] = /^(index|middle|ring|pinky|thumb)/.test(G.dom[i]) ? 1 : 0; G.body.setAttribute('aThin', new T.BufferAttribute(th, 1)); }
         // damage weights: x = bruise/swelling (orbits, cheekbones, brow), y = nose, z = lips, w = ear (cauliflower)
         let nt = 0; for (let i = 0; i < nv; i++) if (G.dom[i] === 'head' && P[i * 3 + 2] > P[nt * 3 + 2]) nt = i;
         const NY = P[nt * 3 + 1] - ey, NZ = P[nt * 3 + 2] - ez, dm = new Float32Array(nv * 4);
@@ -103,7 +105,6 @@ const HK = (() => {
   })();
 
   // ---- skin texture compositing (cached per look) ----
-  const texCache = new Map();
   const hex = c => { const o = new T.Color(c); return [o.r * 255, o.g * 255, o.b * 255]; };
   const lightOf = h => { const c = parseInt(String(h || '#222').slice(1), 16), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return (Math.max(r, g, b) + Math.min(r, g, b)) / 510; };
   const hash = s => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -112,6 +113,14 @@ const HK = (() => {
   // fill in hairstyle / beard / tattoo / eye colour deterministically for any look (old saves, NPCs)
   // procedural hairline extension (forehead / temples) and ear exclusion, in eye-relative metres
   const hairExt = (X, Y, Z) => Z > -.06 ? sst(.072, .082, Y - 7 * X * X) * sst(-.06, -.04, Z) + (Z <= -.04 ? 0 : 0) : 0;
+  // nape hairline: irregular, slightly lower in the middle with soft wisps (eye-relative metres); -1 = not in the nape zone
+  const napeLine = (X, Y, Z) => { if (Z > -.075 || Y > -.025 || Y < -.1 || Math.abs(X) > .075) return -1;
+    const yl = -.066 - .006 * Math.exp(-((X / .022) ** 2)) + .004 * sst(.03, .06, Math.abs(X)) + (vnoise(X * 70 + 7, Z * 40, 1.3) - .5) * .012 + (vnoise(X * 260, Z * 90, 4.1) - .5) * .005;
+    return sst(yl - .005, yl + .007, Y) * sst(-.025, -.03, Y + 0) + sst(-.03, -.025, Y); };
+  // full / short beards: cheek line rising from the mustache corner to the sideburn, with a ragged edge
+  const beardExt = (X, Y, Z, bs) => { if ((bs !== 2 && bs !== 3) || Z < -.07) return 0; const ax = Math.abs(X); if (ax < .028) return 0;
+    const yt = -.05 + Math.min(1, (ax - .028) / .04) * .042 + (ax > .066 ? .02 * sst(.066, .072, ax) : 0) + (vnoise(X * 60 + 3, Y * 60, Z * 60) - .5) * .01 + (vnoise(X * 200, Y * 200, Z * 200) - .5) * .004;
+    return sst(yt + .003, yt - .005, Y) * sst(-.105, -.085, Y) * (1 - earX(X, Y, Z)) * sst(-.07, -.055, Z); };
   const earX = (X, Y, Z) => sst(.07, .076, Math.abs(X)) * sst(-.055, -.045, Y) * sst(.04, .03, Y) * sst(-.12, -.11, Z) * sst(-.045, -.055, Z);
   // eyebrows as a tapered arch above each eye (eye-relative metres); bs = [height offset, thickness, arch]
   function browAt(X, Y, Z, bs) {
@@ -124,7 +133,7 @@ const HK = (() => {
     const q = rng(hash(fid || look.skin + look.hair)), dk = 1 - lightOf(look.skin);
     if (!look.hfix && dk > .45 && lightOf(look.hair) > .2) look.hair = ['#1b1410', '#222', '#2a1a10'][Math.floor(q() * 3)];
     look.hfix = 1;
-    if (look.hs == null) look.hs = look.bald ? (q() < .6 ? 0 : 1) : dk > .55 ? [1, 1, 2, 4, 4, 7, 0, 6][Math.floor(q() * 8)] : [1, 2, 2, 3, 3, 5, 6, 8, 1, 2][Math.floor(q() * 10)];
+    if (look.hs == null) look.hs = look.bald ? (q() < .6 ? 0 : 1) : dk > .55 ? [1, 1, 2, 4, 4, 7, 0, 6, 9, 9, 10][Math.floor(q() * 11)] : [1, 2, 2, 3, 3, 5, 6, 8, 1, 2, 9, 9, 11][Math.floor(q() * 13)];
     if (look.bs == null) look.bs = look.beard ? [1, 2, 2, 3, 4, 5][Math.floor(q() * 6)] : q() < .35 ? 1 : 0;
     if (look.tat == null) { const t = q(); look.tat = t < .45 ? 0 : t < .6 ? 1 : t < .72 ? 2 : t < .82 ? 4 : t < .92 ? 3 : 7; look.tsd = Math.floor(q() * 1e6); }
     if (!look.eye) look.eye = dk < .35 && q() < .45 ? ['#4b6f8f', '#5e7d4a', '#6c8aa8', '#7a6a42'][Math.floor(q() * 4)] : ['#3b2a1e', '#2a1d14', '#4a3222'][Math.floor(q() * 3)];
@@ -206,9 +215,22 @@ const HK = (() => {
   };
 
   // ---- bind-pose "position map": every texel of the body UV knows its 3D rest position, normal and bone.
-  // Built once; lets tattoos, veins, freckles and blush be designed in 3D (seam-free) yet baked into textures. ----
-  let PM = null;
-  const S1 = 1024;
+  // Built once per resolution (512 quick / 1024 full), time-sliced; lets tattoos, veins, freckles and blush be designed in 3D
+  // (seam-free) yet baked into textures. Compact storage: positions as int16 (1/16 mm), normals x/z as int8, smooth fields at half res. ----
+  const LOW = (() => { try { return localStorage.getItem('mmaGfx') === 'lo'; } catch (e) { return false; } })();
+  const PMs = { 512: null, 1024: null }, PQ = 1 / 16000;
+  const pmFor = S => PMs[1024] || PMs[S] || (S === 512 ? null : null);
+  // background job queue: generators advanced in small slices so baking never stalls a frame for long
+  const jobs = []; let jobT = 0;
+  const runAll = g => { let r; while (!(r = g.next()).done); return r.value; };
+  function pump() {
+    jobT = 0; const t0 = performance.now();
+    while (jobs.length && performance.now() - t0 < 9) { const j = jobs[0], r = j.g.next(); if (r.done) { jobs.shift(); try { j.done(r.value); } catch (e) { console.error(e); } } }
+    if (jobs.length) jobT = setTimeout(pump, 6);
+  }
+  function queue(g, done) { jobs.push({ g, done }); if (!jobT) jobT = setTimeout(pump, 40); }
+  kit.flush = () => { while (jobs.length) { const j = jobs.shift(); j.done(runAll(j.g)); } };
+  kit.busy = () => jobs.length;
   const h3 = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
   function vnoise(x, y, z) {
     const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz;
@@ -230,12 +252,14 @@ const HK = (() => {
     const a = Math.atan2(rx * f.e2.x + ry * f.e2.y + rz * f.e2.z, rx * f.e1.x + ry * f.e1.y + rz * f.e1.z);
     return [a / (2 * Math.PI) + .5, t, Math.hypot(rx, ry, rz)];
   }
-  function posMap() {
-    if (PM) return PM;
-    const t0 = performance.now();
-    const S = S1, n = S * S, pos = new Float32Array(n * 3), nrm = new Int8Array(n * 3), bone = new Uint8Array(n).fill(255);
+  function* posMapGen(S) {
+    if (PMs[S]) return PMs[S];
+    const t0 = performance.now(); let tw = 0, ts = performance.now(); // tw: pure work time (excludes time spent yielded)
+    const brk = () => { tw += performance.now() - ts; }, go = () => { ts = performance.now(); };
+    const n = S * S, pos = new Int16Array(n * 3), nrm = new Int8Array(n * 2), bone = new Uint8Array(n).fill(255), m = 1024 / S;
     const A = G.body.attributes, P = A.position.array, N = A.normal.array, U = A.uv.array, I = G.body.index.array, db = G.dom.map(b => BI[b]);
     for (let t = 0; t < I.length; t += 3) {
+      if (t % 6000 === 0 && t) { brk(); yield; go(); }
       const a = I[t], b = I[t + 1], c = I[t + 2];
       const ax = U[a * 2] * S - .5, ay = (1 - U[a * 2 + 1]) * S - .5, bx = U[b * 2] * S - .5, by = (1 - U[b * 2 + 1]) * S - .5, cx = U[c * 2] * S - .5, cy = (1 - U[c * 2 + 1]) * S - .5;
       const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(den) < 1e-9) continue;
@@ -244,18 +268,20 @@ const HK = (() => {
         const w0 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / den, w1 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / den, w2 = 1 - w0 - w1;
         if (w0 < -.03 || w1 < -.03 || w2 < -.03) continue;
         const i = y * S + x;
-        for (let k = 0; k < 3; k++) { pos[i * 3 + k] = P[a * 3 + k] * w0 + P[b * 3 + k] * w1 + P[c * 3 + k] * w2; nrm[i * 3 + k] = Math.round((N[a * 3 + k] * w0 + N[b * 3 + k] * w1 + N[c * 3 + k] * w2) * 126); }
+        for (let k = 0; k < 3; k++) pos[i * 3 + k] = Math.round((P[a * 3 + k] * w0 + P[b * 3 + k] * w1 + P[c * 3 + k] * w2) / PQ);
+        nrm[i * 2] = Math.round((N[a * 3] * w0 + N[b * 3] * w1 + N[c * 3] * w2) * 126); nrm[i * 2 + 1] = Math.round((N[a * 3 + 2] * w0 + N[b * 3 + 2] * w1 + N[c * 3 + 2] * w2) * 126);
         bone[i] = db[w0 >= w1 && w0 >= w2 ? a : w1 >= w2 ? b : c];
       }
     }
-    const ins = bone.slice(), core = new Uint8Array(n).fill(255); // core = island interior (1px eroded): edge texels carry anti-aliased mask junk
-    for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (ins[i] !== 255 && ins[i - 1] !== 255 && ins[i + 1] !== 255 && ins[i - S] !== 255 && ins[i + S] !== 255) core[i] = ins[i]; }
+    const core = new Uint8Array(n).fill(255); // core = island interior (1px eroded): edge texels carry anti-aliased mask junk
+    for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (bone[i] !== 255 && bone[i - 1] !== 255 && bone[i + 1] !== 255 && bone[i - S] !== 255 && bone[i + S] !== 255) core[i] = bone[i]; }
     for (let pass = 0; pass < 4; pass++) { // dilate islands so seams never show unpainted texels
+      brk(); yield; go();
       const prev = bone.slice();
       for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
         const i = y * S + x; if (prev[i] !== 255) continue;
         const j = prev[i - 1] !== 255 ? i - 1 : prev[i + 1] !== 255 ? i + 1 : prev[i - S] !== 255 ? i - S : prev[i + S] !== 255 ? i + S : -1;
-        if (j < 0) continue; bone[i] = prev[j]; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = pos[j * 3 + k]; nrm[i * 3 + k] = nrm[j * 3 + k]; }
+        if (j < 0) continue; bone[i] = prev[j]; for (let k = 0; k < 3; k++) pos[i * 3 + k] = pos[j * 3 + k]; nrm[i * 2] = nrm[j * 2]; nrm[i * 2 + 1] = nrm[j * 2 + 1];
       }
     }
     // landmarks from the mesh itself
@@ -265,10 +291,10 @@ const HK = (() => {
     let earL = hv[0]; for (const i of hv) if (P[i * 3] > P[earL * 3]) earL = i;
     const EAR = new T.Vector3(P[earL * 3], P[earL * 3 + 1], P[earL * 3 + 2]);
     const ar = [new T.Vector3(), new T.Vector3()], an = [0, 0];
-    for (let i = 0; i < n; i++) if (MB[i * 4 + 1] > 140 && bone[i] !== 255) { const s = pos[i * 3] > 0 ? 0 : 1; ar[s].x += pos[i * 3]; ar[s].y += pos[i * 3 + 1]; ar[s].z += pos[i * 3 + 2]; an[s]++; }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x; if (MB[((y * m) * 1024 + x * m) * 4 + 1] > 140 && bone[i] !== 255) { const s = pos[i * 3] > 0 ? 0 : 1; ar[s].x += pos[i * 3] * PQ; ar[s].y += pos[i * 3 + 1] * PQ; ar[s].z += pos[i * 3 + 2] * PQ; an[s]++; } }
     ar.forEach((v, s) => v.divideScalar(Math.max(1, an[s])));
-    // shared fields: mottling, blush/redness, veins
-    const mot = new Uint8Array(n), red = new Uint8Array(n), vein = new Uint8Array(n);
+    // shared fields: mottling + blush/redness (smooth: stored at half resolution), veins (full)
+    const S2 = S >> 1, mot = new Uint8Array(S2 * S2), red = new Uint8Array(S2 * S2), vein = new Uint8Array(n);
     const blobs = [[NT.x, NT.y - .004, NT.z - .008, .022, .55], [.042, NT.y + .006, NT.z - .05, .03, .5], [-.042, NT.y + .006, NT.z - .05, .03, .5], [EAR.x - .01, EAR.y, EAR.z, .03, .6], [-EAR.x + .01, EAR.y, EAR.z, .03, .6], [0, NT.y - .075, NT.z - .035, .022, .25]];
     for (const s of ['l', 'r']) {
       for (const f of ['index', 'middle', 'ring', 'pinky']) { const p = JP(`${f}_01_${s}`); blobs.push([p.x, p.y, p.z, .014, .75]); const q = JP(`${f}_02_${s}`); blobs.push([q.x, q.y, q.z, .009, .45]); }
@@ -280,23 +306,28 @@ const HK = (() => {
     const vfr = ['l', 'r'].map(s => ({ s, fa: cylFrame('lowerarm_' + s, 'hand_' + s, new T.Vector3(s === 'l' ? 1 : -1, 0, 0)), ua: cylFrame('upperarm_' + s, 'lowerarm_' + s, new T.Vector3(0, 0, 1)),
       lb: BI['lowerarm_' + s], hb: BI['hand_' + s], ub: BI['upperarm_' + s] }));
     const VEINS = [[.32, 1.3, .03, .2], [.55, 1.8, .035, 1.4], [.75, 1.1, .025, 2.6], [.43, 2.4, .02, 4]];
-    // blobs only tested against texels of nearby bones; smooth fields evaluated at half resolution
+    // blobs only tested against texels of nearby bones
     const bb = H.bones.map(() => []);
     for (const bl of blobs) { let best = 0, bd = 1e9; H.bones.forEach((nm, k) => { const p = HP[k], d = (p.x - bl[0]) ** 2 + (p.y - bl[1]) ** 2 + (p.z - bl[2]) ** 2; if (d < bd) { bd = d; best = k; } });
       H.bones.forEach((nm, k) => { const p = HP[k], d = Math.sqrt((p.x - bl[0]) ** 2 + (p.y - bl[1]) ** 2 + (p.z - bl[2]) ** 2); if (k === best || d < bl[3] * 2 + .13) bb[k].push(bl); }); }
     bb[BI.head] = blobs.slice(0, 6); for (const k of ['neck_01', 'spine_03', 'clavicle_l', 'clavicle_r']) bb[BI[k]] = [];
-    const armB = new Set(vfr.flatMap(F => [F.lb, F.hb, F.ub]));
-    for (let i = 0; i < n; i++) {
-      const b = bone[i]; if (b === 255) continue;
-      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], px = i % S, py = (i / S) | 0, an = (py & ~1) * S + (px & ~1);
-      if (an !== i && bone[an] === b) { mot[i] = mot[an]; red[i] = red[an]; }
-      else {
-        mot[i] = Math.min(255, (vnoise(x * 18, y * 18, z * 18) * .65 + vnoise(x * 55 + 9, y * 55, z * 55) * .35) * 255);
+    for (let hy = 0; hy < S2; hy++) {
+      if (hy % 32 === 0) { brk(); yield; go(); }
+      for (let hx = 0; hx < S2; hx++) {
+        let i = hy * 2 * S + hx * 2; if (bone[i] === 255) i++; if (bone[i] === 255) i += S; if (bone[i] === 255) i--; const b = bone[i]; if (b === 255) continue;
+        const x = pos[i * 3] * PQ, y = pos[i * 3 + 1] * PQ, z = pos[i * 3 + 2] * PQ;
+        mot[hy * S2 + hx] = Math.min(255, (vnoise(x * 18, y * 18, z * 18) * .65 + vnoise(x * 55 + 9, y * 55, z * 55) * .35) * 255);
         let rd = 0;
         for (const [bx, by, bz, br, bs] of bb[b]) { const dx = x - bx, dy = y - by, dz = z - bz, d2 = dx * dx + dy * dy + dz * dz; if (d2 < br * br * 4) rd += bs * Math.exp(-d2 / (br * br)); }
-        red[i] = Math.min(255, rd * 255);
+        red[hy * S2 + hx] = Math.min(255, rd * 255);
       }
-      if (armB.has(b)) for (const F of vfr) {
+    }
+    const armB = new Set(vfr.flatMap(F => [F.lb, F.hb, F.ub]));
+    for (let i = 0; i < n; i++) {
+      if (i % (S * 64) === 0) { brk(); yield; go(); }
+      const b = bone[i]; if (!armB.has(b)) continue;
+      const x = pos[i * 3] * PQ, y = pos[i * 3 + 1] * PQ, z = pos[i * 3 + 2] * PQ;
+      for (const F of vfr) {
         let v = 0;
         if (b === F.lb || b === F.hb) { // forearm: a few winding veins on the outer/top side
           const [a, t, r] = cylUV(F.fa, x, y, z), tn = t / F.fa.L;
@@ -311,10 +342,11 @@ const HK = (() => {
         if (v) vein[i] = Math.max(vein[i], v * 255);
       }
     }
-    kit._pmMs = performance.now() - t0;
-    return (PM = { S, pos, nrm, bone, ins, core, mot, red, vein, ar, NT, EAR });
+    brk(); kit._pmMs = tw; kit._pmWall = performance.now() - t0;
+    const pm = { S, pos, nrm, bone, core, mot, red, vein, ar, NT, EAR };
+    PMs[S] = pm; if (S === 1024) PMs[512] = null; // the full map also serves quick bakes (stride 2)
+    return pm;
   }
-
   // ---- procedural tattoos: original designs drawn on small canvases, wrapped onto limbs / torso in 3D ----
   const INK = '#15191f', INKS = ['#15191f', '#15191f', '#1b2a3a'];
   function drawCanvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); fn(x, w, h); return { w, h, d: x.getImageData(0, 0, w, h).data }; }
@@ -457,132 +489,191 @@ const HK = (() => {
     return null;
   }
 
-  function skinTex(look, cav, ageB) {
-    ageB = ageB || 0;
-    const key = [look.skin, look.hair, look.hs, look.bs, look.tat, look.tsd, cav, ageB].join('|');
-    if (texCache.has(key)) return texCache.get(key);
-    const pm = posMap(), PB = pm.bone, PP = pm.pos, PN = pm.nrm;
-    const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
-    const x = cv.getContext('2d'), id = x.createImageData(S, S), d = id.data;
+  // ---- skin albedo bake (time-sliced generator). S = output size; reads the position map with stride pm.S / S ----
+  const texLo = new Map(), texHi = new Map();
+  const skinKey = (look, cav, ageB) => [look.skin, look.hair, look.hs, look.bs, look.tat, look.tsd, cav, ageB].join('|');
+  function mkTex(d, S, srgb) {
+    const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.flipY = true; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4;
+    if (srgb) t.encoding = T.sRGBEncoding; t.needsUpdate = true; t._shared = true; return t;
+  }
+  function cachePut(C, key, t, max) { if (C.size >= max) { const k0 = C.keys().next().value; C.get(k0).dispose(); C.delete(k0); } C.set(key, t); return t; }
+  function* skinGen(look, cav, ageB, S) {
+    let pm = pmFor(S); if (!pm) pm = yield* posMapGen(S);
+    const PB = pm.bone, PP = pm.pos, PN = pm.nrm, PS = pm.S, k = PS / S, m = 1024 / S, S2 = PS >> 1, CORE = pm.core;
+    const d = new Uint8ClampedArray(S * S * 4), done = new Uint8Array(S * S);
     const sk = hex(look.skin).map((v, i, a) => { const L = (a[0] + a[1] + a[2]) / 765; return Math.min(255, v * (L < .3 ? 1.28 : L < .42 ? 1.1 : 1)); }), hr = hex(look.hair || '#222');
+    new Uint32Array(d.buffer).fill((255 << 24 | sk[2] << 16 | sk[1] << 8 | sk[0]) >>> 0);
     const lum = (sk[0] * .3 + sk[1] * .59 + sk[2] * .11) / 255;
-    const hs = look.hs, hairA = [.12, .8, .92, .95, .95, .25, .9, .95, .95][hs] ?? .9;
+    const hs = look.hs, hairA = [.12, .8, .92, .95, .95, .25, .9, .95, .95, .9, .9, .92][hs] ?? .9;
     const bs = look.bs, beardA = [0, .36, .88, .95, 0, .3][bs] || 0, gtA = bs === 4 || bs === 5 ? .72 : 0;
     const brow = hex(new T.Color(look.hair || '#222').multiplyScalar(lum > .5 ? .7 : .5));
     const fq = rng((look.tsd | 0) + 5), frk = lum > .55 && fq() < .4 ? .35 + fq() * .5 : 0, mot = .07 + fq() * .05, bh = lum > .4 && lightOf(look.hair) < .45 && fq() < .35 ? .5 + fq() * .5 : 0;
-    const BHB = new Set(['spine_01', 'spine_02', 'spine_03', 'pelvis', 'lowerarm_l', 'lowerarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'].map(b => BI[b])), sp3 = BI.spine_03, sp2 = BI.spine_02, sp1 = BI.spine_01, pel = BI.pelvis;
+    const BHB = new Set(['spine_01', 'spine_02', 'spine_03', 'pelvis', 'lowerarm_l', 'lowerarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'].map(b => BI[b])), sp3 = BI.spine_03, sp2 = BI.spine_02, sp1 = BI.spine_01, pel = BI.pelvis, HD = BI.head, NK = BI.neck_01;
     const vs = sst(.45, 1.05, cav), plan = tattooPlan(look), tatB = new Set();
     for (const p of plan) if (p.bones) p.bones.forEach(b => tatB.add(b)); else ['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'neck_01', 'pelvis', 'upperarm_l', 'upperarm_r'].forEach(b => tatB.add(BI[b]));
-    const redK = .32 + lum * .35, spine3 = BI.spine_03, [A0, A1] = pm.ar, arR = .0125 + fq() * .003;
+    const redK = .32 + lum * .35, [A0, A1] = pm.ar, arR = .0125 + fq() * .003;
     const sc3 = 1 / .0065, ey0 = H.eyes[0][1], ez0 = H.eyes[0][2], bseed = [fq() * .003 - .0015, .85 + fq() * .35, fq() * .004];
+    const cutTop = hs === 9 || hs === 11; // faded / undercut sides
     let seed = 1;
-    for (let i = 0; i < S * S; i++) {
-      const o = i * 4;
-      seed = (seed * 16807) % 2147483647; const nz = seed / 2147483647;
-      let r = sk[0], g = sk[1], b = sk[2]; { const L = r * .3 + g * .59 + b * .11, k = lum > .7 ? .06 : .16; r += (L - r) * k; g += (L - g) * k; b += (L - b) * k * .6; }
-      const v = .975 + nz * .04 + (pm.mot[i] / 255 - .5) * mot; r *= v; g *= v * (1 - (pm.mot[i] / 255 - .5) * .03); b *= v;
-      // muscle definition: concave = darker, convex = slightly lighter
-      const c = MC[o + 1] / 255 - .5 + .07, sh = 1 - c * cav * 1.4; r *= sh; g *= sh * .99; b *= sh * .98;
-      // blush / redness on nose, cheeks, ears, knuckles, elbows, knees
-      const rd = pm.red[i] / 255 * redK; if (rd > 0) { r *= 1 + rd * .05; g *= 1 - rd * .22; b *= 1 - rd * .2; }
-      const lips = MA[o] / 255 * .5; r += (sk[0] * .74 + 8 - r) * lips; g += (sk[1] * .5 - g) * lips; b += (sk[2] * .54 - b) * lips;
-      if (ageB && PB[i] === BI.head) { // forehead lines + crow's feet + nasolabial shading for veterans
-        const X = PP[i * 3], Y = PP[i * 3 + 1] - ey0, Z = PP[i * 3 + 2] - ez0; let wr = 0;
-        if (Z > -.03 && Y > .035 && Y < .075 && Math.abs(X) < .05) wr = Math.pow(Math.abs(Math.sin((Y + X * X * 2) * 520)), 12) * sst(.05, .03, Math.abs(X)) * sst(.035, .045, Y) * sst(.075, .062, Y);
-        const ax = Math.abs(X); if (ax > .04 && ax < .065 && Math.abs(Y) < .014 && Z > -.05) wr = Math.max(wr, Math.pow(Math.abs(Math.sin(Math.atan2(Y, ax - .03) * 9)), 10) * sst(.04, .047, ax) * sst(.065, .055, ax) * .8);
-        if (Y < -.03 && Y > -.075 && Z > -.01) wr = Math.max(wr, sst(.006, .001, Math.abs(ax - .024 + (Y + .03) * .25)) * .6);
-        wr *= ageB * .22; r *= 1 - wr; g *= 1 - wr * 1.1; b *= 1 - wr * 1.1;
+    for (let y = 0; y < S; y++) {
+      if (y % 24 === 0 && y) yield;
+      for (let x = 0; x < S; x++) {
+        const pi = (y * k) * PS + x * k, bn = CORE[pi]; if (bn === 255) continue;
+        const i = y * S + x, o = i * 4, mo = ((y * m) * 1024 + x * m) * 4, hi2 = ((y * k) >> 1) * S2 + ((x * k) >> 1); done[i] = 1;
+        seed = (seed * 16807) % 2147483647; const nz = seed / 2147483647;
+        const MOT = pm.mot[hi2] / 255 - .5;
+        let r = sk[0], g = sk[1], b = sk[2]; { const L = r * .3 + g * .59 + b * .11, kk = lum > .7 ? .06 : .16; r += (L - r) * kk; g += (L - g) * kk; b += (L - b) * kk * .6; }
+        const v = .975 + nz * .04 + MOT * mot; r *= v; g *= v * (1 - MOT * .03); b *= v;
+        // muscle definition: concave = darker, convex = slightly lighter
+        const c = MC[mo + 1] / 255 - .5 + .07, sh = 1 - c * cav * 1.4; r *= sh; g *= sh * .99; b *= sh * .98;
+        // blush / redness on nose, cheeks, ears, knuckles, elbows, knees
+        const rd = pm.red[hi2] / 255 * redK; if (rd > 0) { r *= 1 + rd * .05; g *= 1 - rd * .22; b *= 1 - rd * .2; }
+        const lips = MA[mo] / 255 * .5; r += (sk[0] * .74 + 8 - r) * lips; g += (sk[1] * .5 - g) * lips; b += (sk[2] * .54 - b) * lips;
+        const PX = PP[pi * 3] * PQ, PY = PP[pi * 3 + 1] * PQ, PZ = PP[pi * 3 + 2] * PQ, X = PX, Y = PY - ey0, Z = PZ - ez0;
+        if (ageB && bn === HD) { // forehead lines + crow's feet + nasolabial shading for veterans
+          let wr = 0;
+          if (Z > -.03 && Y > .035 && Y < .075 && Math.abs(X) < .05) wr = Math.pow(Math.abs(Math.sin((Y + X * X * 2) * 520)), 12) * sst(.05, .03, Math.abs(X)) * sst(.035, .045, Y) * sst(.075, .062, Y);
+          const ax = Math.abs(X); if (ax > .04 && ax < .065 && Math.abs(Y) < .014 && Z > -.05) wr = Math.max(wr, Math.pow(Math.abs(Math.sin(Math.atan2(Y, ax - .03) * 9)), 10) * sst(.04, .047, ax) * sst(.065, .055, ax) * .8);
+          if (Y < -.03 && Y > -.075 && Z > -.01) wr = Math.max(wr, sst(.006, .001, Math.abs(ax - .024 + (Y + .03) * .25)) * .6);
+          wr *= ageB * .22; r *= 1 - wr; g *= 1 - wr * 1.1; b *= 1 - wr * 1.1;
+        }
+        const lid = MB[mo + 2] / 255 * .25; r *= 1 - lid * .3; g *= 1 - lid * .35; b *= 1 - lid * .3;
+        if (bn === sp3) { // areolae
+          const C = PX > 0 ? A0 : A1, dd = Math.hypot(PX - C.x, PY - C.y, PZ - C.z);
+          if (dd < arR * 1.3) { const a = sst(arR, arR * .7, dd) * .55 + sst(.0045, .003, dd) * .25; r += (sk[0] * .66 - r) * a; g += (sk[1] * .46 - g) * a; b += (sk[2] * .44 - b) * a; }
+        }
+        // veins: faint blue-green under fair skin
+        const vn = pm.vein[pi]; if (vn) { const a = vn / 255 * vs * (.1 + lum * .22); r *= 1 - a * 1.1; g *= 1 - a * .7; b *= 1 - a * .25; }
+        // freckles
+        if (frk && PY > 1.2) {
+          const cx = Math.floor(PX * sc3), cy = Math.floor(PY * sc3), cz = Math.floor(PZ * sc3);
+          if (h3(cx, cy, cz) < frk * .5) { const jx = (cx + .2 + h3(cy, cz, cx) * .6) / sc3, jy = (cy + .2 + h3(cz, cx, cy) * .6) / sc3, jz = (cz + .2 + h3(cx + 7, cy, cz) * .6) / sc3, dd = Math.hypot(PX - jx, PY - jy, PZ - jz);
+            const a = sst(.0016, .0007, dd) * (.25 + h3(cx, cy + 3, cz) * .3); r *= 1 - a * .25; g *= 1 - a * .42; b *= 1 - a * .55; }
+        }
+        // body hair: chest, belly line, forearms, legs (short dark hairs read as fine speckle)
+        if (bh && BHB.has(bn)) {
+          let w = 0;
+          if (bn === sp3 || bn === sp2 || bn === sp1 || bn === pel) { if (PN[pi * 2 + 1] > 30) w = Math.exp(-(PX * PX) / .0045 - (PY - 1.3) * (PY - 1.3) / .006) * .9 + (PY < 1.16 && PY > .96 ? Math.exp(-(PX * PX) / .00025) * .8 : 0); }
+          else if (bn === BI.lowerarm_l || bn === BI.lowerarm_r) w = .45; else w = .45 * sst(.08, .2, PY);
+          if (w > .02) { const hv = h3(Math.floor(PX * 420), Math.floor(PY * 160), Math.floor(PZ * 420));
+            if (hv > .45) { const a = w * bh * (hv - .45) * 1.1 * (.7 + nz * .3); r += (hr[0] - r) * a; g += (hr[1] - g) * a; b += (hr[2] - b) * a; } }
+        }
+        // tattoos (ink sits under the skin: multiply, slightly blurred by the dermis)
+        if (plan.length && tatB.has(bn)) {
+          const tt = tattooAt(plan, bn, PX, PY, PZ, PN[pi * 2] / 126, 0, PN[pi * 2 + 1] / 126);
+          if (tt) { const a = tt[0] * (.82 + nz * .1) * (.9 - lum * .08), kr = Math.max(.1, tt[1] / 255 * 1.6), kg = Math.max(.12, tt[2] / 255 * 1.6), kb = Math.max(.15, tt[3] / 255 * 1.6);
+            r *= 1 - a * (1 - Math.min(1, kr)); g *= 1 - a * (1 - Math.min(1, kg)); b *= 1 - a * (1 - Math.min(1, kb)); }
+        }
+        const nl = MB[mo] / 255 * .55; r += (235 - r) * nl * .5; g += (200 - g) * nl * .5; b += (190 - b) * nl * .5;
+        let sc = 0, bd = 0, bw = 0;
+        if (bn === HD || bn === NK) {
+          let scA = hairA;
+          if (hs === 7) scA *= .55 + .45 * Math.sin(x / S * 260) ** 2;
+          else if (hs === 10) scA *= .5 + .5 * Math.sin((X * 1.15 + Math.abs(X) * .4) * 520) ** 2; // cornrows running front to back
+          if (cutTop) scA *= hs === 9 ? .12 + .88 * sst(-.005, .055, Y + (Z < -.07 ? .015 : 0)) : .1 + .9 * sst(.045, .055, Y);
+          let scm = MA[mo + 1] / 255; if (hs > 0 && hs !== 5 && hs !== 7) { scm = Math.max(scm, hairExt(X, Y, Z)) * (1 - earX(X, Y, Z)); const nn = napeLine(X, Y, Z); if (nn >= 0) scm = nn; }
+          if (hs === 5) scm *= 1 - earX(X, Y, Z);
+          sc = scm * scA * (.7 + nz * .45);
+          bd = Math.max(Math.max(MA[mo + 2] / 255, beardExt(X, Y, Z, bs)) * beardA, MC[mo + 2] / 255 * gtA) * (.55 + nz * .6) * (1 - sst(.05, .3, MA[mo] / 255));
+          if (bn === HD) bw = browAt(X, Y, Z, bseed) * (.62 + nz * .38);
+        }
+        const ha = Math.min(1, Math.max(sc, bd));
+        r += (hr[0] - r) * ha; g += (hr[1] - g) * ha; b += (hr[2] - b) * ha;
+        const ba = Math.min(1, bw); r += (brow[0] - r) * ba; g += (brow[1] - g) * ba; b += (brow[2] - b) * ba;
+        d[o] = r; d[o + 1] = g; d[o + 2] = b;
       }
-      const lid = MB[o + 2] / 255 * .25; r *= 1 - lid * .3; g *= 1 - lid * .35; b *= 1 - lid * .3;
-      const bn = PB[i];
-      if (bn === spine3) { // areolae
-        const px = PP[i * 3], py = PP[i * 3 + 1], pz = PP[i * 3 + 2], C = px > 0 ? A0 : A1, dd = Math.hypot(px - C.x, py - C.y, pz - C.z);
-        if (dd < arR * 1.3) { const a = sst(arR, arR * .7, dd) * .55 + sst(.0045, .003, dd) * .25; r += (sk[0] * .66 - r) * a; g += (sk[1] * .46 - g) * a; b += (sk[2] * .44 - b) * a; }
-      }
-      // veins: faint blue-green under fair skin
-      const vn = pm.vein[i]; if (vn) { const a = vn / 255 * vs * (.1 + lum * .22); r *= 1 - a * 1.1; g *= 1 - a * .7; b *= 1 - a * .25; }
-      // freckles
-      if (frk && bn !== 255 && PP[i * 3 + 1] > 1.2) {
-        const px = PP[i * 3], py = PP[i * 3 + 1], pz = PP[i * 3 + 2], cx = Math.floor(px * sc3), cy = Math.floor(py * sc3), cz = Math.floor(pz * sc3);
-        if (h3(cx, cy, cz) < frk * .5) { const jx = (cx + .2 + h3(cy, cz, cx) * .6) / sc3, jy = (cy + .2 + h3(cz, cx, cy) * .6) / sc3, jz = (cz + .2 + h3(cx + 7, cy, cz) * .6) / sc3, dd = Math.hypot(px - jx, py - jy, pz - jz);
-          const a = sst(.0016, .0007, dd) * (.25 + h3(cx, cy + 3, cz) * .3); r *= 1 - a * .25; g *= 1 - a * .42; b *= 1 - a * .55; }
-      }
-      // body hair: chest, belly line, forearms, legs (short dark hairs read as fine speckle)
-      if (bh && BHB.has(bn)) {
-        const px = PP[i * 3], py = PP[i * 3 + 1], pz = PP[i * 3 + 2]; let w = 0;
-        if (bn === sp3 || bn === sp2 || bn === sp1 || bn === pel) { if (PN[i * 3 + 2] > 30) w = Math.exp(-(px * px) / .0045 - (py - 1.3) * (py - 1.3) / .006) * .9 + (py < 1.16 && py > .96 ? Math.exp(-(px * px) / .00025) * .8 : 0); }
-        else if (bn === BI.lowerarm_l || bn === BI.lowerarm_r) w = .45; else w = .45 * sst(.08, .2, py);
-        if (w > .02) { const cx = Math.floor(px * 420), cy = Math.floor(py * 160), cz = Math.floor(pz * 420), hv = h3(cx, cy, cz);
-          if (hv > .45) { const a = w * bh * (hv - .45) * 1.1 * (.7 + nz * .3); r += (hr[0] - r) * a; g += (hr[1] - g) * a; b += (hr[2] - b) * a; } }
-      }
-      // tattoos (ink sits under the skin: multiply, slightly blurred by the dermis)
-      if (plan.length && tatB.has(bn)) {
-        const tt = tattooAt(plan, bn, PP[i * 3], PP[i * 3 + 1], PP[i * 3 + 2], PN[i * 3] / 126, PN[i * 3 + 1] / 126, PN[i * 3 + 2] / 126);
-        if (tt) { const a = tt[0] * (.82 + nz * .1) * (.9 - lum * .08), kr = Math.max(.1, tt[1] / 255 * 1.6), kg = Math.max(.12, tt[2] / 255 * 1.6), kb = Math.max(.15, tt[3] / 255 * 1.6);
-          r *= 1 - a * (1 - Math.min(1, kr)); g *= 1 - a * (1 - Math.min(1, kg)); b *= 1 - a * (1 - Math.min(1, kb)); }
-      }
-      const nl = MB[o] / 255 * .55; r += (235 - r) * nl * .5; g += (200 - g) * nl * .5; b += (190 - b) * nl * .5;
-      let scA = hairA;
-      if (hs === 7) { const u = (i % S) / S; scA *= .55 + .45 * Math.sin(u * 260) ** 2; }
-      let scm = MA[o + 1] / 255; if (bn === BI.head && hs > 0 && hs !== 5 && hs !== 7) { const X = PP[i * 3], Y = PP[i * 3 + 1] - ey0, Z = PP[i * 3 + 2] - ez0; scm = Math.max(scm, hairExt(X, Y, Z)) * (1 - earX(X, Y, Z)); }
-      const sc = scm * scA * (.7 + nz * .45), bd = Math.max(MA[o + 2] / 255 * beardA, MC[o + 2] / 255 * gtA) * (.55 + nz * .6) * (1 - sst(.05, .3, MA[o] / 255)), bw = bn === BI.head ? browAt(PP[i * 3], PP[i * 3 + 1] - ey0, PP[i * 3 + 2] - ez0, bseed) * (.62 + nz * .38) : 0;
-      const ha = Math.min(1, Math.max(sc, bd));
-      r += (hr[0] - r) * ha; g += (hr[1] - g) * ha; b += (hr[2] - b) * ha;
-      const ba = Math.min(1, bw); r += (brow[0] - r) * ba; g += (brow[1] - g) * ba; b += (brow[2] - b) * ba;
-      d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
     }
     // moles: a few small dark spots stamped in UV space
-    { const nm = 3 + Math.floor(fq() * 9);
-      for (let k = 0, tries = 0; k < nm && tries < 400; tries++) { const i = Math.floor(fq() * S * S), bn = pm.core[i]; if (bn === 255 || /^(index|middle|ring|pinky|thumb|ball|foot)/.test(H.bones[bn])) continue;
-        k++; const cx = i % S, cy = Math.floor(i / S), rr = .8 + fq() * 1.4;
+    { const nm = 3 + Math.floor(fq() * 9), sz = S / 1024;
+      for (let kk = 0, tries = 0; kk < nm && tries < 400; tries++) { const i = Math.floor(fq() * S * S), cx = i % S, cy = Math.floor(i / S), bn = CORE[(cy * k) * PS + cx * k]; if (bn === 255 || /^(index|middle|ring|pinky|thumb|ball|foot)/.test(H.bones[bn])) continue;
+        kk++; const rr = (.8 + fq() * 1.4) * Math.max(.6, sz);
         for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { const dd = Math.hypot(xx, yy); if (dd > rr + 1) continue; const a = Math.min(1, rr + .5 - dd) * .55, o = ((cy + yy) * S + cx + xx) * 4;
-          d[o] *= 1 - a * .45; d[o + 1] *= 1 - a * .55; d[o + 2] *= 1 - a * .6; } } }
-    dilate(d, pm.core, S, 7);
-    x.putImageData(id, 0, 0);
-    const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-    if (texCache.size > 20) { const k0 = texCache.keys().next().value; texCache.get(k0).dispose(); texCache.delete(k0); }
-    texCache.set(key, t); return t;
+          if (o < 0 || o >= d.length) continue; d[o] *= 1 - a * .45; d[o + 1] *= 1 - a * .55; d[o + 2] *= 1 - a * .6; } } }
+    yield;
+    dilate(d, done, S, 7);
+    return mkTex(new Uint8Array(d.buffer), S, true);
   }
-  function dilate(d, ins, S, passes) { // push island colours outward so filtering / mips never pick up off-island texels
-    let fill = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) fill[i] = ins[i] !== 255 ? 1 : 0;
+  function dilate(d, fill, S, passes) { // push island colours outward so filtering / mips never pick up off-island texels
     for (let p = 0; p < passes; p++) { const nf = fill.slice();
       for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (fill[i]) continue;
         const j = fill[i - 1] ? i - 1 : fill[i + 1] ? i + 1 : fill[i - S] ? i - S : fill[i + S] ? i + S : -1; if (j < 0) continue;
         d[i * 4] = d[j * 4]; d[i * 4 + 1] = d[j * 4 + 1]; d[i * 4 + 2] = d[j * 4 + 2]; d[i * 4 + 3] = d[j * 4 + 3]; nf[i] = 1; }
       fill = nf; }
   }
+  // quick (512) texture now; the full one is baked in the background once the fighter is seen large enough
+  function skinTex(look, cav, ageB, hi) {
+    ageB = ageB || 0; const key = skinKey(look, cav, ageB);
+    if (texHi.has(key)) return texHi.get(key);
+    if (hi) return cachePut(texHi, key, runAll(skinGen(look, cav, ageB, 1024)), 8);
+    if (texLo.has(key)) return texLo.get(key);
+    return cachePut(texLo, key, runAll(skinGen(look, cav, ageB, 512)), 20);
+  }
+  const hiWait = new Map();
+  function skinTexHi(look, cav, ageB, cb) {
+    const key = skinKey(look, cav, ageB);
+    if (texHi.has(key)) return cb(texHi.get(key));
+    if (hiWait.has(key)) return hiWait.get(key).push(cb);
+    hiWait.set(key, [cb]); const L = { ...look };
+    queue(skinGen(L, cav, ageB, 1024), t => { cachePut(texHi, key, t, 8); const l = hiWait.get(key) || []; hiWait.delete(key); l.forEach(f => f(t)); });
+  }
   // ---- baked detail normal map (muscle definition, veins, nipples) + roughness variation in alpha ----
-  const nrmCache = new Map();
-  function nrmTex(cav) {
-    if (nrmCache.has(cav)) return nrmCache.get(cav);
-    const pm = posMap(), S = 1024, hgt = new Float32Array(S * S), vs = sst(.45, 1.05, cav), [A0, A1] = pm.ar, sp3 = BI.spine_03;
-    for (let i = 0; i < S * S; i++) {
-      const gy = sst(1.42, 1.52, pm.pos[i * 3 + 1]); let h = (MC[i * 4 + 1] / 255 - .5) * (.35 * gy + (.6 + cav * 1.6) * (1 - gy)) + pm.vein[i] / 255 * vs * .2;
-      if (pm.bone[i] === sp3) { const px = pm.pos[i * 3], C = px > 0 ? A0 : A1, dd = Math.hypot(px - C.x, pm.pos[i * 3 + 1] - C.y, pm.pos[i * 3 + 2] - C.z); h += sst(.0055, .002, dd) * .8 + sst(.013, .009, dd) * .15; }
-      hgt[i] = h;
+  // Cav-independent: muscle relief is baked at unit strength and scaled per fighter in the shader (uCavS), so at most two maps exist
+  // (with / without forearm veins) instead of one per muscularity level.
+  const nrmLo = [null, null], nrmHi = [null, null], nrmWait = [null, null];
+  function* nrmGen(vv, S) {
+    let pm = pmFor(S); if (!pm) pm = yield* posMapGen(S);
+    const PS = pm.S, k = PS / S, m = 1024 / S, hgt = new Float32Array(S * S), [A0, A1] = pm.ar, sp3 = BI.spine_03, HD = BI.head;
+    for (let y = 0; y < S; y++) {
+      if (y % 64 === 0 && y) yield;
+      for (let x = 0; x < S; x++) { const i = y * S + x, pi = (y * k) * PS + x * k, mo = ((y * m) * 1024 + x * m) * 4, bn = pm.bone[pi];
+        let h = (MC[mo + 1] / 255 - .5) * 1.6 + (vv ? pm.vein[pi] / 255 * .13 : 0);
+        if (bn === sp3) { const px = pm.pos[pi * 3] * PQ, C = px > 0 ? A0 : A1, dd = Math.hypot(px - C.x, pm.pos[pi * 3 + 1] * PQ - C.y, pm.pos[pi * 3 + 2] * PQ - C.z); h += sst(.0055, .002, dd) * .65 + sst(.013, .009, dd) * .12; }
+        hgt[i] = h; }
     }
+    yield;
     { const tmp = new Float32Array(S * S); // soften: 3-tap blur both ways (kills stretch-mark-like streaks)
       for (let y = 0; y < S; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; tmp[i] = (hgt[i - 1] + hgt[i] * 2 + hgt[i + 1]) / 4; }
       for (let y = 1; y < S - 1; y++) for (let x = 0; x < S; x++) { const i = y * S + x; hgt[i] = (tmp[i - S] + tmp[i] * 2 + tmp[i + S]) / 4; } }
-    { let fill = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) fill[i] = pm.core[i] !== 255 ? 1 : 0; // dilate heights from island cores
-      for (let p = 0; p < 8; p++) { const nf = fill.slice(); for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (fill[i]) continue;
+    { let fill = new Uint8Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) fill[y * S + x] = pm.core[(y * k) * PS + x * k] !== 255 ? 1 : 0; // dilate heights from island cores
+      for (let p = 0; p < 8; p++) { yield; const nf = fill.slice(); for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const i = y * S + x; if (fill[i]) continue;
         let a = 0, c = 0; for (const j of [i - 1, i + 1, i - S, i + S]) if (fill[j]) { a += hgt[j]; c++; } if (c) { hgt[i] = a / c; nf[i] = 1; } } fill = nf; } }
-    const d = new Uint8Array(S * S * 4), NT = pm.NT;
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const i = y * S + x, B = pm.ins, xl = x > 0 ? i - 1 : i, xr = x < S - 1 ? i + 1 : i, yu = y > 0 ? i - S : i, yd = y < S - 1 ? i + S : i;
-      const dx = (hgt[xr] - hgt[xl]) * 2.2, dy = (hgt[yd] - hgt[yu]) * 2.2, l = Math.hypot(dx, dy, 1), o = i * 4;
-      d[o] = (-dx / l * .5 + .5) * 255; d[o + 1] = (dy / l * .5 + .5) * 255; d[o + 2] = (1 / l * .5 + .5) * 255;
-      // roughness multiplier (x1.5 in shader): oily T-zone, glossy lips, matte elsewhere
-      let rf = 1;
-      if (pm.bone[i] === BI.head) { const px = pm.pos[i * 3], py = pm.pos[i * 3 + 1], pz = pm.pos[i * 3 + 2];
-        if (Math.abs(px) < .03 && pz > NT.z - .06 && py > NT.y - .02) rf = .82; rf -= MA[o] / 255 * .3; rf += MA[o + 1] / 255 * .15; }
-      d[o + 3] = Math.max(0, Math.min(255, rf / 1.5 * 255));
+    const d = new Uint8Array(S * S * 4), NT = pm.NT, gk = 2.2 * S / 1024;
+    for (let y = 0; y < S; y++) {
+      if (y % 128 === 0) yield;
+      for (let x = 0; x < S; x++) {
+        const i = y * S + x, pi = (y * k) * PS + x * k, mo = ((y * m) * 1024 + x * m) * 4, xl = x > 0 ? i - 1 : i, xr = x < S - 1 ? i + 1 : i, yu = y > 0 ? i - S : i, yd = y < S - 1 ? i + S : i;
+        const dx = (hgt[xr] - hgt[xl]) * gk, dy = (hgt[yd] - hgt[yu]) * gk, l = Math.hypot(dx, dy, 1), o = i * 4;
+        d[o] = (-dx / l * .5 + .5) * 255; d[o + 1] = (dy / l * .5 + .5) * 255; d[o + 2] = (1 / l * .5 + .5) * 255;
+        // roughness multiplier (x1.5 in shader): oily T-zone, glossy lips, matte elsewhere
+        let rf = 1;
+        if (pm.bone[pi] === HD) { const px = pm.pos[pi * 3] * PQ, py = pm.pos[pi * 3 + 1] * PQ, pz = pm.pos[pi * 3 + 2] * PQ;
+          if (Math.abs(px) < .03 && pz > NT.z - .06 && py > NT.y - .02) rf = .82; rf -= MA[mo] / 255 * .3; rf += MA[mo + 1] / 255 * .15; }
+        d[o + 3] = Math.max(0, Math.min(255, rf / 1.5 * 255));
+      }
     }
-    const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.flipY = true; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
-    nrmCache.set(cav, t); return t;
+    return mkTex(d, S, false);
+  }
+  function nrmTex(vv, hi) {
+    vv = vv ? 1 : 0;
+    if (nrmHi[vv]) return nrmHi[vv];
+    if (hi) return (nrmHi[vv] = runAll(nrmGen(vv, 1024)));
+    return nrmLo[vv] || (nrmLo[vv] = runAll(nrmGen(vv, 512)));
+  }
+  function nrmTexHi(vv, cb) {
+    vv = vv ? 1 : 0; if (nrmHi[vv]) return cb(nrmHi[vv]);
+    if (nrmWait[vv]) return nrmWait[vv].push(cb);
+    nrmWait[vv] = [cb]; queue(nrmGen(vv, 1024), t => { nrmHi[vv] = t; if (nrmLo[vv]) { nrmLo[vv].dispose(); nrmLo[vv] = null; } const l = nrmWait[vv]; nrmWait[vv] = null; l.forEach(f => f(t)); });
   }
   // ---- hair / beard shells: offset copies of the scalp / jaw triangles ----
   let strand = null;
+  let braidT = null;
+  function braidTex() { // interlocking plaits: offset chevrons
+    if (braidT) return braidT;
+    const cv = document.createElement('canvas'); cv.width = 32; cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, 32, 64);
+    for (let k = 0; k < 4; k++) { const y = k * 16; for (const sd of [0, 1]) { const g = x.createLinearGradient(0, y, 0, y + 14); g.addColorStop(0, '#5a5a5a'); g.addColorStop(.5, '#d0d0d0'); g.addColorStop(1, '#4a4a4a'); x.fillStyle = g;
+      x.beginPath(); x.ellipse(sd ? 24 : 8, y + (sd ? 15 : 7), 9, 7, sd ? -.6 : .6, 0, 7); x.fill(); } }
+    braidT = new T.CanvasTexture(cv); braidT._shared = true; braidT.wrapS = braidT.wrapT = T.RepeatWrapping; braidT.repeat.set(2, 5); braidT.encoding = T.sRGBEncoding; return braidT;
+  }
   function strandTex() {
     if (strand) return strand;
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
@@ -659,14 +750,15 @@ const HK = (() => {
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = 'attribute vec2 aFur; uniform vec3 uFurP; varying vec2 vFur; varying vec2 vFuv; varying vec3 vRp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFur = aFur; vFuv = uv * uFurP.x; vRp = position;');
-      sh.fragmentShader = 'uniform sampler2D uFur; uniform vec3 uFurP; uniform vec2 uFurG, uEye; varying vec2 vFur; varying vec2 vFuv; varying vec3 vRp;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform sampler2D uFur; uniform vec3 uFurP; uniform vec2 uFurG, uEye; varying vec2 vFur; varying vec2 vFuv; varying vec3 vRp;\n' + NOISE_GLSL + sh.fragmentShader
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
           float fn = texture2D( uFur, vFuv ).r, fl = vFur.x;
           float rc = 0.; if ( uFurG.y > 0. ) { float Y = vRp.y - uEye.x, Z = vRp.z - uEye.y; float rec = .074 + uFurG.y * ( .6 + 400. * vRp.x * vRp.x ); rc = smoothstep( -.075, -.03, Z ) * ( 1. - smoothstep( rec, rec + .012, Y - 3. * vRp.x * vRp.x ) ); }
-          if ( fn < mix( uFurP.y, uFurP.z, fl ) + ( 1. - vFur.y ) * .95 + rc ) discard;`)
-        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( mix( diffuse, vec3( .24, .23, .22 ), step( 1. - uFurG.x, fract( fn * 7.31 ) ) * .8 ) * ( .55 + .45 * fl ) * ( .8 + .4 * fn ), opacity );');
+          float rg = ( hkn3( vRp * 260. ) * .55 + hkn3( vRp * 85. ) * .45 - .5 ) * 1.5 * smoothstep( .02, .45, 1. - vFur.y ); // ragged, tufted edges
+          if ( fn < mix( uFurP.y, uFurP.z, fl ) + ( 1. - vFur.y ) * .95 + rc + rg ) discard;`)
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float gl = uFurG.x * ( .45 + 1.1 * hkn3( vRp * 70. ) ); vec3 gcol = mix( diffuse, vec3( .26, .25, .24 ), clamp( gl * .45, 0., .5 ) ); gcol = mix( gcol, vec3( .3, .29, .28 ), step( 1. - gl, fract( fn * 7.31 ) ) * .45 );\n vec4 diffuseColor = vec4( gcol * ( .55 + .45 * fl ) * ( .8 + .4 * fn ), opacity );');
     };
-    m.customProgramCacheKey = () => 'hkfur3';
+    m.customProgramCacheKey = () => 'hkfur4';
     return m;
   }
   const HAIRW = {
@@ -676,13 +768,16 @@ const HK = (() => {
     5: (s, x, y, z) => Math.abs(x) < .028 ? .045 * (1 - sst(.012, .028, Math.abs(x))) * sst(.0, .06, y) + .002 : -1,
     6: (s, x, y, z) => .008, 7: (s, x, y, z) => .003, 8: (s, x, y, z) => .01 + .004 * sst(.04, .1, y),
   };
-  const FURH = { 1: { L: 2, base: .1, tip: .5 }, 2: { L: 5, base: .05, tip: .7 }, 3: { L: 6, base: .05, tip: .7 }, 4: { L: 8, base: 0, tip: .45 }, 5: { L: 6, base: .05, tip: .7 }, 6: { L: 4, base: .05, tip: .65 }, 7: { L: 2, base: .2, tip: .6 }, 8: { L: 5, base: .05, tip: .65 } };
+  const FURH = { 1: { L: 2, base: .1, tip: .5 }, 2: { L: 5, base: .05, tip: .7 }, 3: { L: 6, base: .05, tip: .7 }, 4: { L: 8, base: 0, tip: .45 }, 5: { L: 6, base: .05, tip: .7 }, 6: { L: 4, base: .05, tip: .65 }, 7: { L: 2, base: .2, tip: .6 }, 8: { L: 5, base: .05, tip: .65 }, 9: { L: 3, base: .08, tip: .55 }, 10: { L: 2, base: .15, tip: .55 }, 11: { L: 5, base: .05, tip: .65 } };
+  HAIRW[9] = (s, x, y, z) => [.0025 + .0075 * sst(.04, .1, y), .15 + .85 * sst(-.005, .06, y + (z < -.07 ? .015 : 0))]; // skin fade: buzzed sides blending into a short top
+  HAIRW[10] = () => .0022; // cornrows (+ hanging braids)
+  HAIRW[11] = (s, x, y, z) => [.008 + .007 * sst(.05, .1, y), sst(.042, .056, y)]; // undercut: top only, bun added below
   HAIRW[1] = () => .0028;
   function hairFur(hs) { const f = HAIRW[hs], F = FURH[hs]; if (!f || !F) return null;
-    return furGeo('fh' + hs, (i, x, y, z) => { const s = G.scf[i]; if (s < .1) return null; const t = f(s, x, y, z); return t > 0 ? [t * sst(.1, .5, s), sst(.1, .55, s)] : null; }, F.L); }
+    return furGeo('fh' + hs, (i, x, y, z) => { const s = G.scf[i]; if (s < .1) return null; let t = f(s, x, y, z), dm = 1; if (Array.isArray(t)) { dm = t[1]; t = t[0]; } return t > 0 && dm > .02 ? [t * sst(.1, .5, s), sst(.1, .55, s) * dm] : null; }, F.L); }
   const FURB = { 2: [4, .0045, 1, .1, .72], 3: [6, .01, 1, .05, .7], 4: [3, .0035, .9, .15, .72], 5: [3, .0035, .9, .15, .72] }; // L, thickness, density, base, tip
   function beardFur(bs) { const F = FURB[bs]; if (!F) return null;
-    return furGeo('fb' + bs, (i, x, y, z) => { let s = G.bdf[i]; if (bs === 4 || bs === 5) s = G.gtf[i] * .85; if (s < .15) return null;
+    return furGeo('fb' + bs, (i, x, y, z) => { let s = bs === 2 || bs === 3 ? G.bdx[i] : G.bdf[i]; if (bs === 4 || bs === 5) s = G.gtf[i] * .85; if (s < .15) return null;
       return [F[1] * sst(.15, .6, s) * (bs === 3 ? .5 + .5 * sst(-.07, -.1, y) : 1), sst(.15, .6, s) * F[2]]; }, F[0]); }
   function browFur() { return furGeo('fbrow', i => { const s = G.brw[i]; return s > .25 ? [.0014 * sst(.25, .7, s), sst(.25, .8, s) * .8] : null; }, 2); }
   const TOP = new Set(['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'neck_01']), BOT = new Set(['pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r']), FEET = new Set(['foot_l', 'foot_r', 'ball_l', 'ball_r']);
@@ -741,28 +836,42 @@ const HK = (() => {
     dropTex = new T.DataTexture(d, N, N, T.RGBAFormat); dropTex.wrapS = dropTex.wrapT = T.RepeatWrapping; dropTex.magFilter = T.LinearFilter; dropTex.minFilter = T.LinearMipmapLinearFilter; dropTex.generateMipmaps = true; dropTex.needsUpdate = true;
     return dropTex;
   }
-  // ---- skin: soft light bleed through the skin (subsurface look), sweat and facial damage ----
+  // ---- skin: soft light bleed through the skin (subsurface look), backlit ears, sweat and facial / body damage ----
   const SSS = T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
-    '{ float nl = dot( geometry.normal, directLight.direction ); vec3 w = vec3( .42, .2, .14 ); vec3 wr = clamp( ( vec3( nl ) + w ) / ( 1. + w ), 0., 1. ); wr *= mix( vec3( 1. ), vec3( 1., .78, .7 ), smoothstep( .5, -.1, nl ) ); reflectedLight.directDiffuse += wr * directLight.color * BRDF_Lambert( material.diffuseColor ); }');
+    `{ float nl = dot( geometry.normal, directLight.direction ); vec3 w = vec3( .42, .2, .14 ); vec3 wr = clamp( ( vec3( nl ) + w ) / ( 1. + w ), 0., 1. ); wr *= mix( vec3( 1. ), vec3( 1., .78, .7 ), smoothstep( .5, -.1, nl ) ); reflectedLight.directDiffuse += wr * directLight.color * BRDF_Lambert( material.diffuseColor );
+      float bk = pow( clamp( dot( geometry.viewDir, -directLight.direction ), 0., 1. ), 3. ) * ( vDm.w * .85 + vThin * .35 ); // light through ears / nose / fingers
+      reflectedLight.directDiffuse += bk * directLight.color * material.diffuseColor * vec3( 1., .32, .2 ) * .8; }`);
+  const NOISE_GLSL = `float hkh3( vec3 p ) { p = fract( p * .1031 ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
+    float hkn3( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f );
+      return mix( mix( mix( hkh3( i ), hkh3( i + vec3( 1., 0., 0. ) ), f.x ), mix( hkh3( i + vec3( 0., 1., 0. ) ), hkh3( i + vec3( 1., 1., 0. ) ), f.x ), f.y ),
+        mix( mix( hkh3( i + vec3( 0., 0., 1. ) ), hkh3( i + vec3( 1., 0., 1. ) ), f.x ), mix( hkh3( i + vec3( 0., 1., 1. ) ), hkh3( i + 1. ), f.x ), f.y ), f.z ); }\n`;
+  const _v2 = new T.Vector2(), _wp = new T.Vector3(), _cp = new T.Vector3();
   function skinMat(look, cav, ageB) {
-    const m = new T.MeshPhysicalMaterial({ map: skinTex(look, cav, ageB), normalMap: nrmTex(cav), normalScale: new T.Vector2(1, 1), roughness: .55, ior: 1.4, clearcoat: .07, clearcoatRoughness: .45, sheen: .3, sheenRoughness: .6, sheenColor: new T.Color(look.skin).lerp(new T.Color('#ff9a80'), .35).multiplyScalar(.45), envMapIntensity: .6 });
-    const u = { uSweat: { value: 0 }, uDmg: { value: 0 }, uPore: { value: pores() }, uDrop: { value: drops() }, uCaul: { value: 0 }, uCut: { value: new T.Vector3() }, uNose: { value: new T.Vector3(...G.NT) } }; m.userData.u = u;
+    const vv = cav >= .75 ? 1 : 0, key = skinKey(look, cav, ageB || 0);
+    const m = new T.MeshPhysicalMaterial({ map: skinTex(look, cav, ageB), normalMap: nrmTex(vv), normalScale: new T.Vector2(1, 1), roughness: .55, ior: 1.4, clearcoat: .07, clearcoatRoughness: .45, sheen: .3, sheenRoughness: .6, sheenColor: new T.Color(look.skin).lerp(new T.Color('#ff9a80'), .35).multiplyScalar(.45), envMapIntensity: .6 });
+    const u = { uSweat: { value: 0 }, uDmg: { value: 0 }, uPore: { value: pores() }, uDrop: { value: drops() }, uCaul: { value: 0 }, uCut: { value: new T.Vector3() }, uNose: { value: new T.Vector3(...G.NT) },
+      uCavS: { value: (.6 + 1.6 * cav) / 1.6 }, uBody: { value: new T.Vector4(0, 0, 1, 1) }, uEyeY: { value: H.eyes[0][1] } };
+    m.userData.u = u; m.userData.hk = { look: { ...look }, cav, ageB: ageB || 0, vv, hi: LOW || (texHi.has(key) && !!nrmHi[vv]), req: false, fr: 0 };
     if (kit.dbg.nm != null) m.normalScale.setScalar(kit.dbg.nm); if (kit.dbg.sheen != null) m.sheen = kit.dbg.sheen; if (kit.dbg.env != null) m.envMapIntensity = kit.dbg.env;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'attribute float aFace; attribute vec4 aDm; uniform float uDmg, uCaul; varying float vFace; varying vec4 vDm; varying vec3 vRp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vFace = aFace; vDm = aDm; vRp = position;
-        transformed += normal * ( aDm.x * smoothstep( .3, 1., uDmg ) * .0026 + aDm.y * smoothstep( .6, 1., uDmg ) * .002
+      sh.vertexShader = 'attribute float aFace, aThin; attribute vec4 aDm; uniform float uDmg, uCaul; uniform vec4 uBody; varying float vFace, vThin; varying vec4 vDm; varying vec3 vRp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vFace = aFace; vDm = aDm; vRp = position; vThin = aThin;
+        float sw = 1. + uBody.w * sign( position.x ) * .55; // swelling favours the side that ate more shots
+        transformed += normal * ( aDm.x * smoothstep( .3, 1., uDmg ) * .0026 * sw + aDm.y * smoothstep( .6, 1., uDmg ) * .002
           + aDm.w * uCaul * ( .0028 + .0016 * sin( position.y * 900. ) * sin( position.z * 700. + position.x * 300. ) ) );`);
-      sh.fragmentShader = 'uniform float uSweat, uDmg; uniform vec3 uCut, uNose; uniform sampler2D uPore, uDrop; varying float vFace; varying vec4 vDm; varying vec3 vRp;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform float uSweat, uDmg, uCavS, uEyeY; uniform vec4 uBody; uniform vec3 uCut, uNose; uniform sampler2D uPore, uDrop; varying float vFace, vThin; varying vec4 vDm; varying vec3 vRp;\n' + NOISE_GLSL + sh.fragmentShader
         .replace('vec3 mapN = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = nrmS.xyz * 2.0 - 1.0;')
-        .replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale; mapN.xy += ( texture2D( uPore, vUv * 18. ).xy * 2. - 1. ) * ${(kit.dbg.np ?? .22).toFixed(3)};
-          mapN.xy += ( drp.xy * 2. - 1. ) * drp.a * uSweat * 1.6;`)
+        .replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale * mix( uCavS, .22, smoothstep( 1.5, 1.58, vRp.y ) ); mapN.xy += ( texture2D( uPore, vUv * 18. ).xy * 2. - 1. ) * ${(kit.dbg.np ?? .22).toFixed(3)};
+          mapN.xy += ( drp.xy * 2. - 1. ) * drp.a * swt * 1.6;`)
         .replace('#include <lights_physical_pars_fragment>', SSS)
+        .replace('material.clearcoat = clearcoat;', 'material.clearcoat = clearcoat * ( 1. - scalp * .75 );')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float blood = 0.;
           { float k = vFace * uDmg; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, .55, .52 ) + vec3( .04, 0., .01 ), clamp( k * .6, 0., .6 ) );
-            float bz = vDm.x * smoothstep( .25, .85, uDmg ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .62, .36, .48 ), bz * .75 );
+            float sd = 1. + uBody.w * sign( vRp.x ) * .45, bz = clamp( vDm.x * smoothstep( .2, .85, uDmg ) * sd, 0., 1. );
+            vec3 fresh = vec3( 1.05, .62, .6 ), old = vec3( .62, .36, .48 ); // red & puffy first, purple as it builds
+            diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * mix( fresh, old, smoothstep( .45, .9, uDmg ) ), bz * ( .55 + .2 * smoothstep( .45, .9, uDmg ) ) );
             diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( .9, .5, .5 ), vDm.y * smoothstep( .4, .9, uDmg ) * .6 );
             if ( uDmg > .45 && vFace > .01 ) { // cut over the brow + a trickle of blood running down
               vec3 q = vRp - uCut; float on = smoothstep( .45, .6, uDmg ), len = .012 + smoothstep( .5, 1., uDmg ) * .07;
@@ -772,13 +881,39 @@ const HK = (() => {
               blood = max( gash, tr * .9 ) * on; }
             if ( uDmg > .7 ) { vec3 q = vRp - uNose; float ln = smoothstep( .7, 1., uDmg ) * .03; float wx = abs( abs( q.x ) - .0065 - q.y * .05 );
               blood = max( blood, smoothstep( .0022, .0008, wx ) * step( q.y, -.012 ) * smoothstep( -.012 - ln, -.01 - ln * .8, q.y ) * step( 0., q.z + .03 ) ); }
-            diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .28, .015, .02 ), blood ); }`)
-        .replace('float roughnessFactor = roughness;', 'vec4 nrmS = texture2D( normalMap, vUv ), drp = texture2D( uDrop, vUv * 9. ); float roughnessFactor = mix( mix( roughness * nrmS.a * 1.5, .4, uSweat * .8 ), .12, max( blood, drp.a * uSweat ) );');
+            diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .28, .015, .02 ), blood ); }
+          { // red welts from body kicks (ribs / liver) and leg kicks (outer thigh, calf) on the side facing the kicker
+            vec3 p = vRp; float sx = p.x * uBody.z, n = hkn3( p * 38. ) * .6 + hkn3( p * 95. ) * .4;
+            float rib = smoothstep( .07, .0, length( vec2( ( sx - .12 ) * .9, ( p.y - 1.16 ) * .55 ) ) ) * smoothstep( -.05, .05, p.z + .02 );
+            float thg = smoothstep( .085, .0, length( vec2( ( p.x * uBody.z * -1. - .17 ) * 1.6, ( p.y - .7 ) * .35 ) ) ) + smoothstep( .05, .0, length( vec2( ( abs( p.x ) - .13 ) * 2., ( p.y - .38 ) * .5 ) ) ) * .6 * step( 0., -p.x * uBody.z );
+            float wm = clamp( rib * uBody.x + thg * uBody.y, 0., 1. ) * smoothstep( .25, .65, n );
+            diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.06, .66, .64 ), wm * .7 ); }`)
+        .replace('float roughnessFactor = roughness;', `float scalp = smoothstep( uEyeY + .045, uEyeY + .085, vRp.y ), swt = uSweat * ( 1. - scalp * .55 );
+          vec4 nrmS = texture2D( normalMap, vUv ), drp = texture2D( uDrop, vUv * 9. ); float roughnessFactor = mix( mix( roughness * nrmS.a * 1.5, .4 + scalp * .12, swt * .8 ), .12 + scalp * .1, max( blood, drp.a * swt ) );`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          { float fr = pow( 1. - clamp( dot( normal, normalize( vViewPosition ) ), 0., 1. ), 3. ); // soft scattering rim
+            reflectedLight.indirectDiffuse += fr * diffuseColor.rgb * vec3( 1., .5, .38 ) * .22 * ( .4 + .6 * length( reflectedLight.directDiffuse ) ); }`);
     };
-    m.customProgramCacheKey = () => 'hkskin5';
+    m.customProgramCacheKey = () => 'hkskin6';
     return m;
   }
-  function wear(c, sweat, dmg) { const m = c.hm && c.hm.skinM; if (!m) return; m.userData.u.uSweat.value = sweat; m.userData.u.uDmg.value = dmg; m.clearcoat = .07 + sweat * .22; m.clearcoatRoughness = .45 - sweat * .17; }
+  // upgrade to the full-resolution textures (background bake) once this fighter has been on screen at a size that needs them
+  function wantHi(mesh, r, cam, m) {
+    const s = m.userData.hk; if (!s || s.hi || s.req || ++s.fr < 3 || !cam.isPerspectiveCamera) return;
+    mesh.getWorldPosition(_wp); _cp.setFromMatrixPosition(cam.matrixWorld);
+    const sz = mesh.matrixWorld.getMaxScaleOnAxis() * H.height; _wp.y += sz * .5;
+    const px = sz * cam.projectionMatrix.elements[5] / Math.max(.05, _wp.distanceTo(_cp)) * r.getDrawingBufferSize(_v2).y / 2;
+    if (px < 420 && !kit.dbg.hi) return;
+    s.req = true; skinTexHi(s.look, s.cav, s.ageB, t => { m.map = t; }); nrmTexHi(s.vv, t => { m.normalMap = t; });
+  }
+  function wear(c, sweat, dmg) {
+    const m = c.hm && c.hm.skinM; if (!m) return; const u = m.userData.u, h = c.hm;
+    u.uSweat.value = sweat; u.uDmg.value = dmg; m.clearcoat = .07 + sweat * .22; m.clearcoatRoughness = .45 - sweat * .17;
+    // body / leg welts: from explicit hits if wired (kit.hit), else a little from the fight's length (sweat) and damage taken
+    const tb = sst(.35, 1, sweat) * h.wq * .45 + dmg * .15;
+    u.uBody.value.x = Math.min(1, Math.max(h.hb[0], tb)); u.uBody.value.y = Math.min(1, Math.max(h.hb[1], tb * .9));
+  }
+  kit.hit = (c, zone, pw) => { const h = c && c.hm; if (!h) return; const k = zone === 'body' ? 0 : zone === 'leg' ? 1 : -1; if (k >= 0) h.hb[k] = Math.min(1, h.hb[k] + (pw || .5) * .12); };
   // ---- clothing / gloves detail: patterns computed in the bind pose (rest position varying), no textures ----
   function restPatch(m, key, uni, frag, vtx) {
     m.onBeforeCompile = sh => {
@@ -854,7 +989,8 @@ const HK = (() => {
     { const q = rng(hash('dm' + (o.fid || look.skin))), sd = q() < .5 ? 1 : -1, ey = H.eyes[0][1], ez = H.eyes[0][2];
       skinM.userData.u.uCut.value.set(sd * (.022 + q() * .016), ey + .024 + q() * .008, ez + .006);
       skinM.userData.u.uCaul.value = o.caul != null ? o.caul : (o.age || 25) > 29 && q() < .45 ? .5 + q() * .5 : q() < .08 ? .6 : 0; }
-    const body = new T.SkinnedMesh(G.body, skinM);
+    const body = new T.SkinnedMesh(G.body, skinM); body.onBeforeRender = (r, sc, cam) => wantHi(body, r, cam, skinM);
+    { const q = rng(hash('bw' + (o.fid || look.skin))); skinM.userData.u.uBody.value.z = q() < .5 ? 1 : -1; skinM.userData.u.uBody.value.w = (q() - .5) * 1.2; }
     rootB.forEach(b => body.add(b)); body.updateMatrixWorld(true);
     const skel = new T.Skeleton(bones); body.bind(skel);
     const parts = [body];
@@ -884,12 +1020,21 @@ const HK = (() => {
     for (const p of parts) { p.castShadow = true; p.receiveShadow = false; p.frustumCulled = false; hk.add(p); }
     // irises
     const hb = bones[BI.head];
-    if (look.hs === 6 || look.hs === 8) { // bun / ponytail
-      let top = -9, back = 9; const P = G.body.attributes.position.array; for (let i = 0; i < G.sc.length; i++) if (G.sc[i] > 200) { top = Math.max(top, P[i * 3 + 1]); back = Math.min(back, P[i * 3 + 2]); }
-      const hm = new T.MeshLambertMaterial({ color: new T.Color(look.hair || '#222').multiplyScalar(.7), map: strandTex() });
-      const m = look.hs === 6 ? new T.Mesh(new T.SphereGeometry(.034, 14, 10), hm) : new T.Mesh(new T.CapsuleGeometry(.022, .16, 4, 10), hm);
-      if (look.hs === 6) m.position.set(0, top - .035, back + .035); else { m.position.set(0, top - .12, back - .03); m.rotation.x = .35; }
-      m.position.sub(HP[BI.head]); m.castShadow = true; hb.add(m);
+    if (look.hs === 6 || look.hs === 8 || look.hs === 10 || look.hs === 11) { // bun / ponytail / braids / top knot
+      if (G.scTop == null) { let top = -9, back = 9; const P = G.body.attributes.position.array; for (let i = 0; i < G.sc.length; i++) if (G.sc[i] > 200) { top = Math.max(top, P[i * 3 + 1]); back = Math.min(back, P[i * 3 + 2]); } G.scTop = top; G.scBack = back; }
+      const top = G.scTop, back = G.scBack, hcl = new T.Color(look.hair || '#222').multiplyScalar(.7);
+      const put = (m, x, y, z) => { m.position.set(x, y, z).sub(HP[BI.head]); m.castShadow = true; hb.add(m); return m; };
+      if (look.hs === 10) { // a row of hanging braids from the back of the head
+        const bm = new T.MeshLambertMaterial({ color: hcl, map: braidTex() }), q = rng(hash('br' + (o.fid || look.skin))), nb = 7 + Math.floor(q() * 4);
+        for (let k = 0; k < nb; k++) { const t = k / (nb - 1) - .5, len = .13 + q() * .07, g = new T.CapsuleGeometry(.0055, len, 3, 6);
+          const m = put(new T.Mesh(g, bm), t * .11, H.eyes[0][1] - .02 - Math.abs(t) * .03 - len / 2 + .01, back + .022 + Math.abs(t) * .05);
+          m.rotation.set(.22 + q() * .08, 0, -t * .5); }
+      } else {
+        const hm = new T.MeshLambertMaterial({ color: hcl, map: strandTex() });
+        if (look.hs === 6) put(new T.Mesh(new T.SphereGeometry(.034, 14, 10), hm), 0, top - .035, back + .035);
+        else if (look.hs === 11) { const m = put(new T.Mesh(new T.SphereGeometry(.03, 14, 10), hm), 0, top - .006, back + .07); m.scale.set(1, .8, 1); put(new T.Mesh(new T.TorusGeometry(.017, .004, 6, 16), new T.MeshLambertMaterial({ color: '#141414' })), 0, top - .022, back + .072).rotation.x = Math.PI / 2 - .5; }
+        else { const m = put(new T.Mesh(new T.CapsuleGeometry(.022, .16, 4, 10), hm), 0, top - .12, back - .03); m.rotation.x = .35; }
+      }
     }
     const irisM = [], icap = irisGeo(), imat = new T.MeshPhysicalMaterial({ map: irisTex(look.eye || '#3b2a1e'), roughness: .45, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.2 });
     for (const [j, e] of H.eyes.entries()) {
@@ -924,7 +1069,7 @@ const HK = (() => {
       }
     };
     fist('l'); fist('r');
-    c.hm = { hk, bones, parts, skel, skinM };
+    c.hm = { hk, bones, parts, skel, skinM, hb: [0, 0], wq: .35 + rng(hash('wq' + (o.fid || look.skin)))() * .65 };
     // hide procedural meshes (keep groups + barbell)
     c.root.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && !hkHas(hk, m) && !isBar(c, m)) m.visible = false; });
   }
@@ -982,7 +1127,7 @@ const HK = (() => {
   }
   function syncAll(scene) { scene.traverse(o => { if (o.userData.hmc) sync(o.userData.hmc); }); }
   function dispose(c) { if (!c.hm) return; for (const p of c.hm.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; ms.forEach(m => { if (m.map !== undefined && m.map && !texShared(m.map)) m.map.dispose(); m.dispose(); }); } c.hm.skel.dispose(); }
-  const texShared = t => [...texCache.values()].includes(t);
-  Object.assign(kit, { attach, sync, syncAll, dispose, env, wear, _G: G, _skinTex: skinTex, _nrmTex: nrmTex });
+  const texShared = t => !!t._shared;
+  Object.assign(kit, { attach, sync, syncAll, dispose, env, wear, _G: G, _skinTex: skinTex, _nrmTex: nrmTex, _posMap: S => runAll(posMapGen(S || 1024)), LOW });
   return kit;
 })();
