@@ -622,8 +622,12 @@ function takeLoan() {
 
 // ---------- Save / load ----------
 const SAVE_KEY = 'mmaManagerSave_v1';
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) { } }
-function load() { try { const s = localStorage.getItem(SAVE_KEY); if (s) { G = JSON.parse(s); return true; } } catch (e) { } return false; }
+const slotKey = n => n > 1 ? 'mmaManagerSave_s' + n : SAVE_KEY;
+let NOSAVE = false;
+function save() { if (!G || NOSAVE) return; try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(G)); localStorage.setItem('mmaLastSlot', G.slot || 1); } catch (e) { } }
+function load(n) { n = n || +(localStorage.getItem('mmaLastSlot') || 1); try { const s = localStorage.getItem(slotKey(n)); if (s) { G = JSON.parse(s); G.slot = n; return true; } } catch (e) { } return false; }
+function slotInfo(n) { try { const s = localStorage.getItem(slotKey(n)); if (!s) return null; const g = JSON.parse(s); const best = (g.fighters || []).slice().sort((a, b) => ovr(b) - ovr(a))[0]; return { gym: g.gymName, t: g.t, money: g.money, cty: g.country, n: (g.fighters || []).length, best: best ? best.first + ' ' + best.last : '', rec: g.clubRec }; } catch (e) { return null; } }
+function deleteSlot(n) { localStorage.removeItem(slotKey(n)); }
 function exportSave() { return btoa(unescape(encodeURIComponent(JSON.stringify(G)))); }
-function importSave(str) { const g = JSON.parse(decodeURIComponent(escape(atob(str.trim())))); if (!g.fighters) throw 0; G = g; save(); }
+function importSave(str) { const g = JSON.parse(decodeURIComponent(escape(atob(str.trim())))); if (!g.fighters) throw 0; const sl = G.slot || 1; G = g; G.slot = sl; save(); }
 const dateStr = t => `Year ${Math.floor((t - 1) / 52) + 1}, Week ${((t - 1) % 52) + 1}`;

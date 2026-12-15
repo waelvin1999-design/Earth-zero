@@ -239,6 +239,46 @@ tr.me{background:linear-gradient(90deg,rgba(255,77,61,.22),transparent)}
 #fban{letter-spacing:3px}
 #sbody::-webkit-scrollbar{width:6px}#sbody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:6px}
 </style>
+
+<style id="titlecss">
+#title{position:fixed;inset:0;z-index:15;display:none;background:#060509;overflow:hidden}
+#title.on{display:block}
+#titlec{position:absolute;inset:0;width:100%;height:100%}
+.tshade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,5,9,.96) 0%,rgba(6,5,9,.82) 30%,rgba(6,5,9,.15) 58%,rgba(6,5,9,0) 75%),linear-gradient(0deg,rgba(6,5,9,.85),rgba(6,5,9,0) 35%);pointer-events:none}
+.tlogo{position:absolute;top:max(16px,4vh);left:max(34px,env(safe-area-inset-left));font-family:var(--cond);font-style:italic;line-height:.82;letter-spacing:-.01em;user-select:none}
+.tl1{font-size:min(7.5vh,64px);font-weight:900;color:var(--red);text-shadow:0 0 30px rgba(210,69,58,.45)}
+.tl2{font-size:min(9.5vh,82px);font-weight:900;color:#fff}
+.tl3{font-size:10px;letter-spacing:.32em;color:var(--mut);font-style:normal;margin-top:8px}
+#tmenu{position:absolute;left:max(34px,env(safe-area-inset-left));top:calc(max(16px,4vh) + min(17vh,146px) + 40px);bottom:12px;width:min(30vw,290px);display:flex;flex-direction:column;gap:2px;overflow:auto}
+#tmenu button{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:min(1.4vh,8px) 14px min(1.4vh,8px) 16px;border-left:3px solid transparent;position:relative;transition:background .15s,border-color .15s,padding .15s}
+#tmenu button b{font:900 italic min(4.4vh,22px) var(--cond);text-transform:uppercase;letter-spacing:.02em;color:#ece8e2}
+#tmenu button span{font-size:11px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tmenu button.on,#tmenu button:active{border-left-color:var(--red);background:linear-gradient(90deg,rgba(210,69,58,.28),rgba(210,69,58,0));padding-left:22px}
+#tmenu button.on b{color:#fff}
+#tpanel{position:absolute;left:calc(max(34px,env(safe-area-inset-left)) + min(30vw,290px) + 18px);top:calc(max(16px,4vh) + min(17vh,146px) + 40px);bottom:12px;width:min(36vw,400px);overflow:auto;padding:16px 18px;background:rgba(14,13,18,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#tpanel h3{margin:0 0 10px;font:900 italic 20px var(--cond);text-transform:uppercase;letter-spacing:.03em}
+#tpanel label{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;margin:10px 0 4px}
+#tpanel p{font-size:13px;line-height:1.45}
+.slots{display:flex;flex-direction:column;gap:6px}
+.slot{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:1px;padding:9px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line)}
+.slot:active{border-color:var(--red);background:rgba(210,69,58,.18)}
+.slot .sn{font:700 10px var(--cond);letter-spacing:.14em;color:var(--red)}
+.slot b{font:800 16px var(--cond);text-transform:uppercase}
+.slot .mut{font-size:11px}
+.slot.empty b{color:var(--mut)}
+.tset{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tset small{display:block;color:var(--mut);font-size:11px}
+.tog{all:unset;cursor:pointer;width:44px;height:24px;border-radius:12px;background:#333;position:relative;flex:none;transition:background .15s}
+.tog:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#ddd;transition:left .15s}
+.tog.on{background:var(--red)}.tog.on:after{left:23px;background:#fff}
+.tver{position:absolute;right:14px;bottom:10px;font-size:10px;color:#555;letter-spacing:.1em}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mtile{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--line);min-height:54px}
+.mtile b{font:900 italic 17px var(--cond);text-transform:uppercase}
+.mtile span{font-size:11px;color:var(--mut)}
+.mtile:active{border-color:var(--red);background:rgba(210,69,58,.18)}
+.mtile:first-child{border-color:rgba(210,69,58,.6);background:linear-gradient(135deg,rgba(210,69,58,.35),rgba(210,69,58,.08))}
+</style>
 </head>
 <body class="home">
 <canvas id="gymc"></canvas>
@@ -251,6 +291,10 @@ tr.me{background:linear-gradient(90deg,rgba(255,77,61,.22),transparent)}
 <div id="veil"></div>
 <aside id="sheet"><div id="shead"><span id="stitle"></span><button class="x" id="sclose">✕</button></div><div id="sbody"></div></aside>
 <div id="modal"></div>
+<div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
+  <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
+  <nav id="tmenu"></nav><section id="tpanel"></section>
+  <div class="tver">v1.5</div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/data.js"></script>

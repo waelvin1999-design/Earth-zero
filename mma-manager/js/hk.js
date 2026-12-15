@@ -8,7 +8,7 @@ const HK = (() => {
   const BI = {}; H.bones.forEach((b, i) => BI[b] = i);
   const HP = H.head.map(h => new T.Vector3(h[0], h[1], h[2]));
   const K = 1.8 / H.height;
-  let G = {}, MA = null, MB = null, MC = null;
+  let G = {}, MA = null, MB = null, MC = null, MD = null;
 
   function arr(buf, name) {
     const [off, n, dt] = H.meta[name];
@@ -52,9 +52,11 @@ const HK = (() => {
     try {
       const bin = Uint8Array.from(atob(H.bin), c => c.charCodeAt(0));
       const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      G.body = geo(buf, 'b_', H.morphs, true); G.eyes = geo(buf, 'e_'); G.shorts = geo(buf, 's_', H.sub); G.gloves = geo(buf, 'g_', H.sub);
-      for (const g of Object.values(G)) g._shared = true;
-      [MA, MB, MC] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC)]);
+      G.body = geo(buf, 'b_', H.morphs, true); G.eyes = geo(buf, 'e_', H.morphs); G.shorts = geo(buf, 's_', H.sub); G.gloves = geo(buf, 'g_', H.sub);
+      for (const g of [G.body, G.eyes, G.shorts, G.gloves]) g._shared = true;
+      { const P = G.eyes.attributes.position.array, ms = G.eyes.morphAttributes.position; G.eyeMD = ms.map(m => H.eyes.map(e => { const a = [0, 0, 0]; let n = 0; for (let i = 0; i < P.length / 3; i++) if (Math.sign(P[i * 3]) === Math.sign(e[0])) { for (let c = 0; c < 3; c++) a[c] += m.array[i * 3 + c]; n++; } return a.map(v => v / Math.max(1, n)); })); }
+      G.sc = new Uint8Array(arr(buf, 'b_sc')); G.bd = new Uint8Array(arr(buf, 'b_bd'));
+      [MA, MB, MC, MD] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC), imgData(H.maskD)]);
       H.bin = null;
       kit.ready = true; kit.cbs.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } });
     } catch (e) { console.error('human load failed', e); kit.ok = false; }
@@ -63,26 +65,58 @@ const HK = (() => {
   // ---- skin texture compositing (cached per look) ----
   const texCache = new Map();
   const hex = c => { const o = new T.Color(c); return [o.r * 255, o.g * 255, o.b * 255]; };
-  function skinTex(look) {
-    const key = [look.skin, look.hair, look.hs, look.beard].join('|');
+  const hash = s => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const sst = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  // fill in hairstyle / beard / tattoo / eye colour deterministically for any look (old saves, NPCs)
+  function fillLook(look, fid) {
+    if (look.hs != null && look.bs != null && look.tat != null && look.eye) return look;
+    const q = rng(hash(fid || look.skin + look.hair)), dk = 1 - new T.Color(look.skin).getHSL({}).l;
+    if (look.hs == null && dk > .5 && new T.Color(look.hair || '#222').getHSL({}).l > .25) look.hair = ['#1b1410', '#222', '#2a1a10'][Math.floor(q() * 3)];
+    if (look.hs == null) look.hs = look.bald ? (q() < .6 ? 0 : 1) : dk > .55 ? [1, 1, 2, 4, 4, 7, 0, 6][Math.floor(q() * 8)] : [1, 2, 2, 3, 3, 5, 6, 8, 1, 2][Math.floor(q() * 10)];
+    if (look.bs == null) look.bs = look.beard ? [1, 2, 2, 3, 4, 5][Math.floor(q() * 6)] : q() < .35 ? 1 : 0;
+    if (look.tat == null) { const t = q(); look.tat = t < .45 ? 0 : t < .6 ? 1 : t < .72 ? 2 : t < .82 ? 4 : t < .92 ? 3 : 7; look.tsd = Math.floor(q() * 1e6); }
+    if (!look.eye) look.eye = dk < .35 && q() < .45 ? ['#4b6f8f', '#5e7d4a', '#6c8aa8', '#7a6a42'][Math.floor(q() * 4)] : ['#3b2a1e', '#2a1d14', '#4a3222'][Math.floor(q() * 3)];
+    return look;
+  }
+  kit.fillLook = fillLook;
+  function skinTex(look, cav) {
+    const key = [look.skin, look.hair, look.hs, look.bs, look.tat, look.tsd, cav].join('|');
     if (texCache.has(key)) return texCache.get(key);
     const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
     const x = cv.getContext('2d'), id = x.createImageData(S, S), d = id.data;
     const sk = hex(look.skin), hr = hex(look.hair || '#222');
     const lum = (sk[0] * .3 + sk[1] * .59 + sk[2] * .11) / 255;
-    const hs = look.hs ?? 2, hairA = [.12, .55, .9, .88, .9, .9][hs] ?? .9, beardA = look.beard ? .62 : .14;
+    const hs = look.hs, hairA = [.12, .8, .92, .95, .95, .25, .9, .95, .95][hs] ?? .9;
+    const bs = look.bs, beardA = [0, .35, .75, .95, 0, .3][bs] || 0, gtA = bs === 4 || bs === 5 ? .92 : 0;
     const brow = hex(new T.Color(look.hair || '#222').multiplyScalar(lum > .5 ? .7 : .5));
+    const tq = rng(look.tsd || 1), k1 = 30 + tq() * 50, k2 = 20 + tq() * 40, k3 = 25 + tq() * 45, k4 = 15 + tq() * 30, tat = look.tat || 0;
+    const ink = [28, 34, 46], inkA = .78 - lum * .1;
+    const cs = cav;
     let seed = 1;
     for (let i = 0; i < S * S; i++) {
       const o = i * 4;
       seed = (seed * 16807) % 2147483647; const nz = seed / 2147483647;
       let r = sk[0], g = sk[1], b = sk[2]; { const L = r * .3 + g * .59 + b * .11; r += (L - r) * .18; g += (L - g) * .18; b += (L - b) * .1; }
       const v = .97 + nz * .05; r *= v; g *= v; b *= v;
+      // muscle definition: concave = darker, convex = slightly lighter
+      const c = MC[o + 1] / 255 - .5 + .07, sh = 1 - c * cs * 1.4; r *= sh; g *= sh * .99; b *= sh * .98;
       const lips = MA[o] / 255 * .55; r += (sk[0] * .78 + 20 - r) * lips; g += (sk[1] * .5 - g) * lips; b += (sk[2] * .52 - b) * lips;
       const lid = MB[o + 2] / 255 * .25; r *= 1 - lid * .3; g *= 1 - lid * .35; b *= 1 - lid * .3;
       const ar = MB[o + 1] / 255 * .6; r += (sk[0] * .62 - r) * ar; g += (sk[1] * .45 - g) * ar; b += (sk[2] * .42 - b) * ar;
       const nl = MB[o] / 255 * .55; r += (235 - r) * nl * .5; g += (200 - g) * nl * .5; b += (190 - b) * nl * .5;
-      const sc = MA[o + 1] / 255 * hairA * (.7 + nz * .45), bd = MA[o + 2] / 255 * beardA * (.55 + nz * .6), bw = MC[o] / 255 * .9 * (.6 + nz * .5);
+      if (tat) {
+        const reg = ((tat & 1) ? MD[o] : 0) + ((tat & 2) ? MD[o + 1] : 0) + ((tat & 4) ? MD[o + 2] : 0);
+        if (reg > 60) {
+          const u = (i % S) / S, w = Math.floor(i / S) / S;
+          const f = Math.sin(u * k1 + Math.sin(w * k2) * 3) * Math.sin(w * k3 + Math.sin(u * k4) * 2.5);
+          const af = Math.abs(f), a = ((look.tsd & 1) ? sst(.3, .34, af) - sst(.4, .44, af) + sst(.7, .74, af) : sst(.5, .56, af)) * sst(60, 160, reg) * inkA;
+          r += (ink[0] - r) * a; g += (ink[1] - g) * a; b += (ink[2] - b) * a;
+        }
+      }
+      let scA = hairA;
+      if (hs === 7) { const u = (i % S) / S; scA *= .55 + .45 * Math.sin(u * 260) ** 2; }
+      const sc = MA[o + 1] / 255 * scA * (.7 + nz * .45), bd = Math.max(MA[o + 2] / 255 * beardA, MC[o + 2] / 255 * gtA) * (.55 + nz * .6), bw = MC[o] / 255 * .9 * (.6 + nz * .5);
       const ha = Math.min(1, Math.max(sc, bd));
       r += (hr[0] - r) * ha; g += (hr[1] - g) * ha; b += (hr[2] - b) * ha;
       const ba = Math.min(1, bw); r += (brow[0] - r) * ba; g += (brow[1] - g) * ba; b += (brow[2] - b) * ba;
@@ -93,15 +127,61 @@ const HK = (() => {
     if (texCache.size > 40) { const k0 = texCache.keys().next().value; texCache.get(k0).dispose(); texCache.delete(k0); }
     texCache.set(key, t); return t;
   }
+  // ---- hair / beard shells: offset copies of the scalp / jaw triangles ----
+  let strand = null;
+  function strandTex() {
+    if (strand) return strand;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+    x.fillStyle = '#bbb'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) { const l = 140 + Math.random() * 115 | 0; x.strokeStyle = `rgba(${l},${l},${l},.55)`; x.lineWidth = .6 + Math.random(); const px = Math.random() * 256, py = Math.random() * 256; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.random() * 4 - 2, py + 8 + Math.random() * 14); x.stroke(); }
+    strand = new T.CanvasTexture(cv); strand.wrapS = strand.wrapT = T.RepeatWrapping; strand.repeat.set(14, 14); strand.encoding = T.sRGBEncoding;
+    return strand;
+  }
+  function shell(key, wfn) {
+    if (G[key] !== undefined) return G[key];
+    const src = G.body, P = src.attributes.position.array, N = src.attributes.normal.array, nv = P.length / 3;
+    const ez = (H.eyes[0][2] + H.eyes[1][2]) / 2, ey = (H.eyes[0][1] + H.eyes[1][1]) / 2;
+    const tk = new Float32Array(nv);
+    for (let i = 0; i < nv; i++) tk[i] = wfn(i, P[i * 3], P[i * 3 + 1] - ey, P[i * 3 + 2] - ez);
+    const idx = src.index.array, map = new Int32Array(nv).fill(-1), keep = [], tri = [];
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+      if (tk[a] <= 0 && tk[b] <= 0 && tk[c] <= 0) continue;
+      for (const v of [a, b, c]) { if (map[v] < 0) { map[v] = keep.length; keep.push(v); } tri.push(map[v]); }
+    }
+    if (!tri.length) return (G[key] = null);
+    const g = new T.BufferGeometry(), n = keep.length;
+    const cp = (attr, sz, off) => { const A = new attr.array.constructor(n * sz); keep.forEach((v, j) => { for (let c = 0; c < sz; c++) A[j * sz + c] = attr.array[v * sz + c] + (off ? off(v, c) : 0); }); return new T.BufferAttribute(A, sz); };
+    g.setAttribute('position', cp(src.attributes.position, 3, (v, c) => N[v * 3 + c] * Math.max(0, tk[v])));
+    g.setAttribute('normal', cp(src.attributes.normal, 3)); g.setAttribute('uv', cp(src.attributes.uv, 2));
+    g.setAttribute('skinIndex', cp(src.attributes.skinIndex, 4)); g.setAttribute('skinWeight', cp(src.attributes.skinWeight, 4));
+    g.setIndex(tri);
+    g.morphAttributes.position = src.morphAttributes.position.map(m => cp(m, 3)); g.morphTargetsRelative = true;
+    g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6; g._shared = true;
+    return (G[key] = g);
+  }
+  const HAIRW = {
+    2: (s, x, y, z) => .006 + .006 * sst(.03, .1, y),
+    3: (s, x, y, z) => .004 + .03 * sst(.04, .11, y) * sst(-.09, .0, z),
+    4: (s, x, y, z) => .035 + .02 * sst(.03, .12, y),
+    5: (s, x, y, z) => Math.abs(x) < .028 ? .045 * (1 - sst(.012, .028, Math.abs(x))) * sst(.0, .06, y) + .002 : -1,
+    6: (s, x, y, z) => .008, 7: (s, x, y, z) => .003, 8: (s, x, y, z) => .01 + .004 * sst(.04, .1, y),
+  };
+  function hairGeo(hs) { const f = HAIRW[hs]; if (!f) return null; return shell('hair' + hs, (i, x, y, z) => { const s = G.sc[i] / 255; return s < .12 ? -1 : f(s, x, y, z) * sst(.12, .55, s); }); }
+  function beardGeo(bs) {
+    if (bs !== 2 && bs !== 3 && bs !== 4) return null;
+    return shell('beard' + bs, (i, x, y, z) => { let s = G.bd[i] / 255; if (bs === 4) s *= sst(.03, .017, Math.abs(x)); return s < .2 ? -1 : (bs === 3 ? .008 : .0035) * sst(.2, .6, s); });
+  }
 
   // ---- build a human for a procedural rig ----
-  const hash = s => [...String(s)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
   function attach(c, look, o) {
     const hk = new T.Group(); hk.scale.setScalar(K); c.root.add(hk);
     const bones = H.bones.map(() => new T.Bone());
     H.bones.forEach((n, i) => { const p = H.parent[i]; const h = HP[i]; if (p >= 0) { bones[i].position.copy(h).sub(HP[p]); bones[p].add(bones[i]); } else bones[i].position.copy(h); });
     const rootB = bones.filter((b, i) => H.parent[i] < 0);
-    const skinM = new T.MeshPhysicalMaterial({ map: skinTex(look), roughness: .5, clearcoat: .12, clearcoatRoughness: .45 });
+    fillLook(look, o.fid);
+    const mus0 = o.mus ?? .45, fat0 = o.fat ?? .22, cav = Math.round(Math.max(.15, Math.min(1.1, .25 + mus0 * 1.3 - fat0 * 1.6)) * 4) / 4;
+    const skinM = new T.MeshPhysicalMaterial({ map: skinTex(look, cav), roughness: .52, clearcoat: .1, clearcoatRoughness: .5, sheen: .25, sheenColor: new T.Color(look.skin).multiplyScalar(.5) });
     const body = new T.SkinnedMesh(G.body, skinM);
     rootB.forEach(b => body.add(b)); body.updateMatrixWorld(true);
     const skel = new T.Skeleton(bones); body.bind(skel);
@@ -112,12 +192,24 @@ const HK = (() => {
     const shorts = add(G.shorts, [new T.MeshStandardMaterial({ color: shc, roughness: .7, side: T.DoubleSide }), new T.MeshStandardMaterial({ color: dark ? '#141414' : '#ececec', roughness: .6, side: T.DoubleSide })]);
     const gc = o.noGloves ? '#f1f1f1' : (o.gloves || '#b3261e');
     const gloves = add(G.gloves, [new T.MeshStandardMaterial({ color: gc, roughness: o.noGloves ? .9 : .45 }), new T.MeshStandardMaterial({ color: o.noGloves ? '#e8e8e8' : '#1b1b1b', roughness: .6 })]);
+    const hairM = new T.MeshStandardMaterial({ color: new T.Color(look.hair || '#222').multiplyScalar(.85), map: strandTex(), roughness: .78 });
+    const hg = hairGeo(look.hs), bg = beardGeo(look.bs), hairParts = [];
+    if (hg) hairParts.push(add(hg, hairM)); if (bg) hairParts.push(add(bg, hairM));
     for (const p of parts) { p.castShadow = true; p.receiveShadow = true; p.frustumCulled = false; hk.add(p); }
     // irises
-    const hb = bones[BI.head], iris = new T.MeshStandardMaterial({ color: look.eye || '#3b2a1e', roughness: .15 }), pup = new T.MeshBasicMaterial({ color: '#050505' });
-    for (const e of H.eyes) {
+    const hb = bones[BI.head], iris = new T.MeshStandardMaterial({ color: look.eye || '#3b2a1e', roughness: .15 });
+    if (look.hs === 6 || look.hs === 8) { // bun / ponytail
+      let top = -9, back = 9; const P = G.body.attributes.position.array; for (let i = 0; i < G.sc.length; i++) if (G.sc[i] > 200) { top = Math.max(top, P[i * 3 + 1]); back = Math.min(back, P[i * 3 + 2]); }
+      const hm = new T.MeshStandardMaterial({ color: hairM.color, map: hairM.map, roughness: .78 });
+      const m = look.hs === 6 ? new T.Mesh(new T.SphereGeometry(.034, 14, 10), hm) : new T.Mesh(new T.CapsuleGeometry(.022, .16, 4, 10), hm);
+      if (look.hs === 6) m.position.set(0, top - .035, back + .035); else { m.position.set(0, top - .12, back - .03); m.rotation.x = .35; }
+      m.position.sub(HP[BI.head]); m.castShadow = true; hb.add(m);
+    }
+    const pup = new T.MeshBasicMaterial({ color: '#050505' });
+    const irisM = [];
+    for (const [j, e] of H.eyes.entries()) {
       const ic = new T.Mesh(new T.CircleGeometry(H.eyeR * .5, 16), iris); ic.position.set(e[0], e[1], e[2] + H.eyeR * .93).sub(HP[BI.head]); hb.add(ic);
-      const pc = new T.Mesh(new T.CircleGeometry(H.eyeR * .2, 12), pup); pc.position.copy(ic.position); pc.position.z += .0004; hb.add(pc);
+      const pc = new T.Mesh(new T.CircleGeometry(H.eyeR * .2, 12), pup); pc.position.copy(ic.position); pc.position.z += .0004; hb.add(pc); irisM.push([ic, pc, j, ic.position.clone()]);
     }
     // body shape morphs
     const mus = o.mus ?? .45, fat = o.fat ?? .22;
@@ -125,11 +217,17 @@ const HK = (() => {
     const gm = {}; const a = Math.abs(mu), b = Math.abs(wt), mk = mu < 0 ? 'min' : 'max', wk = wt < 0 ? 'min' : 'max';
     gm[`${mk}_ave`] = a * (1 - b); gm[`ave_${wk}`] = (1 - a) * b; gm[`${mk}_${wk}`] = a * b;
     const setM = (mesh, keys, vals) => { mesh.morphTargetInfluences = keys.map(k => vals[k] || 0); };
-    const hv = hash(o.fid || look.skin + look.hair), r = i => ((hv >>> (i * 3)) % 97) / 96 * 2 - 1;
+    const hv = hash(o.fid || look.skin + look.hair), q = rng(hv), rv = [...Array(40)].map(() => q() * 2 - 1), r = i => rv[i];
     const cty = o.cty || '', dk = 1 - (new T.Color(look.skin).getHSL({}).l);
     const fv = { ...gm, afr: Math.max(0, Math.min(1, (dk - .55) * 3)), asn: ['JPN', 'KOR', 'CHN'].includes(cty) ? .9 : 0,
-      square: r(1) * .6, oval: r(2) * .4, chin: r(3) * .5, jaw: .2 + r(4) * .4, nose: r(5) * .5, cheek: r(6) * .5, brow: .3 + r(7) * .3, lips: r(8) * .3, age: Math.max(0, ((o.age || 25) - 30) / 14) };
-    setM(body, H.morphs, fv); setM(shorts, H.sub, gm); setM(gloves, H.sub, gm);
+      square: r(1) * .6, oval: r(2) * .4, chin: r(3) * .5, jaw: .2 + r(4) * .4, nose: r(5) * .5, cheek: r(6) * .5, brow: .3 + r(7) * .3, lips: r(8) * .3, age: Math.max(0, ((o.age || 25) - 30) / 14),
+      [['round', 'rect', 'diamond', 'tri'][Math.floor((r(9) + 1) * 1.999)]]: .3 + (r(10) + 1) * .3,
+      hump: r(11) * .6, nvol: r(12) * .5, nlen: r(13) * .5, flare: r(14) * .5 + (dk > .55 ? .3 : 0), ears: r(15) * .5, eyes: r(16) * .35, eyeup: r(17) * .4,
+      lipv: r(18) * .4 + (dk > .55 ? .3 : 0), fhead: r(19) * .5,
+      neck: Math.max(0, mu) * .7 + r(20) * .2, vshape: Math.max(0, mu) * .7 + r(21) * .15, pecs: Math.max(0, mu) * .6, lats: Math.max(0, mu) * .5, abs: Math.max(0, Math.min(1, mu - wt * 1.2)) * .8 };
+    setM(body, H.morphs, fv); setM(shorts, H.sub, gm); setM(gloves, H.sub, gm); for (const hp of hairParts) setM(hp, H.morphs, fv);
+    const eyeMesh = parts[1]; setM(eyeMesh, H.morphs, fv);
+    irisM.forEach(([ic, pc, j, base]) => { const d = [0, 0, 0]; H.morphs.forEach((k, mi) => { const w = fv[k] || 0; if (w) for (let c = 0; c < 3; c++) d[c] += G.eyeMD[mi][j][c] * w; }); ic.position.copy(base).add(new T.Vector3(...d)); pc.position.copy(ic.position); pc.position.z += .0004; });
     // fists
     const fist = (side) => {
       for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) for (let s = 1; s <= 3; s++) {

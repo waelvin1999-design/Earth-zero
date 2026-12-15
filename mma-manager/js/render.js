@@ -351,10 +351,10 @@ function animEvent(v, e) {
     case 'move': setPose(v, 0, 'guard', C - 70 + rf(-20, 20)); setPose(v, 1, 'guard', C + 70 + rf(-20, 20)); return [];
     case 'strike': {
       if (v.tp[a] === POSES.bottom || v.tp[a] === POSES.top) groundPos(v, -1);
-      setPose(v, a, e.kind, v.x[a] + v.fc[a] * 22);
+      { const RNG = { jab: 50, cross: 48, hook: 40, upper: 34, head: 60, leg: 56, body: 58, knee: 30 }[e.kind] || 46; setPose(v, a, e.kind, v.x[d] - v.fc[a] * (e.land ? RNG : RNG + 14)); }
       if (e.land) {
         const zone = ['leg'].includes(e.kind) ? 'leg' : e.kind === 'body' ? 'body' : 'head';
-        return [[140, () => { setPose(v, d, e.kd ? 'ko' : 'hit', v.x[d] + v.fc[a] * (e.crit ? 30 : 10)); spark(v, d, zone, e.crit); if (e.crit) v.shake = 12; }], [420, () => { if (!e.kd) base(); }]];
+        return [[130, () => { setPose(v, d, e.kd ? 'ko' : 'hit', v.x[d] + v.fc[a] * (e.crit ? 30 : 12)); spark(v, d, zone, e.crit, a, e.kind); if (e.crit) v.shake = 12; }], [460, () => { if (!e.kd) base(); }]];
       }
       return [[120, () => setPose(v, d, 'slip')], [380, base]];
     }
@@ -363,13 +363,14 @@ function animEvent(v, e) {
       setPose(v, a, 'shoot', v.x[d] - v.fc[a] * 25);
       if (e.ok) return [[350, () => groundPos(v, a)]];
       return [[220, () => setPose(v, d, 'sprawl')], [520, base]];
-    case 'gnp': groundPos(v, a); setPose(v, a, 'gnpUp'); return [[200, () => { setPose(v, a, 'gnpDn'); if (e.land) spark(v, d, 'ground', false); }], [450, () => setPose(v, a, 'top')]];
+    case 'gnp': groundPos(v, a); setPose(v, a, 'gnpUp'); return [[200, () => { setPose(v, a, 'gnpDn'); if (e.land) spark(v, d, 'ground', false, a, 'gnp'); }], [450, () => setPose(v, a, 'top')]];
     case 'sub': v.sub = { t: e.sub, a, ok: e.ok }; if (e.pos === 'ground' || e.ok) { groundPos(v, e.top >= 0 ? e.top : a); if (e.top === a) setPose(v, a, 'subTop'); } return [];
     case 'ctrl': groundPos(v, e.top); return [];
     case 'up': return [[50, base]];
     case 'ko':
       setPose(v, a, e.kind === 'gnp' ? 'gnpDn' : (POSES[e.kind] ? e.kind : 'hook'), v.x[a] + v.fc[a] * 22);
-      return [[150, () => { setPose(v, d, 'ko', v.x[d] + v.fc[a] * 30); spark(v, d, 'head', true); v.shake = 18; }], [900, () => setPose(v, a, 'win')]];
+      if (e.kind !== 'gnp') v.tx[a] = v.x[d] - v.fc[a] * 44;
+      return [[150, () => { setPose(v, d, 'ko', v.x[d] + v.fc[a] * 30); spark(v, d, 'head', true, a, e.kind, true); v.shake = 18; }], [900, () => setPose(v, a, 'win')]];
     case 'end': if (e.winner >= 0) { setPose(v, e.winner, 'win'); if (v.tp[1 - e.winner] !== POSES.ko) setPose(v, 1 - e.winner, 'sad'); } v.banner = { t: e.winner >= 0 ? v.F[e.winner].last.toUpperCase() + ' WINS' : 'DRAW', life: 99 }; return [];
   }
   return [];
@@ -380,7 +381,8 @@ function groundPos(v, top) {
   const b = 1 - top;
   setPose(v, b, 'bottom', C); setPose(v, top, 'top', C + v.fc[b] * 34);
 }
-function spark(v, i, zone, big) {
+function spark(v, i, zone, big, a, kind, ko) {
+  v.hit3 = { d: i, a: a ?? 1 - i, zone, big: !!big, kind, ko: !!ko };
   const yOff = { head: -100, body: -60, leg: -25, ground: -20 }[zone];
   for (let k = 0; k < (big ? 18 : 8); k++) v.sparks.push({ x: v.x[i], y: FGY + yOff * 1.5, vx: rf(-4, 4), vy: rf(-5, 2), life: rf(.3, .7), c: big ? '#ffd36e' : '#fff' });
   if (big) v.sparks.push({ x: v.x[i], y: FGY + yOff * 1.5, ring: 1, life: .5 });

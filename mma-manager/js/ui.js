@@ -227,9 +227,14 @@ function vGoals() {
   return `<p class="mut">${done.length}/${GOALS.length} milestones complete. Each pays cash and/or reputation.</p><div class="grid">${GOALS.map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp">${done.includes(g.id) ? '✅' : '🎯'} ${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p></div>`).join('')}</div>`;
 }
 function vMenu() {
-  return `<div class="grid"><div class="card"><h3>How to play</h3><p class="mut">Each week set every fighter's training focus and diet, accept fight offers, then hit <b>Next Week</b>. Kids 12-15 train and enter grappling tournaments; at 16 they can fight amateur; at 18 semi-pro, then turn pro. Wins build hype and gym rep, which bring contracts from bigger promotions, rankings and title shots. Hard sparring builds Fight IQ fast but injures people. Watch fatigue: rest and recovery facilities matter. Eight weeks in debt and the bank takes the gym.</p></div>
-  <div class="card"><h3>Save</h3><p class="mut">Autosaves every week on this phone. Back up with a save code:</p><button data-export>Show save code</button><textarea id="savebox" rows="3" style="margin-top:6px" placeholder="Paste a save code to load it"></textarea><div class="row" style="margin-top:6px"><button class="sm" data-copy>Copy</button><button class="sm" data-import>Load code</button></div></div>
-  <div class="card"><h3>New career</h3><input id="newname" placeholder="Gym name" value="Iron Will MMA"><select id="newcountry">${Object.entries(COUNTRY_N).map(([k, n]) => `<option value="${k}" ${k === 'ENG' ? 'selected' : ''}>${n}</option>`).join('')}</select><div class="row" style="margin-top:8px"><button class="pri" data-new>Start new career</button></div><p class="mut">Erases the current save.</p></div></div>`;
+  return `<div class="mgrid">
+  <button class="mtile" data-tquit><b>Save & exit</b><span>Back to the main menu</span></button>
+  <button class="mtile" data-msave><b>Save now</b><span>Slot ${G.slot || 1} · autosaves weekly</span></button>
+  <button class="mtile" data-tquit="load"><b>Load career</b><span>Switch save slot</span></button>
+  <button class="mtile" data-tquit="set"><b>Settings</b><span>Sound & graphics</span></button>
+  <button class="mtile" data-tquit="new"><b>New career</b><span>Pick an empty or used slot</span></button>
+  <button class="mtile" data-tquit="help"><b>How to play</b><span>The basics</span></button></div>
+  <div class="card" style="margin-top:10px"><h3>Backup code</h3><p class="mut">Copy your career to another phone.</p><button class="sm" data-export>Show save code</button><textarea id="savebox" rows="3" style="margin-top:6px" placeholder="Paste a save code to load it"></textarea><div class="row" style="margin-top:6px"><button class="sm" data-copy>Copy</button><button class="sm" data-import>Load code</button></div></div>`;
 }
 
 // ---------- Input ----------
@@ -266,6 +271,8 @@ document.addEventListener('click', e => {
   if ('export' in d) { $('#savebox').value = exportSave(); return; }
   if ('copy' in d) { navigator.clipboard?.writeText($('#savebox').value).then(() => toast('Copied'), () => { $('#savebox').select(); toast('Select and copy manually'); }); return; }
   if ('import' in d) { try { importSave($('#savebox').value); toast('Save loaded'); closeSheet(); } catch (er) { toast('That code is not a valid save'); } return; }
+  if ('tquit' in d) { save(); closeSheet(); showTitle(d.tquit || undefined); return; }
+  if ('msave' in d) { save(); toast('Saved to slot ' + (G.slot || 1)); return; }
   if ('new' in d) { confirmBox('Start a new career? Your current save will be lost.', () => { newGame($('#newname').value.trim() || 'Iron Will MMA', $('#newcountry').value); closeSheet(); showPicker(); }); return; }
 });
 $('#sclose').onclick = closeSheet; $('#veil').onclick = closeSheet;
@@ -464,13 +471,51 @@ window.androidBack = () => {
   if (mode !== 'home') { mode = 'home'; render(); return true; }
   return false;
 };
+// ---------- Title screen ----------
+let titleOn = false;
+const CTY_OPTS = sel => Object.entries(COUNTRY_N).map(([k, n]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('');
+function slotCard(n, act) {
+  const s = slotInfo(n);
+  if (!s) return `<button class="slot empty" data-tslot="${n}" data-act="${act}"><span class="sn">SLOT ${n}</span><b>Empty</b><span class="mut">${act === 'new' ? 'Start a new career here' : '—'}</span></button>`;
+  return `<button class="slot" data-tslot="${n}" data-act="${act}"><span class="sn">SLOT ${n} · ${esc(COUNTRY_N[s.cty] || '')}</span><b>${esc(s.gym)}</b><span class="mut">${dateStr(s.t)} · ${s.n} fighter${s.n === 1 ? '' : 's'}${s.rec ? ` · ${s.rec.w}-${s.rec.l}-${s.rec.d}` : ''}</span><span class="mut">${s.best ? 'Top: ' + esc(s.best) : 'No fighters yet'}</span></button>`;
+}
+function titlePanel(p) {
+  const tp = $('#tpanel'); const last = +(localStorage.getItem('mmaLastSlot') || 1), cont = slotInfo(last);
+  $('#tmenu').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tm === p));
+  if (p === 'new') tp.innerHTML = `<h3>New career</h3><label>Gym name</label><input id="tgn" value="Iron Will MMA" maxlength="28"><label>Country</label><select id="tgc">${CTY_OPTS('ENG')}</select><label>Save slot</label><div class="slots">${[1, 2, 3].map(n => slotCard(n, 'new')).join('')}</div>`;
+  else if (p === 'load') tp.innerHTML = `<h3>Load career</h3><div class="slots">${[1, 2, 3].map(n => slotCard(n, 'load')).join('')}</div><p class="mut" style="margin-top:10px">Hold a slot's delete button to wipe it.</p><div class="row">${[1, 2, 3].map(n => slotInfo(n) ? `<button class="sm" data-tdel="${n}">Delete slot ${n}</button>` : '').join('')}</div>`;
+  else if (p === 'set') { const sfx = localStorage.getItem('mmaSfx') !== '0', hk = localStorage.getItem('mmaHK') !== '0', lo = localStorage.getItem('mmaGfx') === 'lo';
+    tp.innerHTML = `<h3>Settings</h3><div class="tset"><span>Sound effects<small>Punch impacts and crowd noise</small></span><button class="tog ${sfx ? 'on' : ''}" data-tset="mmaSfx"></button></div><div class="tset"><span>Realistic fighters<small>Turn off on slower phones</small></span><button class="tog ${hk ? 'on' : ''}" data-tset="mmaHK"></button></div><div class="tset"><span>Performance mode<small>Lower resolution, faster frame rate</small></span><button class="tog ${lo ? 'on' : ''}" data-tset="mmaGfx"></button></div><p class="mut">Graphics changes apply after restarting the app.</p>`; }
+  else if (p === 'help') tp.innerHTML = `<h3>How to play</h3><p>You run a fight gym. Each week: <b>train</b> every fighter (tap Train), accept or negotiate <b>fight offers</b>, then <b>Advance</b>.</p><p>Fighters start as amateurs (16+), move to semi-pro and pro at 18. Wins build hype and fans, which earn bigger promotions, sponsors and title shots.</p><p>Hire coaches and scouts, upgrade the gym, and watch the bank balance — eight weeks in debt and the bank takes the gym.</p>`;
+  else tp.innerHTML = cont ? `<h3>Continue</h3>${slotCard(last, 'load')}` : `<h3>Welcome</h3><p>Start a new career to open your first gym.</p>`;
+}
+function showTitle(p) {
+  titleOn = true; sheet = null; closeModal(); $('#title').classList.add('on');
+  const cont = slotInfo(+(localStorage.getItem('mmaLastSlot') || 1));
+  $('#tmenu').innerHTML = `${cont ? `<button data-tm="cont"><b>Continue</b><span>${esc(cont.gym)} · ${dateStr(cont.t)}</span></button>` : ''}<button data-tm="new"><b>New Career</b><span>Open a new gym</span></button><button data-tm="load"><b>Load Career</b><span>Three save slots</span></button><button data-tm="set"><b>Settings</b><span>Sound & graphics</span></button><button data-tm="help"><b>How to Play</b><span>The basics</span></button>`;
+  titlePanel(p || (cont ? 'cont' : 'new'));
+}
+function hideTitle() { titleOn = false; $('#title').classList.remove('on'); render(); }
+function startCareer(slot) {
+  const nm = ($('#tgn').value || '').trim() || 'Iron Will MMA', cty = $('#tgc').value;
+  NOSAVE = true; G = { nextId: 1, t: 1, fac: {}, coaches: {} }; newGame(nm, cty); G.slot = slot; NOSAVE = false; G.gymName = nm; G.country = cty;
+  genPicks(); refreshRecruits(); G.log[0].text = `Welcome to ${G.gymName}. Rent is due every week — build the gym, build the fighters.`; save();
+  hideTitle(); showPicker();
+}
+function loadCareer(n) { if (!load(n)) return; NOSAVE = false; careerFix(); localStorage.setItem('mmaLastSlot', n); hideTitle(); if (G.picks) setTimeout(showPicker, 50); }
+document.addEventListener('click', e => {
+  if (!titleOn) return;
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.tm) { if (d.tm === 'cont' && e.target.closest('#tmenu')) { loadCareer(+(localStorage.getItem('mmaLastSlot') || 1)); return; } titlePanel(d.tm); return; }
+  if (d.tslot) { const n = +d.tslot; if (d.act === 'load') { if (slotInfo(n)) loadCareer(n); return; }
+    if (slotInfo(n)) confirmBox(`Overwrite slot ${n} (${slotInfo(n).gym})?`, () => startCareer(n)); else startCareer(n); return; }
+  if (d.tdel) { const n = +d.tdel; confirmBox(`Delete slot ${n} (${slotInfo(n).gym}) forever?`, () => { deleteSlot(n); showTitle('load'); }); return; }
+  if (d.tset) { const k = d.tset, on = b.classList.toggle('on'); localStorage.setItem(k, k === 'mmaGfx' ? (on ? 'lo' : 'hi') : (on ? '1' : '0')); return; }
+});
 // ---------- Boot ----------
-if (!load() || !G || !G.fighters) {
-  G = { nextId: 1, t: 1, fac: {}, coaches: {} };
-  newGame('Iron Will MMA');
-  modal(`<h2 style="font-size:28px">MMA MANAGER</h2><p>You've just rented a tiny lock-up unit — room for six people on the mats and three signed fighters. Pick your first from six hopefuls, train them every week, hire coaches and scouts — and keep paying the rent.</p><p class="mut">Build the gym, recruit talent with real natural gifts, develop them from youth to amateur to pro, and climb all the way to the Apex Fighting Championship. Fighters get hurt, age and decline — it's a long road.</p><label class="mut">Name your gym</label><input id="gn" value="Iron Will MMA"><label class="mut">Country</label><select id="gc">${Object.entries(COUNTRY_N).map(([k, n]) => `<option value="${k}" ${k === 'ENG' ? 'selected' : ''}>${n}</option>`).join('')}</select><div class="row" style="margin-top:10px"><span class="sp"></span><button class="pri" id="startg">OPEN THE DOORS</button></div>`);
-  $('#startg').onclick = () => { G.gymName = $('#gn').value.trim() || 'Iron Will MMA'; G.country = $('#gc').value; genPicks(); refreshRecruits(); G.log[0].text = `Welcome to ${G.gymName}. Rent is due every week — build the gym, build the fighters.`; save(); closeModal(); render(); showPicker(); };
-} else { careerFix(); if (G.picks) setTimeout(showPicker, 50); }
+if (load() && G && G.fighters) careerFix();
+else { NOSAVE = true; G = { nextId: 1, t: 1, fac: {}, coaches: {} }; newGame('Iron Will MMA'); }
+showTitle();
 render();
 HK.onReady(() => render());
 const hcv = $('#heroc');
@@ -491,7 +536,8 @@ function gymLabels() {
 }
 (function loop(ts) {
   const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-  if (!fightOn) {
+  if (titleOn) { R3D.ok && R3D.titleRender($('#titlec'), dt); }
+  else if (!fightOn) {
     const f = heroF();
     if (R3D.ok) {
       R3D.gymRender(gcv, dt, mode === 'home');
