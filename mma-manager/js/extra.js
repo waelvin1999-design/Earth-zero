@@ -221,36 +221,65 @@ function showCreator() {
 
 // ---------- Music (synthesised, original loops) ----------
 const Music = (() => {
-  let ac = null, out = null, timer = null, mode = null, step = 0, nextT = 0;
+  let ac = null, out = null, bus = null, timer = null, mode = null, step = 0, nextT = 0, dist = null, nb = null;
   const on = () => localStorage.getItem('mmaMusic') !== '0';
+  // E minor fight groove. bass riff: 16 steps per bar, 1 = hit
   const SONGS = {
-    menu: { bpm: 92, vol: .09, prog: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]] },
-    walk: { bpm: 128, vol: .14, prog: [[50, 53, 57], [50, 53, 57], [46, 50, 53], [48, 52, 55]] },
+    menu: { bpm: 94, vol: .16, roots: [40, 40, 36, 38], riff: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0], kick: [0, 7, 10], snare: [4, 12], stab: [0, 6], lead: 1 },
+    walk: { bpm: 104, vol: .2, roots: [40, 40, 43, 38], riff: [1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0], kick: [0, 3, 7, 10, 11], snare: [4, 12], stab: [0, 3, 6, 10], lead: 2 },
   };
+  const LEAD = [[64, 0], [67, 3], [69, 6], [67, 8], [64, 10], [62, 12], [64, 14]];
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
-  function init() { if (ac) return ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination); } catch (e) { ac = null; } return ac; }
-  function tone(t, f, d, type, g, lp) { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .01); a.gain.exponentialRampToValueAtTime(.0001, t + d); let n = o; if (lp) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl; } n.connect(a).connect(out); o.start(t); o.stop(t + d + .05); }
-  let nb = null; function noise(t, d, g, hp) { if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const x = nb.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), a = ac.createGain(), fl = ac.createBiquadFilter(); s.buffer = nb; fl.type = 'highpass'; fl.frequency.value = hp; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fl).connect(a).connect(out); s.start(t); s.stop(t + d + .02); }
-  function kick(t, g) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .14); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0001, t + .32); o.connect(a).connect(out); o.start(t); o.stop(t + .35); }
+  function curve(k) { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
+  function init() {
+    if (ac) return ac;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
+      out = ac.createGain(); out.gain.value = 0; out.connect(comp).connect(ac.destination);
+      bus = ac.createGain(); bus.connect(out);
+      dist = ac.createWaveShaper(); dist.curve = curve(28); dist.oversample = '2x';
+      const dl = ac.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 2600; const dg = ac.createGain(); dg.gain.value = .5; dist.connect(dl).connect(dg).connect(bus);
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  function noiseBuf() { if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const x = nb.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } return nb; }
+  function env(t, g, a, d) { const e = ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.0001, t + a + d); return e; }
+  function osc(t, f, type, d, dest, g, a = .005, det = 0) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; const e = env(t, g, a, d); o.connect(e).connect(dest); o.start(t); o.stop(t + a + d + .05); }
+  function kick(t, g) {
+    const o = ac.createOscillator(), e = env(t, g, .002, .38); o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(44, t + .11); o.connect(e).connect(bus); o.start(t); o.stop(t + .45);
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), c = env(t, g * .35, .001, .02); s.buffer = noiseBuf(); f.type = 'highpass'; f.frequency.value = 2500; s.connect(f).connect(c).connect(bus); s.start(t); s.stop(t + .05);
+  }
+  function snare(t, g) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = env(t, g, .001, .24); s.buffer = noiseBuf(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = .7; s.connect(f).connect(e).connect(bus); s.start(t, Math.random() * .5); s.stop(t + .3);
+    osc(t, 185, 'triangle', .12, bus, g * .55, .001);
+    const s2 = ac.createBufferSource(), f2 = ac.createBiquadFilter(), e2 = env(t + .01, g * .12, .02, .6); s2.buffer = noiseBuf(); f2.type = 'highpass'; f2.frequency.value = 3000; s2.connect(f2).connect(e2).connect(bus); s2.start(t, Math.random() * .3); s2.stop(t + .7); // room tail
+  }
+  function hat(t, g, open) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = env(t, g, .001, open ? .22 : .035); s.buffer = noiseBuf(); f.type = 'highpass'; f.frequency.value = 8000; s.connect(f).connect(e).connect(bus); s.start(t, Math.random() * .5); s.stop(t + .3); }
+  function bass(t, n, d) { // gritty sub + distorted mid layer
+    osc(t, hz(n), 'sine', d, bus, .5, .004);
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(), e = env(t, .22, .004, d); o.type = 'sawtooth'; o.frequency.value = hz(n); f.type = 'lowpass'; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(320, t + d); o.connect(f).connect(e).connect(dist); o.start(t); o.stop(t + d + .05);
+  }
+  function stab(t, n, d) { for (const [iv, dt] of [[0, -6], [7, 5], [12, -3]]) osc(t, hz(n + iv), 'sawtooth', d, dist, .1, .006, dt); }
   function sched() {
     const S = SONGS[mode]; if (!S) return; const sp = 60 / S.bpm / 4;
-    while (nextT < ac.currentTime + .25) {
-      const t = nextT, s16 = step % 16, bar = Math.floor(step / 16) % 4, ch = S.prog[bar], w = mode === 'walk';
-      if (s16 % 4 === 0 && (w || s16 % 8 === 0 || s16 === 10)) kick(t, w ? .9 : .7);
-      if (s16 === 4 || s16 === 12) noise(t, .18, w ? .5 : .32, 1200);
-      if (s16 % 2 === 0) noise(t, .04, w ? .16 : .1, 7000);
-      if (w && s16 % 2 === 1) noise(t, .03, .06, 9000);
-      if (s16 % 2 === 0) tone(t, hz(ch[0] - 24), sp * 1.8, 'sawtooth', w ? .22 : .16, 420);
-      if (s16 === 0) for (const n of ch) tone(t, hz(n), sp * 15, 'sawtooth', .045, w ? 1600 : 900);
-      if (w ? [0, 3, 6, 10, 12].includes(s16) : [0, 6, 10].includes(s16)) tone(t, hz(ch[(s16 / 2 | 0) % 3] + 12), sp * 2.5, 'square', .03, 2200);
+    while (nextT < ac.currentTime + .3) {
+      const t = nextT, s16 = step % 16, bar = Math.floor(step / 16), root = S.roots[bar % 4], fill = bar % 8 === 7;
+      if (S.kick.includes(s16) || (fill && s16 >= 12 && s16 % 2 === 0)) kick(t, .95);
+      if (S.snare.includes(s16) || (fill && s16 >= 13)) snare(t, fill && s16 > 12 ? .45 : .7);
+      if (s16 % 2 === 0) hat(t, s16 % 4 === 2 ? .09 : .06, s16 === 14 && bar % 2 === 1); else if (mode === 'walk') hat(t, .035);
+      if (S.riff[s16]) bass(t, root, sp * (S.riff[(s16 + 1) % 16] ? 1 : 1.8));
+      if (S.stab.includes(s16) && bar % 4 !== 3) stab(t, root + 12, sp * (s16 === 0 ? 3.2 : 1.6));
+      if (bar % 4 === 2 || (S.lead > 1 && bar % 2 === 1)) for (const [n, st] of LEAD) if (st === s16) { osc(t, hz(n), 'square', sp * 1.8, bus, .028, .01); osc(t, hz(n + 12), 'triangle', sp * 1.8, bus, .02, .01, 4); }
+      if (bar % 16 === 15 && s16 === 0) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = env(t, .0, .01, .01); s.buffer = noiseBuf(); f.type = 'bandpass'; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(6000, t + sp * 16); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + sp * 16); s.loop = true; s.connect(f).connect(g).connect(bus); s.start(t); s.stop(t + sp * 16); } // riser into the next section
       nextT += sp; step++;
     }
   }
   function play(m) {
-    if (!on() || !init()) return; if (ac.state === 'suspended') ac.resume();
+    if (!on() || !init()) return; if (ac.state === 'suspended') try { const r = ac.resume(); r && r.catch && r.catch(() => { }); } catch (e) { }
     if (mode === m && timer) return;
-    mode = m; step = 0; nextT = ac.currentTime + .05;
-    const g = out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(SONGS[m].vol, t + 1.2);
+    mode = m; step = 0; nextT = ac.currentTime + .08;
+    const g = out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(SONGS[m].vol, t + 1);
     clearInterval(timer); timer = setInterval(sched, 60); sched();
   }
   function fade(sec = 1.5) { if (!ac || !timer) return; const g = out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + sec); const tm = timer; setTimeout(() => { if (timer === tm) { clearInterval(timer); timer = null; mode = null; } }, sec * 1000 + 50); }

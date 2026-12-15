@@ -211,6 +211,8 @@ const R3D = (() => {
     squatD: P(squatU, { h: .6, sp: [.5, 0, 0], lH: [-1.5, 0, .35], lK: [1.9, 0, 0], rH: [-1.5, 0, .35], rK: [1.9, 0, 0] }),
     crutch: P(stand, { rK: [1.3, 0, 0], rH: [-.2, 0, .06] }),
     refStop: P(stand, { lS: [-1.5, 0, .3], lE: [-.2, 0, 0], rS: [-1.2, 0, .3], rE: [-.3, 0, 0], sp: [.35, 0, 0], h: .92 }),
+    walkA: P(stand, { lH: [-.38, 0, .04], rH: [.3, 0, .04], lK: [.12, 0, 0], rK: [.5, 0, 0], lS: [.28, 0, .14], rS: [-.32, 0, .14], lE: [-.45, 0, 0], rE: [-.55, 0, 0], sp: [.06, 0, 0], hd: [-.05, 0, 0] }),
+    walkB: P(stand, { lH: [.3, 0, .04], rH: [-.38, 0, .04], lK: [.5, 0, 0], rK: [.12, 0, 0], lS: [-.32, 0, .14], rS: [.28, 0, .14], lE: [-.55, 0, 0], rE: [-.45, 0, 0], sp: [.06, 0, 0], hd: [-.05, 0, 0] }),
     heroG: P(GD, { ry: 0, ch: [0, 0, 0], hd: [-.1, 0, 0], lH: [-.08, 0, .2], rH: [.08, 0, .2], lK: [.2, 0, 0], rK: [.25, 0, 0], lS: [-.5, 0, .38], rS: [-.5, 0, .38], lE: [-2.2, 0, 0], rE: [-2.2, 0, 0] }),
   };
   const JN = ['sp', 'ch', 'hd', 'lS', 'lE', 'rS', 'rE', 'lH', 'lK', 'rH', 'rK'];
@@ -696,7 +698,7 @@ const R3D = (() => {
     const dj = grp(scene, [8, 0, -9]); mesh(GEO.box, mat('#111', .5), [0, .55, 0], [3, 1.1, 1], dj); mesh(GEO.box, neon('#2fd6ff'), [0, 1.12, .5], [3, .05, .04], dj, false);
     mesh(GEO.box, banner(promo, '#0e0b12', '#ff2fa0'), [0, 5.6, -10.8], [7, 1, .05], scene, false);
     cageside(scene, 1);
-    return crowd(scene, ringPts(6.4, 4, .7, 0, .62, 1, .25).map(p => (p[1] = -.15, p)), true);
+    return crowd(scene, ringPts(6.4, 4, .7, 0, .62, 1, .25).filter(AISLE).map(p => (p[1] = -.15, p)), true);
   }
   const P_col = promo => (PROMOS.find(p => p.n === promo) || { col: '#e8c547' }).col;
   function venueArena(scene, promo, tier) {
@@ -717,13 +719,87 @@ const R3D = (() => {
     }
     cageside(scene, 3);
     // LED ribbon around the bowl and hanging banners
-    const led = new T.Mesh(new T.CylinderGeometry(7.4, 7.4, .35, 64, 1, true), new T.MeshStandardMaterial({ color: '#111', emissive: P_col(promo), emissiveIntensity: 1.3, side: T.DoubleSide })); led.position.y = .45; scene.add(led);
+    const led = new T.Mesh(new T.CylinderGeometry(7.4, 7.4, .35, 64, 1, true, PI + .26, 2 * PI - .52), new T.MeshStandardMaterial({ color: '#111', emissive: P_col(promo), emissiveIntensity: 1.3, side: T.DoubleSide })); led.position.y = .45; scene.add(led);
     for (let i = 0; i < 4; i++) { const a = i * PI / 2, b = mesh(GEO.box, banner(promo, '#0a0a0a', P_col(promo)), [Math.cos(a) * 11, 8.5, Math.sin(a) * 11], [4, 1, .05], scene, false); b.rotation.y = -a + PI / 2; }
     // camera crane
     const cr = grp(scene, [-6.2, 0, 4.5]); mesh(GEO.cyl, mat('#333', .4, { metalness: .7 }), [0, 1, 0], [.12, 2, .12], cr); const arm = mesh(GEO.box, mat('#444', .4, { metalness: .7 }), [1.2, 2.1, -.6], [3, .08, .08], cr); arm.rotation.y = .5; mesh(GEO.box, mat('#111', .4), [2.4, 2.1, -1.3], [.3, .25, .4], cr);
-    const per = crowd(scene, ringPts(7.2, rows, 1.05, .55, .75, 0), true);
-    for (let k = 0; k < rows; k += 2) { const rr = new T.Mesh(new T.CylinderGeometry(7.2 + k * 1.05 + 1, 7.2 + k * 1.05 + 1, .3, 48, 1, true), mat('#0b0a0c', .9, { side: T.DoubleSide })); rr.position.y = k * .55; scene.add(rr); }
+    const per = crowd(scene, ringPts(7.2, rows, 1.05, .55, .75, 0).filter(AISLE), true);
+    for (let k = 0; k < rows; k += 2) { const rr = new T.Mesh(new T.CylinderGeometry(7.2 + k * 1.05 + 1, 7.2 + k * 1.05 + 1, .3, 48, 1, true, PI + .2, 2 * PI - .4), mat('#0b0a0c', .9, { side: T.DoubleSide })); rr.position.y = k * .55; scene.add(rr); }
     return per;
+  }
+  // ---------- ring walks: entrance tunnel, runway, follow-spot, pyro, cornermen ----------
+  const AISLE = p => !(Math.abs(p[0]) < 1.5 && p[2] < 0);
+  function tunnel(scene, promo, z) {
+    const g = grp(scene, [0, 0, z]), frame = mat('#141418', .35, { metalness: .75 }), col = new T.Color(P_col(promo));
+    mesh(GEO.box, frame, [-1.65, 1.95, 0], [.38, 3.9, .7], g); mesh(GEO.box, frame, [1.65, 1.95, 0], [.38, 3.9, .7], g); mesh(GEO.box, frame, [0, 4.05, 0], [3.7, .55, .7], g);
+    const led = new T.MeshBasicMaterial({ color: col.clone().multiplyScalar(2.4) });
+    for (const x of [-1.44, 1.44]) mesh(GEO.box, led, [x, 1.95, .36], [.06, 3.7, .02], g, false);
+    mesh(GEO.box, led, [0, 3.76, .36], [2.94, .06, .02], g, false);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
+    mesh(GEO.box, new T.MeshBasicMaterial({ map: tx, color: new T.Color(1.5, 1.5, 1.5) }), [0, 4.05, .36], [3.3, .46, .01], g, false);
+    mesh(GEO.box, mat('#030303', 1), [0, 1.9, -.5], [3.4, 3.8, .1], g, false);
+    const rw = mesh(GEO.box, mat('#0b0b0d', .25, { metalness: .4 }), [0, .03, (-4.6 - z) / 2], [2.3, .06, -4.6 - z], g); rw.receiveShadow = true;
+    const dot = new T.MeshBasicMaterial({ color: new T.Color(2.6, 2.3, 2) });
+    for (let q = .4; q < -4.8 - z; q += .55) for (const x of [-1.16, 1.16]) mesh(GEO.sph, dot, [x, .08, q], [.028, .028, .028], g, false);
+    return { g, cv, tx, z, col: '#' + col.getHexString() };
+  }
+  function tunnelScreen(T0, name, corner) {
+    const c = T0.cv.getContext('2d'), w = T0.cv.width, h = T0.cv.height, gr = c.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#050505'); gr.addColorStop(.5, corner === 'RED CORNER' ? '#4a0a0a' : '#0a1a4a'); gr.addColorStop(1, '#050505');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h); c.textAlign = 'center';
+    c.fillStyle = corner === 'RED CORNER' ? '#ff6b5e' : '#6fa8ff'; c.font = '700 18px Roboto, sans-serif'; c.fillText(corner, w / 2, 26);
+    c.fillStyle = '#fff'; c.font = 'italic 900 46px Roboto, sans-serif'; c.fillText(String(name || '').toUpperCase(), w / 2, 76, w - 30);
+    T0.tx.needsUpdate = true;
+  }
+  function walkPath(v, i, p) {
+    const A = new T.Vector3(0, 0, fx.tun.z + .2), B = new T.Vector3(0, 0, -4.7), C = new T.Vector3((v.x[i] - 450) / 70, 0, 0);
+    if (p < .8) return [A.lerp(B, p / .8), new T.Vector3(0, 0, 1)];
+    const d = C.clone().sub(B); return [B.lerp(C, (p - .8) / .2), d.lengthSq() > 1e-4 ? d.normalize() : new T.Vector3(0, 0, 1)];
+  }
+  function walk(i, name, corner) {
+    if (!fx || !fx.tun) return;
+    if (fx.walk && fx.walk.who >= 0) fx.wd[fx.walk.who] = true;
+    if (i < 0) { fx.walk = null; fx.wd = [true, true]; fx.chars.forEach(c => { c.root.visible = true; }); fx.wsp.intensity = 0; fx.wbeam.visible = false;
+      fx.ent.forEach((e, k) => { e.root.visible = true; e.root.position.set(-5.1, 0, k ? .7 : -.7); e.root.rotation.y = PI / 2; e.cur = null; applyPose(e, POSE3.stand, 1); }); return; }
+    fx.walk = { who: i, t: 0, dur: 7.2 }; tunnelScreen(fx.tun, name, corner);
+    fx.chars[i].cur = null; fx.ent.forEach(e => e.cur = null);
+    // pyro burst at the arch
+    for (let k = 0; k < 70; k++) {
+      const x = k % 2 ? -1.45 : 1.45, m = mesh(GEO.sph, new T.MeshBasicMaterial({ color: new T.Color(3, rf(1.6, 2.4), .6), transparent: true, depthWrite: false }), [x, 3.9, fx.tun.z + .4], [.025, .025, .025], fx.scene, false);
+      fx.parts.push({ m, v: new T.Vector3(rf(-.8, .8) + x * .2, rf(4, 7.5), rf(-.3, .9)), life: rf(.9, 1.6), max: 1.6 });
+    }
+    fx.pyL.intensity = 9; sfx.roar && sfx.roar();
+  }
+  function walkStep(v, dt) {
+    const W = fx.walk; W.t += dt; const p = Math.min(1, W.t / W.dur), ph = Math.sin(W.t * 5.4);
+    fx.pyL.intensity *= Math.exp(-dt * 3);
+    for (let i = 0; i < 2; i++) {
+      const c = fx.chars[i];
+      if (i === W.who) {
+        const [pos, d] = walkPath(v, i, p); c.root.visible = true; c.root.position.copy(pos); c.root.rotation.y = Math.atan2(d.x, d.z);
+        if (p < 1) { applyPose(c, ph > 0 ? POSE3.walkA : POSE3.walkB, Math.min(1, dt * 5)); c.J.body.position.y += Math.abs(ph) * .02; c.J.head.rotation.y = Math.sin(W.t * .7) * .25; }
+        else { c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2; applyPose(c, POSE3.guard || POSE3.stand, Math.min(1, dt * 6)); }
+      } else if (!fx.wd[i]) c.root.visible = false;
+    }
+    fx.ent.forEach((e, k) => {
+      e.root.visible = p < .97; const [pos, d] = walkPath(v, W.who, Math.max(0, p - .05 * (k + 1)));
+      pos.x += k ? -.62 : .62; e.root.position.copy(pos); e.root.rotation.y = Math.atan2(d.x, d.z);
+      applyPose(e, Math.sin(W.t * 5.4 + k * 1.3) > 0 ? POSE3.walkA : POSE3.walkB, Math.min(1, dt * 5));
+    });
+    const P0 = fx.chars[W.who].root.position, from = new T.Vector3(P0.x + .6, 9, P0.z + 1.2);
+    fx.wsp.position.copy(from); fx.wsp.target.position.copy(P0); fx.wsp.intensity = 4.5;
+    const dd = new T.Vector3().subVectors(P0, from), L = dd.length(); fx.wbeam.visible = true; fx.wbeam.position.copy(from); fx.wbeam.scale.set(.9, L, .9); fx.wbeam.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), dd.normalize());
+    for (const h of fx.tun.g.children) if (h.userData.haze != null) { h.userData.haze += dt; h.position.y = .8 + Math.sin(h.userData.haze * .5) * .3; h.scale.x = 1.4 + Math.sin(h.userData.haze * .3) * .3; }
+  }
+  // phone lights twinkling in the crowd
+  function phones(scene, pts) {
+    const sel = pts.filter(() => R() < .22), g = new T.BufferGeometry(), pos = new Float32Array(sel.length * 3), ph = new Float32Array(sel.length);
+    sel.forEach((p, i) => { pos.set([p[0] + rf(-.15, .15), p[1] + (p[3] ? 1.55 : 1.15), p[2] + rf(-.15, .15)], i * 3); ph[i] = R() * 50; });
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('ph', new T.BufferAttribute(ph, 1));
+    const m = new T.ShaderMaterial({ uniforms: { t: { value: 0 }, on: { value: .25 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: 'attribute float ph; uniform float t; uniform float on; varying float vA;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vA = on * (.55 + .45 * sin(t * (1.3 + fract(ph) * 2.) + ph)); gl_PointSize = 26. / -mv.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying float vA;\nvoid main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(vec3(2.2, 2.3, 2.6) * vA * smoothstep(.5, 0., d), 1.); }' });
+    const pt = new T.Points(g, m); pt.frustumCulled = false; scene.add(pt); return m;
   }
   function fightInit(canvas, v, promo, A, B) {
     fightDispose();
@@ -740,8 +816,18 @@ const R3D = (() => {
     const flash = new T.PointLight(0xfff0d0, 0, 3); scene.add(flash);
     let ref = null;
     if (kind !== 'bk') { ref = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#111', bald: R() < .5, beard: R() < .3 }, { h: 1.78, bulk: 1, noGloves: true, shirt: '#2a2e36', outfit: { shirt: '#2a2e36', pants: '#111114' }, fid: 'ref' + Math.floor(R() * 1e5), age: 45, mus: .4, fat: .3 }); ref.root.position.set(0, 0, -1.9); scene.add(ref.root); }
-    fx = { r, scene, cam, chars, flashes, per, parts, t: 0, ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
-      all: [...chars, ref].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null };
+    let tun = null, ent = [], wsp = null, wbeam = null, pyL = null, ph = null;
+    if (kind === 'arena' || kind === 'club') {
+      tun = tunnel(scene, promo, kind === 'arena' ? -12.6 : -10.4);
+      const tc = kind === 'arena' ? '#121215' : '#1a0f22';
+      for (let k = 0; k < 2; k++) { const e = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#111', bald: R() < .4, beard: R() < .5 }, { h: rf(1.72, 1.86), bulk: rf(1, 1.15), noGloves: true, shirt: tc, outfit: { shirt: tc, pants: '#0d0d10' }, fid: 'ent' + k + Math.floor(R() * 1e5), age: ri(28, 48), mus: .5, fat: rf(.2, .35) }); e.root.visible = false; scene.add(e.root); ent.push(e); }
+      wsp = new T.SpotLight(0xffffff, 0, 0, .16, .45, 1); scene.add(wsp); scene.add(wsp.target);
+      wbeam = beam(scene, new T.Vector3(0, 9, 0), new T.Vector3(0, 0, 0), 0xffffff, 1, 1.4); wbeam.visible = false;
+      pyL = new T.PointLight(0xffb060, 0, 9); pyL.position.set(0, 3.5, tun.z + 1); scene.add(pyL);
+      ph = phones(scene, per || []);
+    }
+    fx = { r, scene, cam, chars, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
+      all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null };
     { const host = canvas.parentElement; let ov = host.querySelector('#rpov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rpov'; ov.innerHTML = '<i></i><i></i><b>REPLAY</b>'; host.appendChild(ov); } ov.classList.remove('on'); fx.ov = ov; if (!host.querySelector('#vign')) { const vg = document.createElement('div'); vg.id = 'vign'; host.appendChild(vg); } }
     sfx.start(kind, P.tier);
     return fx;
@@ -790,6 +876,7 @@ const R3D = (() => {
     let ground = false;
     for (let i = 0; i < 2; i++) {
       v.x[i] += (v.tx[i] - v.x[i]) * Math.min(1, dt * 9);
+      if (fx.walk && (i === fx.walk.who || !fx.wd[i])) continue;
       const name = PNAME.get(v.tp[i]) || 'guard'; if (['bottom', 'top', 'gnpUp', 'gnpDn', 'subTop', 'ko'].includes(name)) ground = true;
       const c = fx.chars[i];
       c.root.position.set((v.x[i] - 450) / 70, 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
@@ -806,6 +893,8 @@ const R3D = (() => {
         if (rc.zone !== 'ground') c.root.position.x += rc.dir * .1 * k;
       }
     }
+    if (fx.walk) walkStep(v, rdt);
+    if (fx.ph) { fx.ph.uniforms.t.value = fx.t; fx.ph.uniforms.on.value = fx.walk ? 1 : .22; }
     // referee keeps his distance, rushes in on a KO
     if (fx.ref) {
       const ko = v.tp.some(p => p === POSES.ko), mx = (v.x[0] + v.x[1]) / 140 - 450 / 70;
@@ -865,7 +954,14 @@ const R3D = (() => {
     if (!v.intro && !fx.rp) { fx.shotT -= rdt; if (fx.shotT <= 0) { fx.shot = ko ? 'tight' : ground ? pick(['main', 'high', 'main']) : pick(['main', 'main', 'tight', 'low', 'high']); fx.shotT = rf(4, 8); fx.cut = true; } }
     const SH = { main: [dist, hgt, ground ? .5 : 1.05, 0], tight: [dist * .58, ko ? 1.6 : 1.75, ground || ko ? .45 : 1.3, .25], low: [3.6, .8, 1.25, .6], high: [3.3, 6.2, .35, -.2] }[fx.shot] || [dist, hgt, 1.05, 0];
     const want = new T.Vector3(mid + Math.sin(fx.ang + SH[3]) * SH[0], SH[1] + sh, Math.cos(fx.ang + SH[3]) * SH[0]);
-    if (v.intro) { // walkout / introductions camera
+    if (fx.walk && fx.walk.who >= 0) { // ring walk: tracking shots
+      const W = fx.walk, c = fx.chars[W.who], P0 = c.root.position, p = Math.min(1, W.t / W.dur), d = new T.Vector3(Math.sin(c.root.rotation.y), 0, Math.cos(c.root.rotation.y));
+      let cp, lk;
+      if (p < .42) { cp = P0.clone().addScaledVector(d, 2.5).add(new T.Vector3(.55, 1.55, 0)); lk = P0.clone().add(new T.Vector3(0, 1.45, 0)); }
+      else if (p < .8) { cp = P0.clone().addScaledVector(d, -2.9).add(new T.Vector3(1.3, 2.4, 0)); lk = P0.clone().addScaledVector(d, 3).add(new T.Vector3(0, 1.1, 0)); }
+      else { cp = new T.Vector3(3.6, 3.3, -7.2); lk = P0.clone().add(new T.Vector3(0, 1.2, 0)); }
+      fx.cam.position.lerp(cp, Math.min(1, rdt * 2.6)); fx.cam.lookAt(lk);
+    } else if (v.intro) { // walkout / introductions camera
       const i = v.intro.who, c = fx.chars[i < 0 ? 0 : i], hp = new T.Vector3(); c.hd.getWorldPosition(hp);
       if (i >= 0) { const s = i === 0 ? 1 : -1; want.set(hp.x + s * 1.25, hp.y - .05, .9 + Math.sin(t * .4) * .2); }
       else want.set(Math.sin(t * .35) * 6.5, 3.8, Math.cos(t * .35) * 6.5);
@@ -934,5 +1030,5 @@ const R3D = (() => {
   function titleDispose() { if (!tt.r) return; disposeObj(tt.scene); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
   function fightDispose() { if (!fx) return; sfx.stop(); disposeObj(fx.scene); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
 
-  return { ok: true, sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd };
+  return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd };
 })();

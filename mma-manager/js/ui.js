@@ -27,7 +27,7 @@ const SI = {
   mem: '<svg viewBox="0 0 24 24" fill="#4aa3ff"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5zM14 20c0-2-.6-3.8-1.8-5 1.3-.9 2.6-1.3 4.3-1.3 3 0 5.5 2.3 5.5 6.3z"/></svg>',
   wk: '<svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
 };
-const TITLES = { legacy: 'Legacy', trophies: 'Trophies & Challenges', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: (worldInit(), `${Object.keys(G.npc).length} active · ${G.worldN.toLocaleString()} fighters have competed in this world`), money: 'Finances', news: 'Gym Feed', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
+const TITLES = { legacy: 'Legacy', trophies: 'Trophies & Challenges', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Gym Feed', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
 let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
@@ -106,7 +106,7 @@ function subTitle(k) {
   return ({ train: unt ? `${unt} fighter${unt > 1 ? 's' : ''} still to train this week` : 'Everyone has trained this week',
     roster: `${G.fighters.length} fighter${G.fighters.length === 1 ? '' : 's'} signed · no roster limit`, offers: G.offers.length ? `${G.offers.length} offer${G.offers.length > 1 ? 's' : ''} on the table` : 'No offers this week',
     scout: `${(G.scouts || []).length} scout${(G.scouts || []).length === 1 ? '' : 's'} on the road · ${(G.leads || []).length} report${(G.leads || []).length === 1 ? '' : 's'}`,
-    fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: 'Promotions, champions and the rankings',
+    fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: (worldInit(), `${Object.keys(G.npc).length} active · ${G.worldN.toLocaleString()} fighters have competed in this world`),
     money: `${money(G.money)} in the bank`, news: 'Everything happening at the gym', goals: `${(G.goals || []).length} of ${GOALS.length} milestones complete`,
     menu: `${G.gymName} · save slot ${G.slot || 1}`, trophies: `${Object.keys(G.ach || {}).length}/${ACH.length} achievements · weekly challenges`, legacy: (legacyInit(), `${GYM_TIERS[G.tier].n} · records, Hall of Fame and awards`), fighter: (getF(selF) ? fname(getF(selF)) : '') })[k] || '';
 }
@@ -484,16 +484,24 @@ function watchFight(f, opp, p, m) {
   const odds = (() => { const d = ovr(f) - ovr(opp), pa = clamp(1 / (1 + Math.exp(-d / 7)), .04, .96); const am = q => q >= .5 ? '-' + Math.round(q / (1 - q) * 100) : '+' + Math.round((1 - q) / q * 100); return [am(pa), am(1 - pa)]; })();
   const rowT = (l, a, b) => `<tr><td>${a}</td><th>${l}</th><td>${b}</td></tr>`;
   const card = (F, side) => `<div class="icard ${side}"><div class="icorner">${side === 'a' ? 'RED CORNER' : 'BLUE CORNER'}</div><div class="iname">${esc(F.first)}<b>${esc(F.last)}</b></div><div class="irec">${rec(F.level === 'pro' ? F.rec.pro : allRec(F))} · ${esc(COUNTRY_N[F.c] || F.c || '')}</div></div>`;
-  const introSteps = [
+  const introBase = [
     [0, () => { v.intro = { who: 0 }; $('#intro').innerHTML = card(f, 'a'); R3D.sfx.crowd(1.5); }],
     [2300, () => { v.intro = { who: 1 }; $('#intro').innerHTML = card(opp, 'b'); R3D.sfx.crowd(1.5); }],
     [4600, () => { v.intro = { who: -1 }; $('#intro').innerHTML = `<div class="tott"><h3>${v.bk ? 'BARE KNUCKLE' : esc(p.n)}${f.fight.title ? ' · <span style="color:var(--gold)">TITLE FIGHT</span>' : ''}</h3><div class="tnames"><b style="color:#ff6b5e">${esc(f.last)}</b><span>TALE OF THE TAPE</span><b style="color:#6fa8ff">${esc(opp.last)}</b></div><table>${rowT('Record', rec(f.level === 'pro' ? f.rec.pro : allRec(f)), rec(opp.level === 'pro' ? opp.rec.pro : allRec(opp)))}${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"')}${rowT('Overall', ovr(f), ovr(opp))}${rowT('Odds', odds[0], odds[1])}</table><p class="mut">Tap to skip</p></div>`; }],
     [8200, () => { introEnd(); }],
   ];
+  const walks = R3D.canWalk && R3D.canWalk() && localStorage.getItem('mmaWalk') !== '0';
+  const introSteps = walks ? [
+    [0, () => { v.intro = { who: -2 }; R3D.walk(1, fname(opp), 'BLUE CORNER'); $('#intro').innerHTML = card(opp, 'b'); R3D.sfx.crowd(1.2); }],
+    [7700, () => { R3D.walk(0, fname(f), 'RED CORNER'); $('#intro').innerHTML = card(f, 'a'); R3D.sfx.crowd(2.2); }],
+    [15400, () => { R3D.walk(-1); introBase[2][1](); }],
+    [19000, () => { introEnd(); }],
+  ] : introBase;
   const introT = []; let introDone = false;
-  const introEnd = () => { if (introDone) return; introDone = true; if (typeof Music !== 'undefined') Music.fade(2.5); introT.forEach(clearTimeout); v.intro = null; $('#intro') && ($('#intro').innerHTML = ''); $('#intro') && $('#intro').remove(); v.banner = { t: 'FIGHT!', life: 1.2 }; R3D.sfx.bell(1); paused = false; nextAt = 0; };
+  const introEnd = () => { if (introDone) return; introDone = true; R3D.walk && R3D.walk(-1); $('#wskip') && $('#wskip').remove(); if (typeof Music !== 'undefined') Music.fade(2.5); introT.forEach(clearTimeout); v.intro = null; $('#intro') && ($('#intro').innerHTML = ''); $('#intro') && $('#intro').remove(); v.banner = { t: 'FIGHT!', life: 1.2 }; R3D.sfx.bell(1); paused = false; nextAt = 0; };
   $('#fs').insertAdjacentHTML('beforeend', '<div id="intro"></div>');
   $('#intro').onclick = introEnd;
+  if (walks) { $('#fs').insertAdjacentHTML('beforeend', '<button id="wskip">Skip walkout ›</button>'); $('#wskip').onclick = e => { e.stopPropagation(); introEnd(); }; }
   let introClock = 0, introStep = 0;
   const introTick = dt => { if (introDone) return; introClock += dt * 1000; while (introStep < introSteps.length && introClock >= introSteps[introStep][0]) introSteps[introStep++][1](); };
   const lines = [];
@@ -611,7 +619,7 @@ function titlePanel(p) {
   if (p === 'new') tp.innerHTML = `<h3>New career</h3><label>Gym name</label><input id="tgn" value="Iron Will MMA" maxlength="28"><label>Country</label><select id="tgc">${CTY_OPTS('ENG')}</select><label>Difficulty</label><select id="tdf">${Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${v.n} — ${money(v.cash)} start${v.opp ? (v.opp > 0 ? ', tougher' : ', weaker') + ' opponents' : ''}</option>`).join('')}</select><div class="tset"><span>Ironman mode<small>One life: no reloading, game over wipes the save</small></span><button class="tog" id="tir" data-tiron></button></div><label>Save slot</label><div class="slots">${[1, 2, 3].map(n => slotCard(n, 'new')).join('')}</div>`;
   else if (p === 'load') tp.innerHTML = `<h3>Load career</h3><div class="slots">${[1, 2, 3].map(n => slotCard(n, 'load')).join('')}</div><p class="mut" style="margin-top:10px">Hold a slot's delete button to wipe it.</p><div class="row">${[1, 2, 3].map(n => slotInfo(n) ? `<button class="sm" data-tdel="${n}">Delete slot ${n}</button>` : '').join('')}</div>`;
   else if (p === 'set') { const sfx = localStorage.getItem('mmaSfx') !== '0', hk = localStorage.getItem('mmaHK') !== '0', lo = localStorage.getItem('mmaGfx') === 'lo';
-    tp.innerHTML = `<h3>Settings</h3><div class="tset"><span>Sound effects<small>Punch impacts and crowd noise</small></span><button class="tog ${sfx ? 'on' : ''}" data-tset="mmaSfx"></button></div><div class="tset"><span>Music<small>Menu theme and walkout tracks</small></span><button class="tog ${localStorage.getItem('mmaMusic') !== '0' ? 'on' : ''}" data-tset="mmaMusic"></button></div><div class="tset"><span>Realistic fighters<small>Turn off on slower phones</small></span><button class="tog ${hk ? 'on' : ''}" data-tset="mmaHK"></button></div><div class="tset"><span>Performance mode<small>Lower resolution, faster frame rate</small></span><button class="tog ${lo ? 'on' : ''}" data-tset="mmaGfx"></button></div><p class="mut">Graphics changes apply after restarting the app.</p>`; }
+    tp.innerHTML = `<h3>Settings</h3><div class="tset"><span>Sound effects<small>Punch impacts and crowd noise</small></span><button class="tog ${sfx ? 'on' : ''}" data-tset="mmaSfx"></button></div><div class="tset"><span>Music<small>Menu theme and walkout tracks</small></span><button class="tog ${localStorage.getItem('mmaMusic') !== '0' ? 'on' : ''}" data-tset="mmaMusic"></button></div><div class="tset"><span>Ring walks<small>Fighters walk out before each pro fight (skippable)</small></span><button class="tog ${localStorage.getItem('mmaWalk') !== '0' ? 'on' : ''}" data-tset="mmaWalk"></button></div><div class="tset"><span>Realistic fighters<small>Turn off on slower phones</small></span><button class="tog ${hk ? 'on' : ''}" data-tset="mmaHK"></button></div><div class="tset"><span>Performance mode<small>Lower resolution, faster frame rate</small></span><button class="tog ${lo ? 'on' : ''}" data-tset="mmaGfx"></button></div><p class="mut">Graphics changes apply after restarting the app.</p>`; }
   else if (p === 'help') tp.innerHTML = `<h3>How to play</h3><p>You run a fight gym. Each week: <b>train</b> every fighter (tap Train), accept or negotiate <b>fight offers</b>, then <b>Advance</b>.</p><p>Fighters start as amateurs (16+), move to semi-pro and pro at 18. Wins build hype and fans, which earn bigger promotions, sponsors and title shots.</p><p>Hire coaches and scouts, upgrade the gym, and watch the bank balance — eight weeks in debt and the bank takes the gym.</p>`;
   else tp.innerHTML = cont ? `<h3>Continue</h3>${slotCard(last, 'load')}` : `<h3>Welcome</h3><p>Start a new career to open your first gym.</p>`;
 }
