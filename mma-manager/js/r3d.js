@@ -447,7 +447,7 @@ const R3D = (() => {
     const rc = gym.r.domElement.getBoundingClientRect();
     const v = new T.Vector2((x - rc.left) / rc.width * 2 - 1, -(y - rc.top) / rc.height * 2 + 1);
     const ray = new T.Raycaster(); ray.setFromCamera(v, gym.cam);
-    const objs = [...gym.chars.values()].map(c => c.root);
+    const objs = (typeof GYM3D !== 'undefined' && GYM3D.built) ? GYM3D.roots() : [...gym.chars.values()].map(c => c.root);
     const hit = ray.intersectObjects(objs, true)[0];
     if (hit) { let o = hit.object; while (o && !o.userData.fid) o = o.parent; if (o) gym.onTap(o.userData.fid); }
   }
@@ -561,6 +561,19 @@ const R3D = (() => {
   function gymRender(canvas, dt, home) {
     if (!gym.r) return;
     G_ = G;
+    if (typeof GYM3D !== 'undefined' && GYM3D.ok) {
+      const belts = G.fighters.reduce((s, f) => s + f.belts.length, 0), shown = G.fighters.slice(0, 16);
+      const sig = (HK.ready ? 'H' : '') + JSON.stringify(G.fac) + G.gymName + belts + shown.map(f => f.id + f.focus + (f.inj ? 1 : 0) + lookKey(f)).join();
+      if (sig !== gym.sig) { gym.sig = sig;
+        if (gym.env) { gym.scene.remove(gym.env); disposeObj(gym.env); gym.env = null; }
+        for (const c of gym.chars.values()) { gym.scene.remove(c.root); disposeObj(c.root); } gym.chars.clear();
+        (gym.mem || []).forEach(m => { gym.scene.remove(m.root); disposeObj(m.root); }); gym.mem = [];
+        GYM3D.build(gym.scene, { makeChar, applyPose, POSE3, disposeObj, beam, fac: G.fac, gymName: G.gymName, belts, fighters: shown, low: LOWGFX, env: HK.ready ? HK.env(gym.r) : null,
+          charOpts: f => ({ h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45, cty: f.c, age: age(f), fid: f.id }) }); }
+      if (!fit(gym.r, gym.cam, canvas, home ? .9 : 1.6)) return;
+      GYM3D.update(dt, 0, gym.cam, { home, yaw: gym.yaw, pitch: gym.pitch, dist: gym.dist });
+      gym.labels = GYM3D.labels(); if (HK.ready) HK.syncAll(gym.scene); POST(gym.r, gym.scene, gym.cam, .35); return;
+    }
     const sig = (HK.ready ? 'H' : '') + JSON.stringify(G.fac) + G.gymName + G.fighters.reduce((s, f) => s + f.belts.length, 0);
     if (sig !== gym.sig) { gym.sig = sig; buildGym(); }
     syncChars();
@@ -1419,6 +1432,11 @@ const R3D = (() => {
       tt.t = 0; tt.hk = null;
     }
     if (!fit(tt.r, tt.cam, canvas, 2)) return;
+    if (typeof MENU3D !== 'undefined' && MENU3D.ok) {
+      if (!tt.m3 || (HK.ready && tt.hk !== true)) { if (!tt.m3) { [...tt.scene.children].forEach(o => { tt.scene.remove(o); disposeObj(o); }); tt.c = null; }
+        MENU3D.build(tt.scene, { makeChar, applyPose, POSE3, disposeObj, beam, octagon, low: LOWGFX, env: HK.ready ? HK.env(tt.r) : null }); tt.m3 = true; tt.hk = HK.ready; }
+      MENU3D.update(dt, 0, tt.cam); if (HK.ready) HK.syncAll(tt.scene); POST(tt.r, tt.scene, tt.cam, .35); return;
+    }
     if (!tt.c || (HK.ready && tt.hk !== true)) {
       if (tt.c) { tt.scene.remove(tt.c.root); disposeObj(tt.c.root); }
       const look = { skin: pick(SKIN), hair: pick(HAIR), shorts: pick(['#b3261e', '#111', '#1d3f9a', '#e8c547']) };
@@ -1432,7 +1450,7 @@ const R3D = (() => {
     tt.cam.position.set(Math.sin(a) * 3.3 - 1.1, 1.3, Math.cos(a) * 3.3); tt.cam.lookAt(-1.05, 1.12, 0);
     if (HK.ready) { if (!tt.scene.environment) tt.scene.environment = HK.env(tt.r); HK.syncAll(tt.scene); } POST(tt.r, tt.scene, tt.cam, .3);
   }
-  function titleDispose() { if (!tt.r) return; disposeObj(tt.scene); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
+  function titleDispose() { if (!tt.r) return; if (tt.m3) { MENU3D.dispose(); tt.m3 = false; } disposeObj(tt.scene); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
   function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
 
   return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd };

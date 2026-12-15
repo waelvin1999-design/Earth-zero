@@ -204,3 +204,6 @@ body.sheet #snav button{display:flex;align-items:center;gap:6px;min-height:34px!
 /* nav labels: fit "Training/Scouting/Finances/Trophies" without ellipsis in the 2-column rail */
 body.sheet #snav button{font-size:10.5px!important;padding:0 6px!important;gap:5px!important;letter-spacing:0!important}
 #snav .nic,#snav .nic svg{width:13px;height:13px}
+#snav em{font-size:9px!important;min-width:14px!important;height:14px!important;line-height:14px!important;padding:0 3px!important}
+#snav .ntx{letter-spacing:-.2px}
+body:not(.home) #hub,body:not(.home) #shade,body:not(.home) #hero{display:none!important} /* gym view: no home cards over the 3D gym */
