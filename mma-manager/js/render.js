@@ -9,6 +9,9 @@ const POSES = {
   leg:    { lean: -10, la1: 40, la2: 160, ra1: -20, ra2: 40, ll1: -4, ll2: -4, rl1: 62, rl2: 30 },
   body:   { lean: -18, la1: 40, la2: 165, ra1: -25, ra2: 30, ll1: -5, ll2: -5, rl1: 95, rl2: 88 },
   knee:   { lean: 8, la1: 100, la2: 100, ra1: 95, ra2: 110, ll1: -5, ll2: -5, rl1: 100, rl2: -10 },
+  sbk:    { lean: 40, la1: 60, la2: 150, ra1: 40, ra2: 150, ll1: -8, ll2: -8, rl1: -95, rl2: -88 },
+  shk:    { lean: -30, la1: 50, la2: 160, ra1: -20, ra2: 40, ll1: -6, ll2: -6, rl1: 140, rl2: 132 },
+  sbf:    { lean: 6, la1: 40, la2: 160, ra1: 92, ra2: 90, ll1: 20, ll2: 8, rl1: -30, rl2: -20 },
   hit:    { lean: -20, la1: 25, la2: 150, ra1: 15, ra2: 150, ll1: 18, ll2: 5, rl1: -26, rl2: -20 },
   slip:   { lean: -6, la1: 40, la2: 165, ra1: 20, ra2: 170, ll1: 15, ll2: 5, rl1: -26, rl2: -18 },
   shoot:  { lean: 72, la1: 100, la2: 92, ra1: 100, ra2: 88, ll1: 78, ll2: -8, rl1: -40, rl2: -62 },
@@ -351,9 +354,9 @@ function animEvent(v, e) {
     case 'move': setPose(v, 0, 'guard', C - 70 + rf(-20, 20)); setPose(v, 1, 'guard', C + 70 + rf(-20, 20)); return [];
     case 'strike': {
       if (v.tp[a] === POSES.bottom || v.tp[a] === POSES.top) groundPos(v, -1);
-      { const RNG = { jab: 50, cross: 48, hook: 40, upper: 34, head: 60, leg: 56, body: 58, knee: 30 }[e.kind] || 46; setPose(v, a, e.kind, v.x[d] - v.fc[a] * (e.land ? RNG : RNG + 14)); }
+      { const RNG = { jab: 50, cross: 48, hook: 40, upper: 34, head: 60, leg: 56, body: 58, knee: 30, sbk: 62, shk: 60, sbf: 44 }[e.kind] || 46; setPose(v, a, e.kind, v.x[d] - v.fc[a] * (e.land ? RNG : RNG + 14)); }
       if (e.land) {
-        const zone = ['leg'].includes(e.kind) ? 'leg' : e.kind === 'body' ? 'body' : 'head';
+        const zone = ['leg'].includes(e.kind) ? 'leg' : (e.kind === 'body' || e.kind === 'sbk') ? 'body' : 'head';
         return [[130, () => { setPose(v, d, e.kd ? 'ko' : 'hit', v.x[d] + v.fc[a] * (e.crit ? 30 : 12)); spark(v, d, zone, e.crit, a, e.kind); if (e.crit) v.shake = 12; }], [460, () => { if (!e.kd) base(); }]];
       }
       return [[120, () => setPose(v, d, 'slip')], [380, base]];

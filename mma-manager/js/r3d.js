@@ -17,6 +17,50 @@ const R3D = (() => {
     if (o.alpha) r.setClearColor(0x000000, 0);
     return r;
   }
+  // ---------- post: HDR bloom + film grain (falls back to a plain render) ----------
+  const POST = (() => {
+    const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2)), qs = new T.Scene(); qs.add(quad); quad.frustumCulled = false;
+    const vs = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+    const sm = (u, fs) => new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
+    const bright = sm({ t: { value: null }, th: { value: 1.25 } }, 'uniform sampler2D t; uniform float th; varying vec2 vUv;\nvoid main(){ vec3 c = texture2D(t, vUv).rgb; float l = dot(c, vec3(.2126, .7152, .0722)); gl_FragColor = vec4(c * smoothstep(th, th * 2.2, l), 1.); }');
+    bright.toneMapped = false;
+    const blur = sm({ t: { value: null }, d: { value: new T.Vector2() } }, 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv;\nvoid main(){ vec3 c = texture2D(t, vUv).rgb * .227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * .316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * .07; gl_FragColor = vec4(c, 1.); }');
+    blur.toneMapped = false;
+    const comp = sm({ t: { value: null }, b: { value: null }, s: { value: .7 }, g: { value: 0 } }, 'uniform sampler2D t; uniform sampler2D b; uniform float s; uniform float g; varying vec2 vUv;\nfloat h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * s; vec2 q = vUv - .5; c *= 1. - dot(q, q) * .55; c *= 1. + (h(vUv * 917. + g) - .5) * .05; gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}');
+    const sz = new T.Vector2();
+    const ok = r => !LOWGFX && r.capabilities.isWebGL2 && !r._noPost && !!r.extensions.get('EXT_color_buffer_float');
+    function pass(r, m, tgt) { quad.material = m; r.setRenderTarget(tgt); r.render(qs, cam); }
+    return function draw(r, scene, camera, str = .7) {
+      if (!ok(r)) { r.render(scene, camera); return; }
+      try {
+        r.getDrawingBufferSize(sz);
+        let B = r._bl;
+        if (!B || B.w !== sz.x || B.h !== sz.y) {
+          if (B) [B.m, B.a, B.b].forEach(x => x.dispose());
+          const o = { type: T.HalfFloatType }, qw = Math.max(1, sz.x >> 2), qh = Math.max(1, sz.y >> 2);
+          B = r._bl = { w: sz.x, h: sz.y, m: new T.WebGLRenderTarget(sz.x, sz.y, { ...o, samples: 4 }), a: new T.WebGLRenderTarget(qw, qh, o), b: new T.WebGLRenderTarget(qw, qh, o) };
+        }
+        r.setRenderTarget(B.m); r.render(scene, camera);
+        bright.uniforms.t.value = B.m.texture; pass(r, bright, B.a);
+        for (let i = 1; i <= 2; i++) {
+          blur.uniforms.t.value = B.a.texture; blur.uniforms.d.value.set(i / B.a.width, 0); pass(r, blur, B.b);
+          blur.uniforms.t.value = B.b.texture; blur.uniforms.d.value.set(0, i / B.a.height); pass(r, blur, B.a);
+        }
+        comp.uniforms.t.value = B.m.texture; comp.uniforms.b.value = B.a.texture; comp.uniforms.s.value = str; comp.uniforms.g.value = performance.now() % 997;
+        pass(r, comp, null);
+      } catch (e) { r._noPost = true; r.setRenderTarget(null); r.render(scene, camera); }
+    };
+  })();
+  // volumetric light shafts: additive cones from a lamp down to the canvas
+  const BEAMG = new T.CylinderGeometry(.12, 1, 1, 28, 1, true); BEAMG.translate(0, -.5, 0);
+  function beam(scene, from, to, color, rad, k = 1) {
+    const m = new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(color) }, k: { value: k } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false,
+      vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV;\nvoid main(){ vY = position.y; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 c; uniform float k; varying float vY; varying vec3 vN; varying vec3 vV;\nvoid main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float a = (1. + vY) * .85 + .15; a *= smoothstep(-1., -.75, vY); gl_FragColor = vec4(c * e * e * a * .07 * k, 1.); }' });
+    const d = new T.Vector3().subVectors(to, from), L = d.length(), mm = new T.Mesh(BEAMG, m);
+    mm.position.copy(from); mm.scale.set(rad, L, rad); mm.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), d.normalize()); mm.renderOrder = 5;
+    scene.add(mm); return mm;
+  }
   function fit(r, cam, canvas, pr) {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return false;
     const p = LOWGFX ? 1 : Math.min(window.devicePixelRatio || 1, pr || 2);
@@ -145,6 +189,9 @@ const R3D = (() => {
     head: P(GD, { rH: [-1.9, 0, .7], rK: [.15, 0, 0], lH: [.05, 0, .05], lK: [.1, 0, 0], sp: [-.35, 0, 0], ry: -.9, h: .95 }),
     leg: P(GD, { rH: [-.9, 0, .55], rK: [.25, 0, 0], lK: [.15, 0, 0], sp: [-.12, 0, 0], ry: -.8 }),
     body: P(GD, { rH: [-1.45, 0, .65], rK: [.2, 0, 0], lK: [.12, 0, 0], sp: [-.25, 0, 0], ry: -.85 }),
+    sbk: P(GD, { rH: [1.25, 0, .05], rK: [.1, 0, 0], lK: [.2, 0, 0], lH: [-.15, 0, 0], sp: [.5, 0, 0], ch: [.1, 0, 0], hd: [-.5, 0, 0], ry: 3.0, h: .96 }),
+    shk: P(GD, { rH: [-1.75, 0, 1.15], rK: [.05, 0, 0], lK: [.15, 0, 0], sp: [-.4, 0, 0], ry: 2.5, h: .95 }),
+    sbf: P(GD, { rS: [-.25, 0, 1.55], rE: [-.08, 0, 0], lS: [-1.1, 0, .3], lE: [-1.6, 0, 0], sp: [.12, 0, 0], ry: 2.7 }),
     knee: P(GD, { rH: [-1.7, 0, .1], rK: [2.2, 0, 0], lS: [-1.5, 0, .1], lE: [-.7, 0, 0], rS: [-1.5, 0, .1], rE: [-.7, 0, 0], sp: [.3, 0, 0], ry: -.2 }),
     hit: P(GD, { sp: [-.35, 0, .1], hd: [-.45, .3, .15], lS: [-.35, 0, .35], lE: [-1.6, 0, 0], rS: [-.25, 0, .4], rE: [-1.5, 0, 0] }),
     slip: P(GD, { sp: [.15, 0, .3], hd: [0, 0, .25], h: .88 }),
@@ -634,7 +681,8 @@ const R3D = (() => {
     scene.background = new T.Color('#07040c'); scene.fog = new T.Fog('#07040c', 10, 26);
     scene.add(new T.AmbientLight(0xffffff, .14)); scene.add(new T.HemisphereLight(0xaa44ff, 0x110022, .3));
     const sp = new T.SpotLight(0xffeedd, 3, 0, .5, .55, 1); sp.position.set(0, 8, 1); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0004; scene.add(sp); scene.add(sp.target);
-    for (const [x, z, c] of [[-6, -5, 0xff2fa0], [6, -5, 0x2fd6ff], [0, 7, 0x8a3bff], [-6, 5, 0x2fd6ff]]) { const l = new T.SpotLight(c, 1.8, 0, .5, .7); l.position.set(x, 6, z); scene.add(l); }
+    for (const [x, z, c] of [[-6, -5, 0xff2fa0], [6, -5, 0x2fd6ff], [0, 7, 0x8a3bff], [-6, 5, 0x2fd6ff]]) { const l = new T.SpotLight(c, 1.8, 0, .5, .7); l.position.set(x, 6, z); scene.add(l); beam(scene, l.position, new T.Vector3(x * .15, 0, z * .15), c, 2.2, .8); }
+    beam(scene, sp.position, new T.Vector3(0, 0, .3), 0xffeedd, 3.4, 1.1);
     const fl = new T.Mesh(new T.PlaneGeometry(30, 30), mat('#121016', .35, { metalness: .2 })); fl.rotation.x = -PI / 2; fl.position.y = -.3; fl.receiveShadow = true; scene.add(fl);
     octagon(scene, 4.4, promo, promo.split(' ')[0]);
     const neon = (c) => new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2.2 });
@@ -655,7 +703,9 @@ const R3D = (() => {
     scene.background = new T.Color('#050407'); scene.fog = new T.Fog('#050407', 14, 34 + tier * 3);
     scene.add(new T.AmbientLight(0xffffff, .22)); scene.add(new T.HemisphereLight(0x8899ff, 0x221111, .25));
     const sp = new T.SpotLight(0xfff2dd, 3.2, 0, .55, .55, 1); sp.position.set(0, 10, 1); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0004; scene.add(sp); scene.add(sp.target);
-    for (const [x, z, c] of [[-8, -6, 0xff3355], [8, -6, 0x3366ff], [0, 9, 0xffaa44]]) { const l = new T.SpotLight(c, 1.2, 0, .5, .7); l.position.set(x, 7, z); scene.add(l); }
+    for (const [x, z, c] of [[-8, -6, 0xff3355], [8, -6, 0x3366ff], [0, 9, 0xffaa44]]) { const l = new T.SpotLight(c, 1.2, 0, .5, .7); l.position.set(x, 7, z); scene.add(l); beam(scene, l.position, new T.Vector3(x * .1, 0, z * .1), c, 2.6, .7); }
+    beam(scene, sp.position, new T.Vector3(0, 0, .4), 0xfff2dd, 4, 1.2);
+    for (const x of [-3.2, 3.2]) beam(scene, new T.Vector3(x, 10, -1.5), new T.Vector3(x * .4, 0, 0), 0xfff2dd, 1.6, .55);
     octagon(scene, 4.4, promo, promo.split(' ')[0]);
     const truss = mat('#222', .5, { metalness: .6 });
     for (const [x, z, w, d] of [[0, -3, 9, .2], [0, 3, 9, .2], [-4.5, 0, .2, 6], [4.5, 0, .2, 6]]) mesh(GEO.box, truss, [x, 8, z], [w, .2, d], scene, false);
@@ -743,7 +793,8 @@ const R3D = (() => {
       const name = PNAME.get(v.tp[i]) || 'guard'; if (['bottom', 'top', 'gnpUp', 'gnpDn', 'subTop', 'ko'].includes(name)) ground = true;
       const c = fx.chars[i];
       c.root.position.set((v.x[i] - 450) / 70, 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
-      applyPose(c, POSE3[name] || GD, Math.min(1, dt * 13));
+      { const sp = name === 'sbk' || name === 'shk' || name === 'sbf'; if (c.cur && c.wasSpin && !sp) c.cur.ry -= 2 * PI; c.wasSpin = sp; } // spins carry on round instead of unwinding
+      applyPose(c, POSE3[name] || GD, Math.min(1, dt * (c.wasSpin ? 16 : 13)));
       if (name === 'guard') { c.J.body.position.y += Math.sin(t * 6 + i * 2) * .012; c.J.body.rotation.y += Math.sin(t * 2.1 + i) * .05; }
       const rc = fx.react[i];
       if (rc) {
@@ -839,7 +890,7 @@ const R3D = (() => {
       for (let k = 0; k < (v.celebrate.title ? 220 : 90); k++) { const m = new T.Mesh(new T.PlaneGeometry(.05, .03), new T.MeshBasicMaterial({ color: pick(['#e8c547', '#ffffff', '#d2453a', '#4aa3ff']), side: T.DoubleSide, transparent: true })); m.position.set(rf(-4, 4), rf(6, 9), rf(-4, 4)); fx.scene.add(m); fx.parts.push({ m, v: new T.Vector3(rf(-.3, .3), rf(-1.2, -.6), rf(-.3, .3)), life: 6, max: 6, conf: true, spin: rf(2, 6) }); }
       sfx.roar(); fx.hype = 3;
     }
-    if (HK.ready) { if (!fx.scene.environment) fx.scene.environment = HK.env(fx.r); HK.syncAll(fx.scene); } fx.r.render(fx.scene, fx.cam);
+    if (HK.ready) { if (!fx.scene.environment) fx.scene.environment = HK.env(fx.r); HK.syncAll(fx.scene); } POST(fx.r, fx.scene, fx.cam, .45);
     // overlay banners
     const bn = document.getElementById('fban'), sb = document.getElementById('fsub');
     if (bn) { if (v.banner && v.banner.life > 0) { v.banner.life -= dt; bn.textContent = v.banner.t; bn.style.opacity = 1; } else bn.style.opacity = 0; }
@@ -878,7 +929,7 @@ const R3D = (() => {
     const p = tt.dust.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * .08; if (y > 6) y = 0; p.setY(i, y); } p.needsUpdate = true;
     const a = Math.sin(t * .12) * .25 - .15;
     tt.cam.position.set(Math.sin(a) * 3.3 - 1.1, 1.3, Math.cos(a) * 3.3); tt.cam.lookAt(-1.05, 1.12, 0);
-    if (HK.ready) { if (!tt.scene.environment) tt.scene.environment = HK.env(tt.r); HK.syncAll(tt.scene); } tt.r.render(tt.scene, tt.cam);
+    if (HK.ready) { if (!tt.scene.environment) tt.scene.environment = HK.env(tt.r); HK.syncAll(tt.scene); } POST(tt.r, tt.scene, tt.cam, .3);
   }
   function titleDispose() { if (!tt.r) return; disposeObj(tt.scene); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
   function fightDispose() { if (!fx) return; sfx.stop(); disposeObj(fx.scene); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }

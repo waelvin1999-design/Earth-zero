@@ -130,20 +130,19 @@ function achCheck() {
 
 // ---------- Weekly challenges ----------
 const CHAL = {
-  cash: { d: v => `Grow your bank balance by ${money(v)}`, v: () => Math.max(400, Math.round((G.money > 0 ? G.money * .04 : 400) / 100) * 100), get: () => G.money },
+  cash: { d: v => `Grow your bank balance by ${money(v)}`, v: () => Math.max(1500, Math.round((G.money > 0 ? G.money * .08 : 1500) / 100) * 100), get: () => G.money },
   mem: { d: v => `Gain ${v} new members`, v: () => ri(2, 4), get: () => G.members },
   rep: { d: () => 'Raise reputation by 0.3', v: () => .3, get: () => G.rep },
   win: { d: () => 'Win a fight', v: () => 1, get: () => S('w'), ok: () => G.fighters.some(f => f.fight && f.fight.wk <= G.t + 1) },
   fin: { d: () => 'Win a fight by finish', v: () => 1, get: () => S('ko') + S('sub'), ok: () => G.fighters.some(f => f.fight && f.fight.wk <= G.t + 1) },
   book: { d: () => 'Book a new fight', v: () => 1, get: () => S('book'), ok: () => G.offers.length > 0 },
   sign: { d: () => 'Sign a new fighter', v: () => 1, get: () => S('sign'), ok: () => G.fighters.length < gymSize().roster },
-  train: { d: () => 'Train every fighter this week', v: () => 1, get: () => S('trainAll') },
   fac: { d: () => 'Upgrade a facility', v: () => 1, get: facSum, ok: () => G.money > 3000 },
 };
 function chalNew() {
   const keys = Object.keys(CHAL).filter(k => !CHAL[k].ok || CHAL[k].ok()), list = [];
   while (list.length < 3 && keys.length) { const k = keys.splice(Math.floor(R() * keys.length), 1)[0], c = CHAL[k], v = c.v(); list.push({ k, v, b: c.get(), txt: c.d(v) }); }
-  const pay = Math.round((300 + (G.tier || 0) * 250) / 50) * 50;
+  const pay = Math.round((200 + (G.tier || 0) * 200) / 50) * 50;
   G.ch = { wk: G.t, list, pay };
 }
 const chalProg = x => clamp((CHAL[x.k].get() - x.b) / x.v, 0, 1);

@@ -520,6 +520,10 @@ body.sheet #snav{display:grid!important}
 .ach{display:grid;grid-template-columns:28px 1fr;column-gap:6px;padding:6px 8px;border-radius:9px;background:#ffffff08;border:1px solid #ffffff0d;opacity:.42;filter:grayscale(1)}
 .ach span{grid-row:span 2;font-size:20px;align-self:center}.ach b{font-size:12px;line-height:1.1}.ach small{font-size:10px;color:#aaa;line-height:1.15}
 .ach.on{opacity:1;filter:none;background:linear-gradient(135deg,#ff2d2d22,#ff8a3c14);border-color:#ff4a3a55}
+.mvg{display:grid;grid-template-columns:1fr;gap:3px}
+.mv{position:relative;display:flex;justify-content:space-between;align-items:center;padding:4px 6px 6px;border-radius:7px;background:#ffffff08;font-size:11.5px;overflow:hidden}
+.mv b{font-size:11px;letter-spacing:1px;color:#5a5560;white-space:nowrap;margin-left:6px}.mv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mv.s1 b,.mv.s2 b{color:#c9a46a}.mv.s3 b,.mv.s4 b{color:#ffb347}.mv.s5 b{color:#ffd34d;text-shadow:0 0 6px #ff9a3c}
+.mv i{position:absolute;left:0;bottom:0;height:2px;background:linear-gradient(90deg,#ff2d2d,#ff8a3c)}.mv.s5{background:linear-gradient(90deg,#ff8a3c26,#ffd34d14)}
 </style>
 </head>
 <body class="home">
@@ -538,7 +542,7 @@ body.sheet #snav{display:grid!important}
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v1.9</div></div>
+  <div class="tver">v2.0</div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/data.js"></script>
@@ -546,6 +550,7 @@ body.sheet #snav{display:grid!important}
 <script src="js/fight.js"></script>
 <script src="js/depth.js"></script>
 <script src="js/career.js"></script>
+<script src="js/moves.js"></script>
 <script src="js/story.js"></script>
 <script src="js/legacy.js"></script>
 <script src="js/extra.js"></script>
