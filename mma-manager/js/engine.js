@@ -429,7 +429,8 @@ function fightOffer(f, p, title) {
     }
     if (!opp) return;
   } else {
-    const sk = clamp(ovr(f) + gauss() * 5, p.opp[0], p.opp[1]);
+    // semi-pro is a lottery: anyone from a raw debutant to a seasoned veteran can turn up
+    const sk = p.lvl === 'semipro' && R() < .8 ? rf(p.opp[0], p.opp[1] + 1) : clamp(ovr(f) + gauss() * 5, p.opp[0], p.opp[1]);
     const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 17) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
     opp = genFighter({ age: oa, target: Math.round(sk), wc: f.wc });
     opp.level = p.lvl === 'bk' ? 'amateur' : p.lvl; const n = ri(0, 4) + p.tier * 2; const w = ri(Math.floor(n * .3), n);
