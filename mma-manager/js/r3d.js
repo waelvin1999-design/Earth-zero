@@ -1,0 +1,541 @@
+// ===== 3D renderer (Three.js) =====
+const R3D = (() => {
+  const T = window.THREE;
+  let ok = !!T;
+  try { const c = document.createElement('canvas'); ok = ok && !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { ok = false; }
+  if (!ok) return { ok: false };
+  if (T.ColorManagement) T.ColorManagement.legacyMode = false;
+  const PI = Math.PI;
+  const IN = 0.0254;
+
+  // ---------- helpers ----------
+  function mkRenderer(canvas, o = {}) {
+    const r = new T.WebGLRenderer({ canvas, antialias: o.aa !== false, alpha: !!o.alpha, preserveDrawingBuffer: !!o.keep, powerPreference: 'high-performance' });
+    r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = o.exp || 1.1;
+    if (o.shadow) { r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; }
+    if (o.alpha) r.setClearColor(0x000000, 0);
+    return r;
+  }
+  function fit(r, cam, canvas, pr) {
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return false;
+    const p = Math.min(window.devicePixelRatio || 1, pr || 2);
+    if (r._w !== w || r._h !== h || r._p !== p) { r.setPixelRatio(p); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); r._w = w; r._h = h; r._p = p; }
+    return true;
+  }
+  function ctex(w, h, draw, rep) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+    return t;
+  }
+  const mat = (color, r = .65, x = {}) => new T.MeshStandardMaterial({ color, roughness: r, metalness: 0, ...x });
+  const GEO = { sph: new T.SphereGeometry(1, 22, 16), box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 22), half: new T.SphereGeometry(1, 22, 12, 0, PI * 2, 0, PI / 2) };
+  const capC = {};
+  const cap = (r, l) => capC[r + '_' + l] || (capC[r + '_' + l] = new T.CapsuleGeometry(r, l, 6, 14));
+  function mesh(g, m, pos, scl, parent, shadow = true) { const o = new T.Mesh(g, m); if (pos) o.position.set(pos[0], pos[1], pos[2]); if (scl) o.scale.set(scl[0], scl[1], scl[2]); o.castShadow = shadow; o.receiveShadow = shadow; parent.add(o); return o; }
+  function grp(parent, pos) { const g = new T.Group(); if (pos) g.position.set(pos[0], pos[1], pos[2]); parent.add(g); return g; }
+  function disposeObj(o) { o.traverse(m => { if (m.isMesh || m.isInstancedMesh) { if (m.geometry && !m.geometry._shared) m.geometry.dispose(); const ms = Array.isArray(m.material) ? m.material : [m.material]; ms.forEach(x => { if (x.map && !x.map._shared) x.map.dispose(); x.dispose(); }); } }); }
+  for (const g of Object.values(GEO)) g._shared = true;
+  const bulkOf = f => clamp((f.wt * 703 / (f.h * f.h)) / 25, .82, 1.38);
+
+  // ---------- character ----------
+  function makeChar(look, o = {}) {
+    const s = (o.h || 1.8) / 1.8, b = o.bulk || 1;
+    const skin = mat(look.skin, .55), shorts = mat(look.shorts, .8), hair = mat(look.hair || '#222', .95), glove = mat(o.gloves || '#b3261e', .35), white = mat('#eeeeee', .6), eye = mat('#111', .3);
+    const shirt = o.shirt ? mat(o.shirt, .9) : null, torso = shirt || skin;
+    const root = new T.Group(); root.scale.setScalar(s);
+    const body = grp(root, [0, .95, 0]);
+    mesh(GEO.sph, shorts, [0, .02, 0], [.175 * b, .13, .135 * b], body);
+    const spine = grp(body, [0, .06, 0]);
+    mesh(cap(.12, .14), torso, [0, .13, 0], [1.12 * b, 1, .82 * b], spine);
+    const chest = grp(spine, [0, .24, 0]);
+    mesh(cap(.15, .12), torso, [0, .12, 0], [1.36 * b, 1, .8 * b], chest);
+    mesh(GEO.sph, torso, [0, .27, -.015], [.15 * b, .065, .085], chest);
+    if (!shirt) {
+      for (const k of [-1, 1]) mesh(GEO.sph, skin, [k * .078 * b, .15, .085 * b], [.085 * b, .062, .05], chest);
+      for (const y of [.06, .13, .2]) for (const k of [-1, 1]) mesh(GEO.sph, skin, [k * .03, y, .088 * b], [.028, .028, .02], spine);
+    }
+    const neck = grp(chest, [0, .3, 0]); mesh(GEO.cyl, skin, [0, .04, 0], [.056 * b, .1, .056 * b], neck);
+    const head = grp(neck, [0, .09, 0]);
+    const hd = mesh(GEO.sph, skin, [0, .11, 0], [.1, .122, .11], head);
+    mesh(GEO.sph, skin, [0, .055, .025], [.082, .07, .087], head);
+    for (const k of [-1, 1]) {
+      mesh(GEO.sph, skin, [k * .1, .11, -.005], [.02, .034, .026], head);
+      mesh(GEO.sph, eye, [k * .037, .128, .1], [.014, .01, .01], head);
+      mesh(GEO.box, hair, [k * .038, .152, .101], [.032, .008, .01], head);
+    }
+    mesh(GEO.sph, skin, [0, .1, .112], [.018, .028, .022], head);
+    if (!look.bald) mesh(GEO.half, hair, [0, .13, -.008], [.107, .088, .118], head);
+    if (look.beard) mesh(GEO.sph, hair, [0, .045, .03], [.084, .06, .086], head);
+    const J = { body, spine, chest, head };
+    for (const [k, n] of [[1, 'l'], [-1, 'r']]) {
+      const sh = grp(chest, [k * .2 * b, .2, 0]);
+      mesh(GEO.sph, torso === shirt ? shirt : skin, [0, 0, 0], [.078 * b, .082, .078 * b], sh);
+      mesh(cap(.052 * b, .2), skin, [0, -.16, 0], null, sh);
+      const el = grp(sh, [0, -.28, 0]); mesh(GEO.sph, skin, [0, 0, 0], [.05 * b, .05 * b, .05 * b], el); mesh(cap(.046 * b, .17), skin, [0, -.13, 0], null, el);
+      const hand = grp(el, [0, -.27, 0]);
+      if (!o.noGloves) { mesh(GEO.sph, glove, [0, -.025, .005], [.072, .082, .088], hand); mesh(GEO.cyl, white, [0, .055, 0], [.052, .045, .052], hand); }
+      else mesh(GEO.sph, skin, [0, 0, 0], [.045, .052, .04], hand);
+      const hp = grp(body, [k * .095 * b, -.03, 0]);
+      mesh(cap(.077 * b, .27), skin, [0, -.22, 0], null, hp);
+      mesh(cap(.092 * b, .07), shorts, [0, -.08, 0], null, hp);
+      const kn = grp(hp, [0, -.43, 0]); mesh(GEO.sph, skin, [0, 0, 0], [.064 * b, .064 * b, .064 * b], kn); mesh(cap(.056 * b, .27), skin, [0, -.2, 0], null, kn);
+      mesh(GEO.sph, skin, [0, -.11, -.02], [.062 * b, .1, .06 * b], kn);
+      const ft = grp(kn, [0, -.43, 0]); mesh(GEO.box, skin, [0, -.02, .05], [.09, .05, .22], ft);
+      J[n + 'S'] = sh; J[n + 'E'] = el; J[n + 'H'] = hp; J[n + 'K'] = kn;
+    }
+    // barbell (shown when lifting)
+    const bar = grp(chest, [0, .33, -.07]); bar.visible = false;
+    mesh(GEO.cyl, mat('#777', .3, { metalness: .8 }), [0, 0, 0], [.015, 1.5, .015], bar).rotation.z = PI / 2;
+    for (const k of [-1, 1]) mesh(GEO.cyl, mat('#1a1a1a', .5), [k * .62, 0, 0], [.2, .05, .2], bar).rotation.z = PI / 2;
+    return { root, J, hd, bar, cur: null, s };
+  }
+
+  // ---------- poses ----------
+  const P = (base, o) => { const r = JSON.parse(JSON.stringify(base)); for (const k in o) r[k] = o[k]; return r; };
+  const Z = { h: 1, rx: 0, ry: 0, sp: [0, 0, 0], ch: [0, 0, 0], hd: [0, 0, 0], lS: [0, 0, .12], lE: [-.2, 0, 0], rS: [0, 0, .12], rE: [-.2, 0, 0], lH: [0, 0, .06], lK: [.05, 0, 0], rH: [0, 0, .06], rK: [.05, 0, 0] };
+  const GD = P(Z, { h: .93, ry: -.45, sp: [.12, 0, 0], ch: [0, .3, 0], hd: [-.12, .15, 0], lS: [-.6, 0, .3], lE: [-2.0, 0, 0], rS: [-.4, 0, .35], rE: [-2.25, 0, 0], lH: [-.32, 0, .06], lK: [.35, 0, 0], rH: [.3, 0, .06], rK: [.4, 0, 0] });
+  const top = P(Z, { h: .52, sp: [.4, 0, 0], hd: [-.3, 0, 0], lS: [-1.15, 0, .35], lE: [-.7, 0, 0], rS: [-1.15, 0, .35], rE: [-.7, 0, 0], lH: [-.25, 0, .55], lK: [1.6, 0, 0], rH: [-.25, 0, .55], rK: [1.6, 0, 0] });
+  const stand = P(Z, { sp: [.02, 0, 0], lS: [.05, 0, .15], lE: [-.25, 0, 0], rS: [.05, 0, .15], rE: [-.25, 0, 0] });
+  const run1 = P(Z, { h: .97, sp: [.2, 0, 0], lS: [.7, 0, .15], lE: [-1.5, 0, 0], rS: [-.7, 0, .15], rE: [-1.5, 0, 0], lH: [-.8, 0, .05], lK: [.5, 0, 0], rH: [.45, 0, .05], rK: [1.4, 0, 0] });
+  const squatU = P(stand, { lS: [-2.5, 0, 1.2], lE: [-2.4, 0, 0], rS: [-2.5, 0, 1.2], rE: [-2.4, 0, 0] });
+  const POSE3 = {
+    guard: GD,
+    jab: P(GD, { lS: [-1.55, 0, .08], lE: [-.08, 0, 0], sp: [.2, 0, 0], ch: [0, .05, 0] }),
+    cross: P(GD, { rS: [-1.55, 0, .08], rE: [-.08, 0, 0], sp: [.22, 0, 0], ch: [0, .85, 0], rK: [.15, 0, 0] }),
+    hook: P(GD, { lS: [-1.25, 0, 1.15], lE: [-1.5, 0, 0], ch: [0, -.25, 0], sp: [.15, 0, 0] }),
+    upper: P(GD, { rS: [-.85, 0, .25], rE: [-2.5, 0, 0], ch: [0, .75, 0], sp: [.05, 0, 0], h: .9 }),
+    head: P(GD, { rH: [-1.9, 0, .7], rK: [.15, 0, 0], lH: [.05, 0, .05], lK: [.1, 0, 0], sp: [-.35, 0, 0], ry: -.9, h: .95 }),
+    leg: P(GD, { rH: [-.9, 0, .55], rK: [.25, 0, 0], lK: [.15, 0, 0], sp: [-.12, 0, 0], ry: -.8 }),
+    body: P(GD, { rH: [-1.45, 0, .65], rK: [.2, 0, 0], lK: [.12, 0, 0], sp: [-.25, 0, 0], ry: -.85 }),
+    knee: P(GD, { rH: [-1.7, 0, .1], rK: [2.2, 0, 0], lS: [-1.5, 0, .1], lE: [-.7, 0, 0], rS: [-1.5, 0, .1], rE: [-.7, 0, 0], sp: [.3, 0, 0], ry: -.2 }),
+    hit: P(GD, { sp: [-.35, 0, .1], hd: [-.45, .3, .15], lS: [-.35, 0, .35], lE: [-1.6, 0, 0], rS: [-.25, 0, .4], rE: [-1.5, 0, 0] }),
+    slip: P(GD, { sp: [.15, 0, .3], hd: [0, 0, .25], h: .88 }),
+    shoot: P(GD, { h: .5, sp: [1.05, 0, 0], ch: [0, 0, 0], ry: -.2, lH: [-1.7, 0, .1], lK: [1.6, 0, 0], rH: [.7, 0, .1], rK: [.5, 0, 0], lS: [-1.5, 0, .25], lE: [-.3, 0, 0], rS: [-1.5, 0, .25], rE: [-.3, 0, 0], hd: [-.6, 0, 0] }),
+    sprawl: P(GD, { h: .42, sp: [1.35, 0, 0], ry: 0, ch: [0, 0, 0], lH: [.95, 0, .25], lK: [.1, 0, 0], rH: [1.05, 0, .25], rK: [.1, 0, 0], lS: [-1.7, 0, .3], lE: [-.5, 0, 0], rS: [-1.7, 0, .3], rE: [-.5, 0, 0], hd: [-.8, 0, 0] }),
+    top,
+    gnpUp: P(top, { sp: [.1, 0, 0], rS: [-2.7, 0, .3], rE: [-1.3, 0, 0] }),
+    gnpDn: P(top, { sp: [.75, 0, 0], rS: [-1.1, 0, .2], rE: [-.15, 0, 0] }),
+    subTop: P(top, { sp: [1.0, 0, 0], lS: [-1.6, 0, .1], lE: [-1.7, 0, 0], rS: [-1.6, 0, .1], rE: [-1.7, 0, 0], hd: [-.6, 0, 0] }),
+    bottom: P(Z, { h: .17, rx: -1.42, sp: [.25, 0, 0], hd: [.35, 0, 0], lS: [-1.5, 0, .35], lE: [-1.1, 0, 0], rS: [-1.5, 0, .35], rE: [-1.1, 0, 0], lH: [-1.3, 0, .55], lK: [1.4, 0, 0], rH: [-1.4, 0, .55], rK: [1.4, 0, 0] }),
+    ko: P(Z, { h: .12, rx: -1.55, ch: [0, .2, 0], hd: [.2, .6, 0], lS: [-2.9, 0, .7], lE: [-.3, 0, 0], rS: [-.2, 0, 1.0], rE: [-.4, 0, 0], lH: [-.05, 0, .25], lK: [.25, 0, 0], rH: [.05, 0, .15], rK: [.1, 0, 0] }),
+    win: P(Z, { sp: [-.15, 0, 0], hd: [-.25, 0, 0], lS: [-2.9, 0, .35], lE: [-.2, 0, 0], rS: [-2.9, 0, .35], rE: [-.2, 0, 0], lH: [0, 0, .12], rH: [0, 0, .12] }),
+    sad: P(stand, { sp: [.35, 0, 0], hd: [.5, 0, 0] }),
+    stand, run1,
+    run2: P(run1, { lS: run1.rS, lE: run1.rE, rS: run1.lS, rE: run1.lE, lH: run1.rH, lK: run1.rK, rH: run1.lH, rK: run1.lK }),
+    squatU,
+    squatD: P(squatU, { h: .6, sp: [.5, 0, 0], lH: [-1.5, 0, .35], lK: [1.9, 0, 0], rH: [-1.5, 0, .35], rK: [1.9, 0, 0] }),
+    crutch: P(stand, { rK: [1.3, 0, 0], rH: [-.2, 0, .06] }),
+    heroG: P(GD, { ry: 0, ch: [0, 0, 0], hd: [-.1, 0, 0], lH: [-.08, 0, .2], rH: [.08, 0, .2], lK: [.2, 0, 0], rK: [.25, 0, 0], lS: [-.5, 0, .38], rS: [-.5, 0, .38], lE: [-2.2, 0, 0], rE: [-2.2, 0, 0] }),
+  };
+  const JN = ['sp', 'ch', 'hd', 'lS', 'lE', 'rS', 'rE', 'lH', 'lK', 'rH', 'rK'];
+  const JMAP = { sp: 'spine', ch: 'chest', hd: 'head', lS: 'lS', lE: 'lE', rS: 'rS', rE: 'rE', lH: 'lH', lK: 'lK', rH: 'rH', rK: 'rK' };
+  function applyPose(c, p, k) {
+    if (!c.cur) c.cur = JSON.parse(JSON.stringify(p));
+    const C = c.cur;
+    C.h += (p.h - C.h) * k; C.rx += (p.rx - C.rx) * k; C.ry += (p.ry - C.ry) * k;
+    for (const j of JN) for (let i = 0; i < 3; i++) C[j][i] += (p[j][i] - C[j][i]) * k;
+    c.J.body.position.y = .95 * C.h; c.J.body.rotation.set(C.rx, C.ry, 0);
+    for (const j of JN) { const g = c.J[JMAP[j]]; const v = C[j]; const side = j[0] === 'r' && (j[1] === 'S' || j[1] === 'H') ? -1 : 1; g.rotation.set(v[0], v[1], v[2] * side); }
+  }
+  const PNAME = new Map(Object.entries(POSES).map(([k, v]) => [v, k]));
+
+  // ---------- textures ----------
+  let TX = null;
+  function textures() {
+    if (TX) return TX;
+    TX = {
+      wood: ctex(512, 512, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = `hsl(28,${35 + Math.random() * 10}%,${30 + Math.random() * 8}%)`; c.fillRect(0, i * 64, w, 64); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, i * 64, w, 2); for (let k = 0; k < 40; k++) { c.fillStyle = 'rgba(0,0,0,.06)'; c.fillRect(Math.random() * w, i * 64 + Math.random() * 60, 40 + Math.random() * 120, 1); } c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(((i * 137) % 400) + 50, i * 64, 2, 64); } }, [5, 3]),
+      brick: ctex(512, 256, (c, w, h) => { c.fillStyle = '#3a2420'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = -64 + (y / 32 % 2) * 32; x < w; x += 64) { c.fillStyle = `hsl(10,${30 + Math.random() * 15}%,${22 + Math.random() * 8}%)`; c.fillRect(x + 2, y + 2, 60, 28); } }, [6, 2]),
+      chain: ctex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#c9c9c9'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, h); c.moveTo(w, 0); c.lineTo(0, h); c.stroke(); }),
+      mat: ctex(256, 256, (c, w, h) => { c.fillStyle = '#2d58a0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1d3a70'; c.lineWidth = 4; c.strokeRect(0, 0, w, h); }, [3, 3]),
+    };
+    for (const t of Object.values(TX)) t._shared = true;
+    TX.chain.wrapS = TX.chain.wrapT = T.RepeatWrapping;
+    return TX;
+  }
+  function canvasTop(text, sub) {
+    return ctex(1024, 1024, (c, w, h) => {
+      c.fillStyle = '#ebe6da'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(120,90,70,${Math.random() * .05})`; c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 10 + Math.random() * 60, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(179,38,30,.85)'; c.beginPath(); c.arc(w / 2, h / 2, 150, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.font = 'bold 54px Arial Narrow, sans-serif'; c.textAlign = 'center'; c.fillText((sub || 'MMA').toUpperCase(), w / 2, h / 2 + 18);
+      c.fillStyle = 'rgba(20,20,20,.55)'; c.font = 'bold 64px Arial Narrow, sans-serif';
+      c.fillText(text.toUpperCase(), w / 2, 260); c.save(); c.translate(w / 2, 790); c.rotate(PI); c.fillText(text.toUpperCase(), 0, 0); c.restore();
+      c.fillStyle = 'rgba(30,60,140,.5)'; c.fillRect(140, 470, 120, 84); c.fillRect(764, 470, 120, 84);
+    });
+  }
+  function octagon(parent, R, name, sub, o = {}) {
+    const g = grp(parent);
+    const topT = canvasTop(name, sub);
+    const fl = new T.Mesh(new T.CylinderGeometry(R, R, .25, 8), [mat('#151515'), new T.MeshStandardMaterial({ map: topT, roughness: .85 }), mat('#111')]);
+    fl.rotation.y = PI / 8; fl.position.y = -.125; fl.receiveShadow = true; g.add(fl);
+    const ap = new T.Mesh(new T.CylinderGeometry(R + .9, R + 1.1, .2, 8), mat('#101010')); ap.rotation.y = PI / 8; ap.position.y = -.2; ap.receiveShadow = true; g.add(ap);
+    const tx = textures(); const chain = new T.MeshStandardMaterial({ map: tx.chain, transparent: true, alphaTest: .25, side: T.DoubleSide, roughness: .4, metalness: .6, color: '#bbbbbb' });
+    const pad = mat('#0d0d0d', .5), H = o.fh || 1.75;
+    const vs = []; for (let i = 0; i < 8; i++) { const a = i * PI / 4 + PI / 8 + PI / 8; vs.push([Math.cos(a) * R, Math.sin(a) * R]); }
+    const len = Math.hypot(vs[1][0] - vs[0][0], vs[1][1] - vs[0][1]);
+    tx.chain.repeat.set(len * 7, H * 7);
+    for (let i = 0; i < 8; i++) {
+      const [x1, z1] = vs[i], [x2, z2] = vs[(i + 1) % 8];
+      mesh(GEO.cyl, pad, [x1, H / 2 + .05, z1], [.07, H + .1, .07], g);
+      if (o.skip && o.skip.includes(i)) continue;
+      const pl = new T.Mesh(new T.PlaneGeometry(len, H), chain); pl.position.set((x1 + x2) / 2, H / 2 + .05, (z1 + z2) / 2); pl.rotation.y = -Math.atan2(z2 - z1, x2 - x1); g.add(pl);
+      const rail = mesh(GEO.box, pad, [(x1 + x2) / 2, H + .08, (z1 + z2) / 2], [len, .1, .1], g); rail.rotation.y = pl.rotation.y;
+      const bot = mesh(GEO.box, pad, [(x1 + x2) / 2, .12, (z1 + z2) / 2], [len, .22, .06], g); bot.rotation.y = pl.rotation.y;
+    }
+    return g;
+  }
+
+  // ================= GYM =================
+  const gym = { r: null, scene: null, cam: null, env: null, sig: '', chars: new Map(), mem: [], yaw: 0, dist: 19, pitch: .62, t: 0, onTap: null, labels: [] };
+  function gymInit(canvas, onTap) {
+    gym.r = mkRenderer(canvas, { shadow: true });
+    gym.scene = new T.Scene(); gym.scene.background = new T.Color('#1b1513');
+    gym.cam = new T.PerspectiveCamera(42, 1, .1, 100);
+    gym.scene.add(new T.HemisphereLight(0xfff1e0, 0x3a2c25, .75));
+    const d = new T.DirectionalLight(0xfff4e6, 1.15); d.position.set(5, 16, 9); d.castShadow = true;
+    Object.assign(d.shadow.camera, { left: -14, right: 14, top: 10, bottom: -10, near: 1, far: 40 }); d.shadow.mapSize.set(1024, 1024); d.shadow.bias = -.0005;
+    gym.scene.add(d);
+    gym.onTap = onTap;
+    // input: drag to rotate, pinch/wheel to zoom, tap to pick
+    let pts = new Map(), down = null, moved = 0, pinch = 0;
+    canvas.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); down = [e.clientX, e.clientY]; moved = 0; canvas.setPointerCapture?.(e.pointerId); });
+    canvas.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId) || !document.body.classList.contains('gymmode')) return;
+      const p = pts.get(e.pointerId); const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { gym.yaw = clamp(gym.yaw - dx * .006, -1.1, 1.1); gym.pitch = clamp(gym.pitch + dy * .003, .3, 1.05); moved += Math.abs(dx) + Math.abs(dy); }
+      else if (pts.size === 2) { const a = [...pts.values()]; const dd = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pinch) gym.dist = clamp(gym.dist * pinch / dd, 9, 26); pinch = dd; moved += 20; }
+    });
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (moved < 10 && down && pts.size === 0) gymPick(e.clientX, e.clientY); down = null; };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
+    canvas.addEventListener('wheel', e => { gym.dist = clamp(gym.dist * (1 + Math.sign(e.deltaY) * .08), 9, 26); e.preventDefault(); }, { passive: false });
+  }
+  function gymPick(x, y) {
+    if (!gym.onTap) return;
+    const rc = gym.r.domElement.getBoundingClientRect();
+    const v = new T.Vector2((x - rc.left) / rc.width * 2 - 1, -(y - rc.top) / rc.height * 2 + 1);
+    const ray = new T.Raycaster(); ray.setFromCamera(v, gym.cam);
+    const objs = [...gym.chars.values()].map(c => c.root);
+    const hit = ray.intersectObjects(objs, true)[0];
+    if (hit) { let o = hit.object; while (o && !o.userData.fid) o = o.parent; if (o) gym.onTap(o.userData.fid); }
+  }
+  function buildGym() {
+    const L = facLvl; const tx = textures();
+    if (gym.env) { gym.scene.remove(gym.env); disposeObj(gym.env); }
+    const E = gym.env = new T.Group(); gym.scene.add(E);
+    const W = 22, D = 14;
+    const floor = mesh(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({ map: tx.wood, roughness: .7 }), [0, 0, 0], null, E); floor.rotation.x = -PI / 2; floor.castShadow = false;
+    const brick = new T.MeshStandardMaterial({ map: tx.brick, roughness: .9 });
+    mesh(GEO.box, brick, [0, 3.5, -D / 2 - .1], [W, 7, .2], E);
+    mesh(GEO.box, brick, [-W / 2 - .1, 3.5, 0], [.2, 7, D], E);
+    mesh(GEO.box, brick, [W / 2 + .1, 3.5, 0], [.2, 7, D], E);
+    mesh(GEO.box, mat('#111'), [0, .1, -D / 2 + .02], [W, .2, .05], E);
+    // banner
+    const ban = ctex(1024, 200, (c, w, h) => { c.fillStyle = '#b3261e'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 110px Arial Narrow, sans-serif'; c.textAlign = 'center'; c.fillText(G_.gymName.toUpperCase(), w / 2, 140); });
+    mesh(new T.PlaneGeometry(7, 1.37), new T.MeshStandardMaterial({ map: ban, roughness: .8 }), [0, 5, -D / 2 + .01], null, E, false);
+    for (const x of [-7.5, 7.5]) { mesh(GEO.box, mat('#9fc6e8', .2, { emissive: '#4f7fa8', emissiveIntensity: .7 }), [x, 4.4, -D / 2 + .02], [3, 2, .05], E, false); mesh(GEO.box, mat('#111'), [x, 4.4, -D / 2 + .01], [3.2, 2.2, .03], E, false); }
+    // ceiling lamps
+    for (const x of [-6, 0, 6]) for (const z of [-3, 3]) mesh(GEO.box, mat('#fff', .5, { emissive: '#fff6dd', emissiveIntensity: 1.2 }), [x, 6.8, z], [2.2, .08, .4], E, false);
+    // trophy shelf + belts
+    mesh(GEO.box, mat('#5a3d2b'), [-4, 2.6, -D / 2 + .2], [2.6, .08, .35], E);
+    const belts = G_.fighters.reduce((s, f) => s + f.belts.length, 0);
+    for (let i = 0; i < Math.min(belts, 6); i++) { mesh(GEO.box, mat('#e8c547', .25, { metalness: .9 }), [-5 + i * .4, 2.85, -D / 2 + .25], [.3, .3, .05], E); }
+    // TV
+    mesh(GEO.box, mat('#111'), [4, 3, -D / 2 + .08], [2.2, 1.3, .1], E);
+    gym.tv = mesh(GEO.box, mat('#224', .3, { emissive: '#3355aa', emissiveIntensity: .8 }), [4, 3, -D / 2 + .14], [2, 1.1, .02], E, false);
+    // mats
+    const ml = L('mats'), mw = 3.5 + ml * .7;
+    const mt = new T.MeshStandardMaterial({ map: tx.mat, roughness: .9 });
+    mesh(GEO.box, mt, [-10.8 + mw / 2 + .2, .06, 4.3], [mw, .12, 4.6], E);
+    // youth area
+    if (L('youth')) mesh(GEO.box, mat('#d96b2b', .9), [-8.4, .05, -4.2], [4, .1, 3], E);
+    // cage / ring
+    const cl = L('cage');
+    gym.cageY = 0;
+    if (cl >= 3) { const o = octagon(E, 3, G_.gymName, 'GYM', { fh: 1.5, skip: [1, 2] }); o.position.set(0, .25, -1); gym.cageY = .25; }
+    else if (cl >= 1) {
+      mesh(GEO.box, mat('#d8d2c4', .9), [0, .3, -1], [5, .6, 5], E); gym.cageY = .6;
+      const rope = mat('#c0392b', .5);
+      for (const [x, z] of [[-2.4, -3.4], [2.4, -3.4], [-2.4, 1.4], [2.4, 1.4]]) mesh(GEO.cyl, mat('#222'), [x, 1.2, z], [.07, 1.3, .07], E);
+      for (const y of [1.0, 1.35, 1.7]) { mesh(GEO.box, rope, [0, y, -3.4], [4.8, .04, .04], E); mesh(GEO.box, rope, [-2.4, y, -1], [.04, .04, 4.8], E); mesh(GEO.box, rope, [2.4, y, -1], [.04, .04, 4.8], E); }
+    } else mesh(GEO.box, mat('#3d3a36', .9), [0, .02, -1], [4.5, .04, 4.5], E);
+    // heavy bags along the right wall
+    gym.bags = [];
+    const nb = Math.min(6, L('bags') + 1);
+    mesh(GEO.box, mat('#222'), [9.6, 3.2, -1.2], [.2, .2, 10], E);
+    for (let i = 0; i < nb; i++) {
+      const z = -5.5 + i * 1.7; const bg = grp(E, [9.6, 3.2, z]);
+      mesh(GEO.cyl, mat('#888', .3, { metalness: .8 }), [0, -.45, 0], [.015, .9, .015], bg);
+      mesh(cap(.24, .8), mat('#7a1b16', .6), [0, -1.5, 0], null, bg);
+      gym.bags.push(bg);
+    }
+    // strength
+    for (let i = 0; i < Math.min(3, L('weights')); i++) {
+      const x = 4 + i * 1.7, z = 4.4;
+      for (const k of [-1, 1]) mesh(GEO.box, mat('#2b2b2b', .4, { metalness: .5 }), [x + k * .75, 1, z - .35], [.08, 2, .08], E);
+      mesh(GEO.box, mat('#333'), [x, .05, z], [1.8, .1, 1.4], E);
+    }
+    // cardio
+    for (let i = 0; i < Math.min(3, L('cardio')); i++) {
+      const x = 9.3, z = 2.6 + i * 1.3;
+      mesh(GEO.box, mat('#1e1e1e', .5), [x, .12, z], [1.9, .24, .8], E);
+      mesh(GEO.box, mat('#333'), [x - .95, .75, z], [.08, 1.1, .7], E);
+    }
+    // recovery
+    gym.tubs = [];
+    for (let i = 0; i < L('ice'); i++) { const x = -1.6 + i * 1.6, z = 5.6; mesh(GEO.box, mat('#f2f2f2', .3), [x, .35, z], [1.3, .7, .9], E); mesh(GEO.box, mat('#8fd3f0', .1, { transparent: true, opacity: .85 }), [x, .71, z], [1.15, .02, .75], E, false); gym.tubs.push([x, z]); }
+    if (L('sauna')) { mesh(GEO.box, mat('#a8743f', .8), [-9.6, 1.3, -5.6], [2.4, 2.6, 2.2], E); mesh(GEO.box, mat('#ffcf7a', .3, { emissive: '#ff9b3d', emissiveIntensity: .8 }), [-9.6, 1.5, -4.48], [.6, .9, .02], E, false); }
+    if (L('medical')) { mesh(GEO.box, mat('#ececec'), [3.2, .4, 5.8], [1.9, .8, .7], E); mesh(GEO.box, mat('#c33', .5, { emissive: '#a00', emissiveIntensity: .3 }), [3.2, 2.4, D / 2 - .1], [.5, .14, .02], E); mesh(GEO.box, mat('#c33', .5, { emissive: '#a00', emissiveIntensity: .3 }), [3.2, 2.4, D / 2 - .1], [.14, .5, .02], E); }
+    if (L('amen')) for (let i = 0; i < L('amen') + 1; i++) mesh(GEO.box, mat('#556', .6), [-10.7, .9, -2 + i * .6], [.4, 1.8, .5], E);
+  }
+  let G_ = null;
+  function gymStations() {
+    const L = facLvl, cy = gym.cageY || 0;
+    const bz = (gym.bags || []).map(b => [8.75, 0, b.position.z, PI / 2]);
+    return {
+      mats: [[-9.4, .12, 3.6, PI / 2], [-8.55, .12, 3.6, -PI / 2], [-9.4, .12, 5.2, PI / 2], [-8.55, .12, 5.2, -PI / 2], [-7.2, .12, 4.4, 0]],
+      bags: bz.length ? bz : [[8.75, 0, -5.5, PI / 2]],
+      cage: [[-.75, cy, -1, PI / 2], [.75, cy, -1, -PI / 2], [-.75, cy, .2, PI / 2], [.75, cy, .2, -PI / 2]],
+      weights: [[4, .1, 4.4, 0], [5.7, .1, 4.4, 0], [7.4, .1, 4.4, 0]],
+      cardio: [[9.3, .24, 2.6, -PI / 2], [9.3, .24, 3.9, -PI / 2], [9.3, .24, 5.2, -PI / 2]],
+      rest: (gym.tubs && gym.tubs.length ? gym.tubs.map(([x, z]) => [x, -.35, z, 0]) : [[-1, 0, 5.6, 0], [0, 0, 5.6, 0]]),
+      film: [[3.5, 0, -5.2, PI], [4.5, 0, -5.2, PI]],
+      youth: [[-9.3, .1, -4.4, PI / 2], [-8.3, .1, -4.4, -PI / 2], [-7.4, .1, -3.6, 0]],
+      med: [[3.2, .8, 5.8, PI / 2]],
+    };
+  }
+  function syncChars() {
+    const ids = new Set(G_.fighters.map(f => f.id));
+    for (const [id, c] of gym.chars) if (!ids.has(id) || c.lk !== lookKey(G_.fighters.find(f => f.id === id))) { gym.scene.remove(c.root); disposeObj(c.root); gym.chars.delete(id); }
+    for (const f of G_.fighters) if (!gym.chars.has(f.id)) {
+      const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f) }); c.lk = lookKey(f); c.root.userData.fid = f.id; gym.scene.add(c.root); gym.chars.set(f.id, c);
+    }
+    const nm = Math.min(12, Math.floor(G_.members / 8));
+    while (gym.mem.length > nm) { const m = gym.mem.pop(); gym.scene.remove(m.root); disposeObj(m.root); }
+    while (gym.mem.length < nm) {
+      const c = makeChar({ skin: pick(SKIN), hair: pick(HAIR), shorts: '#333', bald: R() < .3, beard: R() < .3 }, { h: rf(1.62, 1.9), bulk: rf(.85, 1.15), noGloves: true, shirt: pick(['#555', '#3a5f8f', '#777', '#4a4a6a', '#8a3b3b', '#2f6b4f']) });
+      c.x = rf(-6, 6); c.z = rf(1.5, 6.5); c.tx = c.x; c.tz = c.z; gym.scene.add(c.root); gym.mem.push(c);
+    }
+  }
+  const lookKey = f => f ? f.look.skin + f.look.shorts + f.look.hair + f.look.bald + f.look.beard + Math.round(f.h) : '';
+  function gymRender(canvas, dt, home) {
+    if (!gym.r) return;
+    G_ = G;
+    const sig = JSON.stringify(G.fac) + G.gymName + G.fighters.reduce((s, f) => s + f.belts.length, 0);
+    if (sig !== gym.sig) { gym.sig = sig; buildGym(); }
+    syncChars();
+    if (!fit(gym.r, gym.cam, canvas, home ? .9 : 1.6)) return;
+    gym.t += dt; const t = gym.t;
+    const st = gymStations(); const used = {};
+    const take = k => { used[k] = used[k] || 0; const a = st[k]; const p = a[used[k] % a.length]; used[k]++; return p; };
+    gym.labels = [];
+    G.fighters.forEach((f, i) => {
+      const c = gym.chars.get(f.id); if (!c) return;
+      let k = f.inj ? 'med' : FOCUS[f.focus].st;
+      if (age(f) < 16 && facLvl('youth') && !f.inj && k !== 'rest') k = 'youth';
+      if (k === 'mix') k = ['bags', 'mats', 'cardio', 'cage'][(Math.floor(t / 6) + i) % 4];
+      if (k === 'cage' && !facLvl('cage')) k = 'bags';
+      if ((k === 'weights' && !facLvl('weights')) || (k === 'cardio' && !facLvl('cardio'))) k = 'bags';
+      if (k === 'med' && !facLvl('medical')) k = 'rest';
+      if (k === 'rest' && f.inj) k = 'film';
+      const [x, y, z, ry] = take(k);
+      const ph = Math.floor((t + i * .37) * 2.2) % 2;
+      let pose = 'guard';
+      if (k === 'bags') pose = ['guard', 'jab', 'guard', 'cross', 'hook', 'leg'][(Math.floor(t * 2.4) + i) % 6];
+      if (k === 'cage') pose = ['guard', 'jab', 'hook', 'slip', 'cross', 'guard'][(Math.floor(t * 1.8) + i) % 6];
+      if (k === 'mats') pose = f.focus === 'wrestling' ? (ph ? 'shoot' : 'sprawl') : (used.mats % 2 ? 'bottom' : 'top');
+      if (k === 'youth') pose = ph ? 'shoot' : 'guard';
+      if (k === 'cardio') pose = Math.floor(t * 6) % 2 ? 'run1' : 'run2';
+      if (k === 'weights') pose = Math.floor(t * .8 + i) % 2 ? 'squatU' : 'squatD';
+      if (k === 'film' || k === 'rest') pose = f.inj ? 'crutch' : 'stand';
+      if (k === 'med') pose = 'ko';
+      c.bar.visible = k === 'weights';
+      c.root.position.set(x, y, z); c.root.rotation.y = ry;
+      applyPose(c, POSE3[pose], Math.min(1, dt * 10));
+      const hp = new T.Vector3(); c.hd.getWorldPosition(hp); hp.y += .35;
+      gym.labels.push({ id: f.id, p: hp, f });
+    });
+    for (const b of gym.bags || []) b.rotation.z = Math.sin(t * 3 + b.position.z) * .05;
+    for (const m of gym.mem) {
+      const dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz);
+      if (d < .1) { if (R() < .006) { m.tx = rf(-7, 7); m.tz = rf(1.2, 6.5); } applyPose(m, POSE3.stand, Math.min(1, dt * 6)); }
+      else { m.x += dx / d * dt * 1.1; m.z += dz / d * dt * 1.1; m.root.rotation.y = Math.atan2(dx, dz); applyPose(m, POSE3[Math.floor(t * 4) % 2 ? 'run1' : 'run2'], Math.min(1, dt * 6)); }
+      m.root.position.set(m.x, 0, m.z);
+    }
+    if (gym.tv) gym.tv.material.emissive.setHSL((t * .05) % 1, .5, .3);
+    const tgt = new T.Vector3(0, .6, 1);
+    const dd = home ? 17 : gym.dist, yaw = home ? Math.sin(t * .05) * .25 : gym.yaw, pit = home ? .55 : gym.pitch;
+    gym.cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pit) * dd, tgt.y + Math.sin(pit) * dd, tgt.z + Math.cos(yaw) * Math.cos(pit) * dd);
+    gym.cam.lookAt(tgt);
+    gym.r.render(gym.scene, gym.cam);
+  }
+  function gymLabels() {
+    const out = []; const w = gym.r._w, h = gym.r._h;
+    for (const l of gym.labels) { const v = l.p.clone().project(gym.cam); if (v.z < 1) out.push({ id: l.id, f: l.f, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h }); }
+    return out;
+  }
+
+  // ================= HERO =================
+  const hero = { r: null, scene: null, cam: null, c: null, key: '' };
+  function heroRender(canvas, f, dt) {
+    if (!hero.r) {
+      hero.r = mkRenderer(canvas, { alpha: true, shadow: true, exp: 1.2 });
+      hero.scene = new T.Scene(); hero.cam = new T.PerspectiveCamera(28, 1, .1, 50);
+      hero.scene.add(new T.AmbientLight(0xffffff, .35));
+      const k = new T.SpotLight(0xfff0dd, 2.6, 0, .5, .6); k.position.set(2.5, 5, 5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); hero.scene.add(k); hero.scene.add(k.target);
+      const rim = new T.DirectionalLight(0x6fa8ff, 1.2); rim.position.set(-3, 3, -4); hero.scene.add(rim);
+      const rim2 = new T.DirectionalLight(0xff8a50, .7); rim2.position.set(3, 2, -3); hero.scene.add(rim2);
+      const glow = ctex(256, 256, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,220,160,.7)'); g.addColorStop(1, 'rgba(255,220,160,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+      const disc = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false })); disc.rotation.x = -PI / 2; disc.position.y = .005; hero.scene.add(disc);
+      const sh = new T.Mesh(new T.PlaneGeometry(4, 4), new T.ShadowMaterial({ opacity: .45 })); sh.rotation.x = -PI / 2; sh.receiveShadow = true; hero.scene.add(sh);
+    }
+    if (!fit(hero.r, hero.cam, canvas, 2)) return;
+    const key = f ? f.id + lookKey(f) : '';
+    if (key !== hero.key) { if (hero.c) { hero.scene.remove(hero.c.root); disposeObj(hero.c.root); hero.c = null; } hero.key = key; if (f) { hero.c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f) }); hero.scene.add(hero.c.root); } }
+    if (!hero.c) { hero.r.clear(); return; }
+    const t = performance.now() / 1000;
+    applyPose(hero.c, POSE3[f.inj ? 'crutch' : 'heroG'], Math.min(1, dt * 8));
+    hero.c.J.spine.rotation.x += Math.sin(t * 1.8) * .03; hero.c.J.body.position.y += Math.sin(t * 3.6) * .006;
+    hero.c.root.rotation.y = Math.sin(t * .45) * .35 - .2;
+    const hh = f.h * IN, a = hero.cam.aspect;
+    const fov = hero.cam.fov * PI / 180, dist = Math.max((hh * .62) / Math.tan(fov / 2), (hh * .42) / (Math.tan(fov / 2) * a));
+    hero.cam.position.set(0, hh * .56, dist); hero.cam.lookAt(0, hh * .5, 0);
+    hero.r.render(hero.scene, hero.cam);
+  }
+
+  // ================= TRAINING TILE ART =================
+  const art = { r: null, scene: null, cam: null, c: null, key: '', bag: null, n: 0 };
+  function artRender(canvas, f, dt) {
+    if (++art.n % 2) return;
+    if (!art.r) {
+      art.r = mkRenderer(canvas, { exp: 1.2 }); art.scene = new T.Scene(); art.cam = new T.PerspectiveCamera(35, 1, .1, 50);
+      art.scene.background = ctex(512, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#2b0f3a'); g.addColorStop(.6, '#6b1630'); g.addColorStop(1, '#d2453a'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,180,120,.25)'; c.lineWidth = 3; for (let i = 1; i < 9; i++) { c.beginPath(); c.arc(w * .8, h * .3, i * 30, 0, 7); c.stroke(); } });
+      art.scene.add(new T.AmbientLight(0xffffff, .5)); const d = new T.DirectionalLight(0xffe2c8, 1.6); d.position.set(-2, 4, 4); art.scene.add(d); const rim = new T.DirectionalLight(0xff5050, 1.2); rim.position.set(3, 2, -2); art.scene.add(rim);
+      art.bag = grp(art.scene, [.75, 2.3, 0]); mesh(GEO.cyl, mat('#888', .3, { metalness: .8 }), [0, -.3, 0], [.015, .6, .015], art.bag); mesh(cap(.25, .85), mat('#6a1712', .55), [0, -1.15, 0], null, art.bag);
+    }
+    if (!fit(art.r, art.cam, canvas, 1.5)) return;
+    const key = f ? f.id + lookKey(f) : '';
+    if (key !== art.key) { if (art.c) { art.scene.remove(art.c.root); disposeObj(art.c.root); art.c = null; } art.key = key; if (f) { art.c = makeChar(f.look, { h: 1.8, bulk: bulkOf(f) }); art.c.root.rotation.y = PI / 2; art.c.root.position.x = -.25; art.scene.add(art.c.root); } }
+    const t = performance.now() / 1000; const ph = Math.floor(t * 2.4) % 4;
+    if (art.c) applyPose(art.c, POSE3[['guard', 'jab', 'guard', 'cross'][ph]], Math.min(1, dt * 18));
+    art.bag.rotation.z = ph % 2 ? -.08 : Math.sin(t * 4) * .03;
+    art.cam.position.set(.2, 1.3, 3.6); art.cam.lookAt(.2, 1.05, 0);
+    art.r.render(art.scene, art.cam);
+  }
+
+  // ================= PORTRAITS =================
+  const pc = new Map(); let pr = null;
+  function portrait(f, big) {
+    const key = f.id + (big ? 'B' : 'S') + lookKey(f);
+    if (pc.has(key)) return pc.get(key);
+    if (!pr) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      pr = { r: mkRenderer(cv, { alpha: true, keep: true, exp: 1.2 }), scene: new T.Scene(), cam: new T.PerspectiveCamera(30, 1, .05, 50) };
+      pr.r.setSize(256, 256, false);
+      pr.scene.add(new T.AmbientLight(0xffffff, .5)); const k = new T.DirectionalLight(0xfff0dd, 1.6); k.position.set(2, 3, 4); pr.scene.add(k); const rim = new T.DirectionalLight(0x6fa8ff, 1); rim.position.set(-2, 2, -3); pr.scene.add(rim);
+    }
+    const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f) }); applyPose(c, POSE3.heroG, 1); c.root.rotation.y = -.25; pr.scene.add(c.root);
+    const hh = f.h * IN;
+    if (big) { pr.cam.position.set(0, hh * .55, hh * 2.35); pr.cam.lookAt(0, hh * .5, 0); }
+    else { pr.cam.position.set(0, hh * .83, hh * .95); pr.cam.lookAt(0, hh * .8, 0); }
+    pr.r.render(pr.scene, pr.cam);
+    const out = document.createElement('canvas'); out.width = out.height = 256; out.getContext('2d').drawImage(pr.r.domElement, 0, 0);
+    pr.scene.remove(c.root); disposeObj(c.root);
+    pc.set(key, out); if (pc.size > 300) pc.delete(pc.keys().next().value);
+    return out;
+  }
+
+  // ================= FIGHT =================
+  let fx = null;
+  function fightInit(canvas, v, promo, A, B) {
+    fightDispose();
+    const r = mkRenderer(canvas, { shadow: true, exp: 1.15 });
+    const scene = new T.Scene(); scene.background = new T.Color('#050407'); scene.fog = new T.Fog('#050407', 14, 34);
+    const cam = new T.PerspectiveCamera(40, 1, .1, 80);
+    scene.add(new T.AmbientLight(0xffffff, .22)); scene.add(new T.HemisphereLight(0x8899ff, 0x221111, .25));
+    const sp = new T.SpotLight(0xfff2dd, 3.2, 0, .55, .55, 1); sp.position.set(0, 10, 1); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0004; scene.add(sp); scene.add(sp.target);
+    for (const [x, z, c] of [[-8, -6, 0xff3355], [8, -6, 0x3366ff], [0, 9, 0xffaa44]]) { const l = new T.SpotLight(c, 1.2, 0, .5, .7); l.position.set(x, 7, z); scene.add(l); }
+    octagon(scene, 4.4, promo, promo.split(' ')[0]);
+    // lighting truss
+    const truss = mat('#222', .5, { metalness: .6 });
+    for (const [x, z, w, d] of [[0, -3, 9, .2], [0, 3, 9, .2], [-4.5, 0, .2, 6], [4.5, 0, .2, 6]]) mesh(GEO.box, truss, [x, 8, z], [w, .2, d], scene, false);
+    for (let i = 0; i < 8; i++) mesh(GEO.cyl, mat('#fff', .3, { emissive: '#fff4d6', emissiveIntensity: 2 }), [-3.5 + i, 7.85, -3], [.18, .1, .18], scene, false);
+    // crowd
+    const rows = 9, per = [], cm = new T.MeshStandardMaterial({ roughness: .9 }), hm = new T.MeshStandardMaterial({ roughness: .8 });
+    for (let k = 0; k < rows; k++) { const rad = 7.2 + k * 1.05, n = Math.floor(2 * PI * rad / .75); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + k * .2; per.push([Math.cos(a) * rad, .15 + k * .55, Math.sin(a) * rad, a]); } }
+    const bodies = new T.InstancedMesh(cap(.22, .45), cm, per.length), heads = new T.InstancedMesh(GEO.sph, hm, per.length);
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color();
+    per.forEach(([x, y, z], i) => {
+      m4.compose(new T.Vector3(x, y + .45, z), q, new T.Vector3(1, 1, 1)); bodies.setMatrixAt(i, m4);
+      bodies.setColorAt(i, col.setHSL(R(), .35, .05 + R() * .08));
+      m4.compose(new T.Vector3(x, y + 1.0, z), q, new T.Vector3(.14, .16, .14)); heads.setMatrixAt(i, m4);
+      heads.setColorAt(i, col.set(pick(SKIN)).multiplyScalar(.25));
+    });
+    scene.add(bodies); scene.add(heads);
+    // risers
+    for (let k = 0; k < rows; k += 2) { const rr = new T.Mesh(new T.CylinderGeometry(7.2 + k * 1.05 + 1, 7.2 + k * 1.05 + 1, .3, 48, 1, true), mat('#0b0a0c', .9, { side: T.DoubleSide })); rr.position.y = k * .55; scene.add(rr); }
+    const flashes = []; for (let i = 0; i < 14; i++) { const fl = mesh(GEO.sph, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 }), [0, 0, 0], [.08, .08, .08], scene, false); flashes.push(fl); }
+    const chars = [A, B].map((F, i) => { const c = makeChar(F.look, { h: F.h * IN, bulk: bulkOf(F), gloves: v.col[i] }); scene.add(c.root); return c; });
+    const parts = [];
+    fx = { r, scene, cam, chars, flashes, per, parts, t: 0, ang: .35 };
+    return fx;
+  }
+  function fightRender(canvas, v, dt) {
+    if (!fx) return;
+    if (!fit(fx.r, fx.cam, canvas, 1.75)) return;
+    fx.t += dt; const t = fx.t;
+    let ground = false;
+    for (let i = 0; i < 2; i++) {
+      v.x[i] += (v.tx[i] - v.x[i]) * Math.min(1, dt * 9);
+      const name = PNAME.get(v.tp[i]) || 'guard'; if (['bottom', 'top', 'gnpUp', 'gnpDn', 'subTop', 'ko'].includes(name)) ground = true;
+      const c = fx.chars[i];
+      c.root.position.set((v.x[i] - 450) / 70, 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
+      applyPose(c, POSE3[name] || GD, Math.min(1, dt * 13));
+      if (name === 'guard') c.J.body.position.y += Math.sin(t * 6 + i * 2) * .012;
+    }
+    // sparks from 2D events -> 3D bursts at the struck fighter
+    for (const s of v.sparks) {
+      if (s.ring) continue;
+      if (s.used) continue;
+      const i = Math.abs(s.x - v.x[0]) < Math.abs(s.x - v.x[1]) ? 0 : 1;
+      const hp = new T.Vector3(); fx.chars[i].hd.getWorldPosition(hp);
+      const lvl = (FGY + 8 - s.y) / 160; const pos = lvl > .55 ? hp : new T.Vector3(hp.x, Math.max(.3, hp.y * lvl * 1.2), hp.z);
+      for (const p of v.sparks) p.used = true;
+      const big = v.sparks.length > 12;
+      for (let k = 0; k < (big ? 22 : 10); k++) {
+        const m = mesh(GEO.sph, new T.MeshBasicMaterial({ color: big ? '#ffd36e' : '#ffffff', transparent: true }), [pos.x, pos.y, pos.z], [.03, .03, .03], fx.scene, false);
+        fx.parts.push({ m, v: new T.Vector3(rf(-2, 2), rf(-.5, 3), rf(-2, 2)), life: rf(.3, .6) });
+      }
+      if (big) { const m = mesh(GEO.sph, new T.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: .6 }), [pos.x, pos.y, pos.z], [.1, .1, .1], fx.scene, false); fx.parts.push({ m, ring: true, life: .35 }); }
+      break;
+    }
+    v.sparks.length = 0;
+    fx.parts = fx.parts.filter(p => {
+      p.life -= dt;
+      if (p.life <= 0) { fx.scene.remove(p.m); p.m.material.dispose(); return false; }
+      if (p.ring) { const s = .1 + (.35 - p.life) * 4; p.m.scale.set(s, s, s); p.m.material.opacity = p.life * 1.6; }
+      else { p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.min(1, p.life * 3); }
+      return true;
+    });
+    // crowd camera flashes
+    for (const fl of fx.flashes) { if (fl.material.opacity > 0) fl.material.opacity -= dt * 6; else if (R() < .01) { const p = pick(fx.per); fl.position.set(p[0], p[1] + 1.1, p[2]); fl.material.opacity = 1; } }
+    // TV camera
+    const mid = ((v.x[0] + v.x[1]) / 2 - 450) / 70;
+    fx.ang += (Math.sin(t * .12) * .45 - fx.ang) * dt;
+    const ko = v.tp.some(p => p === POSES.ko);
+    const dist = ko ? 3.6 : ground ? 5.2 : 6.3, hgt = ko ? 2.2 : ground ? 3.1 : 3.4;
+    const sh = v.shake ? rf(-v.shake, v.shake) * .006 : 0; v.shake = Math.max(0, (v.shake || 0) - dt * 60);
+    const want = new T.Vector3(mid + Math.sin(fx.ang) * dist, hgt + sh, Math.cos(fx.ang) * dist);
+    fx.cam.position.lerp(want, Math.min(1, dt * 2.5));
+    fx.cam.lookAt(mid + sh, ground ? .5 : 1.05, 0);
+    fx.r.render(fx.scene, fx.cam);
+    // overlay banners
+    const bn = document.getElementById('fban'), sb = document.getElementById('fsub');
+    if (bn) { if (v.banner && v.banner.life > 0) { v.banner.life -= dt; bn.textContent = v.banner.t; bn.style.opacity = 1; } else bn.style.opacity = 0; }
+    if (sb) { if (v.sub) { sb.textContent = (v.sub.ok ? 'TAP! ' : '') + v.sub.t; sb.style.opacity = 1; sb.style.background = v.sub.ok ? '#b3261e' : 'rgba(0,0,0,.7)'; } else sb.style.opacity = 0; }
+  }
+  function fightDispose() { if (!fx) return; disposeObj(fx.scene); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
+
+  return { ok: true, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose };
+})();

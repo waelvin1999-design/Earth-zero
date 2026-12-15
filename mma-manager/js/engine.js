@@ -188,7 +188,8 @@ function trainWeek(f) {
   if (f.inj) { f.fatigue = Math.max(0, f.fatigue - 20); return; }
   const fo = FOCUS[f.focus] || FOCUS.balanced;
   const diet = DIETS.find(d => d.id === f.diet);
-  let mul = ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
+  const cp = f.fight && f.fight.camp ? f.fight.camp.int : 'normal';
+  let mul = (cp === 'hard' ? 1.1 : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
   if (has(f, 'hardWorker')) mul *= 1.15; if (has(f, 'lazy')) mul *= .85;
   const wtrait = { wrestler: 'wre', bjj: 'grp' };
   for (const [k] of ATTRS) {
@@ -202,12 +203,13 @@ function trainWeek(f) {
   }
   // fatigue
   const recov = 12 + facLvl('ice') * 3 + facLvl('sauna') * 2 + diet.rec * .6;
-  f.fatigue = clamp(f.fatigue + fo.fat - recov + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
+  f.fatigue = clamp(f.fatigue + fo.fat - recov + ({ hard: 6, light: -6 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
   if (has(f, 'injuryProne')) ir *= 1.7; if (has(f, 'durable')) ir *= .55;
   ir *= 1 - facLvl('medical') * .1;
   if (ag < 16) ir *= .5;
+  ir *= { hard: 1.4, light: .6 }[cp] || 1;
   if (R() < ir) injure(f, fo.inj > 1.5 ? 1.3 : 1);
 }
 
@@ -223,6 +225,7 @@ function injure(f, sev = 1, forced) {
   const bill = Math.round(wk * (60 + 40 * (f.level === 'pro' ? 2 : 1)) * (1 - facLvl('medical') * .1));
   G.money -= bill; if (G.weekFin) G.weekFin.medical = (G.weekFin.medical || 0) - bill;
   log(`🚑 ${fname(f)} suffered a ${ij.n.toLowerCase()} — out ${wk} weeks (medical ${money(bill)}).`, 'bad');
+  surgeryOffer(f, wk);
   if (f.fight) { log(`${fname(f)} withdraws from his bout vs ${fname(getF(f.fight.opp))}.`, 'bad'); f.fight = null; f.hype = Math.max(0, f.hype - 2); }
 }
 
@@ -258,10 +261,7 @@ function advanceWeek() {
   F.staff = -Object.values(G.coaches).reduce((s, c) => s + c.wage, 0);
   for (const f of G.fighters) { F.stipends -= f.contract.stip; F.diets -= DIETS.find(d => d.id === f.diet).cost; }
   // sponsorships for pros
-  for (const f of G.fighters) if (f.level === 'pro' && f.hype > 5) {
-    const sp = Math.round(f.hype * f.hype * .9 * (f.promo ? promoById(f.promo.id).tier / 3 : .7));
-    F.sponsors += Math.round(sp * f.contract.cut / 100);
-  }
+  sponsorWeek(F);
   if (G.loan) { F.loan = -G.loan.pay; G.loan.left--; if (G.loan.left <= 0) { log('Bank loan fully repaid.', 'good'); G.loan = null; } }
   G.money += F.members + F.rent + F.upkeep + F.staff + F.stipends + F.diets + F.sponsors + F.loan;
 
@@ -284,7 +284,7 @@ function advanceWeek() {
     if (f.contract.weeks === 4) renewalOffer(f);
     if (f.contract.weeks <= 0) { const o = G.offers.find(o => o.type === 'renew' && o.fid === f.id); if (o) { log(`${fname(f)} let his contract expire and left the gym.`, 'bad'); releaseFighter(f, true); } else f.contract.weeks = 52; }
     if (f.morale < 12 && R() < .08) { log(`😠 ${fname(f)} is miserable and walked out of the gym.`, 'bad'); releaseFighter(f, true); }
-    if (age(f) >= 37 && R() < .03 || f.wear > 95) { log(`👋 ${fname(f)} announced his retirement (${rec(allRec(f))}).`, 'info'); releaseFighter(f, true); }
+    if (age(f) >= 37 && R() < .03 || f.wear > 95) { retireToCoach(f); log(`👋 ${fname(f)} announced his retirement (${rec(allRec(f))}).`, 'info'); releaseFighter(f, true); }
   }
   // npc ageing occasionally + promotion churn
   if (G.t % 4 === 0) for (const id in G.npc) ageing(G.npc[id], true);
@@ -293,7 +293,7 @@ function advanceWeek() {
   if (G.rep > 10) G.rep -= .03;
   // offers
   G.offers = G.offers.filter(o => { o.exp--; return o.exp > 0; });
-  genOffers(); titleShots();
+  genOffers(); titleShots(); depthWeek(F);
   if (G.t % 4 === 0) refreshRecruits();
   if (G.t % 8 === 0) refreshCoaches();
   // bankruptcy
@@ -406,13 +406,15 @@ function fightOffer(f, p, title) {
   let opp;
   if (p.roster && f.promo && f.promo.id === p.id) {
     const L = G.ranks[p.id][f.wc]; const my = L.indexOf(f.id);
-    if (title) opp = getF(L[0]);
+    if (title) opp = getF(L[0] === f.id ? pick(L.slice(1, 4).filter(id => !isMine(id))) || L[1] : L[0]);
     else {
       const lo = Math.max(1, my - 4), hi = Math.min(L.length - 1, my + 3);
       const cands = L.slice(lo, hi + 1).filter(id => id !== f.id && !isMine(id));
+      if (f.rival && L.includes(f.rival) && Math.abs(L.indexOf(f.rival) - my) <= 6 && R() < .4) cands.splice(0, cands.length, f.rival);
       if (!cands.length) return;
       opp = getF(pick(cands));
     }
+    if (!opp) return;
   } else {
     const sk = clamp(ovr(f) + gauss() * 5, p.opp[0], p.opp[1]);
     const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 17) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
@@ -428,13 +430,14 @@ function fightOffer(f, p, title) {
   const win = f.promo ? f.promo.win : Math.round((p.win || 0) * hm / 50) * 50;
   const mult = title ? 2 : 1;
   const rounds = title ? 5 : p.lvl === 'amateur' || p.lvl === 'youth' ? 3 : 3;
-  G.offers.push({ id: 'o' + G.nextId++, type: p.lvl === 'youth' ? 'tourney' : 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: ri(3, 7), show: show * mult, win: win * mult, title: !!title, rounds, exp: 2 });
+  G.offers.push({ id: 'o' + G.nextId++, type: p.lvl === 'youth' ? 'tourney' : 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: ri(3, 7), show: show * mult, win: win * mult, title: !!title, defense: !!title && champOf(f), rematch: f.rival === opp.id, rounds, exp: 2 });
 }
 
 function acceptOffer(oid) {
   const o = G.offers.find(x => x.id === oid); if (!o) return;
-  const f = G.fighters.find(x => x.id === o.fid); if (!f) return;
+  const f = G.fighters.find(x => x.id === o.fid); if (!f && o.type !== 'gymsp') return;
   const p = promoById(o.pid);
+  const dh = depthAccept(o, f); if (dh === 'keep') return; if (dh) { G.offers = G.offers.filter(x => x.id !== oid); save(); return; }
   if (o.type === 'renew') {
     f.contract = { weeks: o.weeks, cut: o.cut, stip: o.stip }; f.morale = clamp(f.morale + 10, 0, 100);
     log(`✍️ ${fname(f)} re-signed for 2 years.`, 'good');
@@ -447,16 +450,17 @@ function acceptOffer(oid) {
     f.hype += 3;
   } else {
     if (!available(f)) return;
-    f.fight = { opp: o.opp, pid: o.pid, bk: G.t, wk: G.t + o.wkIn, show: o.show, win: o.win, title: o.title, rounds: o.rounds, type: o.type };
+    f.fight = { opp: o.opp, pid: o.pid, bk: G.t, wk: G.t + o.wkIn, show: o.show, win: o.win, title: o.title, defense: o.defense, rounds: o.rounds, type: o.type, camp: { int: 'normal', media: '' } };
     G.money -= p.fee; G.weekFin && (G.weekFin.fights = (G.weekFin.fights || 0) - p.fee);
     log(`🥊 ${fname(f)} vs ${fname(getF(o.opp))} booked — ${p.n}, in ${o.wkIn} weeks. (Camp/medicals ${money(p.fee)})`, 'good');
-    G.offers = G.offers.filter(x => !(x.fid === f.id && x.type !== 'renew' && x.type !== 'contract'));
+    G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'fight' || x.type === 'tourney')));
   }
   G.offers = G.offers.filter(x => x.id !== oid);
   save();
 }
 function declineOffer(oid) {
   const o = G.offers.find(x => x.id === oid);
+  if (o) depthDecline(o, G.fighters.find(x => x.id === o.fid));
   if (o && o.type === 'renew') { const f = G.fighters.find(x => x.id === o.fid); if (f) { log(`${fname(f)} leaves after you refused his terms.`, 'bad'); releaseFighter(f, true); } }
   G.offers = G.offers.filter(x => x.id !== oid);
   save();
@@ -520,12 +524,13 @@ function applyResult(f, res) {
     if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(oi, 0, f.id); }
     else if (!win && !draw && mi >= 0) { L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + 2), 0, f.id); }
     else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - 2), 0, f.id); }
-    if (fi.title && win) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
+    if (fi.title && !win && !draw && fi.defense) { const oi2 = L.indexOf(opp.id); if (oi2 > 0) { L.splice(oi2, 1); L.unshift(opp.id); } }
+    if (fi.title && win && L[0] !== f.id || fi.title && win && !fi.defense) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
     f.promo.fightsLeft--;
     if (f.streak <= -3 && p.tier >= 4) { log(`✂️ ${p.n} cut ${fname(f)} after three straight losses.`, 'bad'); removeFromRanks(f.id); f.promo = null; }
     else if (f.promo.fightsLeft <= 0) { log(`📄 ${fname(f)}'s ${p.n} contract is complete — he is a free agent.`, 'info'); if (L.indexOf(f.id) !== 0) removeFromRanks(f.id); else removeFromRanks(f.id); f.promo = null; }
   } else if (p.belt && win) {
-    if (fi.title) { f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 Title won!'; }
+    if (fi.title && !f.belts.some(b => b.startsWith(p.n))) { f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 Title won!'; }
   }
   // damage / injuries / suspensions
   const dmg = 100 - res.hp[0];
@@ -542,6 +547,7 @@ function applyResult(f, res) {
   if (p.belt && !p.roster && win && (f.promoWins[p.id] || 0) >= 3 && !f.belts.some(b => b.startsWith(p.n))) {
     setTimeout(() => {}, 0); f.titleShot = p.id;
   }
+  f.lastDepth = depthResult(f, res, fi, p, opp, win, draw, finish);
   if (opp && opp.temp) delete G.npc[opp.id];
   f.fight = null; f.lastFight = G.t;
   // title offers for roster promos

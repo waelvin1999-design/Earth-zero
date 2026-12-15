@@ -19,12 +19,28 @@ function autoPlan(f) {
   return a.iq > 60 && a.def > a.pow ? 'counter' : R() < .5 ? 'strike' : 'balanced';
 }
 
-function fightStats(f, mine) {
+function fightStats(f, mine, title) {
   const s = { ...f.a };
   const cut = mine ? cutInfo(f) : { pen: rf(0, 4) };
   s.car = Math.max(5, s.car - cut.pen - (mine ? f.fatigue * .2 : 0));
   s.chn = Math.max(5, s.chn - cut.pen * .6);
   if (has(f, 'ironChin')) s.chn += 6;
+  if (!mine && !f.perks && !f.temp) { const ks = Object.keys(PERKS); f.perks = []; for (let n = clamp(Math.floor((ovr(f) - 48) / 7), 0, 5); n > 0; n--) { const k = pick(ks); if (!f.perks.includes(k)) f.perks.push(k); } }
+  const pk = {}; (f.perks || []).forEach(p => pk[p] = 1); s.pk = pk;
+  if (pk.heavyHands) s.pow += 6;
+  if (pk.ironLungs) s.car += 8;
+  if (pk.granite) s.chn += 8;
+  if (pk.tdMachine) s.wre += 5;
+  if (pk.champHeart && title) for (const [k] of ATTRS) s[k] += 4;
+  const c = mine && f.fight && f.fight.camp;
+  if (c) {
+    const b = { light: -1, normal: 0, hard: 2 }[c.int] || 0;
+    for (const [k] of ATTRS) s[k] += b;
+    if (c.spar) { s.str += 2; s.wre += 2; s.grp += 2; }
+    if (c.scout) { s.iq += 3; s.def += 2; }
+    if (c.media === 'trash') { s.pow += 2; s.def -= 2; }
+  }
+  if (f.lingering) s.spd -= 4;
   s.reach = f.reach; s.h = f.h;
   return s;
 }
@@ -41,9 +57,10 @@ const STRIKES = {
 };
 const MISS = ['swings and misses', 'is just short', 'gets blocked', 'misses wild', 'is slipped'];
 
-function simFight(A, B, opt) {
-  const F = [A, B], S = [fightStats(A, opt.mine[0]), fightStats(B, opt.mine[1])];
+function makeFight(A, B, opt) {
+  const F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)];
   const plans = [opt.plans[0], opt.plans[1]];
+  const push0 = [0, 0]; // per-round pace boost
   const ln = [A.last, B.last];
   const hp = [100, 100], st = [100, 100], sc = [0, 0];
   const ev = []; const cards = [[0, 0], [0, 0], [0, 0]];
@@ -53,16 +70,19 @@ function simFight(A, B, opt) {
   const reachD = (S[0].reach - S[1].reach);
   const roundStats = [];
 
-  for (let r = 1; r <= opt.rounds && winner === null; r++) {
+  const tot = [{ l: 0, t: 0, td: 0, sub: 0 }, { l: 0, t: 0, td: 0, sub: 0 }];
+  let r = 0;
+  function runRound() {
+    r++;
     sc[0] = sc[1] = 0; pos = 'stand'; top = -1;
     push({ k: 'round', txt: `Round ${r}` }, r, 0);
     for (let tick = 1; tick <= 30 && winner === null; tick++) {
       // stamina drain
-      for (let i = 0; i < 2; i++) st[i] = clamp(st[i] - (0.9 + (plans[i] === 'pressure' ? .7 : 0) + (pos === 'ground' ? .4 : 0)) * (1.6 - S[i].car / 100), 3, 100);
+      for (let i = 0; i < 2; i++) st[i] = clamp(st[i] - (0.9 + push0[i] * .6 + (plans[i] === 'pressure' ? .7 : 0) + (pos === 'ground' ? .4 : 0)) * (1.6 - S[i].car / 100), 3, 100);
       // quiet moment?
       if (pos === 'stand' && R() < .3) { if (R() < .25) push({ k: 'move', txt: pick([`${ln[0]} and ${ln[1]} circle, feeling each other out.`, `${ln[R() < .5 ? 0 : 1]} feints and resets.`, 'Big crowd noise as they trade looks.']) }, r, tick); continue; }
       // who acts
-      const aggr = i => S[i].spd * .45 + S[i].iq * .25 + st[i] * .25 + ({ pressure: 25, counter: -12, strike: 6, wrestle: 8, grapple: 4 }[plans[i]] || 0) + (has(F[i], 'hothead') ? 10 : 0);
+      const aggr = i => S[i].spd * .45 + S[i].iq * .25 + st[i] * .25 + ({ pressure: 25, counter: -12, strike: 6, wrestle: 8, grapple: 4 }[plans[i]] || 0) + (has(F[i], 'hothead') ? 10 : 0) + push0[i] * 18 + (r === 1 && S[i].pk.fastStart ? 15 : 0);
       let a;
       if (pos === 'ground') a = R() < clamp(.62 + (S[top].wre + S[top].grp - S[1 - top].wre - S[1 - top].grp) / 400, .3, .88) ? top : 1 - top;
       else a = R() < aggr(0) / (aggr(0) + aggr(1)) ? 0 : 1;
@@ -78,7 +98,9 @@ function simFight(A, B, opt) {
           const kind = wpick(Object.keys(STRIKES), k => STRIKES[k].w * (k === 'head' && sa.spd + sa.str < 120 ? .3 : 1));
           const K = STRIKES[kind];
           const acc = clamp(.36 + K.acc + (sa.str - sd.def) / 170 + (sa.iq - sd.iq) / 500 + (a === 0 ? reachD : -reachD) * .006 + (st[a] - st[d]) / 400 + (100 - hp[d]) / 600, .08, .85);
+          tot[a].t++;
           if (R() < acc) {
+            tot[a].l++;
             let dmg = 1.3 * K.d * (.45 + sa.pow / 95) * rf(.7, 1.3) * (1.4 - sd.chn / 100 * .75) * stf(a);
             let crit = false;
             if (['cross', 'hook', 'upper', 'head', 'knee'].includes(kind) && R() < .05 + sa.pow / 900 + (has(F[a], 'koPower') ? .05 : 0)) { dmg *= 2.6; crit = true; }
@@ -88,7 +110,7 @@ function simFight(A, B, opt) {
             hp[d] -= dmg; sc[a] += dmg + (crit ? 6 : 0);
             let kd = false;
             if (crit || hp[d] < 30) {
-              const koP = clamp((crit ? .42 : .06) + (40 - hp[d]) / 70 - (sd.chn - 50) / 220 - (has(F[d], 'ironChin') ? .15 : 0), 0, .95);
+              const koP = clamp((crit ? .42 : .06) + (40 - hp[d]) / 70 + (sa.pk.killer ? .08 : 0) - (sd.chn - 50) / 220 - (has(F[d], 'ironChin') ? .15 : 0), 0, .95);
               if (hp[d] <= 0 || R() < koP) { winner = a; method = crit && R() < .6 ? 'KO' : 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind, txt: `${ln[a]} ${pick(K.txt)} — ${ln[d]} IS DOWN! The referee waves it off!`, dmg }, r, tick); break; }
               if (crit) { kd = true; sc[a] += 10; }
             }
@@ -97,7 +119,7 @@ function simFight(A, B, opt) {
           } else {
             push({ k: 'strike', a, kind, land: false, txt: `${ln[a]} ${pick(MISS)}.` }, r, tick);
             // counter
-            if (R() < .12 + (plans[d] === 'counter' ? .2 : 0) + (sd.iq - sa.iq) / 300) {
+            if (R() < .12 + (plans[d] === 'counter' ? .2 : 0) + (sd.pk.counter ? .12 : 0) + (sd.iq - sa.iq) / 300) {
               const dmg = 5 * (.45 + sd.pow / 95) * rf(.7, 1.3) * (1.4 - sa.chn / 100 * .75);
               hp[a] -= dmg; sc[d] += dmg + 1;
               push({ k: 'strike', a: d, kind: 'cross', land: true, dmg, txt: `${ln[d]} makes him pay with a counter!` }, r, tick);
@@ -108,7 +130,7 @@ function simFight(A, B, opt) {
           const hd = (a === 0 ? 1 : -1) * (S[0].h - S[1].h);
           const p = clamp(.3 + (sa.wre - sd.wre) / 105 + (st[a] - st[d]) / 300 - hd * .006 + (100 - hp[d]) / 400, .05, .85);
           st[a] -= 3;
-          if (R() < p) { pos = 'ground'; top = a; sc[a] += 5; push({ k: 'td', a, ok: true, txt: `${ln[a]} ${pick(['shoots a double-leg and gets it!', 'chains to a single and finishes', 'hits a beautiful trip takedown', 'scoops him up and slams him!'])}` }, r, tick); }
+          if (R() < p) { tot[a].td++; pos = 'ground'; top = a; sc[a] += 5; push({ k: 'td', a, ok: true, txt: `${ln[a]} ${pick(['shoots a double-leg and gets it!', 'chains to a single and finishes', 'hits a beautiful trip takedown', 'scoops him up and slams him!'])}` }, r, tick); }
           else { sc[d] += 1.5; st[a] -= 2; push({ k: 'td', a, ok: false, txt: `${ln[a]} shoots, but ${ln[d]} ${pick(['sprawls hard', 'stuffs it', 'defends against the fence'])}.` }, r, tick); }
         }
       } else { // ground
@@ -120,14 +142,15 @@ function simFight(A, B, opt) {
           const c = wpick(['g', 's', 'c'], x => Math.max(5, { g: wG, s: wS, c: wC }[x]));
           if (c === 'g') {
             if (R() < clamp(.52 + (sa.grp + sa.wre - sd.grp - sd.wre) / 400, .2, .85)) {
-              const dmg = 5 * (.45 + sa.pow / 95) * rf(.6, 1.3) * (1.35 - sd.chn / 100 * .6) * stf(a);
+              const dmg = (sa.pk.gnp ? 6.2 : 5) * (.45 + sa.pow / 95) * rf(.6, 1.3) * (1.35 - sd.chn / 100 * .6) * stf(a);
               hp[d] -= dmg; sc[a] += dmg + .5;
               if (hp[d] < 22 && R() < .4 || hp[d] <= 0) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'ko', a, kind: 'gnp', txt: `${ln[a]} rains down punches — ${ln[d]} can't defend himself. TKO!` }, r, tick); break; }
               push({ k: 'gnp', a, land: true, dmg, txt: `${ln[a]} ${pick(['lands heavy ground and pound', 'drops elbows from the top', 'postures up and lands a big shot'])}.` }, r, tick);
             } else push({ k: 'gnp', a, land: false, txt: `${ln[d]} ties up the arms from the bottom.` }, r, tick);
           } else if (c === 's') {
             const sub = pick(SUBS);
-            const p = clamp(.014 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28);
+            tot[a].sub++;
+            const p = (sa.pk.subHunter ? 1.35 : 1) * clamp(.014 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28);
             sc[a] += 2; st[a] -= 2;
             if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `${ln[a]} locks in a ${sub}... ${ln[d]} TAPS!` }, r, tick); break; }
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} hunts a ${sub} but ${ln[d]} escapes.` }, r, tick);
@@ -142,7 +165,7 @@ function simFight(A, B, opt) {
             if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(300 - tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `From his back, ${ln[a]} snatches a ${sub}! TAP! What a reversal!` }, r, tick); break; }
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} throws up a ${sub} off his back — no dice.` }, r, tick);
           } else {
-            const p = clamp(.22 + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
+            const p = clamp(.22 + (sa.pk.scrambler ? .1 : 0) + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
             if (R() < p) { pos = 'stand'; top = -1; sc[a] += 1; push({ k: 'up', a, txt: `${ln[a]} ${pick(['wall-walks back to his feet', 'hits a sweep and stands', 'explodes back up'])}.` }, r, tick); }
             else push({ k: 'ctrl', a: d, txt: `${ln[d]} keeps him pinned down.` }, r, tick);
           }
@@ -151,7 +174,7 @@ function simFight(A, B, opt) {
       }
       hp[0] = Math.max(hp[0], 0); hp[1] = Math.max(hp[1], 0);
     }
-    if (winner !== null) break;
+    if (winner !== null) return;
     // score round
     const rs = [];
     for (let j = 0; j < 3; j++) {
@@ -165,6 +188,17 @@ function simFight(A, B, opt) {
     for (let i = 0; i < 2; i++) { st[i] = clamp(st[i] + 18 + S[i].car / 6, 0, 100); hp[i] = clamp(hp[i] + 4 + S[i].chn / 30, 0, 100); }
     push({ k: 'bell', txt: `End of round ${r}. Judges: ${rs.map(x => x.join('-')).join(', ')}` }, r, 30);
   }
+  function corner(i, c) { // c: {plan, pace:'push'|'calm'|'' }
+    push0[i] = 0;
+    if (c.plan) plans[i] = c.plan;
+    if (c.pace === 'push') push0[i] = 1;
+    if (c.pace === 'calm') { st[i] = clamp(st[i] + 12, 0, 100); hp[i] = clamp(hp[i] + 3, 0, 100); push0[i] = -.6; }
+  }
+  function aiCorner(i) {
+    const lead = roundStats.reduce((t, rs) => t + rs.filter(x => x[i] > x[1 - i]).length - rs.filter(x => x[i] < x[1 - i]).length, 0);
+    corner(i, { pace: lead < 0 && r >= opt.rounds - 1 ? 'push' : hp[i] < 45 ? 'calm' : '' });
+  }
+  function finish() {
   let dec = '';
   if (winner === null) {
     const votes = cards.map(c => c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : -1);
@@ -175,8 +209,22 @@ function simFight(A, B, opt) {
     fr = opt.rounds; ftm = '5:00';
     push({ k: 'end', txt: winner === -1 ? `It's a DRAW! (${cards.map(c => c.join('-')).join(', ')})` : `${ln[winner]} wins by ${dec} Decision (${cards.map(c => c[winner] + '-' + c[1 - winner]).join(', ')})`, winner }, fr, 30);
   } else push({ k: 'end', txt: `${ln[winner]} wins by ${method}, Round ${fr} (${ftm})`, winner }, fr, 30);
-  return { ev, winner, method, round: fr, time: ftm, dec, cards, hp: [...hp] };
+  return { ev, winner, method, round: fr, time: ftm, dec, cards, hp: [...hp], tot, rs: roundStats };
+  }
+  return {
+    ev, hp, st, plans, cards, roundStats, tot,
+    get r() { return r; }, get done() { return winner !== null || r >= opt.rounds; },
+    step() { const n = ev.length; runRound(); return ev.slice(n); },
+    corner, aiCorner, finish
+  };
 }
+
+function simFight(A, B, opt) {
+  const m = makeFight(A, B, opt);
+  while (!m.done) { m.step(); if (!m.done) { m.aiCorner(0); m.aiCorner(1); } }
+  return m.finish();
+}
+
 
 function simTourney(f) {
   const score = f.a.grp * .5 + f.a.wre * .4 + f.a.iq * .2 + f.a.car * .2;

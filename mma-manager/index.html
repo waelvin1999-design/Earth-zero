@@ -136,6 +136,12 @@ tr.me{background:rgba(210,69,58,.22)}
 .tt .l{color:var(--mut);font:400 11px Roboto,sans-serif;align-self:center;text-transform:uppercase}
 .tt .w{color:var(--grn)}
 .toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:8px 16px;z-index:30;max-width:80vw}
+#glabels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.glab{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.2);border-left:3px solid var(--gold);padding:2px 7px;font:700 12px var(--cond);text-transform:uppercase;white-space:nowrap;border-radius:2px}
+.glab.inj{border-left-color:var(--red);color:#ffb3ab}
+#fban{position:absolute;left:0;right:0;top:34%;text-align:center;font:700 48px var(--cond);color:var(--gold);text-shadow:0 4px 18px #000;background:linear-gradient(90deg,transparent,rgba(0,0,0,.65),transparent);padding:6px 0;opacity:0;transition:opacity .25s;pointer-events:none;text-transform:uppercase}
+#corner .dlg{z-index:6;top:50%}
+#fsub{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:700 20px var(--cond);color:#fff;padding:6px 18px;border-radius:3px;opacity:0;transition:opacity .2s;pointer-events:none;text-transform:uppercase}
 #rot{display:none}
 @media (orientation:portrait) and (max-width:700px){#rot{display:flex;position:fixed;inset:0;z-index:50;background:#0b0a0c;align-items:center;justify-content:center;text-align:center;font:700 22px var(--cond);padding:30px}}
 @media (max-height:380px){#top{height:64px}.cal{height:50px;width:52px}#crumb{top:70px}#hub{top:100px}#sheet{top:64px}#veil{top:64px}.tile h3{font-size:16px}}
@@ -149,14 +155,18 @@ tr.me{background:rgba(210,69,58,.22)}
 <div id="crumb"></div>
 <section id="hub"></section>
 <section id="hero"><canvas id="heroc"></canvas><div class="hovr" id="hovr"></div><div class="plate" id="plate"></div><button class="harr" id="hprev">‹</button><button class="harr" id="hnext">›</button></section>
+<div id="glabels"></div>
 <div id="veil"></div>
 <aside id="sheet"><div id="shead"><span id="stitle"></span><button class="x" id="sclose">✕</button></div><div id="sbody"></div></aside>
 <div id="modal"></div>
 <div id="rot">Turn your phone sideways to play</div>
+<script src="js/vendor/three.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/fight.js"></script>
+<script src="js/depth.js"></script>
 <script src="js/render.js"></script>
+<script src="js/r3d.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

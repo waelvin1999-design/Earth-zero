@@ -1,0 +1,238 @@
+// ===== Career depth: sponsors, fans, bonuses, camps, perks, goals, rivalries =====
+const BRANDS = ['Ironclad Nutrition', 'Vortex Energy', 'Apex Apparel', 'Brawl Bros Gloves', 'Kinetic Watches', 'Redline Supplements', 'Northwind Fightwear', 'Titan Fuel', 'Grit Coffee Co.', 'Havoc Headphones', 'Summit Insurance', 'Bulldog Barbers', 'Stonewall Trucks', 'Lionheart Mouthguards', 'Pulse Hydration'];
+const PERKS = {
+  heavyHands: { n: 'Heavy Hands', d: '+6 power on fight night', c: 8 },
+  ironLungs: { n: 'Iron Lungs', d: '+8 cardio on fight night', c: 8 },
+  granite: { n: 'Granite Chin', d: '+8 chin on fight night', c: 10 },
+  tdMachine: { n: 'Takedown Machine', d: '+5 wrestling on fight night', c: 6 },
+  subHunter: { n: 'Submission Hunter', d: 'Submissions 35% more likely to finish', c: 8 },
+  counter: { n: 'Counter Striker', d: 'Punishes misses far more often', c: 6 },
+  killer: { n: 'Killer Instinct', d: 'Much more likely to finish a hurt opponent', c: 8 },
+  scrambler: { n: 'Scrambler', d: 'Escapes from the bottom more easily', c: 6 },
+  gnp: { n: 'Ground & Pound', d: 'Heavier shots from top position', c: 6 },
+  fastStart: { n: 'Fast Starter', d: 'Explodes out of the gate in round 1', c: 4 },
+  champHeart: { n: 'Heart of a Champion', d: '+4 to everything in title fights', c: 10 },
+};
+const CAMP = {
+  int: { light: { n: 'Light camp', d: 'Fresher, fewer injuries, −1 all stats' }, normal: { n: 'Normal camp', d: 'Standard preparation' }, hard: { n: 'Hard camp', d: '+2 all stats, more fatigue & injuries' } },
+  media: { respectful: { n: 'Respectful', d: '+5 morale, +1 hype' }, confident: { n: 'Confident', d: '+3 hype' }, trash: { n: 'Trash talk', d: '+7 hype, bigger PPV & fans, +2 power −2 defense (emotional)' } },
+};
+const GOALS = [
+  { id: 'amw', n: 'First amateur win', c: () => G.fighters.some(f => f.rec.am.w > 0), cash: 1000, rep: 1 },
+  { id: 'r10', n: 'Gym reputation 10', c: () => G.rep >= 10, cash: 1500, rep: 0 },
+  { id: 'm100', n: '100 gym members', c: () => G.members >= 100, cash: 2500, rep: 1 },
+  { id: 'belt', n: 'Win any title', c: () => G.titles > 0, cash: 3000, rep: 2 },
+  { id: 'pro', n: 'Turn a fighter pro', c: () => G.fighters.some(f => f.level === 'pro'), cash: 2000, rep: 1 },
+  { id: 'prow', n: 'First professional win', c: () => G.fighters.some(f => f.rec.pro.w > 0), cash: 4000, rep: 2 },
+  { id: 'r8', n: 'Roster of 8 fighters', c: () => G.fighters.length >= 8, cash: 3000, rep: 1 },
+  { id: 'spons', n: 'Land a sponsorship deal', c: () => G.fighters.some(f => (f.spons || []).length), cash: 1500, rep: 1 },
+  { id: 'fac5', n: 'Max out a facility', c: () => FACS.some(fc => facLvl(fc.id) >= (fc.max || 5)), cash: 5000, rep: 2 },
+  { id: 'r25', n: 'Gym reputation 25', c: () => G.rep >= 25, cash: 6000, rep: 0 },
+  { id: 'fans10', n: 'A fighter with 10K fans', c: () => G.fighters.some(f => (f.fans || 0) >= 10000), cash: 5000, rep: 2 },
+  { id: 'ckr', n: 'Cage Kings champion', c: () => G.fighters.some(f => f.belts.some(b => b.startsWith('Cage Kings'))), cash: 10000, rep: 3 },
+  { id: 'tfa', n: 'Sign with the Titan Fighting Alliance', c: () => G.fighters.some(f => f.promo && f.promo.id === 'tfa'), cash: 8000, rep: 3 },
+  { id: 'bank', n: 'Bank $100,000', c: () => G.money >= 100000, cash: 0, rep: 4 },
+  { id: 'r50', n: 'Gym reputation 50', c: () => G.rep >= 50, cash: 20000, rep: 0 },
+  { id: 'afc', n: 'Sign with the Apex Fighting Championship', c: () => G.fighters.some(f => f.promo && f.promo.id === 'afc'), cash: 20000, rep: 5 },
+  { id: 'def3', n: 'Defend a title 3 times', c: () => G.fighters.some(f => (f.defs || 0) >= 3), cash: 25000, rep: 5 },
+  { id: 'fans100', n: 'A fighter with 100K fans', c: () => G.fighters.some(f => (f.fans || 0) >= 100000), cash: 25000, rep: 4 },
+  { id: 'afcc', n: 'APEX WORLD CHAMPION', c: () => G.fighters.some(f => f.belts.some(b => b.startsWith('Apex'))), cash: 100000, rep: 10 },
+  { id: 'r90', n: 'Legendary gym (rep 90)', c: () => G.rep >= 90, cash: 50000, rep: 0 },
+];
+const fansTxt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(Math.round(n || 0));
+const champOf = f => f.promo && G.ranks[f.promo.id]?.[f.wc]?.[0] === f.id;
+
+// ---- Sponsorships ----
+function sponsorWeek(F) {
+  for (const f of G.fighters) {
+    f.spons = (f.spons || []).filter(s => {
+      s.wk--;
+      if (s.wk <= 0) { log(`📄 ${fname(f)}'s ${s.b} deal has ended.`, 'info'); return false; }
+      if (s.cl === 'active' && G.t - f.lastFight > 20 && f.lastFight > 0) { log(`💔 ${s.b} dropped ${fname(f)} for inactivity.`, 'bad'); return false; }
+      return true;
+    });
+    for (const s of f.spons) F.sponsors += Math.round(s.pay * f.contract.cut / 100);
+    // fans drift
+    f.fans = Math.max(0, Math.round((f.fans || 0) * .996 + f.hype * (f.level === 'pro' ? 1.5 : .4)));
+  }
+  if (G.gymSp) {
+    F.sponsors += G.gymSp.pay; G.gymSp.wk--;
+    if (G.gymSp.wk <= 0 || G.rep < G.gymSp.min) { log(`📄 Gym sponsor ${G.gymSp.b} ${G.gymSp.wk <= 0 ? 'deal ended' : 'pulled out — rep too low'}.`, G.gymSp.wk <= 0 ? 'info' : 'bad'); G.gymSp = null; }
+  }
+}
+function sponsorOffers() {
+  for (const f of G.fighters) {
+    if (f.level === 'youth' || (f.spons || []).length >= 3) continue;
+    if (G.offers.some(o => o.type === 'spons' && o.fid === f.id)) continue;
+    const pull = f.hype + Math.sqrt(f.fans || 0) / 8;
+    if (pull < 6 || R() > .05 + pull / 500) continue;
+    const tierM = f.promo ? .6 + promoById(f.promo.id).tier * .2 : f.level === 'pro' ? .7 : .35;
+    const pay = Math.round((15 + Math.pow(pull, 1.55) * 1.1) * tierM / 5) * 5;
+    const used = (f.spons || []).map(s => s.b);
+    const b = pick(BRANDS.filter(x => !used.includes(x)));
+    const cl = pick(['loss', 'active', 'none']);
+    G.offers.push({ id: 'o' + G.nextId++, type: 'spons', fid: f.id, b, pay, wins: Math.round(pay * 3 / 50) * 50, weeks: pick([26, 39, 52]), cl, exp: 3 });
+    log(`🤝 ${b} wants to sponsor ${fname(f)} (${money(pay)}/wk).`, 'good');
+  }
+  if (!G.gymSp && G.rep >= 20 && !G.offers.some(o => o.type === 'gymsp') && R() < .06) {
+    const pay = Math.round(G.rep * G.rep * .35 / 10) * 10, min = Math.floor(G.rep * .8);
+    G.offers.push({ id: 'o' + G.nextId++, type: 'gymsp', b: pick(BRANDS), pay, weeks: 52, min, exp: 4 });
+    log(`🏢 A brand wants to sponsor the whole gym (${money(pay)}/wk).`, 'good');
+  }
+}
+const CLAUSE = { loss: 'Void after 2 straight losses', active: 'Must fight every 20 weeks', none: 'No conditions' };
+
+// ---- Champion defenses ----
+function defenseOffers() {
+  for (const f of G.fighters) {
+    if (!champOf(f) || !available(f) || G.offers.some(o => o.fid === f.id && o.type === 'fight')) continue;
+    if (G.t - f.lastFight < 8 || R() > .35) continue;
+    fightOffer(f, promoById(f.promo.id), true);
+    const o = G.offers[G.offers.length - 1]; if (o && o.fid === f.id) { o.exp = 4; o.defense = true; log(`🏆 ${promoById(f.promo.id).n} orders ${fname(f)} to defend his belt.`, 'good'); }
+  }
+}
+
+// ---- Fight-camp costs ----
+const campCost = (f, k) => { const t = promoById(f.fight.pid).tier + 1; return k === 'spar' ? 120 * t : 90 * t; };
+function setCamp(f, k, v) {
+  if (!f.fight) return;
+  const c = f.fight.camp = f.fight.camp || { int: 'normal', media: '' };
+  if (k === 'spar' || k === 'scout') {
+    if (c[k]) return;
+    const cost = campCost(f, k); if (G.money < cost) return 'Not enough cash';
+    G.money -= cost; c[k] = 1;
+    log(k === 'spar' ? `🥊 Brought in sparring partners for ${fname(f)} (${money(cost)}).` : `🎥 Scouted ${fname(getF(f.fight.opp))}'s tape (${money(cost)}).`, 'info');
+  } else c[k] = v;
+  save();
+}
+
+// ---- Evolution ----
+function buyPerk(f, k) {
+  const p = PERKS[k]; f.perks = f.perks || [];
+  if (f.perks.includes(k) || (f.ep || 0) < p.c) return 'Not enough evolution points';
+  f.ep -= p.c; f.perks.push(k); log(`⭐ ${fname(f)} unlocked ${p.n}.`, 'good'); save();
+}
+function raiseCap(f, k) {
+  if ((f.ep || 0) < 3) return 'Need 3 points';
+  if (f.pot[k] >= 99) return 'Already maxed';
+  f.ep -= 3; f.pot[k] = Math.min(99, f.pot[k] + 3); save();
+}
+
+// ---- Negotiation ----
+function negotiate(oid) {
+  const o = G.offers.find(x => x.id === oid); if (!o || o.neg) return;
+  const f = G.fighters.find(x => x.id === o.fid); o.neg = 1;
+  if (o.type === 'renew') {
+    if (R() < .35 + f.morale / 200) { o.stip = Math.round(o.stip * .85 / 5) * 5; o.cut = Math.min(30, o.cut + 3); return `${f.last} accepts slightly worse terms.`; }
+    if (R() < .3) { f.morale -= 8; return `${f.last} is insulted — his terms stand.`; }
+    return `${f.last} won't budge.`;
+  }
+  if (o.type === 'spons' || o.type === 'gymsp') {
+    if (R() < .5) { o.pay = Math.round(o.pay * 1.2 / 5) * 5; return 'They raised the offer 20%!'; }
+    if (R() < .35) { G.offers = G.offers.filter(x => x !== o); return 'They walked away from the table.'; }
+    return 'Final offer — take it or leave it.';
+  }
+  const ch = .4 + ((f && f.hype) || 0) / 200 + G.rep / 300;
+  if (R() < ch) { o.show = Math.round(o.show * 1.18 / 50) * 50; o.win = Math.round(o.win * 1.18 / 50) * 50; return 'Promoter agreed to +18% purse!'; }
+  if (R() < .35) { G.offers = G.offers.filter(x => x !== o); return 'Promoter pulled the offer!'; }
+  return 'Promoter holds firm.';
+}
+
+// ---- Injury surgery ----
+function surgeryOffer(f, wk) {
+  if (wk < 6 || !G.fighters.includes(f)) return;
+  const cost = Math.round(wk * (f.level === 'pro' ? 450 : 220) / 50) * 50;
+  G.offers = G.offers.filter(o => !(o.type === 'surgery' && o.fid === f.id));
+  G.offers.push({ id: 'o' + G.nextId++, type: 'surgery', fid: f.id, cost, save: Math.round(wk * .4), exp: 2 });
+}
+
+// ---- Retired legends become coaches ----
+function retireToCoach(f) {
+  if (ovr(f) < 60 || !G.coachPool) return;
+  const a = f.a, best = [['striking', a.str + a.pow * .5], ['bjj', a.grp * 1.3], ['wrestling', a.wre * 1.3], ['sc', a.car + a.pow * .3], ['head', a.iq * 1.3]].sort((x, y) => y[1] - x[1])[0][0];
+  const role = COACH_ROLES.some(r => r.id === best) ? best : COACH_ROLES[0].id;
+  const q = clamp(Math.round(ovr(f) + 5 + f.belts.length * 3), 40, 97);
+  G.coachPool.unshift({ id: 'c' + (G.nextId++), role, name: fname(f) + ' (ex-fighter)', q, wage: Math.round((60 + Math.pow(q - 20, 1.75) * .8) / 10) * 10, hire: Math.round(q * q * .25 / 50) * 50 });
+  log(`🎓 ${fname(f)} would love to coach at the gym — check Staff.`, 'good');
+}
+
+// ---- Goals ----
+function checkGoals() {
+  G.goals = G.goals || [];
+  for (const g of GOALS) if (!G.goals.includes(g.id) && g.c()) {
+    G.goals.push(g.id); G.money += g.cash; G.rep = clamp(G.rep + g.rep, 0, 100);
+    if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) + g.cash;
+    log(`🎯 Milestone: ${g.n}! ${g.cash ? '+' + money(g.cash) : ''}${g.rep ? ' +' + g.rep + ' rep' : ''}`, 'good');
+  }
+}
+
+function depthWeek(F) {
+  sponsorOffers(); defenseOffers(); checkGoals();
+  for (const f of G.fighters) if (f.lingering) { f.lingering--; if (!f.lingering) log(`✅ ${fname(f)}'s old injury no longer bothers him.`, 'good'); }
+}
+
+// ---- Accept/decline for new offer types (returns true if handled) ----
+function depthAccept(o, f) {
+  if (o.type === 'spons') {
+    f.spons = f.spons || []; f.spons.push({ b: o.b, pay: o.pay, wins: o.wins, wk: o.weeks, cl: o.cl });
+    log(`✍️ ${fname(f)} signed with ${o.b}: ${money(o.pay)}/wk for ${o.weeks} weeks.`, 'good');
+  } else if (o.type === 'gymsp') {
+    G.gymSp = { b: o.b, pay: o.pay, wk: o.weeks, min: o.min };
+    log(`✍️ ${o.b} is now the official gym sponsor (${money(o.pay)}/wk).`, 'good');
+  } else if (o.type === 'surgery') {
+    if (!f.inj) return true;
+    if (G.money < o.cost) { typeof toast === 'function' && toast('Not enough cash'); return 'keep'; }
+    G.money -= o.cost; if (G.weekFin) G.weekFin.medical -= o.cost;
+    f.inj.wk = Math.max(1, f.inj.wk - o.save);
+    log(`🏥 ${fname(f)} had surgery (${money(o.cost)}) — back ${o.save} weeks sooner, no lingering damage.`, 'good');
+  } else return false;
+  return true;
+}
+function depthDecline(o, f) {
+  if (o.type === 'surgery' && f && R() < .3) { f.lingering = 26; log(`🩹 ${fname(f)} rehabbed naturally, but the injury lingers (−speed for 6 months).`, 'bad'); }
+}
+
+// ---- After a fight ----
+function depthResult(f, res, fi, p, opp, win, draw, finish) {
+  const out = { bonus: [], ppv: 0, ep: 0 };
+  const camp = fi.camp || {};
+  const tierM = [.2, .4, .7, 1, 2, 4][p.tier] || 1;
+  // fans
+  let fg = (win ? 300 : 60) * tierM * (finish && win ? 1.8 : 1) * (fi.title ? 2.5 : 1) * (camp.media === 'trash' ? 1.4 : 1) * (has(f, 'showman') ? 1.4 : 1);
+  if (!win && !draw) fg = -((f.fans || 0) * .04);
+  f.fans = Math.max(0, Math.round((f.fans || 0) + fg + (win ? (f.fans || 0) * .03 : 0)));
+  // media
+  if (camp.media === 'respectful') { f.morale = clamp(f.morale + 5, 0, 100); f.hype += 1; }
+  if (camp.media === 'confident') f.hype += 3;
+  if (camp.media === 'trash') f.hype += win ? 7 : 2;
+  // bonuses
+  if (p.tier >= 3) {
+    const base = [0, 0, 0, 2500, 12000, 50000][p.tier];
+    const close = res.method === 'Decision' && (res.dec !== 'Unanimous' || Math.min(...res.hp) < 45) || (finish && res.round >= 3);
+    if (close && R() < .45) out.bonus.push(['Fight of the Night', base]);
+    if (win && finish && R() < .5) out.bonus.push(['Performance of the Night', base]);
+    for (const [, b] of out.bonus) { const c = Math.round(b * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.purses += c; }
+    if (out.bonus.length) log(`💰 ${fname(f)} earned ${out.bonus.map(b => b[0]).join(' + ')} (${money(out.bonus.reduce((s, b) => s + b[1], 0))})!`, 'good');
+  }
+  // PPV share for big title fights
+  if (fi.title && p.tier >= 4) {
+    out.ppv = Math.round(((f.fans || 0) + 20000) * (p.tier === 5 ? .15 : .05) * (camp.media === 'trash' ? 1.3 : 1) / 100) * 100;
+    const c = Math.round(out.ppv * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.purses += c;
+    log(`📺 PPV points: ${fname(f)} earned ${money(out.ppv)} (gym ${money(c)}).`, 'good');
+  }
+  // sponsor win bonuses & clauses
+  for (const s of f.spons || []) if (win) { const c = Math.round(s.wins * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.sponsors += c; }
+  if (f.streak <= -2) f.spons = (f.spons || []).filter(s => { if (s.cl === 'loss') { log(`💔 ${s.b} dropped ${fname(f)} after two straight losses.`, 'bad'); return false; } return true; });
+  // title defense
+  if (fi.defense && win) { f.defs = (f.defs || 0) + 1; log(`🏆 ${fname(f)} defends his belt (${f.defs} defense${f.defs > 1 ? 's' : ''}).`, 'good'); }
+  // rivalry
+  if (opp && !opp.temp) {
+    if (!win && !draw) { if (f.rival !== opp.id) log(`🔥 A rivalry is born: ${fname(f)} wants ${fname(opp)} back.`, 'info'); f.rival = opp.id; }
+    else if (win && f.rival === opp.id) { f.hype += 6; f.morale = clamp(f.morale + 10, 0, 100); f.fans = Math.round(f.fans * 1.15); f.rival = null; log(`🔥 REVENGE! ${fname(f)} settles the score with ${fname(opp)}.`, 'good'); }
+  }
+  // evolution points
+  out.ep = win ? 2 + (finish ? 1 : 0) + (fi.title ? 2 : 0) : 1;
+  f.ep = (f.ep || 0) + out.ep;
+  f.hype = clamp(f.hype, 0, 100);
+  return out;
+}
