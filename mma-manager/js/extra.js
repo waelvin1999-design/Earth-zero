@@ -73,6 +73,8 @@ const ACH = [
   ['fans1m', '📣', 'Superstar', 'A fighter with 1M fans', () => best(f => f.fans) >= 1e6],
   ['roster5', '👥', 'Stable', '5 fighters on the roster', () => G.fighters.length >= 5],
   ['roster10', '👥', 'Fight Team', '10 fighters on the roster', () => G.fighters.length >= 10],
+  ['roster25', '👥', 'Army', '25 fighters on the roster', () => G.fighters.length >= 25],
+  ['roster50', '👥', 'Fight Empire', '50 fighters on the roster', () => G.fighters.length >= 50],
   ['coach3', '🧢', 'Coaching Staff', 'Employ 3 coaches', () => Object.keys(G.coaches || {}).length >= 3],
   ['fac10', '🏗️', 'Renovations', 'Total facility level 10+', () => facSum() >= 10],
   ['fac20', '🏗️', 'State of the Art', 'Total facility level 20+', () => facSum() >= 20],
@@ -128,6 +130,14 @@ function achCheck() {
   };
 }
 
+// one-off opponents from offers nobody took were never cleaned up: drop any not referenced any more
+function npcGC() {
+  const keep = new Set();
+  for (const o of G.offers || []) keep.add(o.opp);
+  for (const f of G.fighters) { if (f.fight) keep.add(f.fight.opp); if (f.rival) keep.add(f.rival); }
+  for (const id in G.npc) if (G.npc[id].temp && !keep.has(+id) && !keep.has(id)) delete G.npc[id];
+}
+
 // ---------- Weekly challenges ----------
 const CHAL = {
   cash: { d: v => `Grow your bank balance by ${money(v)}`, v: () => Math.max(1500, Math.round((G.money > 0 ? G.money * .08 : 1500) / 100) * 100), get: () => G.money },
@@ -136,7 +146,7 @@ const CHAL = {
   win: { d: () => 'Win a fight', v: () => 1, get: () => S('w'), ok: () => G.fighters.some(f => f.fight && f.fight.wk <= G.t + 1) },
   fin: { d: () => 'Win a fight by finish', v: () => 1, get: () => S('ko') + S('sub'), ok: () => G.fighters.some(f => f.fight && f.fight.wk <= G.t + 1) },
   book: { d: () => 'Book a new fight', v: () => 1, get: () => S('book'), ok: () => G.offers.length > 0 },
-  sign: { d: () => 'Sign a new fighter', v: () => 1, get: () => S('sign'), ok: () => G.fighters.length < gymSize().roster },
+  sign: { d: () => 'Sign a new fighter', v: () => 1, get: () => S('sign'), ok: () => true },
   fac: { d: () => 'Upgrade a facility', v: () => 1, get: facSum, ok: () => G.money > 3000 },
 };
 function chalNew() {
@@ -160,6 +170,7 @@ function chalEval() {
     chalEval();
     const out = _aw.apply(this, arguments);
     chalNew(); achCheck();
+    npcGC();
     return out;
   };
 }

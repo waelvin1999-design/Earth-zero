@@ -70,7 +70,7 @@ function hud() {
       : `<div class="tile big" data-sheet="offers"><span class="vs">VS</span><span class="ic">${ICON.offers}</span><h3>Fight Offers</h3><p>${n ? n + ' offer' + (n > 1 ? 's' : '') + ' waiting for you' : 'No fight booked · promoters call weekly'}</p><b class="k">${n}</b></div>`;
     $('#hub').innerHTML = big + `
     <div class="tile tr" data-train><span class="ic">${ICON.train}</span><h3>Training</h3><p>${nfi ? (un ? `${un} fighter${un > 1 ? 's' : ''} ready to train` : 'Everyone has trained this week') : 'Sign a fighter first'}</p><div class="bar"><i style="width:${nfi ? Math.round((nfi - un) / nfi * 100) : 0}%"></i></div></div>
-    <div class="tile" data-sheet="roster"><span class="ic">${ICON.roster}</span><h3>Roster</h3><p>${nfi} / ${rosterCap()} signed</p><b class="k">${nfi}</b></div>
+    <div class="tile" data-sheet="roster"><span class="ic">${ICON.roster}</span><h3>Roster</h3><p>${nfi} signed</p><b class="k">${nfi}</b></div>
     <div class="tile" data-sheet="scout"><span class="ic">${ICON.scout}</span><h3>Scouting</h3><p>${G.recruits.length} prospects found</p><b class="k">${G.recruits.length}</b></div>
     <div class="tile" data-sheet="fac"><span class="ic">${ICON.fac}</span><h3>Gym</h3><p>${nxt ? 'Next: ' + esc(nxt.n) : 'Fully expanded'}</p><b class="k">L${gl}</b></div>
     <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="offers">Offers${n ? `<em>${n}</em>` : ''}</button><button data-sheet="trophies">Trophies</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-sheet="legacy">Legacy</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
@@ -104,7 +104,7 @@ function feedN() { return ''; }
 function subTitle(k) {
   const unt = untrained().length, cf = (G.coaches && Object.values(G.coaches).filter(Boolean).length) || 0;
   return ({ train: unt ? `${unt} fighter${unt > 1 ? 's' : ''} still to train this week` : 'Everyone has trained this week',
-    roster: `${G.fighters.length} of ${rosterCap()} roster spots signed`, offers: G.offers.length ? `${G.offers.length} offer${G.offers.length > 1 ? 's' : ''} on the table` : 'No offers this week',
+    roster: `${G.fighters.length} fighter${G.fighters.length === 1 ? '' : 's'} signed · no roster limit`, offers: G.offers.length ? `${G.offers.length} offer${G.offers.length > 1 ? 's' : ''} on the table` : 'No offers this week',
     scout: `${(G.scouts || []).length} scout${(G.scouts || []).length === 1 ? '' : 's'} on the road · ${(G.leads || []).length} report${(G.leads || []).length === 1 ? '' : 's'}`,
     fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: 'Promotions, champions and the rankings',
     money: `${money(G.money)} in the bank`, news: 'Everything happening at the gym', goals: `${(G.goals || []).length} of ${GOALS.length} milestones complete`,
@@ -153,7 +153,7 @@ function fRow(f) {
 // ---------- Views ----------
 function vNews() { return `<div class="log">${G.log.slice(0, 80).map(l => `<div class="${l.type}"><span class="mut">${dateStr(l.t).replace('Year ', 'Y').replace(', Week ', ' W')}</span> ${esc(l.text)}</div>`).join('')}</div>`; }
 function vRoster() {
-  return `<p class="mut">Roster ${G.fighters.length}/${rosterCap()} · Tap a fighter (or tap him in the gym) to set training, diet and gameplan.</p><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : '<p>Your roster is empty — go to Scout.</p>'}`;
+  return `<p class="mut">Roster ${G.fighters.length} · Tap a fighter (or tap him in the gym) to set training, diet and gameplan.</p><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : '<p>Your roster is empty — go to Scout.</p>'}`;
 }
 function attrRows(f, showPot) {
   return ATTRS.map(([k, n]) => { const v = Math.round(f.a[k]), p = potShown(f.pot[k]); return `<div class="attr"><span>${n}</span><div class="bar">${showPot ? `<i style="width:${p}%;background:rgba(255,255,255,.13)"></i>` : ''}<i style="width:${v}%;background:${col(v)}"></i></div><b>${v}</b></div>`; }).join('');
@@ -213,7 +213,7 @@ function vScout() {
   <div class="row"><span class="mut sp">Fee ${money(c.fee)} · ${money(c.stip)}/wk</span><button class="sm pri" data-sign="${f.id}">Sign</button></div></div>`; }).join('')}</div>`;
 }
 function vFac() {
-  return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots, ${gymSize().roster} fighter slots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
+  return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
     const l = facLvl(fc.id), max = fc.max || 5, c = fc.cost[l + 1];
     return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div></div>`;
   }).join('')}</div>`;

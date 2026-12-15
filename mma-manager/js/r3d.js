@@ -428,9 +428,9 @@ const R3D = (() => {
     return st;
   }
   function syncChars() {
-    const ids = new Set(G_.fighters.map(f => f.id));
+    const shown = G_.fighters.slice(0, 14), ids = new Set(shown.map(f => f.id)); // only the first 14 are drawn in the 3D gym
     for (const [id, c] of gym.chars) if (!ids.has(id) || c.lk !== lookKey(G_.fighters.find(f => f.id === id))) { gym.scene.remove(c.root); disposeObj(c.root); gym.chars.delete(id); }
-    for (const f of G_.fighters) if (!gym.chars.has(f.id)) {
+    for (const f of shown) if (!gym.chars.has(f.id)) {
       const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45, cty: f.c, age: age(f), fid: f.id }); c.lk = lookKey(f); c.root.userData.fid = f.id; gym.scene.add(c.root); gym.chars.set(f.id, c);
     }
     const nm = Math.min(Math.round(4 + 8 * gym.sx), Math.floor(G_.members / 8));

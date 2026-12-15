@@ -601,7 +601,7 @@ function upgradeFac(id) {
   if (id === 'scout' || id === 'youth') refreshRecruits();
   save(); return null;
 }
-function rosterCap() { return gymSize().roster + (facLvl('youth') ? 2 : 0); }
+function rosterCap() { return Infinity; } // no roster limit: sign as many fighters as you can afford
 function signRecruit(id) {
   const f = G.recruits.find(r => r.id === id); if (!f) return 'Gone';
   if (G.fighters.length >= rosterCap()) return 'Roster full — upgrade Gym Size';
