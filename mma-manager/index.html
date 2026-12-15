@@ -506,6 +506,12 @@ body.sheet #snav{display:grid!important}
 #modal .evo{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px!important;min-height:58px!important;border-radius:14px!important}
 #modal .evo b{font:900 italic 15px var(--cond);text-transform:uppercase;color:#fff}#modal .evo small{font:500 11px system-ui;color:#a89e9f;white-space:normal}
 #modal .evo:first-child{background:linear-gradient(135deg,rgba(255,59,43,.35),rgba(255,59,43,.08))!important;border-color:rgba(255,59,43,.6)!important}
+#modal .celeb{text-align:center;padding:6px 4px}#modal .celeb .cb{font-size:44px;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(0) rotate(-20deg)}}
+#modal .celeb .awr{display:flex;flex-direction:column;gap:1px;margin:8px auto;max-width:420px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,59,43,.25),rgba(255,59,43,.05));border:1px solid rgba(255,59,43,.45);animation:cardin .5s both}
+#modal .celeb .awr.rv{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+#modal .celeb .awr small{font:700 10px system-ui;letter-spacing:.16em;text-transform:uppercase;color:#ff9a3c}#modal .celeb .awr b{font:900 italic 20px var(--cond);text-transform:uppercase}#modal .celeb .awr span{font-size:12px;color:#a89e9f}
+#modal .celeb .pri{margin-top:12px;min-width:180px}
 </style>
 </head>
 <body class="home">
@@ -533,6 +539,7 @@ body.sheet #snav{display:grid!important}
 <script src="js/depth.js"></script>
 <script src="js/career.js"></script>
 <script src="js/story.js"></script>
+<script src="js/legacy.js"></script>
 <script src="js/render.js"></script>
 <script src="js/vendor/human.js"></script>
 <script src="js/hk.js"></script>

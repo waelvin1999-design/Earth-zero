@@ -32,7 +32,7 @@ const GOALS = [
   { id: 'fans10', n: 'A fighter with 10K fans', c: () => G.fighters.some(f => (f.fans || 0) >= 10000), cash: 5000, rep: 2 },
   { id: 'ckr', n: 'Cage Kings champion', c: () => G.fighters.some(f => f.belts.some(b => b.startsWith('Cage Kings'))), cash: 10000, rep: 3 },
   { id: 'tfa', n: 'Sign with the Titan Fighting Alliance', c: () => G.fighters.some(f => f.promo && f.promo.id === 'tfa'), cash: 8000, rep: 3 },
-  { id: 'bank', n: 'Bank $100,000', c: () => G.money >= 100000, cash: 0, rep: 4 },
+  { id: 'bank', n: 'Bank £100,000', c: () => G.money >= 100000, cash: 0, rep: 4 },
   { id: 'r50', n: 'Gym reputation 50', c: () => G.rep >= 50, cash: 20000, rep: 0 },
   { id: 'afc', n: 'Sign with the Apex Fighting Championship', c: () => G.fighters.some(f => f.promo && f.promo.id === 'afc'), cash: 20000, rep: 5 },
   { id: 'def3', n: 'Defend a title 3 times', c: () => G.fighters.some(f => (f.defs || 0) >= 3), cash: 25000, rep: 5 },

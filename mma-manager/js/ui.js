@@ -6,6 +6,7 @@ let sheet = null, selF = null, selPromo = 'ckr', selWc = 'LW', fightQueue = [], 
 const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICON = {
   train: I('<path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 11.5l3-3M18.5 21.5l3-3"/>'),
+  legacy: I('<path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z"/>'),
   goals: I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
   fighter: I('<circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>'),
   roster: I('<circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>'),
@@ -25,7 +26,7 @@ const SI = {
   mem: '<svg viewBox="0 0 24 24" fill="#4aa3ff"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5zM14 20c0-2-.6-3.8-1.8-5 1.3-.9 2.6-1.3 4.3-1.3 3 0 5.5 2.3 5.5 6.3z"/></svg>',
   wk: '<svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
 };
-const TITLES = { roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Gym Feed', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
+const TITLES = { legacy: 'Legacy', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Gym Feed', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
 let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
@@ -71,7 +72,7 @@ function hud() {
     <div class="tile" data-sheet="roster"><span class="ic">${ICON.roster}</span><h3>Roster</h3><p>${nfi} / ${rosterCap()} signed</p><b class="k">${nfi}</b></div>
     <div class="tile" data-sheet="scout"><span class="ic">${ICON.scout}</span><h3>Scouting</h3><p>${G.recruits.length} prospects found</p><b class="k">${G.recruits.length}</b></div>
     <div class="tile" data-sheet="fac"><span class="ic">${ICON.fac}</span><h3>Gym</h3><p>${nxt ? 'Next: ' + esc(nxt.n) : 'Fully expanded'}</p><b class="k">L${gl}</b></div>
-    <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="offers">Offers${n ? `<em>${n}</em>` : ''}</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
+    <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="offers">Offers${n ? `<em>${n}</em>` : ''}</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-sheet="legacy">Legacy</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
     $('#hovr').innerHTML = f ? `${ovr(f)}<small>OVERALL</small>` : '';
     $('#plate').innerHTML = f ? `<span class="tag">${lvlName(f.level)}</span>${f.nick ? ` <span class="tag" style="background:#333">"${esc(f.nick)}"</span>` : ''}${f.inj ? ' <span class="tag" style="background:#8a2a24">Injured</span>' : ''}<div class="pn">${esc(f.first)}<br>${esc(f.last)}</div><div class="pbar" style="width:${Math.round(ovr(f) * 2.2)}px"></div><div class="pd">${wcById(f.wc).name} · ${age(f)}y · ${fansTxt(f.fans)} fans · <i>${stars(potStars(potOvr(f)))}</i></div>` : '<div class="pn">No fighters</div>';
     $('#hprev').style.display = $('#hnext').style.display = G.fighters.length > 1 ? '' : 'none';
@@ -86,10 +87,10 @@ function render() {
   hud();
   const sh = $('#sheet');
   document.body.classList.toggle('sheet', !!sheet);
-  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Fight offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['menu', 'Menu']];
+  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Fight offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['menu', 'Menu']];
   $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}">${n}${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'train' && untrained().length ? `<em>${untrained().length}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}>Advance week ›</button>`;
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); return; }
-  const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, train: vTrain };
+  const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, train: vTrain };
   $('#stitle').innerHTML = `<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${TITLES[sheet]}</b><small>${esc(subTitle(sheet))}</small></span>`;
   sh.dataset.k = sheet;
   $('#sbody').innerHTML = views[sheet]();
@@ -106,7 +107,7 @@ function subTitle(k) {
     scout: `${(G.scouts || []).length} scout${(G.scouts || []).length === 1 ? '' : 's'} on the road · ${(G.leads || []).length} report${(G.leads || []).length === 1 ? '' : 's'}`,
     fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: 'Promotions, champions and the rankings',
     money: `${money(G.money)} in the bank`, news: 'Everything happening at the gym', goals: `${(G.goals || []).length} of ${GOALS.length} milestones complete`,
-    menu: `${G.gymName} · save slot ${G.slot || 1}`, fighter: (getF(selF) ? fname(getF(selF)) : '') })[k] || '';
+    menu: `${G.gymName} · save slot ${G.slot || 1}`, legacy: (legacyInit(), `${GYM_TIERS[G.tier].n} · records, Hall of Fame and awards`), fighter: (getF(selF) ? fname(getF(selF)) : '') })[k] || '';
 }
 // ---- custom picker replaces native <select> dropdowns everywhere ----
 function enhanceSelects(root) {
@@ -259,6 +260,20 @@ function evoCard(f) {
   ${Object.entries(PERKS).map(([k, p]) => `<div class="row" style="margin:2px 0"><span class="sp"><b>${p.n}</b> <span class="mut" style="font-size:11px">${p.d}</span></span>${have.includes(k) ? '<span class="chip g">✓</span>' : `<button class="sm ${(f.ep || 0) >= p.c ? 'pri' : ''}" data-perk="${k}">${p.c} pts</button>`}</div>`).join('')}
   <label class="mut">Raise a ceiling (+3, 3 pts)</label><div class="row" style="flex-wrap:wrap;gap:4px">${ATTRS.map(([k, n]) => `<button class="sm" data-cap="${k}">${n.split(' ')[0]} ${Math.round(f.pot[k])}</button>`).join('')}</div></div>`;
 }
+function vLegacy() {
+  legacyInit();
+  const ti = G.tier, nx = GYM_TIERS[ti + 1], R0 = G.recs;
+  const RN = { fastKO: 'Fastest knockout', fastSub: 'Fastest submission', streak: 'Longest win streak', wins: 'Most career wins', belts: 'Most belts', purse: 'Biggest purse', fans: 'Biggest fanbase' };
+  const gyms = [{ n: G.gymName, rep: G.rep, w: G.clubRec.w, l: G.clubRec.l, me: 1 }, ...G.gyms].sort((a, b) => b.rep - a.rep);
+  return `<div class="grid">
+  <div class="card"><h3>Gym prestige</h3><p style="font:900 italic 26px var(--cond);margin:4px 0;text-transform:uppercase">${GYM_TIERS[ti].n}</p>
+  ${nx ? `<p class="mut">Next: <b>${nx.n}</b> — reputation ${nx.rep}${nx.t ? ` and ${nx.t} title${nx.t > 1 ? 's' : ''}` : ''} (you: ${G.rep.toFixed(1)} rep, ${G.titles || 0} titles)</p><div class="bar" style="height:6px;border-radius:4px;background:rgba(255,255,255,.1)"><i style="display:block;height:100%;border-radius:4px;width:${clamp(G.rep / nx.rep * 100, 0, 100)}%;background:linear-gradient(90deg,#ff3b2b,#ff9a3c)"></i></div>` : '<p class="mut">The top of the sport. A true legend.</p>'}</div>
+  <div class="card"><h3>Gym standings</h3><table><tr><th>Gym</th><th>Rep</th><th>W-L</th></tr>${gyms.map(g => `<tr class="${g.me ? 'me' : ''}"><td>${g.me ? '<b>' + esc(g.n) + '</b>' : `<span style="color:${g.c}">●</span> ${esc(g.n)}`}</td><td>${g.rep.toFixed(1)}</td><td>${g.w}-${g.l}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Records book</h3>${Object.keys(RN).filter(k => R0[k]).map(k => `<div class="row" style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="mut sp">${RN[k]}</span><b>${esc(R0[k].name)}</b><span class="mut" style="margin-left:8px">${esc(R0[k].txt)}</span></div>`).join('') || '<p class="mut">Win fights to set the first gym records.</p>'}</div>
+  <div class="card"><h3>Hall of Fame</h3>${G.hof.map(h => `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)"><b>🏛️ ${esc(h.n)}</b>${h.nick ? ` <span class="mut">"${esc(h.nick)}"</span>` : ''}<div class="mut" style="font-size:12px">${h.rec} · ${esc(h.wc)} · inducted year ${h.yr}${h.belts.length ? ' · ' + h.belts.map(esc).join(', ') : ''}</div></div>`).join('') || '<p class="mut">Retired greats are enshrined here: a belt, 8 pro wins or 15 career wins earns a place.</p>'}</div>
+  <div class="card"><h3>Year-end awards</h3>${G.awards.slice(0, 5).map(y => `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)"><b>Year ${y.year}</b>${y.aw.map(a => `<div class="mut" style="font-size:12px">${a.rival ? '✗' : '🏆'} ${esc(a.k)}: <b style="color:${a.rival ? '#aaa' : '#fff'}">${esc(a.n)}</b> — ${esc(a.d)}</div>`).join('')}</div>`).join('') || '<p class="mut">Awards are handed out at the end of every year.</p>'}</div>
+  </div>`;
+}
 function vGoals() {
   const done = G.goals || [];
   return `<p class="mut">${done.length}/${GOALS.length} milestones complete. Each pays cash and/or reputation.</p><div class="grid">${GOALS.map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp">${done.includes(g.id) ? '✅' : '🎯'} ${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p></div>`).join('')}</div>`;
@@ -344,6 +359,13 @@ function nextWeek(force) {
 }
 function showEvents(then) {
   const e = G.events[0]; if (!e) return then();
+  if (e.type === 'legacy') {
+    G.events.shift(); save();
+    if (e.kind === 'tier') modal(`<div class="celeb"><div class="cb">🏛️</div><h2>Gym promoted!</h2><p style="font:900 italic 30px var(--cond);text-transform:uppercase;color:#ff9a3c;margin:4px 0">${GYM_TIERS[e.tier].n}</p><p class="mut">Your reputation has grown. Bonus: ${money(e.cash)}.</p><button class="pri" id="lgok">Let's go</button></div>`);
+    else modal(`<div class="celeb"><div class="cb">🏆</div><h2>Year ${e.year} awards</h2>${e.aw.map(a => `<div class="awr ${a.rival ? 'rv' : ''}"><small>${esc(a.k)}</small><b>${esc(a.n)}</b><span>${esc(a.d)}</span></div>`).join('')}<button class="pri" id="lgok">Continue</button></div>`);
+    R3D.sfx && R3D.sfx.roar && R3D.sfx.roar();
+    $('#lgok').onclick = () => { closeModal(); render(); showEvents(then); }; return;
+  }
   if (e.type === 'story') {
     const d = storyModalData(e); if (!d) { G.events.shift(); return showEvents(then); }
     modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p><span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span></div></div><div class="evc">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);
