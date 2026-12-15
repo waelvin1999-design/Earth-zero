@@ -370,7 +370,7 @@ function churnRankings() {
       if (!isMine(old)) {
         const p = promoById(pid);
         const n = genFighter({ age: ri(22, 29), target: ri(p.opp[0], p.opp[0] + 8), wc });
-        G.npc[n.id] = n; L.splice(k, 1); L.push(n.id); delete G.npc[old];
+        G.npc[n.id] = n; L.splice(k, 1); L.push(n.id); if (typeof worldDrop === 'function') { worldDrop(old, worldRefs()); G.worldN = (G.worldN || 0) + 1; } else delete G.npc[old];
       }
     }
   }
