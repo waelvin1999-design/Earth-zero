@@ -118,12 +118,12 @@ const IK = (() => {
       // re-step when the body has moved away from the plant (or the leg would over-extend)
       wp(f.b1, vA); const drift = Math.hypot(nx - f.bx, nz - f.bz), dy = Math.abs(((f.yaw - fyaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       const other = st.f[1 - k];
-      if (f.state === 1 && (drift > .11 || dy > .6 || (vA.distanceTo(vE) > 0 && Math.hypot(nx - f.bx, vA.y - floorA, nz - f.bz) > vA.distanceTo(vF) + vF.distanceTo(vE) * .98)) && (other.state !== 2 || drift > .22)) {
+      if (f.state === 1 && (drift > .11 || dy > .6 || (vA.distanceTo(vE) > 0 && Math.hypot(nx - f.bx, vA.y - floorA, nz - f.bz) > vA.distanceTo(vF) + vF.distanceTo(vE) * .98)) && (other.state !== 2 || drift > .16)) {
         f.state = 2; f.sp = 0; f.sx = f.bx; f.sz = f.bz; f.syaw = f.yaw;
       }
       let lift = 0;
       if (f.state === 2) {
-        f.sp = Math.min(1, f.sp + dt / .15); const p = sstep(0, 1, f.sp);
+        f.sp = Math.min(1, f.sp + dt / (drift > .25 ? .1 : .15)); const p = sstep(0, 1, f.sp);
         f.bx = f.sx + (nx - f.sx) * p; f.bz = f.sz + (nz - f.sz) * p; f.yaw = f.syaw + (((fyaw - f.syaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * p;
         lift = Math.sin(Math.PI * f.sp) * .06; if (f.sp >= 1) f.state = 1;
       } else if (o.pivot && k !== kickLeg) f.yaw += (((fyaw - f.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10); // support foot pivots on kicks

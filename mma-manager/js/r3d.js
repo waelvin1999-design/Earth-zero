@@ -1205,8 +1205,68 @@ const R3D = (() => {
   // strike timeline (render-time s): [impact, chamber end, hold at full extension, chamber pose]
   const SK3 = { jab: [.1, 0, .06], cross: [.12, 0, .07], hook: [.13, 0, .07], upper: [.13, 0, .07], sbf: [.16, 0, .07], head: [.21, .1, .08, 'headC'], shk: [.24, .1, .08],
     body: [.19, .09, .08, 'bodyC'], sbk: [.22, .08, .08], leg: [.16, .075, .07, 'legC'], knee: [.15, .07, .08, 'kneeC'] };
+  // ---------- strike clips (timing/angles from motion capture) ----------
+  // keys: [u, pose]; u <= 1 is a fraction of the impact time, then 'hit' (held at contact) or 'miss' (follow-through), then [secs after hold, pose] recovery.
+  // A new strike starts from wherever the body is (spring state), so combos chain without snapping back to guard.
+  const K = o => P(GD, o);
+  const kick = (C, I, M, R) => ({ pre: [[.3, K(C.l)], [.6, K(C.c)], [1, K(I)]], miss: K(Object.assign({}, I, M)), post: [[.12, K(R)], [.3, GD]] });
+  const CLIP = {
+    // rear roundhouse: pivot on the lead foot, hips open ~80 deg before contact, knee chambers then snaps, kicking-side arm swings down/back, lead arm reaches
+    body: kick({ l: { h: .95, ry: -.1, sp: [.05, 0, -.1], rH: [-.55, 0, .25], rK: [1.0, 0, 0], lK: [.42, 0, 0], rS: [-.2, 0, .6], rE: [-1.6, 0, 0], lS: [-.9, 0, .25], lE: [-1.6, 0, 0] },
+        c: { h: 1.0, ry: .55, sp: [-.1, 0, -.25], ch: [0, -.15, 0], hd: [-.1, -.35, 0], rH: [-1.3, 0, 1.0], rK: [1.95, 0, 0], lK: [.45, 0, 0], rS: [.15, 0, .5], rE: [-.7, 0, 0], lS: [-1.05, 0, .25], lE: [-1.4, 0, 0] } },
+      { h: 1.03, ry: 1.05, sp: [-.18, 0, -.3], ch: [0, -.42, 0], hd: [-.1, -.6, 0], rH: [-1.45, 0, 1.35], rK: [.22, 0, 0], lH: [-.1, 0, .06], lK: [.45, 0, 0], rS: [.5, 0, .3], rE: [-.3, 0, 0], lS: [-1.0, 0, .25], lE: [-1.3, 0, 0] },
+      { ry: 1.75, ch: [0, -.2, 0], rK: [.1, 0, 0] },
+      { h: .97, ry: .6, sp: [-.1, 0, -.2], ch: [0, -.1, 0], rH: [-1.2, 0, .85], rK: [1.8, 0, 0], lK: [.4, 0, 0], rS: [0, 0, .45], rE: [-1.2, 0, 0], lS: [-1.0, 0, .2], lE: [-1.6, 0, 0] }),
+    head: kick({ l: { h: .96, ry: -.05, sp: [0, 0, -.15], rH: [-.7, 0, .3], rK: [1.1, 0, 0], lK: [.4, 0, 0], rS: [-.1, 0, .6], rE: [-1.5, 0, 0], lS: [-1.0, 0, .2], lE: [-1.5, 0, 0] },
+        c: { h: 1.02, ry: .6, sp: [-.15, 0, -.28], ch: [0, -.2, 0], hd: [-.1, -.4, 0], rH: [-1.75, 0, 1.1], rK: [2.15, 0, 0], lK: [.45, 0, 0], rS: [.25, 0, .5], rE: [-.6, 0, 0], lS: [-1.05, 0, .25], lE: [-1.35, 0, 0] } },
+      { h: 1.06, ry: 1.15, sp: [-.3, 0, -.38], ch: [0, -.45, 0], hd: [0, -.65, 0], rH: [-1.95, 0, 1.45], rK: [.15, 0, 0], lH: [-.1, 0, .06], lK: [.4, 0, 0], rS: [.6, 0, .3], rE: [-.3, 0, 0], lS: [-1.05, 0, .25], lE: [-1.25, 0, 0] },
+      { ry: 1.7, ch: [0, -.15, 0], rK: [.1, 0, 0] },
+      { h: .97, ry: .65, sp: [-.15, 0, -.25], rH: [-1.5, 0, .95], rK: [2.0, 0, 0], lK: [.4, 0, 0], rS: [0, 0, .45], rE: [-1.2, 0, 0], lS: [-1.0, 0, .2], lE: [-1.6, 0, 0] }),
+    // low kick: shorter chamber, shin chops down through the thigh, hips turn over a bit less
+    leg: kick({ l: { h: .94, ry: -.15, rH: [-.45, 0, .2], rK: [.9, 0, 0], lK: [.45, 0, 0], rS: [-.2, 0, .55], rE: [-1.6, 0, 0] },
+        c: { h: .97, ry: .4, sp: [-.05, 0, -.15], ch: [0, -.1, 0], hd: [-.1, -.3, 0], rH: [-1.05, 0, .75], rK: [1.6, 0, 0], lK: [.45, 0, 0], rS: [.1, 0, .5], rE: [-.9, 0, 0], lS: [-1.1, 0, .2], lE: [-1.3, 0, 0] } },
+      { h: .95, ry: .8, sp: [-.12, 0, -.22], ch: [0, -.35, 0], hd: [-.15, -.45, 0], rH: [-.75, 0, .85], rK: [.3, 0, 0], lK: [.5, 0, 0], rS: [.4, 0, .3], rE: [-.4, 0, 0], lS: [-1.0, 0, .25], lE: [-1.3, 0, 0] },
+      { ry: 1.4, rH: [-.55, 0, .6], rK: [.2, 0, 0] },
+      { h: .94, ry: .2, rH: [-.6, 0, .4], rK: [1.4, 0, 0], lK: [.4, 0, 0], rS: [-.2, 0, .45], rE: [-1.5, 0, 0] }),
+    // knee: hips thrust through, rise on the support toe, hands pull the head down
+    knee: { pre: [[.35, K({ h: .95, ry: -.2, rH: [-.6, 0, .1], rK: [1.6, 0, 0], lS: [-1.4, 0, .15], lE: [-.6, 0, 0], rS: [-1.4, 0, .15], rE: [-.6, 0, 0], sp: [.15, 0, 0] })],
+        [1, K({ h: 1.03, ry: .1, rH: [-1.75, 0, .1], rK: [2.2, 0, 0], lK: [.3, 0, 0], lS: [-1.1, 0, .1], lE: [-1.2, 0, 0], rS: [-1.1, 0, .1], rE: [-1.2, 0, 0], sp: [.05, 0, 0], ch: [0, 0, 0], hd: [.25, 0, 0] })]],
+      miss: K({ h: 1.03, ry: .2, rH: [-1.9, 0, .1], rK: [2.1, 0, 0], sp: [-.1, 0, 0], ch: [0, 0, 0] }), post: [[.12, K({ rH: [-.8, 0, .1], rK: [1.7, 0, 0] })], [.28, GD]] },
+    // punches: small dip/load, hips + shoulders drive the hand, chin tucked, retract along the same line
+    jab: { pre: [[.35, K({ h: .91, ry: -.5, lS: [-.85, 0, .22], lE: [-1.5, 0, 0] })], [1, K({ ry: -.62, sp: [.2, 0, 0], ch: [0, .1, 0], hd: [-.1, .25, 0], lS: [-1.55, 0, .08], lE: [-.08, 0, 0], lK: [.42, 0, 0] })]],
+      miss: K({ ry: -.7, sp: [.3, 0, 0], ch: [0, .1, 0], hd: [-.1, .25, 0], lS: [-1.6, 0, .06], lE: [-.02, 0, 0], lK: [.5, 0, 0] }), post: [[.07, K({ lS: [-1.0, 0, .2], lE: [-1.2, 0, 0] })], [.17, GD]] },
+    cross: { pre: [[.3, K({ h: .91, ry: -.55, rK: [.55, 0, 0], rS: [-.55, 0, .3], rE: [-2.0, 0, 0] })], [1, K({ ry: .12, sp: [.25, 0, .05], ch: [0, .55, 0], hd: [-.1, -.25, 0], rS: [-1.55, 0, .08], rE: [-.08, 0, 0], lS: [-.75, 0, .3], lE: [-2.15, 0, 0], rK: [.22, 0, 0], lK: [.45, 0, 0] })]],
+      miss: K({ ry: .3, sp: [.38, 0, .08], ch: [0, .65, 0], hd: [-.1, -.3, 0], rS: [-1.6, 0, .05], rE: [-.02, 0, 0], lS: [-.75, 0, .3], lE: [-2.15, 0, 0], rK: [.2, 0, 0], lK: [.55, 0, 0] }), post: [[.08, K({ ry: -.2, rS: [-.9, 0, .25], rE: [-1.4, 0, 0] })], [.2, GD]] },
+    hook: { pre: [[.3, K({ h: .9, ry: -.3, ch: [0, .45, 0], lS: [-.8, 0, .55], lE: [-1.5, 0, 0], lK: [.45, 0, 0] })], [1, K({ h: .9, ry: -.95, sp: [.15, 0, .12], ch: [0, -.35, 0], hd: [-.1, .4, 0], lS: [-1.3, 0, 1.2], lE: [-1.5, 0, 0], lK: [.4, 0, 0] })]],
+      miss: K({ h: .89, ry: -1.3, sp: [.2, 0, .18], ch: [0, -.45, 0], hd: [-.1, .45, 0], lS: [-1.3, 0, 1.0], lE: [-1.3, 0, 0], lK: [.4, 0, 0] }), post: [[.08, K({ ry: -.6, lS: [-.9, 0, .6], lE: [-1.7, 0, 0] })], [.2, GD]] },
+    upper: { pre: [[.4, K({ h: .84, sp: [.3, 0, .05], ry: -.3, rS: [-.35, 0, .2], rE: [-2.2, 0, 0], rK: [.6, 0, 0], lK: [.55, 0, 0] })], [1, K({ h: .96, sp: [.02, 0, 0], ry: .05, ch: [0, .6, 0], hd: [-.15, -.2, 0], rS: [-1.05, 0, .25], rE: [-2.35, 0, 0], rK: [.25, 0, 0] })]],
+      miss: K({ h: .98, sp: [-.05, 0, 0], ry: .15, ch: [0, .7, 0], rS: [-1.35, 0, .2], rE: [-2.0, 0, 0], rK: [.2, 0, 0] }), post: [[.09, K({ h: .9, rS: [-.7, 0, .3], rE: [-2.2, 0, 0] })], [.2, GD]] },
+  };
+  for (const k of ['body', 'head', 'leg', 'knee']) POSE3[k] = CLIP[k].pre[CLIP[k].pre.length - 1][1]; // static poses match the clips' contact frames
+  const easeS = t => t * t * (3 - 2 * t);
+  function lerpPose(a, b, s, o) { o.h = a.h + (b.h - a.h) * s; o.rx = a.rx + (b.rx - a.rx) * s; o.ry = a.ry + (b.ry - a.ry) * s; for (const j of JN) { const x = a[j], y = b[j], z = o[j] || (o[j] = [0, 0, 0]); z[0] = x[0] + (y[0] - x[0]) * s; z[1] = x[1] + (y[1] - x[1]) * s; z[2] = x[2] + (y[2] - x[2]) * s; } return o; }
+  // sample a clip at strike time t; returns null once fully recovered. start = spring pose when the strike began (combo chaining)
+  function clipPose(cl, S, sk, o) {
+    const tI = S[0], tH = tI + S[2], t = sk.t;
+    if (t < tI) { const ks = cl.pre; let a = sk.p0, u0 = 0;
+      for (let k = 0; k < ks.length; k++) { const u1 = ks[k][0] * tI; if (t <= u1) { const s = (t - u0) / Math.max(1e-3, u1 - u0); return lerpPose(a, ks[k][1], k === ks.length - 1 ? s * s * (1.6 - .6 * s) : easeS(s), o); } a = ks[k][1]; u0 = u1; } }
+    const hitP = cl.pre[cl.pre.length - 1][1], end = sk.land || sk.blk ? hitP : cl.miss;
+    if (t < tH) return lerpPose(hitP, end, easeS((t - tI) / Math.max(1e-3, S[2])), o);
+    let a = end, u0 = 0; for (const [d, p] of cl.post) { if (t - tH <= d) return lerpPose(a, p, easeS((t - tH - u0) / (d - u0)), o); a = p; u0 = d; }
+    return null;
+  }
+  // critically damped spring toward a pose (exact step: stable at any frame time, keeps velocity so motion flows between strikes)
+  function cdS(x, v, g, w, dt) { const e = x - g, q = (v + w * e) * dt, ex = Math.exp(-w * dt); return [g + (e + q) * ex, (v - w * q) * ex]; }
+  function applyPoseS(c, p, dt, w) {
+    if (!c.cur) c.cur = JSON.parse(JSON.stringify(p));
+    if (!c.vel) c.vel = JSON.parse(JSON.stringify(Z)), Object.keys(c.vel).forEach(k => { if (Array.isArray(c.vel[k])) c.vel[k] = [0, 0, 0]; else c.vel[k] = 0; });
+    const C = c.cur, V = c.vel; let r;
+    for (const k of ['h', 'rx', 'ry']) { r = cdS(C[k], V[k], p[k], w, dt); C[k] = r[0]; V[k] = r[1]; }
+    for (const j of JN) for (let i = 0; i < 3; i++) { r = cdS(C[j][i], V[j][i], p[j][i], w, dt); C[j][i] = r[0]; V[j][i] = r[1]; }
+    applyPose(c, C, 1);
+  }
   // root-to-root distance at contact for a 1.8 m fighter (calibrated so the limb lands at ~93% extension and IK closes the rest)
-  const GAP3 = { jab: .84, cross: .82, hook: .7, upper: .62, sbf: .78, head: .8, shk: .8, body: .84, sbk: .82, leg: .84, knee: .53 };
+  const GAP3 = { jab: .84, cross: .82, hook: .7, upper: .62, sbf: .78, head: .97, shk: .8, body: 1.0, sbk: .82, leg: .97, knee: .53 }; // kicks: shin (not foot) meets the target
   const LEFT = { jab: 1, hook: 1 }; // lead-hand strikes (others: rear hand / right leg)
   // hit reactions: damped springs (stiffness, damping) and per-strike impulses (rad/s, m/s); y/z channels mirror with the striking side
   const RCH = ['hx', 'hy', 'hz', 'cx', 'cy', 'by', 'bx', 'kb'];
@@ -1273,7 +1333,7 @@ const R3D = (() => {
     const bT = blobTex(), blobs = chars.map(() => { const m = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ color: 0x000000, alphaMap: bT, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -PI / 2; m.renderOrder = 1; scene.add(m); return m; });
     fx = { r, scene, cam, chars, blobs, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, an, rc, rnd: 0, clk: 300, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
       all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null,
-      sk: [null, null], sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
+      sk: [null, null], sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, cp: [{}, {}], spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
       ikv: { tp: ['guard', 'guard'], ikw: [null, null], ikt: [null, null], ikr: [0, 0] }, ikT: [new T.Vector3(), new T.Vector3()] };
     { const host = canvas.parentElement; let ov = host.querySelector('#rpov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rpov'; ov.innerHTML = '<i></i><i></i><b>REPLAY</b>'; host.appendChild(ov); } ov.classList.remove('on'); fx.ov = ov; if (!host.querySelector('#vign')) { const vg = document.createElement('div'); vg.id = 'vign'; host.appendChild(vg); } }
     try { if (window.FX && FX.ok) FX.init(scene, { renderer: r, host: canvas.parentElement }); } catch (e) { console.error(e); }
@@ -1362,12 +1422,13 @@ const R3D = (() => {
       if (fx.walk && (i === fx.walk.who || !fx.wd[i])) continue;
       const name = PNAME.get(v.tp[i]) || 'guard'; if (['bottom', 'top', 'gnpUp', 'gnpDn', 'subTop', 'ko'].includes(name)) ground = true;
       const c = fx.chars[i];
-      let disp = name, rate = 13, ikn = name, ikw = null, ikt = null, ikr = 0;
+      let disp = name, rate = 13, ikn = name, ikw = null, ikt = null, ikr = 0, clipP = null;
       const sk = fx.sk[i], so = fx.sk[1 - i];
-      if (sk && (name !== sk.kind || fx.rp)) fx.sk[i] = null;
+      if (sk && ((name !== sk.kind && !(name === 'guard' && CLIP[sk.kind])) || fx.rp)) fx.sk[i] = null; // the sim dropping back to guard lets the clip finish its recovery
       else if (sk) {
-        sk.t += dt; const S = SK3[sk.kind], tH = S[0] + S[2]; ikn = sk.kind;
-        if (S[3] && sk.t < S[1]) { disp = S[3]; rate = 22; }
+        sk.t += dt; const S = SK3[sk.kind], tH = S[0] + S[2], cl = CLIP[sk.kind]; ikn = sk.kind;
+        if (cl) { if (!sk.p0) sk.p0 = JSON.parse(JSON.stringify(c.cur || GD)); const cp = clipPose(cl, S, sk, fx.cp[i]); if (cp) { disp = sk.kind; clipP = cp; rate = 26; if (sk.t > tH + .1) ikn = 'guard'; } else { disp = 'guard'; ikn = 'guard'; rate = 12; if (name === 'guard') fx.sk[i] = null; } }
+        else if (S[3] && sk.t < S[1]) { disp = S[3]; rate = 22; }
         else if (sk.t < tH) { disp = sk.kind; rate = 26; }
         else if (S[3] && sk.t < tH + .12) { disp = S[3]; rate = 18; }
         else { disp = 'guard'; rate = 12; ikn = 'guard'; }
@@ -1379,17 +1440,18 @@ const R3D = (() => {
             if (window.FX && FX.active && ikt) FX.impact(ikt, v.fc[i], .25, 'leg', true); } }
         if (sk.land && (sk.kind === 'head' || sk.kind === 'shk')) { const hb = hkBone(fx.chars[1 - i], 'head'); if (hb) { ikt = fx.ikT[i].setFromMatrixPosition(hb.matrixWorld); ikt.y += .04; ikr = .09; } } // head kicks land on the jaw/temple
         // step in so the limb meets the target at ~full extension; freeze the spot at contact
-        if (!sk.hit && sk.t <= S[0]) sk.goal = bx[1 - i] - v.fc[i] * GAP3[sk.kind] * sk.sc;
+        if (!sk.hit && sk.t <= S[0]) { const g = bx[1 - i] - v.fc[i] * GAP3[sk.kind] * sk.sc, mx = .45 * sk.sc; sk.goal = sk.x0 + Math.max(-mx, Math.min(mx, g - sk.x0)); } // lunge at most a step; the feet can follow that
         if (sk.goal != null) fx.ox[i] = sk.x0 + (sk.goal - sk.x0) * sstep3(0, S[0] * .9, sk.t) - bx[i];
       }
       if (!fx.sk[i]) fx.ox[i] *= Math.exp(-dt * 5);
-      if (so && !so.land && name !== 'ko' && so.t > SK3[so.kind][0] * .25 && so.t < SK3[so.kind][0] + .3) { disp = so.blk ? 'block' : 'slip'; rate = 18; }
+      if (so && !so.land && name !== 'ko' && so.t > SK3[so.kind][0] * .25 && so.t < SK3[so.kind][0] + .3 && !(fx.sk[i] && fx.sk[i].t < SK3[fx.sk[i].kind][0] + SK3[fx.sk[i].kind][2])) { disp = so.blk ? 'block' : 'slip'; rate = 18; clipP = null; }
       if ((fx.pend && fx.pend.h.d === i) || (v.hit3 && v.hit3.d === i && fx.sk[v.hit3.a] && !fx.sk[v.hit3.a].hit)) disp = fx.disp[i]; // brace until the shot actually lands
       if (fx.kdR[i] && name !== 'ko') { fx.kdR[i] = false; try { PHYS.recover(c, 800, { wait: .2 }); } catch (e) { } }
       fx.disp[i] = disp; const iv = fx.ikv; iv.tp[i] = ikn; iv.ikw[i] = ikw; iv.ikt[i] = ikt; iv.ikr[i] = ikr;
       c.root.position.set(bx[i] + fx.ox[i], 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
       { const sp = disp === 'sbk' || disp === 'shk' || disp === 'sbf'; if (c.cur && c.wasSpin && !sp) c.cur.ry -= 2 * PI; c.wasSpin = sp; } // spins carry on round instead of unwinding
-      applyPose(c, POSE3[disp] || GD, Math.min(1, dt * (c.wasSpin ? 16 : rate)));
+      if (fx.rp || c.wasSpin) { applyPose(c, clipP || POSE3[disp] || GD, Math.min(1, dt * (c.wasSpin ? 16 : rate))); if (c.vel) c.vel = null; }
+      else applyPoseS(c, clipP || POSE3[disp] || GD, Math.min(dt, .05), clipP ? 34 : rate * 1.4);
       if (window.FX && FX.active && !fx.rp && !v.intro) FX.feet(i, c.root.position.x, c.root.position.z);
       if (disp === 'guard') { c.J.body.position.y += Math.sin(t * 6 + i * 2) * .012; c.J.body.rotation.y += Math.sin(t * 2.1 + i) * .05; }
       // spring hit reactions: head snap, torso fold, knee buckle, stumble

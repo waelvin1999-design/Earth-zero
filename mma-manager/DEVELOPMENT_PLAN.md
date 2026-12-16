@@ -129,3 +129,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Weekly agenda: pick up to 2 of 4 rotating actions (media day, rival sparring, sponsor meeting, recovery, film study, tryouts, community event, coaches clinic, team night).
 - "Skip to next event": auto-trains and fast-forwards up to 12 quiet weeks; stops on events, fights, fight next week, money drop, chapter.
 - Next: character lookdev (eyes → skin → hair → faces), fight-night cards.
+
+## v4.1 — mocap strike animation (done)
+- User mocap (MediaPipe, scratchpad/mocap): rear head kick = hips open ~80deg before contact and keep turning, chest lags hips, knee chambers at ~50% of rise then snaps, kicking-side arm swings down/back.
+- r3d.js CLIP: keyframed strike clips (load → chamber → contact → hold/miss follow-through → recovery) for jab/cross/hook/upper/body/head/leg/knee, critically damped spring blending (applyPoseS), combos start from the current pose, clips finish recovery when the sim drops to guard.
+- Fixed kicks turning the hips the wrong way (foot went sideways); kick GAP3 so the shin lands; lunge capped at .45 m and IK re-steps faster (no leg splits).
+- Next: ground animations (GnP posting/hip shifts, sub transitions), then character lookdev.
