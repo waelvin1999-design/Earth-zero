@@ -155,7 +155,7 @@ function openPicker(s) {
   ov.onclick = e => { const t = e.target.closest('[data-pki]'); if (t) { s.selectedIndex = +t.dataset.pki; s._lab && s._lab(); s.dispatchEvent(new Event('change', { bubbles: true })); s.dispatchEvent(new Event('input', { bubbles: true })); close(); } else if (e.target === ov || e.target.closest('[data-pkx]')) close(); };
 }
 function drawPortraits(root) { root.querySelectorAll('canvas[data-fig]').forEach(c => { const id = c.dataset.fig, f = getF(id) || G.recruits.find(r => r.id === id) || (G.picks || []).find(r => r.id === id) || (G.leads || []).map(l => l.f).find(r => r.id === id) || (G.events || []).map(e => e.f).find(r => r && r.id === id); if (f) portrait(c, f); }); }
-function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
+function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); drawBust(c, cv.width, cv.height, f); return; const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
 const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="${s * 2}" style="width:${s}px;height:${s}px"></canvas>`;
 // shared helpers for other modules (profile.js etc.) — ui.js consts are block-scoped, so expose them here
 window.UIH = { busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
@@ -515,16 +515,16 @@ function watchFight(f, opp, p, m) {
   <div class="r"><div class="nm"><span class="cutb" id="c1"></span>${esc(opp.last.toUpperCase())}</div><div class="bar"><i id="h1" style="width:100%;background:var(--grn);left:auto;right:0"></i></div><div class="bar" style="height:5px"><i id="s1" style="width:100%;background:var(--blu);left:auto;right:0"></i></div></div></div>
   <div class="lower" id="pbp"><div>${esc(p.n)} — ${esc(fname(f))} vs ${esc(fname(opp))}</div></div>
   <div class="fctl"><button class="sm" id="vtog"></button><button class="sm" data-sp="1">1×</button><button class="sm pri" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">Skip ⏭</button></div>
-  <div id="cmt"><div id="cmtl"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
+  <div id="cmt"><div id="cmtl"></div><div id="cst"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
   const cv = $('#fightc'); sizeFight(cv);
   const v = makeFightView(f, opp, ['#b3261e', '#1d4fa3']); v.promo = p.n.toUpperCase(); v.bk = p.lvl === 'bk';
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
   // commentary is the default fight view; 3D is an opt-in toggle (remembered)
-  let cm = localStorage.getItem('mmaView') !== '3d';
+  let cm = !R3D.ok || localStorage.getItem('mmaView') !== '3d';
   const rpl = () => !cm && R3D.replaying && R3D.replaying();
-  const setView = () => { $('#fs').classList.toggle('cm', cm); $('#vtog').textContent = cm ? '📺 Watch 3D' : '📝 Commentary'; };
-  setView();
-  $('#vtog').onclick = e => { e.stopPropagation(); cm = !cm; localStorage.setItem('mmaView', cm ? 'c' : '3d'); if (cm && R3D.replayStop) R3D.replayStop(); setView(); };
+  const setView = () => { $('#fs').classList.toggle('cm', cm); $('#vtog') && ($('#vtog').textContent = cm ? '📺 Watch 3D' : '📝 Commentary'); };
+  setView(); if (!R3D.ok) $('#vtog').remove();
+  $('#vtog') && ($('#vtog').onclick = e => { e.stopPropagation(); cm = !cm; localStorage.setItem('mmaView', cm ? 'c' : '3d'); if (cm && R3D.replayStop) R3D.replayStop(); setView(); });
   let speed = 2, i = 0, last = performance.now(), nextAt = 0, done = false, ended = false;
   // ---- introductions + tale of the tape ----
   const odds = (() => { const d = ovr(f) - ovr(opp), pa = clamp(1 / (1 + Math.exp(-d / 7)), .04, .96); const am = q => q >= .5 ? '-' + Math.round(q / (1 - q) * 100) : '+' + Math.round((1 - q) / q * 100); return [am(pa), am(1 - pa)]; })();
@@ -558,8 +558,14 @@ function watchFight(f, opp, p, m) {
     if (e.cuts) for (let k = 0; k < 2; k++) $('#c' + k).textContent = e.cuts[k] ? ' ✚'.repeat(Math.min(3, e.cuts[k])) : '';
     lines.unshift(e.txt); lines.length = Math.min(lines.length, 2);
     $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
+    cstU(e);
     cmtAdd(e.txt, e.k === 'round' || e.k === 'bell' ? 'rd' : (e.k === 'ko' || e.k === 'sub' || e.k === 'end' || e.k === 'kd') ? 'big' : '');
   };
+  const cstU = e => { const el = $('#cst'); if (!el) return; const A = m.tot[0], B = m.tot[1], pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', mm = x => `${Math.floor(x * 10 / 60)}:${String(x * 10 % 60).padStart(2, '0')}`;
+    const row = (n, a, b, na = +a, nb = +b) => `<div class="cr"><b class="${na > nb ? 'w' : ''}">${a}</b><span>${n}</span><b class="${nb > na ? 'w' : ''}">${b}</b></div>`;
+    const bar = (n, a, b) => `<div class="cb"><span>${n}</span><i><u style="width:${Math.max(0, a)}%"></u></i><i><u style="width:${Math.max(0, b)}%"></u></i></div>`;
+    el.innerHTML = `<div class="cr h"><b>${esc(f.last)}</b><span>R${e.r || 1} · ${e.tm || ''}</span><b>${esc(opp.last)}</b></div>${bar('Health', e.hp ? e.hp[0] : 100, e.hp ? e.hp[1] : 100)}${bar('Gas', e.st ? e.st[0] : 100, e.st ? e.st[1] : 100)}
+      ${row('Sig. strikes', `${A.ss}/${A.sa}`, `${B.ss}/${B.sa}`, A.ss, B.ss)}${row('Accuracy', pc(A.ss, A.sa), pc(B.ss, B.sa), A.sa ? A.ss / A.sa : 0, B.sa ? B.ss / B.sa : 0)}${row('Takedowns', `${A.td}/${A.tda}`, `${B.td}/${B.tda}`, A.td, B.td)}${row('Knockdowns', A.kd, B.kd)}${row('Sub attempts', A.sub, B.sub)}${row('Control', mm(A.ctl), mm(B.ctl), A.ctl, B.ctl)}`; };
   const cmtAdd = (t, c) => { const l = $('#cmtl'); if (!l || !t) return; const d = document.createElement('div'); if (c) d.className = c; d.textContent = t; l.prepend(d); while (l.children.length > 60) l.lastChild.remove(); };
   const endWatch = () => { if (ended) return; ended = true; finish(f, opp, p, res, true); };
   let paused = true;
@@ -580,12 +586,14 @@ function watchFight(f, opp, p, m) {
     <div><div class="crn-st"><div class="cs h"><b>${esc(f.last)}</b><span></span><b>${esc(opp.last)}</b></div>${stat('Sig. strikes', T0.ss, T1.ss)}${stat('Takedowns', T0.td, T1.td)}${stat('Knockdowns', T0.kd, T1.kd)}</div>
     <p class="crn-read">🧠 <b>Coach's read:</b> ${read}</p></div></div>
     <select id="cplan">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${m.plans[0] === k ? 'selected' : ''}>Gameplan: ${v}${k === rec ? ' ★ coach recommends' : ''}</option>`).join('')}</select>
-    <div class="row crn-b">${m.cuts[0] ? '<button class="sm" data-pace="cut">🩹 Treat the cut</button>' : ''}<button class="sm" data-pace="calm" title="+stamina, +health${cq ? ' (better with good coaches)' : ''}">💨 Recover</button><button class="sm pri" data-pace="">Keep it up</button><button class="sm" data-pace="push">🔥 Push the pace</button><button class="sm" data-pace="broke" title="+power, −defence, −stamina">💥 Go for broke</button></div></div>`;
-    $('#corner').querySelectorAll('[data-pace]').forEach(b => b.onclick = e => {
+    <div class="row crn-b">${m.cuts[0] ? '<button class="sm" data-pace="cut">🩹 Treat the cut</button>' : ''}<button class="sm" data-pace="calm" title="+stamina, +health${cq ? ' (better with good coaches)' : ''}">💨 Recover</button><button class="sm pri" data-pace="">👊 Keep it up</button><button class="sm" data-pace="push">🔥 Push the pace</button><button class="sm" data-pace="broke" title="+power, −defence, −stamina">💥 Go for broke</button></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="pri" id="nxr">Next round ▶</button></div></div>`;
+    let pace = '';
+    $('#corner').querySelectorAll('[data-pace]').forEach(b => b.onclick = e => { e.stopPropagation(); pace = b.dataset.pace; $('#corner').querySelectorAll('[data-pace]').forEach(x => x.classList.toggle('pri', x === b)); });
+    $('#nxr').onclick = e => {
       e.stopPropagation();
-      m.corner(0, { plan: $('#cplan').value, pace: b.dataset.pace, cq, cutman: Object.keys(G.coaches || {}).length >= 3 ? 1 : 0 }); m.aiCorner(1);
+      m.corner(0, { plan: $('#cplan').value, pace, cq, cutman: Object.keys(G.coaches || {}).length >= 3 ? 1 : 0 }); m.aiCorner(1);
       $('#corner').innerHTML = ''; m.tick(); if (m.done && !m.live) fin(); paused = false; nextAt = 0;
-    });
+    };
   };
   const loop = ts => {
     if (!$('#fightc')) return;
@@ -737,7 +745,7 @@ function gymLabels() {
 }
 (function loop(ts) {
   const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-  if (titleOn) { R3D.ok && R3D.titleRender($('#titlec'), dt); }
+  if (titleOn) { R3D.menu && R3D.titleRender($('#titlec'), dt); }
   else if (!fightOn) {
     const f = heroF();
     if (R3D.ok) {

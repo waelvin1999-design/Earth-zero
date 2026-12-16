@@ -315,8 +315,11 @@ body.gymmode #next{bottom:14px}
 .tcred{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;font-size:7px;color:#555;text-align:center;max-width:70vw;z-index:1}.tcred span{cursor:pointer;text-decoration:underline;letter-spacing:.1em;padding:4px}.tcred div{display:none;margin-top:1px}.tcred.on div{display:block}
 #cmt{position:absolute;left:0;right:0;top:70px;bottom:0;z-index:5;background:radial-gradient(ellipse at 50% 20%,#161a24,#07080c 75%);display:none;padding:8px max(16px,env(safe-area-inset-left)) 112px;overflow:hidden}
 #fs.cm #cmt{display:block}#fs.cm .lower{display:none}
-#cmtl{height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:5px;max-width:720px;margin:0 auto;mask-image:linear-gradient(#000 70%,transparent)}
-#cmtl div{font-size:15px;color:#d8d4ce;line-height:1.35;animation:cmin .35s}#cmtl div:first-child{font-size:18px;font-weight:700;color:#fff}#cmtl .rd{color:var(--gold);font:900 italic 16px var(--cond,sans-serif);text-transform:uppercase;margin-top:6px}#cmtl .big{color:#ff6b5e;font-weight:800}
+#fs.cm #cmt{display:flex;gap:18px}#cst{width:250px;flex:none;align-self:flex-start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;font-size:12px}
+#cst .cr{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}#cst .cr b{font-weight:700;color:#bbb}#cst .cr b:last-child{text-align:right}#cst .cr b.w{color:#fff}#cst .cr span{color:var(--mut);text-align:center;font-size:11px}#cst .cr.h b{color:#ff6b5e}#cst .cr.h b:last-child{color:#7aa8ff}
+#cst .cb{display:grid;grid-template-columns:44px 1fr 1fr;gap:5px;align-items:center;margin:3px 0;color:var(--mut);font-size:11px}#cst .cb i{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;display:block}#cst .cb u{display:block;height:100%;background:var(--grn)}#cst .cb i+i{transform:scaleX(-1)}
+#cmtl{flex:1;min-width:0;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:5px;mask-image:linear-gradient(#000 70%,transparent)}
+#cmtl div{font-size:15px;color:#d8d4ce;line-height:1.35;animation:cmin .35s}#cmtl div:first-child{font-size:18px;font-weight:700;color:#fff}#cmtl .rd{color:var(--gold);font:900 italic 16px var(--cond,sans-serif);text-transform:uppercase;margin-top:6px}#cmtl .big{color:#ff6b5e;font-weight:800}#cmtl .an{color:#f3d48a;font-style:italic}
 @keyframes cmin{from{opacity:0;transform:translateY(-6px)}}
 #vtog{white-space:nowrap}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -554,8 +557,9 @@ body.sheet #snav{display:grid!important}
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v4.6</div><div class="tcred"><span onclick="this.parentNode.classList.toggle('on')">Credits</span><div>Fighter model: "Muay Thai" by 3dUVpro, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0) · Skeleton/body: Microsoft Rocketbox (MIT) · Engine: three.js (MIT)</div></div></div>
+  <div class="tver">v4.7</div></div>
 <div id="rot">Turn your phone sideways to play</div>
+<script>window.NO3D = true;</script>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
@@ -569,6 +573,7 @@ body.sheet #snav{display:grid!important}
 <script src="js/extra.js"></script>
 <script src="js/sfx.js"></script>
 <script src="js/render.js"></script>
+<script src="js/bust.js"></script>
 <script src="js/vendor/human.js"></script>
 <script src="js/vendor/hero_n.js"></script>
 <script src="js/vendor/skin_d.js"></script>
@@ -577,7 +582,6 @@ body.sheet #snav{display:grid!important}
 <script src="js/assets.js"></script>
 <script src="js/hk.js"></script>
 <script src="js/vendor/rbf_data.js"></script>
-<script src="js/vendor/mtf_data.js"></script>
 <script src="js/rbf.js"></script>
 <script src="js/hk2.js"></script>
 <script src="js/phys.js"></script>

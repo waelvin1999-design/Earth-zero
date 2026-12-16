@@ -44,7 +44,7 @@
   const cl = o => o.map(t => ({ ...t }));
   const portrait = (F, flip) => {
     const c = document.createElement('canvas'); c.width = c.height = 160; c.className = 'bcpt';
-    try { if (typeof R3D !== 'undefined' && R3D.ok && R3D.portrait) { const s = R3D.portrait(F); const x = c.getContext('2d'); if (flip) { x.translate(160, 0); x.scale(-1, 1); } x.drawImage(s, 0, 0, 160, 160); } } catch (e) { }
+    try { if (typeof R3D !== 'undefined' && R3D.ok && R3D.portrait) { const s = R3D.portrait(F); const x = c.getContext('2d'); if (flip) { x.translate(160, 0); x.scale(-1, 1); } x.drawImage(s, 0, 0, 160, 160); } else if (typeof drawBust === 'function') drawBust(c.getContext('2d'), 160, 160, F, { flip }); } catch (e) { }
     return c;
   };
   const layer = () => { let b = q('#fs #bc'); if (!b && q('#fs')) { q('#fs').insertAdjacentHTML('beforeend', '<div id="bc"></div>'); b = q('#fs #bc'); } return b; };
@@ -62,17 +62,17 @@
     openWr: [c => `${c.W} will want this on the mat — ${c.S} has to keep it standing.`, c => `Classic striker versus grappler. Every takedown attempt matters here.`],
     rnd: [c => `Round ${c.r}. ${c.lead ? c.lead + ' edged the last one on our card.' : 'Too close to call so far.'}`, c => `Round ${c.r} underway. ${c.tired} looks the more tired of the two.`, c => `Into round ${c.r}. Corners have had their say — let's see the adjustments.`],
     champ: [c => `Championship rounds! This is where titles are won and lost.`, c => `Round ${c.r} — deep water now. Cardio decides this.`],
-    kd: [c => `DOWN GOES ${c.d.toUpperCase()}! ${c.a} drops him!`, c => `What a shot! ${c.d} is on the canvas!`, c => `${c.a} has him hurt — the referee is taking a close look!`],
-    crit: [c => `Big ${c.k.toLowerCase()} from ${c.a}! That one shook him.`, c => `${c.d} felt that ${c.k.toLowerCase()} — his legs wobbled.`, c => `Huge connection! ${c.a} is finding the range.`],
+    kd: [c => `${c.d} is DOWN! ${c.a} is all over him — can he survive this?!`, c => `DOWN GOES ${c.d.toUpperCase()}! ${c.a} drops him!`, c => `What a shot! ${c.d} is on the canvas!`, c => `${c.a} has him hurt — the referee is taking a close look!`],
+    crit: [c => `OOF! ${c.d} ate that ${c.k.toLowerCase()} flush. His legs are gone!`, c => `Big ${c.k.toLowerCase()} from ${c.a}! That one shook him.`, c => `${c.d} felt that ${c.k.toLowerCase()} — his legs wobbled.`, c => `Huge connection! ${c.a} is finding the range.`],
     body: [c => `Investing in the body — that pays off in the later rounds.`, c => `${c.a} going downstairs. You can hear that one.`],
-    leg: [c => `Those calf kicks add up. ${c.d}'s lead leg is turning red.`, c => `${c.a} chopping the leg again — smart work.`],
+    leg: [c => `${c.d} is limping now — that lead leg is compromised!`, c => `Those calf kicks add up. ${c.d}'s lead leg is turning red.`, c => `${c.a} chopping the leg again — smart work.`],
     land: [c => `Clean ${c.k.toLowerCase()} from ${c.a}.`, c => `${c.a} is landing the cleaner shots in this exchange.`, c => `Nice work from ${c.a} — sharp and on target.`],
     clinchK: [c => `Dirty boxing on the fence — ${c.a} making him carry that weight.`, c => `Short shots in the clinch. ${c.a} is grinding.`],
-    tdok: [c => `${c.a} gets him down! ${c.d} has work to do now.`, c => `Great level change from ${c.a}. ${c.td} takedown${c.tdn > 1 ? 's' : ''} landed so far.`, c => `Textbook takedown. That's ${c.a}'s world now.`],
+    tdok: [c => `${c.a} dumps him on the mat! ${c.d} is going to have to work off his back.`, c => `${c.a} gets him down! ${c.d} has work to do now.`, c => `Great level change from ${c.a}. ${c.td} takedown${c.tdn > 1 ? 's' : ''} landed so far.`, c => `Textbook takedown. That's ${c.a}'s world now.`],
     tdno: [c => `Stuffed! ${c.d}'s takedown defence is holding up.`, c => `${c.a} shoots but can't finish — wasted energy.`, c => `Great sprawl from ${c.d}.`],
-    gnp: [c => `${c.a} posturing up from ${GPN[c.gp] || 'top'} — heavy shots.`, c => `${c.d} has to scramble. This ground and pound is mounting.`, c => `The referee is watching closely — ${c.d} needs to intelligently defend.`],
-    sub: [c => `${c.a} is hunting the ${c.sub}! Is it tight?`, c => `Dangerous ${c.sub} attempt — ${c.d} is fighting the hands.`, c => `${c.d} escapes the ${c.sub}! Huge composure.`],
-    ctrl: [c => `${c.a} advances to ${GPN[c.gp] || 'a dominant spot'}. Total control.`, c => `Patient passing from ${c.a}. He's in ${GPN[c.gp] || 'top position'} now.`, c => `${c.a} has racked up ${c.ctl} of control time.`],
+    gnp: [c => `${c.a} has his posture up and he's landing HUGE elbows — this doesn't look good for ${c.d}!`, c => `Brutal shots raining down from ${c.a}! ${c.d} needs to get out of there NOW.`, c => `${c.d} is just covering up — the ref is inching closer!`, c => `${c.a} posturing up from ${GPN[c.gp] || 'top'} — heavy shots.`, c => `${c.d} has to scramble. This ground and pound is mounting.`, c => `The referee is watching closely — ${c.d} needs to intelligently defend.`],
+    sub: [c => `OH, THAT'S DEEP! ${c.a} has the ${c.sub} locked up — ${c.d} might have to tap!`, c => `${c.d}'s face is turning red in that ${c.sub}... how is he still in this?!`, c => `${c.a} is hunting the ${c.sub}! Is it tight?`, c => `Dangerous ${c.sub} attempt — ${c.d} is fighting the hands.`, c => `${c.d} escapes the ${c.sub}! Huge composure.`],
+    ctrl: [c => `${c.a} slides into ${GPN[c.gp] || 'a dominant spot'} — ${c.d} is in real trouble here.`, c => `${c.d} can't do anything from underneath. ${c.a} is smothering him.`, c => `${c.a} advances to ${GPN[c.gp] || 'a dominant spot'}. Total control.`, c => `Patient passing from ${c.a}. He's in ${GPN[c.gp] || 'top position'} now.`, c => `${c.a} has racked up ${c.ctl} of control time.`],
     clinch: [c => `${c.a} pins him on the cage — that saps the gas tank.`, c => `Grinding work against the fence from ${c.a}.`],
     up: [c => `Back to the feet. The referee wants action.`, c => `Reset. ${c.a} wanted to stay on the mat there.`],
     mswing: [c => `The momentum has shifted — ${c.a} has taken over!`, c => `What a turnaround! ${c.a} is in control of this fight now.`, c => `Huge swing! ${c.a} has the crowd behind him.`],
@@ -91,7 +91,7 @@
     const opts = L.map((_, i) => i).filter(i => !S.used.includes(key + i)); const i = opts.length ? pk(opts) : pk(L.map((_, i) => i));
     S.used.push(key + i); if (S.used.length > 14) S.used.shift();
     let txt; try { txt = L[i](c); } catch (e) { return; }
-    S.sayT = now; const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>ANALYST</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+    S.sayT = now; const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>ANALYST</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } { const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = '🎙 ' + txt; cl.prepend(d); } }
   }
   const ctxOf = e => { const a = e.a ?? 0, N = S.N; return { a: N[a], d: N[1 - a], A: N[0], B: N[1], k: KIND[e.kind] || 'shot', gp: e.gp, sub: e.sub || 'submission', td: S.m.tot[a].td, tdn: S.m.tot[a].td, ctl: ctl(S.m.tot[a]) }; };
 

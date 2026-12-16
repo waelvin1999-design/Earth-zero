@@ -1650,6 +1650,11 @@ const R3D = (() => {
       tt.t = 0; tt.hk = null;
     }
     if (!fit(tt.r, tt.cam, canvas, 2)) return;
+    if (window.NO3D) { // empty ring, slow orbit
+      tt.t += dt; const t = tt.t, p = tt.dust.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * .08; if (y > 6) y = 0; p.setY(i, y); } p.needsUpdate = true;
+      const a = t * .09; tt.cam.position.set(Math.sin(a) * 9.5, 4.2 + Math.sin(t * .2) * .4, Math.cos(a) * 9.5); tt.cam.lookAt(-Math.cos(a) * 3, .4, Math.sin(a) * 3);
+      POST(tt.r, tt.scene, tt.cam, .3); return;
+    }
     if (typeof MENU3D !== 'undefined' && MENU3D.ok) {
       if (!tt.m3 || (HK.ready && tt.hk !== true)) { if (!tt.m3) { [...tt.scene.children].forEach(o => { tt.scene.remove(o); disposeObj(o); }); tt.c = null; }
         MENU3D.build(tt.scene, { makeChar, applyPose, POSE3, disposeObj, beam, octagon, low: LOWGFX, env: HK.ready ? HK.env(tt.r) : null }); tt.m3 = true; tt.hk = HK.ready; }
@@ -1671,5 +1676,6 @@ const R3D = (() => {
   function titleDispose() { if (!tt.r) return; if (tt.m3) { MENU3D.dispose(); tt.m3 = false; } disposeObj(tt.scene); POST.release(tt.r); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
   function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); POST.release(fx.r); fx.r.renderLists && fx.r.renderLists.dispose(); fx.r.info.reset?.(); if (fx.r._dl) fx.r._dl = fx.r._dl.filter(([w]) => w.deref()); fx = null; }
 
-  return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd, _dev: { makeChar, mkRenderer, applyPose, POSE3, hkBone, bulkOf } };
+  // NO3D: game 3D (gym, fights, 3D portraits) off; only the title backdrop (empty octagon, circling camera) renders
+  return { ok: !window.NO3D, menu: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd, _dev: { makeChar, mkRenderer, applyPose, POSE3, hkBone, bulkOf } };
 })();

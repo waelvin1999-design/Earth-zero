@@ -157,3 +157,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.6
 - Credits link (tiny, bottom of title screen) holds CC-BY/MIT attributions.
 - Fights default to scrolling commentary view (3D render skipped = faster); "Watch 3D" toggle in fight controls, choice remembered (localStorage mmaView).
+
+## v4.7
+- Scanned model + credits removed. window.NO3D=true: R3D.ok false (gym/fight/portraits 2D), R3D.menu keeps title backdrop = empty octagon, orbiting camera.
+- js/bust.js: illustrated head-and-shoulders portraits (hair/beard/eyes from look, photo finish pass).
+- Fight = commentary feed + live stats panel (#cst) + analyst lines; corner: choose plan/pace then "Next round".
+- Realistic portraits: 3D render route rejected (tiny, broken heads). Photoreal needs user-supplied generated face pack.
