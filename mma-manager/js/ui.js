@@ -192,7 +192,7 @@ function statusChips(f) {
   if (f.fight) h += `<span class="chip y">Fight in ${f.fight.wk - G.t}w vs ${esc(getF(f.fight.opp)?.last || '?')}</span>`;
   if (f.susp > 0) h += `<span class="chip b">Suspended ${f.susp}w</span>`;
   if (f.promo) h += `<span class="chip">${esc(promoById(f.promo.id).n)} (${f.promo.fightsLeft} left)</span>`;
-  for (const b of f.belts) h += `<span class="chip y">🏆 ${esc(b)}</span>`;
+  for (const b of f.belts) h += `<span class="chip y">${beltIcon(b)} ${esc(b)}</span>`;
   return h;
 }
 function fRow(f) {
@@ -330,7 +330,7 @@ function vLegacy() {
   const ti = G.tier, nx = GYM_TIERS[ti + 1], R0 = G.recs;
   const RN = { fastKO: 'Fastest knockout', fastSub: 'Fastest submission', streak: 'Longest win streak', wins: 'Most career wins', belts: 'Most belts', purse: 'Biggest purse', fans: 'Biggest fanbase' };
   const gyms = [{ n: G.gymName, rep: G.rep, w: G.clubRec.w, l: G.clubRec.l, me: 1 }, ...G.gyms].sort((a, b) => b.rep - a.rep);
-  return `<div class="grid">
+  return `<div class="grid">${typeof rivalsCard === 'function' ? rivalsCard() : ''}
   <div class="card"><h3>Gym prestige</h3><p style="font:900 italic 26px var(--cond);margin:4px 0;text-transform:uppercase">${GYM_TIERS[ti].n}</p>
   ${nx ? `<p class="mut">Next: <b>${nx.n}</b> — reputation ${nx.rep}${nx.t ? ` and ${nx.t} title${nx.t > 1 ? 's' : ''}` : ''} (you: ${G.rep.toFixed(1)} rep, ${G.titles || 0} titles)</p><div class="bar" style="height:6px;border-radius:4px;background:rgba(255,255,255,.1)"><i style="display:block;height:100%;border-radius:4px;width:${clamp(G.rep / nx.rep * 100, 0, 100)}%;background:linear-gradient(90deg,#ff3b2b,#ff9a3c)"></i></div>` : '<p class="mut">The top of the sport. A true legend.</p>'}</div>
   <div class="card"><h3>Gym standings</h3><table><tr><th>Gym</th><th>Rep</th><th>W-L</th></tr>${gyms.map(g => `<tr class="${g.me ? 'me' : ''}"><td>${g.me ? '<b>' + esc(g.n) + '</b>' : `<span style="color:${g.c}">●</span> ${esc(g.n)}`}</td><td>${g.rep.toFixed(1)}</td><td>${g.w}-${g.l}</td></tr>`).join('')}</table></div>
@@ -376,6 +376,7 @@ document.addEventListener('click', e => {
   if (d.neg) { const o = G.offers.find(x => x.id === +d.neg || x.id === d.neg); if (o && o.show && o.type !== 'renew') { negDlg(o); return; } toast(negotiate(d.neg)); save(); render(); return; }
   if (d.negask) { const pv = +$('#negp').value; closeModal(); toast(negotiatePct(G.offers.find(x => String(x.id) === d.negask)?.id, pv)); save(); render(); return; }
   if (d.perk || d.cap || d.campbuy) { const f = G.fighters.find(x => x.id === selF); if (!f) return; const err = d.perk ? buyPerk(f, d.perk) : d.cap ? raiseCap(f, d.cap) : setCamp(f, d.campbuy); if (err) toast(err); render(); return; }
+  if (d.host) { toast(hostShow()); render(); return; }
   if (d.sign) { const err = signRecruit(d.sign); if (err) toast(err); render(); return; }
   if (d.up) { const err = upgradeFac(d.up); if (err) toast(err); render(); return; }
   if (d.hire) { const err = hireCoach(d.hire); if (err) toast(err); render(); return; }

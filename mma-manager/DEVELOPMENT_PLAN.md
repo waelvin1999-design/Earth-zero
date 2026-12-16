@@ -188,3 +188,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Tourney place guard + NaN sanitizer on advanceWeek (repairs old saves).
 - Fight result panel above commentary (z 12); modal last buttons sticky; compact awards grid.
 - Sim (10 yrs, 2 runs): no NaN, 1 belt each, first pro wk 98–135, no bankruptcy; late-game cash still high (£370–500k) — next tuning target.
+
+## v4.15 — rivalries + money sinks + belt image slots
+- js/rivals.js (loaded after ui.js; ui.js is block-scoped, so hooks: rivalsCard() in vLegacy, data-host in click handler).
+- Gym head-to-head + heat; highest heat ≥5 becomes NEMESIS (story event); nemesis wins/losses swing rep/hype/morale; trash-talk events.
+- Ranked rival-gym fighters call out yours (sets f.rival → existing grudge-fight offers).
+- Money sinks: host a Fight Night every 12 wks (cost scales with tier + cash); champions take weekly belt bonuses (tier×90/belt).
+- Belt images: img/belts/<promo id>.png (ram, icc, ckr, tfa, afc), 🏆 fallback. Awaiting user art.
