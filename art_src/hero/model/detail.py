@@ -263,9 +263,6 @@ def compute(Vh, Nh, surf, J, C, smooth_fn, mirror_x=True):
         arch = np.array([p for p in arch if p is not None])
         if len(arch) > 2:
             F.line(arch, 0.002, 0.0011, noise=0.4)
-            for p in arch[[0, 2]]:
-                q = F.surf(hh - fa * 0.08 + (p - hh) * 0.2, dors)
-                if q is not None: F.line(np.array([p, (p + q) / 2 + dors * 0.001, q]), 0.0019, 0.001)
         # foot dorsal veins / tendons
         fh, ft = F.bone(jb('foot'))
         for k, t in enumerate((1, 3, 5)):

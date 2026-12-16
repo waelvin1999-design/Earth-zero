@@ -13,3 +13,4 @@ art_src/**/*.exr
 __pycache__/
 *.pyc
 art_src/**/*.npy
+*.blend
