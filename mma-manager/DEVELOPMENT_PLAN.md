@@ -114,3 +114,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Blob contact shadows under fighters (alphaMap, follows J.body). Mat tint darker (#7a766f).
 - HQ hero: hemisphere fill, stronger key + warm/cool rims.
 - Next: gloves remodel (fist), then fight depth (corner advice between rounds), awards/HoF.
+
+### v3.8 — user bug fixes
+- Fight view stretched/black strip after renderer reuse: force fit() resize on swap.
+- Coach cards: stars/role on own row (overlapped name).
+- Rankings OVR: exact for own fighters, scout-fog ±1/±3 for others (was rounded to 5).

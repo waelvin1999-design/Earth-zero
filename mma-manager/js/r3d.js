@@ -1236,7 +1236,7 @@ const R3D = (() => {
     const P = PROMOS.find(p => p.n === promo) || { lvl: 'pro', tier: 3 };
     // one renderer for every fight: per-fight renderers were retained by shared caches (~10MB/fight)
     let r = fightR;
-    if (r) { const c = r.domElement; if (c !== canvas) { c.id = canvas.id; c.className = canvas.className; c.style.cssText = canvas.style.cssText; c.width = canvas.width; c.height = canvas.height; canvas.replaceWith(c); canvas = c; } r.setRenderTarget(null); r.toneMappingExposure = .98; }
+    if (r) { const c = r.domElement; if (c !== canvas) { c.id = canvas.id; c.className = canvas.className; c.style.cssText = canvas.style.cssText; c.width = canvas.width; c.height = canvas.height; canvas.replaceWith(c); canvas = c; } r._w = r._h = 0; r.setRenderTarget(null); r.toneMappingExposure = .98; }
     else r = fightR = mkRenderer(canvas, { shadow: true, exp: .98 });
     const scene = new T.Scene();
     const cam = new T.PerspectiveCamera(40, 1, .1, 80);
