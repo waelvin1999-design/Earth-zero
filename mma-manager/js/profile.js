@@ -90,6 +90,12 @@ const PF = (() => {
     </div><div class="pf-tlw">${tl ? `<span class="ds-eyebrow">Fight history · ${H.length}</span>${tl}` : UIH.emptyB('offers', 'No fights yet', 'Accept a fight offer to start building a record.')}</div></div>`;
   }
 
+  function lifeCard(f) { // fighterlife.js: ambition, gym bond, training partner
+    const L = window.LIFE; if (!L || !L.AMBS) return ''; L.lifeInit(f); const A = L.AMBS[f.amb], s = L.ambSat(f), m = f.mate && getF(f.mate);
+    const mood = s > .25 ? ['g', 'Fulfilled'] : s < -.2 ? ['b', 'Frustrated'] : ['y', 'Content'];
+    return `<div class="pf-life"><div class="pf-amb" title="${esc(A ? A.d : '')}"><span>Ambition</span><b>${A ? A.n : '—'}</b><span class="chip ${mood[0]}">${mood[1]}</span></div>
+      ${UIH.mbar('Gym bond', f.bond)}<div class="pf-amb"><span>Training partner</span><b>${m ? esc(fname(m)) : '<span class="mut">None in range</span>'}</b></div></div>`;
+  }
   function overviewPane(f) {
     const U = UIH, pk = PERS[persOf(f)], pr = canPromote(f);
     const cond = `${U.mbar('Morale', f.morale)}${U.mbar('Fatigue', 100 - f.fatigue).replace(/<b>\d+<\/b>/, `<b>${Math.round(f.fatigue)}</b>`)}${U.mbar('Body', 100 - f.wear).replace(/<b>\d+<\/b>/, `<b>${Math.round(100 - f.wear)}</b>`)}`;
@@ -98,7 +104,7 @@ const PF = (() => {
       <div class="card"><h3>Condition</h3><div class="pf-cond">${cond}</div><div class="pf-phys"><span>${ft(f.h)}</span><span>${f.reach}" reach</span><span>${f.wt} lb</span><span>${esc(f.stance)}</span></div><div class="pf-chips">${st}</div></div>
       <div class="card"><h3>Personality</h3><div class="pf-pers"><b>${pk.n}</b><span>${esc(pk.d)}</span></div>
         <div class="pf-chips">${f.traits.map(t => `<span class="chip ${TRAITS[t].good ? 'g' : 'b'}" title="${esc(TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('') || '<span class="mut">No notable traits</span>'}</div>
-        ${(f.tt || []).length ? `<div class="pf-tt">${ttList(f)}</div>` : ''}</div>
+        ${(f.tt || []).length ? `<div class="pf-tt">${ttList(f)}</div>` : ''}${lifeCard(f)}</div>
       <div class="card pf-biz"><div class="pf-kv">
         <div><span>Contract</span><b>${f.contract.weeks}w</b></div><div><span>Stipend</span><b>${money(f.contract.stip)}</b></div><div><span>Gym cut</span><b>${f.contract.cut}%</b></div>
         <div><span>Hype</span><b>${Math.round(f.hype)}</b></div><div><span>Fans</span><b>${fansTxt(f.fans)}</b></div><div><span>Evo pts</span><b>${f.ep || 0}</b></div></div>

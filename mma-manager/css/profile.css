@@ -134,3 +134,5 @@
 }
 @media (max-height:380px){.pf-back{display:none}.pf-pl,.pf-mv{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.pf,.pf-pane.on,.pf-stage canvas[data-fig]{animation:none!important}}
+.pf-life{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px;display:grid;gap:4px}
+.pf-amb{display:flex;align-items:center;gap:8px;font-size:11px}.pf-amb>span:first-child{opacity:.6;min-width:80px}.pf-amb b{font-size:12px}
