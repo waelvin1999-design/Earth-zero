@@ -105,3 +105,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Fight view reuses one WebGLRenderer (canvas swapped in) instead of a new one per fight.
 - tatCache (≈2.5MB/entry, grew per unique fighter) now LRU-capped at 8. Renderer _dl list pruned.
 - leak6 (10 fights): heap plateaus ~300MB from fight 6 (was +9-11MB/fight unbounded).
+
+### v3.6 — graphics: cinematic grade
+- POST comp: edge chromatic aberration, split-tone (cool shadows/warm highlights), saturation +8%, soft S-curve.
+- Next graphics: contact shadows / SSAO-lite, mat exposure, HQ hero lighting.
