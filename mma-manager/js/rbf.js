@@ -52,6 +52,30 @@ const RBF = (() => {
     m.customProgramCacheKey = () => 'rbfskin';
     return m;
   }
+  // scanned Muay Thai fighter (js/vendor/mtf_data.js, CC-BY 3dUVpro): one photographic body skinned to the same skeleton
+  const M = window.MTF_DATA; let mgeo = null, MINV = null, MTEX = null; const MT_TONE = lin([.647, .478, .373]);
+  function initMT() {
+    mgeo = new T.BufferGeometry();
+    mgeo.setAttribute('position', new T.BufferAttribute(dec(M.pos, Float32Array), 3));
+    mgeo.setAttribute('normal', new T.BufferAttribute(dec(M.nrm, Int8Array), 3, true));
+    mgeo.setAttribute('uv', new T.BufferAttribute(dec(M.uv, Float32Array), 2));
+    mgeo.setAttribute('skinIndex', new T.BufferAttribute(dec(M.si, Uint8Array), 4));
+    mgeo.setAttribute('skinWeight', new T.BufferAttribute(dec(M.sw, Uint8Array), 4, true));
+    mgeo.setIndex(new T.BufferAttribute(dec(M.idx, Uint16Array), 1)); mgeo.computeBoundingSphere();
+    MINV = []; for (let i = 0; i < D.bones.length; i++) MINV.push(new T.Matrix4().fromArray(M.inv, i * 16));
+    MTEX = ltex(M.tex, true); MTEX.flipY = false;
+  }
+  // recolour the red trunks to the fighter's colour (keeps folds/shading), nudge skin toward the fighter's tone
+  const MT_FRAG = `vec3 bc = diffuseColor.rgb; float mx = max(bc.r, max(bc.g, bc.b)), mn = min(bc.r, min(bc.g, bc.b));
+    float red = smoothstep(.8, .9, (bc.r - max(bc.g, bc.b)) / max(mx, .02)) * smoothstep(.04, .1, bc.r);
+    float skin = 1. - red;
+    vec3 c2 = mix(bc, bc * uTone, skin); diffuseColor.rgb = mix(c2, uShorts * (.12 + 2.2 * bc.r), red);`;
+  function mtMat(tone, shorts) {
+    const m = new T.MeshPhysicalMaterial({ map: MTEX, roughness: .62, sheen: .12, sheenRoughness: .7, sheenColor: new T.Color('#ff9a80').multiplyScalar(.15), envMapIntensity: .3 });
+    const u = { uTone: { value: new T.Vector3(...tone) }, uShorts: { value: new T.Color(shorts) } }; m.userData.u = u;
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.fragmentShader = 'uniform vec3 uTone; uniform vec3 uShorts;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + MT_FRAG); };
+    m.customProgramCacheKey = () => 'mtskin'; return m;
+  }
   const _v = new T.Vector3(), _m = new T.Matrix4(), _inv = new T.Matrix4(), _p = new T.Vector3(), _s = new T.Vector3(), _q = new T.Quaternion(), _q2 = new T.Quaternion();
   function attach(c, look, o) {
     if (!kit.ready) init();
@@ -62,12 +86,14 @@ const RBF = (() => {
     const hi = pickHead(look, o.fid), ht = lin(D.heads[hi].tone), tg = lin(hexRGB(look.skin || '#c98f62'));
     const tf = ht.map((v, i) => Math.min(1.45, Math.max(.75, Math.sqrt(tg[i] / Math.max(v, 1e-3))))); // nudge the scan toward the fighter's skin colour
     const tone = [0, 1, 2].map(i => ht[i] / SM01[i] * tf[i]);
-    const bm = skinMat(true, tone, look.shorts || '#222'), hm = skinMat(false, tf, '#000'); hm.map = headTex(hi);
-    const mesh = new T.SkinnedMesh(geo, [bm, hm]); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+    const useMT = M && !o.rbClassic; if (useMT && !mgeo) initMT();
+    let mesh, bm, hm;
+    if (useMT) { const tl2 = hexRGB(look.skin || '#c98f62'), st = tl2.map((v, i) => Math.min(1.6, Math.max(.3, v / MT_TONE[i]))); /* hexRGB is already linear */ bm = hm = mtMat(st, look.shorts || '#b3261e'); mesh = new T.SkinnedMesh(mgeo, bm); }
+    else { bm = skinMat(true, tone, look.shorts || '#222'); hm = skinMat(false, tf, '#000'); hm.map = headTex(hi); mesh = new T.SkinnedMesh(geo, [bm, hm]); } mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
     bones.forEach((b, i) => { if (D.bones[i].p < 0) mesh.add(b); });
-    g.add(mesh); mesh.bind(new T.Skeleton(bones, INV.map(m => m.clone())), new T.Matrix4());
+    g.add(mesh); mesh.bind(new T.Skeleton(bones, (useMT ? MINV : INV).map(m => m.clone())), new T.Matrix4());
     // rest offsets: hidden rig rests with identity bone rotations, so offset = scanned bone's rest rotation (relative to the fighter root)
-    if (!o.noGloves) addGloves(bones, o);
+    if (!o.noGloves && !useMT) addGloves(bones, o);
     c.root.updateMatrixWorld(true); _inv.copy(c.root.matrixWorld).invert();
     const HB = HUMAN.bones, pairs = new Array(bones.length).fill(null);
     for (const k in MAP) { const ri = D.bones.findIndex(b => b.n === 'Bip01_' + MAP[k]), mi = HB.indexOf(k); if (ri < 0 || mi < 0) continue;

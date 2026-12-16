@@ -139,3 +139,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.2 — ground animation (done)
 - GnP alternates hands, 30% elbows, posting hand down on the opponent; top posture shifts; bottom frames/shifts hips/bridges, covers up under GnP; subTop squeeze pulses.
 - User wants MORE fluid: next = replace sparse keyframes with dense mocap curves (user offered 240fps video).
+
+## v4.3 — scanned realistic fighters (done)
+- js/vendor/mtf_data.js: "Muay Thai" scan by 3dUVpro (Sketchfab, CC BY 4.0; credited on title screen) — spike flattened, rescaled, skinned to the Rocketbox (MIT) skeleton by scratchpad mtfit.py (posed-arm fit, normal-filtered weight transfer, geodesic arm/leg masks, rigid gloves shrunk 26%).
+- js/rbf.js: follows the hidden HK rig; trunks recoloured per fighter, skin tinted toward look.skin. Rocketbox body path kept (o.rbClassic).
+- Next: hairstyles/beards (scan has a baked headband: need scalp retexture), face variety, more scans.
