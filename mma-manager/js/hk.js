@@ -8,7 +8,7 @@ const HK = (() => {
   const BI = {}; H.bones.forEach((b, i) => BI[b] = i);
   const HP = H.head.map(h => new T.Vector3(h[0], h[1], h[2]));
   const K = 1.8 / H.height;
-  let G = {}, MA = null, MB = null, MC = null, MD = null;
+  let G = {}, MA = null, MB = null, MC = null, MD = null, HN = null;
 
   function arr(buf, name) {
     const [off, n, dt] = H.meta[name];
@@ -67,6 +67,7 @@ const HK = (() => {
       G.sc = new Uint8Array(arr(buf, 'b_sc'));
       G.needPalm = true; G.bd = new Uint8Array(arr(buf, 'b_bd'));
       [MA, MB, MC, MD] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC), imgData(H.maskD)]);
+      if (window.HERO_N && !kit.dbg.noHeroN) try { HN = await imgData(window.HERO_N); } catch (e) { HN = null; }
       { const uv = G.body.attributes.uv.array, nv = uv.length / 2; G.brw = new Float32Array(nv); G.gt = new Float32Array(nv);
         for (let i = 0; i < nv; i++) { const px = Math.min(1023, Math.max(0, Math.floor(uv[i * 2] * 1024))), py = Math.min(1023, Math.max(0, Math.floor((1 - uv[i * 2 + 1]) * 1024))), o = (py * 1024 + px) * 4;
           if (G.dom[i] === 'head') { G.brw[i] = MC[o] / 255; G.gt[i] = MC[o + 2] / 255; } }
@@ -663,8 +664,11 @@ const HK = (() => {
         const i = y * S + x, pi = (y * k) * PS + x * k, mo = ((y * m) * 1024 + x * m) * 4, xl = x > 0 ? i - 1 : i, xr = x < S - 1 ? i + 1 : i, yu = y > 0 ? i - S : i, yd = y < S - 1 ? i + S : i;
         // fade relief within a couple of texels of a UV seam so the two sides meet flat
         const ef = inner[i] && inner[x >= e ? i - e : i] && inner[x < S - e ? i + e : i] && inner[y >= e ? i - S * e : i] && inner[y < S - e ? i + S * e : i] ? 1 : .25;
-        const dx = (hgt[xr] - hgt[xl]) * gk * ef, dy = (hgt[yd] - hgt[yu]) * gk * ef, l = Math.hypot(dx, dy, 1), o = i * 4;
-        d[o] = (-dx / l * .5 + .5) * 255; d[o + 1] = (dy / l * .5 + .5) * 255; d[o + 2] = (1 / l * .5 + .5) * 255;
+        const dx = (hgt[xr] - hgt[xl]) * gk * ef, dy = (hgt[yd] - hgt[yu]) * gk * ef, o = i * 4;
+        let nx = -dx, ny = dy, nz = 1;
+        if (HN) { const hw = HNW * ef; nx = nx * HNP + (HN[mo] / 127.5 - 1) * hw; ny = ny * HNP + (HN[mo + 1] / 127.5 - 1) * hw * HNY; } // whiteout blend with the hero sculpt bake
+        const l = Math.hypot(nx, ny, nz);
+        d[o] = (nx / l * .5 + .5) * 255; d[o + 1] = (ny / l * .5 + .5) * 255; d[o + 2] = (nz / l * .5 + .5) * 255;
         // roughness multiplier (x1.5 in shader): oily T-zone, glossy lips, matte elsewhere
         let rf = 1;
         if (pm.bone[pi] === HD) { const px = PP[pi * 3] * PQ, py = PP[pi * 3 + 1] * PQ, pz = PP[pi * 3 + 2] * PQ;
@@ -674,6 +678,7 @@ const HK = (() => {
     }
     return mkTex(d, S, false);
   }
+  const HNW = 2, HNP = .5, HNY = 1; // hero sculpt weight, procedural relief weight, green sign
   let flatN = null; // placeholder until the first normal map is baked: flat, neutral roughness
   function nrmTex(vv) {
     vv = vv ? 1 : 0;
