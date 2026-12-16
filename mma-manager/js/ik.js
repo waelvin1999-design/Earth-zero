@@ -65,16 +65,17 @@ const IK = (() => {
     for (const f of st.f) Object.assign(f, { w: 0, state: 0, bx: 0, bz: 0, yaw: 0, pitch: 0, sx: 0, sz: 0, syaw: 0, tx: 0, tz: 0, tyaw: 0, sp: 1 });
     return (c._ik = st);
   }
+  const vPo = new T.Vector3();
   const scl = (c, st) => st.hk ? c.root.scale.x * c.hm.hk.scale.x : c.root.scale.x; // world size of one local unit
 
   // ---- two-bone solver: moves b2-local point `end` towards world `t` (clamped to reach), bend plane from current knee/elbow + pole
-  function solve2(b1, b2, end, t, pole) {
+  function solve2(b1, b2, end, t, pole, pw = .04) {
     wp(b1, vA); wp(b2, vB); vC.copy(end).applyMatrix4(b2.matrixWorld);
     const l1 = vA.distanceTo(vB), l2 = vB.distanceTo(vC);
     vU.subVectors(t, vA); let d = vU.length(); if (d < 1e-5) return; vU.divideScalar(d);
     d = clamp(d, Math.abs(l1 - l2) + 1e-3, (l1 + l2) * .995);
     vN.subVectors(vB, vA); vN.addScaledVector(vU, -vN.dot(vU));
-    if (pole) { v1.copy(pole).addScaledVector(vU, -pole.dot(vU)); vN.addScaledVector(v1, .04); }
+    if (pole) { v1.copy(pole).addScaledVector(vU, -pole.dot(vU)); vN.addScaledVector(v1, pw); }
     if (vN.lengthSq() < 1e-10) return; vN.normalize();
     const ca = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
     vK.copy(vA).addScaledVector(vU, l1 * ca).addScaledVector(vN, l1 * sa); // new mid joint
@@ -93,6 +94,11 @@ const IK = (() => {
   function legs(c, st, name, dt, o) {
     const S = scl(c, st), ground = GROUND.has(name), spin = SPIN.has(name), sk = STRIKE[name], kickLeg = sk && (sk[0] === 'rL' || sk[0] === 'rN') ? 1 : -1;
     const ry = c.root.rotation.y;
+    // body velocity (smoothed) -> feet step to where the body is going, not where it was (step-in jabs, drag-steps, circling)
+    const rx = c.root.position.x, rz = c.root.position.z;
+    if (st.vx == null || dt <= 0 || dt > .2) { st.vx = 0; st.vz = 0; } else { const k = Math.min(1, dt * 14); st.vx += ((rx - st.px) / dt - st.vx) * k; st.vz += ((rz - st.pz) / dt - st.vz) * k; }
+    st.px = rx; st.pz = rz; const spd = Math.hypot(st.vx, st.vz), lead = Math.min(.2, .34 / Math.max(.5, spd) * .3 + .08);
+    let shx = st.vx * lead, shz = st.vz * lead; const sl = Math.hypot(shx, shz); if (sl > .32) { shx *= .32 / sl; shz *= .32 / sl; }
     for (let k = 0; k < 2; k++) {
       const f = st.f[k];
       if (f.ft) f.ft.quaternion.identity(), upd(f.ft);
@@ -105,7 +111,7 @@ const IK = (() => {
       const pitchT = k === 1 && STANCE.has(name) ? .28 : 0;
       // natural ball spot under the FK ankle
       footQ(fyaw, 0, qY); v2.copy(f.ballOff).multiplyScalar(S).applyQuaternion(qY);
-      const nx = vE.x + v2.x, nz = vE.z + v2.z;
+      const nx = vE.x + v2.x + shx, nz = vE.z + v2.z + shz;
       if (ok) {
         if (f.w < .01) { f.bx = nx; f.bz = nz; f.yaw = fyaw; f.state = 1; f.pitch = pitchT; }
         f.w = Math.min(1, f.w + dt * 9);
@@ -118,12 +124,12 @@ const IK = (() => {
       // re-step when the body has moved away from the plant (or the leg would over-extend)
       wp(f.b1, vA); const drift = Math.hypot(nx - f.bx, nz - f.bz), dy = Math.abs(((f.yaw - fyaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       const other = st.f[1 - k];
-      if (f.state === 1 && (drift > .11 || dy > .6 || (vA.distanceTo(vE) > 0 && Math.hypot(nx - f.bx, vA.y - floorA, nz - f.bz) > vA.distanceTo(vF) + vF.distanceTo(vE) * .98)) && (other.state !== 2 || drift > .16)) {
+      if (f.state === 1 && (drift > .11 || dy > .32 || (vA.distanceTo(vE) > 0 && Math.hypot(nx - f.bx, vA.y - floorA, nz - f.bz) > vA.distanceTo(vF) + vF.distanceTo(vE) * .98)) && (other.state !== 2 || drift > .14 || (spd > .8 && other.sp > .45))) {
         f.state = 2; f.sp = 0; f.sx = f.bx; f.sz = f.bz; f.syaw = f.yaw;
       }
       let lift = 0;
       if (f.state === 2) {
-        f.sp = Math.min(1, f.sp + dt / (drift > .25 ? .1 : .15)); const p = sstep(0, 1, f.sp);
+        f.sp = Math.min(1, f.sp + dt / (spd > 1 || drift > .25 ? .085 : .14)); const p = sstep(0, 1, f.sp);
         f.bx = f.sx + (nx - f.sx) * p; f.bz = f.sz + (nz - f.sz) * p; f.yaw = f.syaw + (((fyaw - f.syaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * p;
         lift = Math.sin(Math.PI * f.sp) * .06; if (f.sp >= 1) f.state = 1;
       } else if (o.pivot && k !== kickLeg) f.yaw += (((fyaw - f.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 10); // support foot pivots on kicks
@@ -131,7 +137,7 @@ const IK = (() => {
       footQ(f.yaw, f.pitch, qY);
       vT.copy(f.ballOff).multiplyScalar(-S).applyQuaternion(qY); vT.x += f.bx; vT.z += f.bz; vT.y += f.ballY * S + lift;
       vT.lerp(vE, 1 - f.w);
-      solve2(f.b1, f.b2, f.end, vT, o.fwd);
+      vPo.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); solve2(f.b1, f.b2, f.end, vT, vPo, .35); // knee tracks over the toes
       if (f.ft) { // foot flat on the floor
         wq(f.ft, qF); qF.slerp(qY, f.w); wq(f.b2, qP); f.ft.quaternion.copy(qP.invert()).multiply(qF); upd(f.ft);
       }

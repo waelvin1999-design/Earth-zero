@@ -149,3 +149,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - r3d.js livePose(): rhythmic bounce (knees/hips), weight shift, head movement, pumping hands, random feints (jab, level change, shoulder dip, knee); per-strike speed (0.86–1.18×) and shape jitter; pair circles (fx.th angle wanders, frozen on ground/clinch).
 - Scan: mongkol cap + neck cord repainted as scalp, band ridge smoothed; per-vertex scalp/beard/moustache masks (hb attribute) -> shader hair (look.hs 0-11) and beards (look.bs 0-5) in look.hair colour.
 - Next idea: dense mocap curves from the user's 240 fps video for footwork/strikes.
+
+## v4.5 — footwork fixes (done)
+- ik.js: feet step to where the body is going (smoothed root velocity, up to 32 cm lead) so step-in jabs move the lead foot and the rear drags after; faster steps while moving; re-step on 0.32 rad body turn (circling no longer crosses legs); knee pole follows the toe direction (no knee caving).
+- Next: real footwork mocap from user video (240 fps shadowboxing/footwork) to replace procedural stance.
