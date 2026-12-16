@@ -133,3 +133,20 @@ const skinFor = c => { const w = SKINW[c]; if (!w) return pick(SKIN); let r = R(
 const SKIN = ['#f1c9a5', '#e0ac85', '#c68e65', '#a86f4a', '#7d4f32', '#5a3a26', '#f5d5b8'];
 const HAIR = ['#1b1410', '#3b2516', '#6b4423', '#a07240', '#d8b36a', '#222', '#8a3b1d'];
 const SHORTS = ['#d2453a', '#2c6fd6', '#1f1f1f', '#e8c547', '#3fae6b', '#ffffff', '#7b5cff', '#ff7a1a', '#16a3a3'];
+// wider name pools (local recruitment draws heavily on one country); merged into NAMES, duplicates ignored
+(() => { const X = {
+  USA: ['Kyle Ethan Shane Wyatt Austin Garrett Dominic Isaiah Caleb Malik Devin Brent Corey Grant Hunter Jordan Quinn Reggie Terrell Zach Owen Cole', 'Parker Reed Coleman Brooks Hayes Turner Bishop Lowry Walsh Sutton Dawson Pruitt Hollis Barker Kemp Rollins Vance Tatum Crowley Fenton Gaines Mercer'],
+  BRA: ['Felipe Henrique Igor Leandro Marcelo Pedro Rodrigo Samuel Tiago Wesley Alan Davi Eduardo Fabio Gustavo Kaique', 'Pereira Costa Almeida Ribeiro Carvalho Gomes Martins Araujo Barbosa Rocha Dias Teixeira Moura Cardoso Nunes Freitas'],
+  RUS: ['Artem Dmitri Ivan Kirill Maxim Nikita Pavel Sergei Vadim Yuri Akhmed Bekhan Hamzat Ibragim Khabib Zubair', 'Ivanov Petrov Smirnov Volkov Sokolov Orlov Morozov Kuznetsov Abdulaev Isaev Dudaev Khasanov Gasanov Saidov Umarov Zakharov'],
+  MEX: ['Adrian Andres Cesar Emilio Ernesto Fernando Hector Ivan Javier Manuel Mario Oscar Pablo Raul Sergio Victor', 'Gonzalez Perez Sanchez Ramirez Flores Torres Rivera Gomez Diaz Cruz Reyes Morales Ortiz Ruiz Vargas Castillo'],
+  IRL: ['Aidan Brendan Ciaran Colm Declan Eamon Fionn Kieran Niall Oisin Ronan Shane Tadhg Donal Killian Cathal', 'Ryan Kavanagh Brennan Nolan Dunne Lynch McCarthy Fitzgerald Healy Keane Moran Duffy Carroll Hogan Regan Sheridan'],
+  ENG: ['Adam Ben Charlie Connor Dean Ellis Finley George Joe Kieran Liam Luke Mason Nathan Owen Reece Sam Scott Theo Will Alfie Billy Craig Jordan Kyle Marcus Toby Aaron', 'Archer Bailey Bennett Bradley Brooks Carter Cooper Dawson Ellis Foster Gibson Graham Harper Hayes Hunt Jennings Kemp Lawson Marsh Mills Morgan Parker Pearce Price Reeves Riley Shaw Turner Walker Webb'],
+  JPN: ['Haruto Kazuki Kenta Masato Naoki Ren Riku Sho Sota Taiga Takumi Tatsuya Yamato Yusuke Daiki Genki', 'Kato Yoshida Yamada Sasaki Matsumoto Inoue Kimura Hayashi Shimizu Mori Ikeda Hashimoto Ishikawa Ogawa Okada Fujita'],
+  NGA: ['Ade Babatunde Chinedu Damola Ifeanyi Jide Kayode Nnamdi Olumide Seun Tobi Uche Wale Yemi Bayo Ikenna', 'Ojo Adebayo Okoro Chukwu Afolabi Nnamdi Oyelaran Ibekwe Olawale Ezeh Akinola Uzor Fashola Obi Nwachukwu Adeleke'],
+  AUS: ['Ash Brody Cam Corey Flynn Hamish Jayden Kane Lachlan Nate Reece Sam Tom Ty Zac Bailey', 'Campbell Clarke Douglas Fisher Gordon Hall Hughes Kelly Lawson McKenzie Morris Patterson Ross Stewart Thompson Wallace'],
+  POL: ['Adam Bartosz Dawid Filip Grzegorz Jakub Krzysztof Michal Pawel Szymon Tomasz Wojciech', 'Wozniak Kaminski Kowalczyk Szymanski Dabrowski Kozlowski Jankowski Mazur Krawczyk Piotrowski Grabowski Pawlak'],
+  KOR: ['Dong-hyun Jae-won Ji-hoon Sang-woo Sung-min Tae-yang Woo-jin Young-soo Hyun-woo Jin-ho', 'Yoon Jang Lim Han Oh Seo Shin Kwon Hwang Ahn'],
+  NZL: ['Ben Jacob Liam Manaia Nikau Rawiri Sione Tama Wiremu Zane Josh Rua', 'Smith Brown Wilson Thompson Henare Karaka Hohaia Tamihana Rangi Paewai Maaka Horomona'],
+  SWE: ['Anton Axel Emil Filip Gustav Hugo Isak Johan Lukas Nils Viktor Albin', 'Johansson Karlsson Larsson Olsson Persson Svensson Eriksson Lindberg Sandberg Wallin Ekstrom Nyberg'],
+  CHN: ['Bo Chen Feng Gang Jian Jun Kai Lei Ming Peng Qiang Tao', 'Li Yang Zhou Wu Xu Sun Ma Zhu Hu Guo Lin He'],
+}; for (const [c, [f, l]] of Object.entries(X)) if (NAMES[c]) { for (const n of f.split(' ')) if (!NAMES[c].f.includes(n)) NAMES[c].f.push(n); for (const n of l.split(' ')) if (!NAMES[c].l.includes(n)) NAMES[c].l.push(n); } })();

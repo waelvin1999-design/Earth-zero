@@ -34,7 +34,7 @@ function genName(local) {
   for (let k = 0; k < 20; k++) {
     const c = G && G.country && NAMES[G.country] && (local || R() < .5) ? G.country : wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
     const n = { c, first: pick(NAMES[c].f), last: pick(NAMES[c].l) };
-    if (!REAL.has((n.first + ' ' + n.last).toLowerCase())) return n;
+    if (!REAL.has((n.first + ' ' + n.last).toLowerCase()) && (k > 12 || !(G && G.fighters && G.fighters.some(f => f.last === n.last)))) return n; // no two gym-mates share a surname if avoidable
   }
   return { c: 'USA', first: 'Sam', last: 'Doyle' };
 }

@@ -36,7 +36,7 @@ function lifeWeek() {
   for (const f of fs) {
     lifeInit(f); const s = ambSat(f); f._sat = s;
     f.morale = Math.max(0, Math.min(100, f.morale + s * .35));
-    const pull = (f.morale - 50) / 50 * .25 + s * .3 - (f.contract && f.contract.weeks < 6 ? .2 : 0);
+    const pull = (f.morale - 65) / 50 * .15 + s * .25 - (f.contract && f.contract.weeks < 6 ? .2 : 0) + (55 - f.bond) * .012; // drifts back toward ~55 unless the gym keeps earning it
     f.bond = Math.max(0, Math.min(100, f.bond + pull + (f.pers === 'loyal' ? .15 : 0)));
   }
   // training partners: best-matched teammate (same or next weight class, close in level) -> small shared gains
@@ -75,6 +75,16 @@ if (typeof STORY !== 'undefined') STORY.poach = {
   },
 };
 (() => {
+  // contracts: loyal fighters give a hometown discount, unhappy or money-minded ones ask for more; re-signing strengthens the bond
+  if (typeof renewalOffer === 'function') { const _ro = renewalOffer; renewalOffer = function (f) {
+    const r = _ro.apply(this, arguments);
+    try { if (lifeOn()) { lifeInit(f); const o = G.offers[G.offers.length - 1]; if (o && o.type === 'renew' && o.fid === f.id) {
+      const k = 1 + (50 - f.bond) / 250 + (f.amb === 'money' ? .15 : 0); o.stip = Math.round(o.stip * k / 5) * 5;
+      if (f.bond >= 75) o.cut = Math.min(25, o.cut + 2); if (f.bond < 30) o.cut = Math.max(8, o.cut - 3); o.life = Math.round((k - 1) * 100); } } } catch (e) { }
+    return r; }; }
+  if (typeof acceptOffer === 'function') { const _ao = acceptOffer; acceptOffer = function (oid) {
+    const o = G.offers.find(x => x.id === oid), f = o && o.type === 'renew' && G.fighters.find(x => x.id === o.fid);
+    const r = _ao.apply(this, arguments); if (f && f.contract && f.contract.stip === o.stip && lifeOn()) { lifeInit(f); f.bond = Math.min(100, f.bond + 12); } return r; }; }
   if (typeof advanceWeek === 'function') { const _aw = advanceWeek; advanceWeek = function () { const r = _aw.apply(this, arguments); try { lifeWeek(); } catch (e) { console.warn('life', e); } return r; }; }
   if (typeof applyResult === 'function') { const _ar = applyResult; applyResult = function (f, res) {
     const r = _ar.apply(this, arguments);
@@ -85,4 +95,4 @@ if (typeof STORY !== 'undefined') STORY.poach = {
       if (f.amb === 'star' && win && /KO|Sub/.test(res.method || '')) f.morale = Math.min(100, f.morale + 4); } } catch (e) { }
     return r; }; }
 })();
-window.LIFE = { AMBS, ambSat, fairPay, lifeInit, lifeWeek };
+(typeof window !== "undefined" ? window : globalThis).LIFE = { AMBS, ambSat, fairPay, lifeInit, lifeWeek };
