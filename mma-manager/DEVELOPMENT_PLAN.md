@@ -100,3 +100,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ### v3.4 — tales.js
 - 11 new weekly story events (injury flare, sponsorship, family, gym brawl, legend camp, investor, school class, film room, burnout, music video, roof leak) + multi-week arcs with payoffs (G.arcs).
+
+### v3.5 — memory leak
+- Fight view reuses one WebGLRenderer (canvas swapped in) instead of a new one per fight.
+- tatCache (≈2.5MB/entry, grew per unique fighter) now LRU-capped at 8. Renderer _dl list pruned.
+- leak6 (10 fights): heap plateaus ~300MB from fight 6 (was +9-11MB/fight unbounded).

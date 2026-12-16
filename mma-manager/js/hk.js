@@ -451,7 +451,7 @@ const HK = (() => {
   const tatCache = new Map();
   function tattooPlan(look) {
     const key = look.tat + '|' + look.tsd;
-    if (tatCache.has(key)) return tatCache.get(key);
+    if (tatCache.has(key)) { const v = tatCache.get(key); tatCache.delete(key); tatCache.set(key, v); return v; }
     const tat = look.tat | 0, q = rng((look.tsd | 0) + 11), style = Math.floor(q() * 5), plan = [];
     const sleeve = s => { const cover = Math.floor(q() * 3), sd = Math.floor(q() * 1e6), D = sleeveDesign(q() < .7 ? style : Math.floor(q() * 5), sd, cover);
       const out = new T.Vector3(s === 'l' ? 1 : -1, 0, 0);
@@ -468,7 +468,7 @@ const HK = (() => {
       const D = torsoDesign('script', Math.floor(q() * 1e6), 512, 160), s = q() < .5 ? 1 : -1;
       plan.push({ type: 'side', D, cz: .0, cy: 1.15, w: .22, h: .22 * D.h / D.w, sx: s });
     }
-    tatCache.set(key, plan); return plan;
+    tatCache.set(key, plan); if (tatCache.size > 8) tatCache.delete(tatCache.keys().next().value); return plan;
   }
   function sampleD(D, u, v) { // -> [alpha, r, g, b]
     if (u < 0 || u >= 1 || v < 0 || v >= 1) return null;

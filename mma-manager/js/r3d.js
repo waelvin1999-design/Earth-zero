@@ -1229,10 +1229,14 @@ const R3D = (() => {
     return out.copy(st['k' + sd].end).applyMatrix4(st.f[sd].b2.matrixWorld);
   }
   const hkBone = (c, n) => c.hm && window.HUMAN ? c.hm.bones[HUMAN.bones.indexOf(n)] : null;
+  let fightR = null;
   function fightInit(canvas, v, promo, A, B) {
     fightDispose();
     const P = PROMOS.find(p => p.n === promo) || { lvl: 'pro', tier: 3 };
-    const r = mkRenderer(canvas, { shadow: true, exp: .98 });
+    // one renderer for every fight: per-fight renderers were retained by shared caches (~10MB/fight)
+    let r = fightR;
+    if (r) { const c = r.domElement; if (c !== canvas) { c.id = canvas.id; c.className = canvas.className; c.style.cssText = canvas.style.cssText; c.width = canvas.width; c.height = canvas.height; canvas.replaceWith(c); canvas = c; } r.setRenderTarget(null); r.toneMappingExposure = .98; }
+    else r = fightR = mkRenderer(canvas, { shadow: true, exp: .98 });
     const scene = new T.Scene();
     const cam = new T.PerspectiveCamera(40, 1, .1, 80);
     const kind = v.bk || P.lvl === 'bk' ? 'bk' : P.lvl === 'semipro' ? 'club' : P.lvl === 'pro' ? 'arena' : 'hall';
@@ -1333,7 +1337,7 @@ const R3D = (() => {
   function rpEnd() { if (!fx || !fx.rp) return; restore(fx.rp.live); fx.rp = null; fx.ov && fx.ov.classList.remove('on'); }
   const replaying = () => !!(fx && (fx.rp || (fx.koRT != null && !fx.rpDone)));
   function fightRender(canvas, v, dt) {
-    if (!fx) return;
+    if (!fx) return; canvas = fx.r.domElement;
     if (!fit(fx.r, fx.cam, canvas, 1.75)) return;
     const rdt = dt;
     if (fx.stop > 0) { fx.stop -= dt; dt *= .06; } else if (fx.slow > 0) { fx.slow -= dt; dt *= .35; }
@@ -1555,7 +1559,7 @@ const R3D = (() => {
     if (HK.ready) { if (!tt.scene.environment) tt.scene.environment = HK.env(tt.r); HK.syncAll(tt.scene); } POST(tt.r, tt.scene, tt.cam, .3);
   }
   function titleDispose() { if (!tt.r) return; if (tt.m3) { MENU3D.dispose(); tt.m3 = false; } disposeObj(tt.scene); POST.release(tt.r); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
-  function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); POST.release(fx.r); fx.r.renderLists && fx.r.renderLists.dispose(); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
+  function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); POST.release(fx.r); fx.r.renderLists && fx.r.renderLists.dispose(); fx.r.info.reset?.(); if (fx.r._dl) fx.r._dl = fx.r._dl.filter(([w]) => w.deref()); fx = null; }
 
   return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd };
 })();
