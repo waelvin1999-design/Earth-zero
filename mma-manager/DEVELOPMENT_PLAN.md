@@ -97,3 +97,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Career chapters (Garage Gym → Dynasty) with objectives, rewards, intro/complete cards, HQ chip.
 - Opponent OVR spread varied; portrait framed on head.
 - Next: more event variety, leak remainder (~11MB/fight), gloves, graphics.
+
+### v3.4 — tales.js
+- 11 new weekly story events (injury flare, sponsorship, family, gym brawl, legend camp, investor, school class, film room, burnout, music video, roof leak) + multi-week arcs with payoffs (G.arcs).
