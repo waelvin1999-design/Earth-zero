@@ -11,16 +11,25 @@ const drawBust = (() => {
   // ---- photo portraits (img/faces.jpg atlas + js/faces_meta.js); fall back to the drawn bust until loaded ----
   const FM = window.FACES_META, FILES = FM ? (FM.files || [['img/faces.jpg', FM.n]]) : [];
   const FIMGS = FILES.map(([src]) => { const im = new Image(); im.onload = () => { im.ok = true; try { typeof drawPortraits === 'function' && drawPortraits(document); } catch (e) { } }; im.src = src; return im; });
+  // fighter ethnicity from nationality (+ skin tone for mixed countries); faces carry W/B/A/X tags in FACES_META.eth
+  function ethOf(f, tone) {
+    const c = f.c || '', q = (hsh((f.id || f.last || 'x') + 'eth') % 100) / 100;
+    if (/^(JPN|KOR|CHN)$/.test(c)) return 'A';
+    if (c === 'NGA') return 'B';
+    if (/^(IRL|POL|SWE|RUS)$/.test(c)) return 'W';
+    if (/^(MEX|BRA)$/.test(c)) return tone === 'D' ? (q < .6 ? 'B' : 'X') : tone === 'L' ? (q < .35 ? 'W' : 'X') : 'X';
+    return tone === 'L' ? 'W' : tone === 'D' ? 'B' : c === 'NZL' ? 'X' : q < .55 ? 'X' : 'B';
+  }
   function faceOf(f) {
     const L = f.look || (f.look = {});
-    if (L.face != null && L.face < FM.n) return L.face;
-    const sl = lum(rgb(L.skin)), tone = sl > .66 ? 'L' : sl > .42 ? 'M' : 'D';
+    if (L.face != null && L.face < FM.n && (L.fv === 2 || !FM.eth)) return L.face;
+    const sl = lum(rgb(L.skin)), tone = sl > .66 ? 'L' : sl > .42 ? 'M' : 'D', eth = FM.eth ? ethOf(f, tone) : null;
     const hc = rgb(L.hair || '#222'), hcls = L.bald ? '.' : hc[0] > 180 && hc[1] > 150 ? 'b' : hc[0] > 120 && hc[0] > hc[1] * 1.6 ? 'r' : '.';
-    let cand = []; for (let i = 0; i < FM.n; i++) if (FM.tone[i] === tone && FM.hair[i] === hcls) cand.push(i);
-    if (!cand.length) for (let i = 0; i < FM.n; i++) if (FM.tone[i] === tone) cand.push(i);
+    const pass = [i => FM.eth[i] === eth && FM.hair[i] === hcls, i => FM.eth[i] === eth, i => FM.tone[i] === tone && FM.hair[i] === hcls, i => FM.tone[i] === tone];
+    let cand = []; for (const ok of eth ? pass : pass.slice(2)) { for (let i = 0; i < FM.n; i++) if (ok(i)) cand.push(i); if (cand.length) break; }
     const used = new Set(((typeof G !== 'undefined' && G && G.fighters) || []).filter(x => x !== f && x.look).map(x => x.look.face));
     const h = hsh(f.id || f.last || 'x'), ord = cand.map(i => [hsh(h + ':' + i), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    return L.face = ord.find(i => !used.has(i)) ?? ord[0];
+    L.fv = 2; return L.face = ord.find(i => !used.has(i)) ?? ord[0];
   }
   function drawFace(c, W, H, f, o) {
     if (!FM) return false;

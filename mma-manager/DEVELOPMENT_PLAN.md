@@ -178,3 +178,4 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Corner: scouting weakness hint, Focus head/body/legs (fight.js tgt[] weights), Sprawl & brawl (tdd[]: -35% opp TD, fewer own TD), cutman quick/full (cutw), throw in the towel (m.towel, double-tap). Corner dlg scrolls with sticky nav.
 - Home backdrop: drawBackdrop() arena atmosphere replaces blurred 2D gym (gym view unchanged).
 - v4.12: +420 faces (img/faces2.jpg), 780 total (L282 M311 D187, blond 43, red 35); FACES_META.files multi-atlas.
+- v4.13: FACES_META.eth (W282 B187 A171 X140) hand-tagged; bust.js ethOf(country, tone) -> faceOf passes eth+hair, eth, tone+hair, tone. look.fv=2 forces one-time reassignment of old faces.
