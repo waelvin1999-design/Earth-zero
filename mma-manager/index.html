@@ -465,6 +465,10 @@ body.home #crumb{display:none}
 #hero .plate .pd{font-size:11px;color:#ff9a3c}
 #hero .hovr{right:auto!important;left:max(18px,env(safe-area-inset-left));top:8px}
 #hprev{left:6px}#hnext{right:6px;left:auto}
+#hcard{position:absolute;top:92px;left:50px;right:50px;bottom:132px;display:flex;gap:12px;align-items:center;cursor:pointer;z-index:1}
+#hcard canvas{width:min(132px,40%);height:auto;aspect-ratio:1;border-radius:14px;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.55);flex:none}
+#hcard .hs{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#hcard .hr{font:800 12px var(--cond);color:#fff;letter-spacing:.5px;margin-bottom:3px}#hcard .hr span{color:var(--mut);font-weight:600}
+#hcard .ha{display:grid;grid-template-columns:62px 1fr 22px;gap:5px;align-items:center;font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:.3px}#hcard .ha i{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden;display:block}#hcard .ha u{display:block;height:100%;background:linear-gradient(90deg,#f06b2a,#ffb02e)}#hcard .ha b{color:#fff;text-align:right;font-size:11px}
 /* 3D deck on the right */
 #hub{left:auto!important;right:max(16px,env(safe-area-inset-right))!important;top:70px!important;bottom:12px!important;width:min(60vw,760px)!important;display:grid!important;grid-template-columns:repeat(6,1fr)!important;grid-template-rows:1.25fr 1fr auto!important;gap:12px!important;transform-origin:100% 50%!important;transform:perspective(1100px) rotateY(calc(-11deg + var(--ty,0deg))) rotateX(calc(4deg + var(--tx,0deg)))!important}
 #hub .tile{grid-column:span 2;padding:12px 14px!important;justify-content:flex-start!important}
@@ -547,7 +551,7 @@ body.sheet #snav{display:grid!important}
 <header id="top"></header>
 <div id="crumb"></div>
 <section id="hub"></section>
-<section id="hero"><canvas id="heroc"></canvas><div class="hovr" id="hovr"></div><div class="plate" id="plate"></div><button class="harr" id="hprev">‹</button><button class="harr" id="hnext">›</button></section>
+<section id="hero"><canvas id="heroc"></canvas><div class="hovr" id="hovr"></div><div class="hcard" id="hcard"></div><div class="plate" id="plate"></div><button class="harr" id="hprev">‹</button><button class="harr" id="hnext">›</button></section>
 <div id="glabels"></div>
 <div id="veil"></div>
 <aside id="sheet"><div id="shead"><span id="stitle"></span><button class="x" id="sclose">✕</button></div><div id="sbody"></div></aside>
@@ -557,7 +561,7 @@ body.sheet #snav{display:grid!important}
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v4.8.1</div></div>
+  <div class="tver">v4.9</div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script>window.NO3D = true;</script>
 <script src="js/vendor/three.min.js"></script>

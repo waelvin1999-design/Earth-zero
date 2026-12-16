@@ -167,3 +167,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.8
 - Photo portraits: 360 user-supplied AI faces cut into img/faces.jpg (20x18 @112px); js/faces_meta.js tone (L/M/D) + hair (b/r) labels; bust.js faceOf() matches skin tone + hair, avoids dupes in own gym, stores look.face. Drawn bust = fallback.
 - gradle copyGame now includes img/**.
+
+## v4.9
+- Home hero: cartoon figure removed; #hcard = photo portrait + record/age + 9 attribute bars (click opens profile).
