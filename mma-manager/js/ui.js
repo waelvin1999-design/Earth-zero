@@ -559,13 +559,22 @@ function watchFight(f, opp, p, m) {
     paused = true;
     const hp = m.hp, st = m.st, rs = m.roundStats, me = rs.reduce((t, r) => t + r.filter(x => x[0] > x[1]).length - r.filter(x => x[0] < x[1]).length, 0);
     const tip = m.cuts[0] >= 2 ? "That cut's bad — the doctor is watching. Get it closed or we lose this." : hp[0] < 40 ? "You're hurt — survive this round." : st[0] < 40 ? 'Gas tank is low. Slow it down.' : me < 0 ? "You're losing on the cards. You need this round!" : me > 0 ? "You're up on the cards. Stay smart." : "It's close. Win the next round.";
-    $('#corner').innerHTML = `<div class="dlg" style="max-width:520px"><h2>Corner · after round ${m.r}</h2><p style="color:var(--gold)">"${tip}"</p>
-    <p class="mut">Health ${Math.round(hp[0])}% · Stamina ${Math.round(st[0])}% — opponent ${Math.round(hp[1])}% / ${Math.round(st[1])}%</p>
-    <select id="cplan">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${m.plans[0] === k ? 'selected' : ''}>Gameplan: ${v}</option>`).join('')}</select>
-    <div class="row" style="margin-top:8px;gap:6px">${m.cuts[0] ? '<button class="sm" data-pace="cut">🩹 Cutman: treat the cut</button>' : ''}<button class="sm" data-pace="calm">Recover & breathe</button><button class="sm pri" data-pace="">Keep it up</button><button class="sm" data-pace="push">Push the pace!</button></div></div>`;
+    const cq = Math.min(1, Object.values(G.coaches || {}).reduce((t, c) => t + (c.st || 2), 0) / 12), T0 = m.tot[0], T1 = m.tot[1];
+    const cards = rs.map((r, k) => `<tr><td>R${k + 1}</td>${r.map(x => `<td class="${x[0] > x[1] ? 'w' : x[0] < x[1] ? 'l' : ''}">${x[0]}-${x[1]}</td>`).join('')}</tr>`).join('');
+    const stat = (n, a, b) => `<div class="cs"><b class="${a > b ? 'w' : ''}">${a}</b><span>${n}</span><b class="${b > a ? 'w' : ''}">${b}</b></div>`;
+    const read = T1.td >= 2 && T1.td > T0.td ? 'He keeps taking you down. Sprawl and keep it standing.' : T0.td >= 2 && hp[1] < hp[0] ? "He can't stop the takedown. Keep dragging him down." : T1.ss > T0.ss * 1.4 + 3 ? "You're getting outstruck. Close the distance or change levels." : T0.ss > T1.ss * 1.4 + 3 ? 'Your hands are the difference. Keep the jab in his face.' : st[1] < st[0] - 15 ? "He's tiring. Make him work." : hp[1] < 45 ? "He's hurt! Go get him." : 'Even so far. Small adjustments win rounds.';
+    const rec = T1.td >= 2 && T1.td > T0.td ? 'strike' : T1.ss > T0.ss * 1.4 + 3 ? (opp.a.str > opp.a.wre ? 'wrestle' : 'pressure') : hp[1] < 45 ? 'pressure' : st[1] < st[0] - 15 ? 'pressure' : m.plans[0];
+    $('#corner').innerHTML = `<div class="dlg crn"><div class="crn-h"><h2>Corner · after round ${m.r}</h2><span class="mut">${Object.keys(G.coaches || {}).length ? `${Object.keys(G.coaches).length} in the corner` : 'Just you in the corner'}</span></div>
+    <p class="crn-tip">"${tip}"</p>
+    <div class="crn-g"><div><table class="crn-sc"><tr><th></th><th>J1</th><th>J2</th><th>J3</th></tr>${cards}</table>
+    <div class="crn-hp"><div><span>${esc(f.last)}</span>${mbar('HP', hp[0])}${mbar('Gas', st[0])}</div><div><span>${esc(opp.last)}</span>${mbar('HP', hp[1])}${mbar('Gas', st[1])}</div></div></div>
+    <div><div class="crn-st"><div class="cs h"><b>${esc(f.last)}</b><span></span><b>${esc(opp.last)}</b></div>${stat('Sig. strikes', T0.ss, T1.ss)}${stat('Takedowns', T0.td, T1.td)}${stat('Knockdowns', T0.kd, T1.kd)}</div>
+    <p class="crn-read">🧠 <b>Coach's read:</b> ${read}</p></div></div>
+    <select id="cplan">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${m.plans[0] === k ? 'selected' : ''}>Gameplan: ${v}${k === rec ? ' ★ coach recommends' : ''}</option>`).join('')}</select>
+    <div class="row crn-b">${m.cuts[0] ? '<button class="sm" data-pace="cut">🩹 Treat the cut</button>' : ''}<button class="sm" data-pace="calm" title="+stamina, +health${cq ? ' (better with good coaches)' : ''}">💨 Recover</button><button class="sm pri" data-pace="">Keep it up</button><button class="sm" data-pace="push">🔥 Push the pace</button><button class="sm" data-pace="broke" title="+power, −defence, −stamina">💥 Go for broke</button></div></div>`;
     $('#corner').querySelectorAll('[data-pace]').forEach(b => b.onclick = e => {
       e.stopPropagation();
-      m.corner(0, { plan: $('#cplan').value, pace: b.dataset.pace, cutman: Object.keys(G.coaches || {}).length >= 3 ? 1 : 0 }); m.aiCorner(1);
+      m.corner(0, { plan: $('#cplan').value, pace: b.dataset.pace, cq, cutman: Object.keys(G.coaches || {}).length >= 3 ? 1 : 0 }); m.aiCorner(1);
       $('#corner').innerHTML = ''; m.tick(); if (m.done && !m.live) fin(); paused = false; nextAt = 0;
     });
   };

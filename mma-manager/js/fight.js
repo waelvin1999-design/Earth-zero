@@ -282,7 +282,8 @@ function makeFight(A, B, opt) {
     push0[i] = 0;
     if (c.plan) plans[i] = c.plan;
     if (c.pace === 'push') push0[i] = 1;
-    if (c.pace === 'calm') { st[i] = clamp(st[i] + 12, 0, 100); hp[i] = clamp(hp[i] + 3, 0, 100); push0[i] = -.6; }
+    if (c.pace === 'calm') { const q = c.cq || 0; st[i] = clamp(st[i] + 12 + q * 6, 0, 100); hp[i] = clamp(hp[i] + 3 + q * 3, 0, 100); push0[i] = -.6; }
+    if (c.pace === 'broke') { push0[i] = 1.7; S[i].pow += 4; S[i].def -= 5; st[i] = clamp(st[i] - 6, 0, 100); }
     if (c.pace === 'cut' && cuts[i] > 0) { if (R() < .6 + (c.cutman || 0) * .12) cuts[i]--; if (cuts[i] > 0 && R() < .5) cuts[i]--; }
   }
   function aiCorner(i) {

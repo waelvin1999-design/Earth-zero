@@ -119,3 +119,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Fight view stretched/black strip after renderer reuse: force fit() resize on swap.
 - Coach cards: stars/role on own row (overlapped name).
 - Rankings OVR: exact for own fighters, scout-fog ±1/±3 for others (was rounded to 5).
+
+### v3.9 — corner between rounds
+- Corner panel: judge scorecards per round, HP/gas bars, sig/TD/KD comparison, coach read + recommended plan.
+- New pace "Go for broke" (+pow −def −gas); Recover scales with coaching staff (cq).
+- Next: awards/Hall of Fame (year-end), gloves remodel.
