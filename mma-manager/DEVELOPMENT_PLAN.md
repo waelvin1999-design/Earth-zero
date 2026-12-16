@@ -109,3 +109,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ### v3.6 — graphics: cinematic grade
 - POST comp: edge chromatic aberration, split-tone (cool shadows/warm highlights), saturation +8%, soft S-curve.
 - Next graphics: contact shadows / SSAO-lite, mat exposure, HQ hero lighting.
+
+### v3.7 — graphics: contact shadows, mat, HQ light
+- Blob contact shadows under fighters (alphaMap, follows J.body). Mat tint darker (#7a766f).
+- HQ hero: hemisphere fill, stronger key + warm/cool rims.
+- Next: gloves remodel (fist), then fight depth (corner advice between rounds), awards/HoF.

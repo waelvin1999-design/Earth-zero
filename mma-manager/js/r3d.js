@@ -403,7 +403,7 @@ const R3D = (() => {
   function octagon(parent, R, name, sub, o = {}) {
     const g = grp(parent), col = o.col || P_col(name);
     const topT = canvasTop(name, sub, col);
-    const fl = new T.Mesh(new T.CylinderGeometry(R, R, .25, 8), [mat('#151515'), new T.MeshStandardMaterial({ map: topT, roughness: .9, color: '#8f8b84' }), mat('#111')]);
+    const fl = new T.Mesh(new T.CylinderGeometry(R, R, .25, 8), [mat('#151515'), new T.MeshStandardMaterial({ map: topT, roughness: .92, color: '#7a766f' }), mat('#111')]);
     fl.rotation.y = PI / 8; fl.position.y = -.125; fl.receiveShadow = true; g.add(fl);
     const apT = ctex(1024, 64, (c, w, h) => { c.fillStyle = '#0a0a0c'; c.fillRect(0, 0, w, h); c.fillStyle = col; c.fillRect(0, 0, w, 4); for (let k = 0; k < 4; k++) logo(c, SPONS[(k * 3 + name.length) % SPONS.length], w / 8 + k * w / 4, h / 2, 26, 230); });
     apT.wrapS = T.RepeatWrapping; apT.repeat.set(4, 1);
@@ -651,10 +651,10 @@ const R3D = (() => {
     if (!hero.r) {
       hero.r = mkRenderer(canvas, { alpha: true, shadow: true, exp: 1.0 });
       hero.scene = new T.Scene(); hero.cam = new T.PerspectiveCamera(28, 1, .1, 50);
-      hero.scene.add(new T.AmbientLight(0xffffff, .1));
-      const k = new T.SpotLight(0xfff8f2, 2.7, 0, .5, .6); k.position.set(2.5, 5, 5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); hero.scene.add(k); hero.scene.add(k.target);
-      const rim = new T.DirectionalLight(0xff4a3a, .9); rim.position.set(-3, 3, -4); hero.scene.add(rim);
-      const rim2 = new T.DirectionalLight(0xdfe6ff, .45); rim2.position.set(3, 2, -3); hero.scene.add(rim2);
+      hero.scene.add(new T.HemisphereLight(0xc8d8ff, 0x3a2018, .32));
+      const k = new T.SpotLight(0xfff4ea, 3.1, 0, .5, .6); k.position.set(2.5, 5, 5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); hero.scene.add(k); hero.scene.add(k.target);
+      const rim = new T.DirectionalLight(0xff4a3a, 1.7); rim.position.set(-3, 3, -4); hero.scene.add(rim);
+      const rim2 = new T.DirectionalLight(0xdfe6ff, 1.0); rim2.position.set(3, 2, -3); hero.scene.add(rim2);
       const glow = ctex(256, 256, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,70,40,.75)'); g.addColorStop(1, 'rgba(255,70,40,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
       const disc = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false })); disc.rotation.x = -PI / 2; disc.position.y = .005; hero.scene.add(disc);
       const sh = new T.Mesh(new T.PlaneGeometry(4, 4), new T.ShadowMaterial({ opacity: .45 })); sh.rotation.x = -PI / 2; sh.receiveShadow = true; hero.scene.add(sh);
@@ -1229,6 +1229,7 @@ const R3D = (() => {
     return out.copy(st['k' + sd].end).applyMatrix4(st.f[sd].b2.matrixWorld);
   }
   const hkBone = (c, n) => c.hm && window.HUMAN ? c.hm.bones[HUMAN.bones.indexOf(n)] : null;
+  function blobTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 64, 64); const g = x.createRadialGradient(32, 32, 1, 32, 32, 31); g.addColorStop(0, '#c8c8c8'); g.addColorStop(.45, '#707070'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); }
   let fightR = null;
   function fightInit(canvas, v, promo, A, B) {
     fightDispose();
@@ -1269,7 +1270,8 @@ const R3D = (() => {
       mesh(new T.PlaneGeometry(.62, .39), cm, [0, 0, .01], null, card, false); mesh(new T.PlaneGeometry(.62, .39), cm, [0, 0, -.01], null, card, false).rotation.y = PI;
       rcc.root.visible = false; scene.add(rcc.root); rc = { c: rcc, cv, tx: ctx2, t: null, col: pc, promo };
     }
-    fx = { r, scene, cam, chars, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, an, rc, rnd: 0, clk: 300, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
+    const bT = blobTex(), blobs = chars.map(() => { const m = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ color: 0x000000, alphaMap: bT, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -PI / 2; m.renderOrder = 1; scene.add(m); return m; });
+    fx = { r, scene, cam, chars, blobs, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, an, rc, rnd: 0, clk: 300, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
       all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null,
       sk: [null, null], sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
       ikv: { tp: ['guard', 'guard'], ikw: [null, null], ikt: [null, null], ikr: [0, 0] }, ikT: [new T.Vector3(), new T.Vector3()] };
@@ -1336,8 +1338,10 @@ const R3D = (() => {
     L.forEach((o, k) => { const b = 4 + k * 7; o.position.set(a[b], a[b + 1], a[b + 2]); o.quaternion.set(a[b + 3], a[b + 4], a[b + 5], a[b + 6]); }); }); }
   function rpEnd() { if (!fx || !fx.rp) return; restore(fx.rp.live); fx.rp = null; fx.ov && fx.ov.classList.remove('on'); }
   const replaying = () => !!(fx && (fx.rp || (fx.koRT != null && !fx.rpDone)));
+  const _bv = new T.Vector3();
   function fightRender(canvas, v, dt) {
     if (!fx) return; canvas = fx.r.domElement;
+    if (fx.blobs) fx.chars.forEach((c, i) => { const b = fx.blobs[i], h = (c.J && c.J.body) || c.root; if (!b || !h) return; h.getWorldPosition(_bv); b.position.set(_bv.x, c.root.position.y + .012, _bv.z); const k = clamp(1.25 - (_bv.y - c.root.position.y) * .35, .5, 1.1); b.scale.setScalar(k); b.material.opacity = clamp(k, .3, 1); });
     if (!fit(fx.r, fx.cam, canvas, 1.75)) return;
     const rdt = dt;
     if (fx.stop > 0) { fx.stop -= dt; dt *= .06; } else if (fx.slow > 0) { fx.slow -= dt; dt *= .35; }
