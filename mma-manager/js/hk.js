@@ -792,10 +792,11 @@ const HK = (() => {
               float t = clamp( ( ax - .028 ) / .042, 0., 1. ), yt = -.04 + .032 * t * t * ( 3. - 2. * t ) - .005 * sin( 3.1416 * t ) + .02 * smoothstep( .066, .072, ax )
                 + ( hkn3( vec3( X * 50., Z * 40., 5. ) ) - .5 ) * .012 + ( hkn3( vec3( X * 380., Z * 120., 7. ) ) - .5 ) * .009 + ( fn - .5 ) * .006;
               cut = smoothstep( yt - .004 - fl * .003, yt + .003, Y ) * smoothstep( .031, .036, ax ); } }
-          if ( fn < mix( uFurP.y, uFurP.z, fl ) + ( 1. - vFur.y ) * .95 + rc + rg + cut * 1.5 ) discard;`)
+          float fth = mix( uFurP.y, uFurP.z, fl ) + ( 1. - vFur.y ) * .95 + rc + rg + cut * 1.5, faw = fwidth( fn ) * 1.2 + .015, fa = smoothstep( fth - faw, fth + faw, fn ); if ( fa < .03 ) discard;`)
+        .replace('#include <output_fragment>', 'diffuseColor.a *= fa;\n#include <output_fragment>')
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float gl = uFurG.x * ( .6 + .8 * hkn3( vRp * 40. ) ); vec3 gcol = mix( diffuse, vec3( .27, .26, .25 ), clamp( gl * .6, 0., .6 ) ); gcol = mix( gcol, vec3( .3, .29, .28 ), step( 1. - gl, fract( fn * 7.31 ) ) * .22 );\n float lv = smoothstep( .05, .25, dot( gcol, vec3( .3, .59, .11 ) ) ); // light / grey hair: less layer darkening (read as salt-and-pepper speckle)\n vec4 diffuseColor = vec4( gcol * mix( .55 + .45 * fl, .78 + .22 * fl, lv ) * mix( .8 + .4 * fn, .92 + .16 * fn, lv ), opacity );');
     };
-    m.customProgramCacheKey = () => 'hkfur5';
+    m.alphaToCoverage = true; m.customProgramCacheKey = () => 'hkfur6';
     return m;
   }
   const HAIRW = {

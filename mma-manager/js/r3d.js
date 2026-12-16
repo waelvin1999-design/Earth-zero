@@ -1565,5 +1565,5 @@ const R3D = (() => {
   function titleDispose() { if (!tt.r) return; if (tt.m3) { MENU3D.dispose(); tt.m3 = false; } disposeObj(tt.scene); POST.release(tt.r); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
   function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); POST.release(fx.r); fx.r.renderLists && fx.r.renderLists.dispose(); fx.r.info.reset?.(); if (fx.r._dl) fx.r._dl = fx.r._dl.filter(([w]) => w.deref()); fx = null; }
 
-  return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd };
+  return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd, _dev: { makeChar, mkRenderer, applyPose, POSE3, hkBone, bulkOf } };
 })();
