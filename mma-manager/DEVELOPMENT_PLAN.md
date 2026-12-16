@@ -170,3 +170,4 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.9
 - Home hero: cartoon figure removed; #hcard = photo portrait + record/age + 9 attribute bars (click opens profile).
+- v4.10: hcard adds form chips, morale/fatigue/injury, next-opponent row, rank/belt badges, monthly stat deltas (f.aH snapshots), swipe to switch fighter.

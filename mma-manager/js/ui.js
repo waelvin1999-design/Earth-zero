@@ -94,7 +94,24 @@ function hud() {
     <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="trophies">Trophies</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-sheet="legacy">Legacy</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
     $('#hovr').innerHTML = f ? `${ovr(f)}<small>OVERALL</small>` : '';
     $('#plate').innerHTML = f ? `<span class="tag">${lvlName(f.level)}</span>${f.nick ? ` <span class="tag" style="background:#333">"${esc(f.nick)}"</span>` : ''}${f.inj ? ' <span class="tag" style="background:#8a2a24">Injured</span>' : ''}<div class="pn">${esc(f.first)}<br>${esc(f.last)}</div><div class="pbar" style="width:${Math.round(ovr(f) * 2.2)}px"></div><div class="pd">${wcById(f.wc).name} · ${age(f)}y · ${fansTxt(f.fans)} fans · <i>${stars(potStars(potOvr(f)))}</i></div>` : '<div class="pn">No fighters</div>';
-    const hc = $('#hcard'); if (hc) { hc.innerHTML = f ? `${fig(f, 132)}<div class="hs"><div class="hr">${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} <span>· ${age(f)}y${f.inj ? ' · injured' : ''}</span></div>${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0); return `<div class="ha"><span>${n}</span><i><u style="width:${Math.min(100, v)}%;${v >= 75 ? 'background:linear-gradient(90deg,#3fae6b,#7be08f)' : v < 40 ? 'background:#7a3b34' : ''}"></u></i><b>${v}</b></div>`; }).join('')}</div>` : ''; drawPortraits(hc); hc.onclick = () => { if (!sheet && f) { selF = f.id; openSheet('fighter'); } }; }
+    const hc = $('#hcard'); if (hc) {
+      if (!f) hc.innerHTML = ''; else {
+        const ah = f.aH || (f.aH = [{ t: G.t, a: { ...f.a } }]); if (G.t - ah[ah.length - 1].t >= 4) { ah.push({ t: G.t, a: { ...f.a } }); if (ah.length > 2) ah.shift(); }
+        const base = ah[0].a, rk = rankTxt(f), belts = (f.belts || []).length;
+        const form = (f.hist || []).filter(h => /^[WLD]$/.test(h.res)).slice(0, 5).reverse();
+        const op = f.fight && f.fight.opp != null ? getF(f.fight.opp) : null, wk = f.fight && f.fight.wk != null ? f.fight.wk - G.t : null;
+        const cb = (n, v, col) => `<div class="hc2"><span>${n}</span><i><u style="width:${Math.max(0, Math.min(100, v))}%;background:${col}"></u></i></div>`;
+        hc.innerHTML = `<div class="hl"><div class="hp">${fig(f, 120)}${rk !== 'NR' ? `<em class="hrk${rk === 'Champion' ? ' ch' : ''}">${rk === 'Champion' ? '👑 CHAMP' : rk}</em>` : ''}${belts ? `<em class="hbt">🏆${belts > 1 ? '×' + belts : ''}</em>` : ''}</div>
+          <div class="hfm">${form.length ? form.map(h => `<b class="${h.res}">${h.res}</b>`).join('') : '<small>No fights yet</small>'}</div>
+          ${cb('Morale', f.morale, f.morale < 40 ? '#d2453a' : '#3fae6b')}${cb('Fatigue', f.fatigue, f.fatigue > 60 ? '#d2453a' : '#e8a53a')}${f.inj ? `<div class="hinj">🩹 Injured${f.inj.wk ? ' · ' + f.inj.wk + 'w' : ''}</div>` : ''}</div>
+          <div class="hs">${op ? `<div class="hvs">${fig(op, 26)}<span>vs <b>${esc(op.last)}</b> ${rec(op.level === 'pro' ? op.rec.pro : allRec(op))}${wk != null && wk >= 0 ? ` · ${wk ? wk + 'w' : 'this week'}` : ''}</span></div>` : ''}
+          <div class="hr">${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} <span>· ${age(f)}y</span></div>
+          ${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0), d = Math.round((f.a[k] || 0) - (base[k] || 0)); return `<div class="ha"><span>${n}</span><i><u style="width:${Math.min(100, v)}%;${v >= 75 ? 'background:linear-gradient(90deg,#3fae6b,#7be08f)' : v < 40 ? 'background:#7a3b34' : ''}"></u></i><b>${v}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' + d : d < 0 ? '▼' + -d : ''}</em></div>`; }).join('')}</div>`;
+        drawPortraits(hc);
+      }
+      hc.onclick = () => { if (hc._sw) { hc._sw = 0; return; } if (!sheet && f) { selF = f.id; openSheet('fighter'); } };
+      if (!hc._t) { hc._t = 1; let x0 = null; hc.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); hc.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40 && G.fighters.length > 1) { hc._sw = 1; heroIdx += dx < 0 ? 1 : -1; render(); setTimeout(() => hc._sw = 0, 400); } }); }
+    }
     $('#hprev').style.display = $('#hnext').style.display = G.fighters.length > 1 ? '' : 'none';
   }
   drawPortraits($('#top'));
