@@ -1,13 +1,13 @@
 // loop.js — fixes the "advance, advance, advance" loop:
-// 1) weekly agenda: 2 slots, pick from 4 rotating options with real trade-offs (asked when you advance a normal week)
+// 1) weekly agenda: 2 slots, pick from 4 rotating options with real trade-offs (asked every 3rd advanced week; media day only for semi-pro/pro)
 // 2) "Skip to next event": fast-forwards quiet weeks (auto-training) and stops when something needs you
 (() => {
-  const adult = () => G.fighters.filter(f => f.level !== 'youth');
+  const adult = () => G.fighters.filter(f => f.level !== 'youth'), proF = () => G.fighters.filter(f => f.level === 'pro' || f.level === 'semipro');
   const booked = () => G.fighters.filter(f => f.fight && f.fight.wk > G.t);
   const pickF = (arr, k) => arr.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0))[0];
   const AG = [
-    { k: 'media', ic: '🎙️', n: 'Media day', when: () => adult().length, d: () => `${adult().sort((a, b) => ovr(b) - ovr(a))[0]?.last || 'Your best'}: +5 hype, +fans · +8 fatigue`,
-      go() { const f = adult().sort((a, b) => ovr(b) - ovr(a))[0]; f.hype = (f.hype || 0) + 5 * (typeof hypeMul === 'function' ? hypeMul(f) : 1); f.fans = Math.round((f.fans || 0) * 1.08 + 40); f.fatigue = clamp(f.fatigue + 8, 0, 100); return `${f.last} charms the cameras.`; } },
+    { k: 'media', ic: '🎙️', n: 'Media day', when: () => proF().length, d: () => `${proF().sort((a, b) => ovr(b) - ovr(a))[0]?.last || 'Your best'}: +5 hype, +fans · +8 fatigue`,
+      go() { const f = proF().sort((a, b) => ovr(b) - ovr(a))[0]; f.hype = (f.hype || 0) + 5 * (typeof hypeMul === 'function' ? hypeMul(f) : 1); f.fans = Math.round((f.fans || 0) * 1.08 + 40); f.fatigue = clamp(f.fatigue + 8, 0, 100); return `${f.last} charms the cameras.`; } },
     { k: 'spar', ic: '🥊', n: 'Hard sparring vs rival gym', when: () => adult().length, d: () => 'Everyone +1 to a skill · 15% someone gets hurt',
       go() { const ks = ['str', 'grp', 'wre', 'def', 'iq', 'pow']; for (const f of adult()) { const k = pick(ks); f.a[k] = Math.min((f.pot[k] || 99) + 3, f.a[k] + 1); f.fatigue = clamp(f.fatigue + 6, 0, 100); }
         if (R() < .15) { const f = pick(adult()); f.inj = { n: 'Sparring knock', wk: 2 }; return `War in the gym. ${f.last} is out 2 weeks.`; } return 'Hard rounds, everyone sharper.'; } },

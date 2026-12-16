@@ -195,3 +195,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Ranked rival-gym fighters call out yours (sets f.rival → existing grudge-fight offers).
 - Money sinks: host a Fight Night every 12 wks (cost scales with tier + cash); champions take weekly belt bonuses (tier×90/belt).
 - Belt images: img/belts/<promo id>.png (ram, icc, ckr, tfa, afc), 🏆 fallback. Awaiting user art.
+
+## v4.16 — weekly agenda harder
+- "Plan the week" popup only every 3 advanced weeks (G._agL); Media day only when a semi-pro/pro fighter exists.
