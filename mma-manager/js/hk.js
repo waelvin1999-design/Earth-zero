@@ -54,6 +54,7 @@ const HK = (() => {
       const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       G.body = geo(buf, 'b_', H.morphs, true); G.eyes = geo(buf, 'e_', H.morphs); G.shorts = geo(buf, 's_', H.sub); G.gloves = geo(buf, 'g_', H.sub);
       for (const g of [G.body, G.eyes, G.shorts, G.gloves]) g._shared = true;
+      if (window.HERO_GEAR && !kit.dbg.noGear) try { G.shorts = gearGeo('shorts'); G.gear = 1; } catch (e) { console.warn('gear', e); } // fitted gloves crumple in a closed fist (modelled on an open hand): shell gloves kept
       { const P = G.eyes.attributes.position.array, ms = G.eyes.morphAttributes.position; G.eyeMD = ms.map(m => H.eyes.map(e => { const a = [0, 0, 0]; let n = 0; for (let i = 0; i < P.length / 3; i++) if (Math.sign(P[i * 3]) === Math.sign(e[0])) { for (let c = 0; c < 3; c++) a[c] += m.array[i * 3 + c]; n++; } return a.map(v => v / Math.max(1, n)); })); }
       { const idx = new Uint16Array(arr(buf, 'c_idx')), reg = new Float32Array(arr(buf, 'c_reg')); G.crowd = {};
         for (const k of ['stand', 'cheer', 'sit']) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(arr(buf, 'c_' + k)), 3)); g.setAttribute('reg', new T.BufferAttribute(reg, 1)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals(); g._shared = true; G.crowd[k] = g; } }
@@ -1020,6 +1021,40 @@ const HK = (() => {
     }
     x.putImageData(im, 0, 0); const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t._shared = true; irisC.set(col, t); return t;
   }
+  // fitted fight gear (js/vendor/gear.js): rebuild each gear vertex on the in-game body triangle it was fitted to, so shape morphs carry over
+  let gearTx = null;
+  function gearTex() {
+    if (gearTx) return gearTx; const HG = window.HERO_GEAR, L = new T.TextureLoader(); gearTx = {};
+    for (const k in HG.tex) { const t = L.load(HG.tex[k]); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t._shared = true; gearTx[k] = t; }
+    HG.tex = {}; return gearTx;
+  }
+  function gearGeo(k) {
+    const HG = window.HERO_GEAR, L = HG.lay[k], bin = HG._b || (HG._b = Uint8Array.from(atob(HG.bin), c => c.charCodeAt(0)).buffer);
+    const A = (f, C) => new C(bin, L[f][0], L[f][1]), n = L.n;
+    const idx = A('idx', Uint16Array), uv = A('uv', Float32Array), nr = A('nrm', Int8Array), c3 = A('c3', Uint16Array), ba = A('ba', Int16Array), dd = A('d', Int16Array), j = A('j', Uint8Array), w = A('w', Uint8Array);
+    const BP = G.body.attributes.position.array, BM = G.body.morphAttributes.position, nm = H.sub.length;
+    const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uvs = new Float32Array(n * 2), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), mp = [...Array(nm)].map(() => new Float32Array(n * 3));
+    for (let i = 0; i < n; i++) {
+      const b0 = ba[i * 3] / 16383, b1 = ba[i * 3 + 1] / 16383, b2 = ba[i * 3 + 2] / 16383, v0 = c3[i * 3] * 3, v1 = c3[i * 3 + 1] * 3, v2 = c3[i * 3 + 2] * 3;
+      for (let c = 0; c < 3; c++) { pos[i * 3 + c] = BP[v0 + c] * b0 + BP[v1 + c] * b1 + BP[v2 + c] * b2 + dd[i * 3 + c] / 32767 * .12; nrm[i * 3 + c] = nr[i * 3 + c] / 127;
+        for (let m = 0; m < nm; m++) { const M = BM[m].array; mp[m][i * 3 + c] = M[v0 + c] * b0 + M[v1 + c] * b1 + M[v2 + c] * b2; } }
+      uvs[i * 2] = uv[i * 2]; uvs[i * 2 + 1] = 1 - uv[i * 2 + 1];
+      for (let c = 0; c < 4; c++) { si[i * 4 + c] = j[i * 4 + c]; sw[i * 4 + c] = w[i * 4 + c] / 255; }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nrm, 3));
+    const ua = new T.BufferAttribute(uvs, 2); g.setAttribute('uv', ua); g.setAttribute('uv2', ua);
+    g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4));
+    g.setIndex(new T.BufferAttribute(idx.slice(), 1));
+    const g1 = L.g1 || idx.length; g.addGroup(0, g1, 0); if (g1 < idx.length) g.addGroup(g1, idx.length - g1, 1);
+    g.morphAttributes.position = mp.map(a => new T.BufferAttribute(a, 3)); g.morphTargetsRelative = true;
+    g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6; g.userData.gear = k; g._shared = true;
+    return g;
+  }
+  function gearMat(m, k, rough) { // add the gear's normal + ORM detail to an existing material (colours stay per fighter)
+    if (!G.gear || !m) return m; const t = gearTex();
+    m.normalMap = t[k + '_n']; m.normalScale = new T.Vector2(1, -1); m.roughnessMap = t[k + '_orm']; m.roughness = rough; m.aoMap = t[k + '_orm']; m.aoMapIntensity = .8; return m;
+  }
   // ---- build a human for a procedural rig ----
   function attach(c, look, o) {
     const hk = new T.Group(); hk.scale.setScalar(K); c.root.add(hk);
@@ -1044,7 +1079,8 @@ const HK = (() => {
     const fabM = (c, sh) => new T.MeshPhysicalMaterial({ color: c, roughness: .82, sheen: sh, sheenRoughness: .45, sheenColor: c.clone().lerp(new T.Color('#fff'), .4), side: T.DoubleSide, envMapIntensity: .6 });
     const shorts = add(G.shorts, [restPatch(fabM(shc, .6), 'hkshorts', { uAcc: { value: st.acc, t: 'vec3' }, uTrim: { value: st.trim, t: 'vec3' }, uPat: { value: st.pat }, uSd: { value: st.sd } }, SHORTS_FRAG), fabM(shc, .3)]);
     shorts.material[1].visible = false; // the source mesh's waistband tabs looked like blocks: replaced by a band shell
-    const wb = !o.outfit && waistGeo(); if (wb) { const bmat = restPatch(fabM(st.band, .4), 'hkband', { uTrim: { value: st.trim, t: 'vec3' } }, BAND_FRAG); bmat.polygonOffset = true; bmat.polygonOffsetFactor = -2; bmat.polygonOffsetUnits = -4; const bm = add(wb, bmat); bm.userData.band = 1; }
+    gearMat(shorts.material[0], 'shorts', 1);
+    const wb = !o.outfit && !G.gear && waistGeo(); if (wb) { const bmat = restPatch(fabM(st.band, .4), 'hkband', { uTrim: { value: st.trim, t: 'vec3' } }, BAND_FRAG); bmat.polygonOffset = true; bmat.polygonOffsetFactor = -2; bmat.polygonOffsetUnits = -4; const bm = add(wb, bmat); bm.userData.band = 1; }
     const gc = o.noGloves ? '#f1f1f1' : (o.gloves || '#b3261e'), gq = rng(hash('gl' + (o.fid || '')));
     if (!o.outfit && gq() < .3) { const ag = ankleGeo(); if (ag) { const ac = new T.Color(['#111', '#1a1a1a', '#e9e9e9', '#3a3a3a'][Math.floor(gq() * 4)]); const am = add(ag, restPatch(fabM(ac, .3), 'hkankle', { uTrim: { value: gq() < .5 ? st.trim : ac, t: 'vec3' } }, ANKLE_FRAG)); am.userData.band = 1; } }
     const gm0 = new T.MeshPhysicalMaterial({ color: gc, roughness: o.noGloves ? .9 : .38, clearcoat: o.noGloves ? 0 : .55, clearcoatRoughness: .3, envMapIntensity: 1.1 });

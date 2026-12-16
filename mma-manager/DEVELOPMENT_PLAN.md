@@ -85,3 +85,4 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - v2.6: HQ dashboard, save cards, weekly wrap-up, tabbed fighter profile, design-system pass. Next: strike contact, then hero model approval.
 - v2.7: strikes land on target (strike timing, spacing, hit reactions, blocks and slips), knockdown ragdoll, toned-down flash. Next: user approval of hero model, then load the GLB in-game.
 - v2.8: hero sculpt normal map (js/vendor/hero_n.js) blended into every fighter's skin normals in hk.js nrmGen (HNW/HNP). Hero GLB body and gear GLBs not yet swapped in (gear needs refit to hero_lod0).
+- v2.9: fitted fight shorts (js/vendor/gear.js, hk.js gearGeo/gearMat): gear vertices tied to in-game body triangles via UV match (art_src/hero/gear/fit_game.py + pack_game.py), follow body morphs. Fitted gloves rejected (crumple in a closed fist: modelled on open hand) - remodel around a fist before retrying. Wraps/mouthguard not used.
