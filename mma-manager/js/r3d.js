@@ -1333,7 +1333,7 @@ const R3D = (() => {
     const bT = blobTex(), blobs = chars.map(() => { const m = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ color: 0x000000, alphaMap: bT, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -PI / 2; m.renderOrder = 1; scene.add(m); return m; });
     fx = { r, scene, cam, chars, blobs, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, an, rc, rnd: 0, clk: 300, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
       all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null,
-      sk: [null, null], sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, cp: [{}, {}], spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
+      sk: [null, null], sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, cp: [{}, {}], gp: [{}, {}], gpv: ['', ''], gh: [false, false], ge: [false, false], spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
       ikv: { tp: ['guard', 'guard'], ikw: [null, null], ikt: [null, null], ikr: [0, 0] }, ikT: [new T.Vector3(), new T.Vector3()] };
     { const host = canvas.parentElement; let ov = host.querySelector('#rpov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rpov'; ov.innerHTML = '<i></i><i></i><b>REPLAY</b>'; host.appendChild(ov); } ov.classList.remove('on'); fx.ov = ov; if (!host.querySelector('#vign')) { const vg = document.createElement('div'); vg.id = 'vign'; host.appendChild(vg); } }
     try { if (window.FX && FX.ok) FX.init(scene, { renderer: r, host: canvas.parentElement }); } catch (e) { console.error(e); }
@@ -1450,6 +1450,22 @@ const R3D = (() => {
       fx.disp[i] = disp; const iv = fx.ikv; iv.tp[i] = ikn; iv.ikw[i] = ikw; iv.ikt[i] = ikt; iv.ikr[i] = ikr;
       c.root.position.set(bx[i] + fx.ox[i], 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
       { const sp = disp === 'sbk' || disp === 'shk' || disp === 'sbf'; if (c.cur && c.wasSpin && !sp) c.cur.ry -= 2 * PI; c.wasSpin = sp; } // spins carry on round instead of unwinding
+      // ground: alternating hands / elbows in ground-and-pound, living top & bottom positions, cover-ups, submission squeezes
+      if (!clipP && (name === 'top' || name === 'bottom' || name === 'gnpUp' || name === 'gnpDn' || name === 'subTop') && disp === name) {
+        const g = lerpPose(POSE3[name], POSE3[name], 0, fx.gp[i]), tt = t + i * 1.7, oN = PNAME.get(v.tp[1 - i]), sn = Math.sin;
+        if (name === 'gnpUp' && fx.gpv[i] !== 'gnpUp') { fx.gh[i] = R() < .5; fx.ge[i] = R() < .3; }
+        if (name === 'gnpUp' || name === 'gnpDn') {
+          if (fx.ge[i]) { if (name === 'gnpUp') { g.rS = [-2.3, 0, .6]; g.rE = [-2.4, 0, 0]; } else { g.rS = [-1.2, 0, .45]; g.rE = [-2.3, 0, 0]; g.sp[0] += .15; } }
+          g.sp[0] += name === 'gnpDn' ? .35 : .15; g.lS = [-.95, 0, .15]; g.lE = [-.15, 0, 0]; // posting hand on the chest/face
+          if (fx.gh[i]) { const a1 = g.lS, a2 = g.lE; g.lS = g.rS; g.lE = g.rE; g.rS = a1; g.rE = a2; g.sp[2] -= .12; } else g.sp[2] += .12;
+        } else if (name === 'top') { g.sp[0] += .15 + sn(tt * 1.3) * .06; g.sp[2] += sn(tt * .7) * .09; g.h += sn(tt * 1.9) * .015; g.lS[0] += sn(tt * .9) * .18; g.rS[0] += sn(tt * .9 + 2) * .18; g.lH[2] += sn(tt * .6) * .1; }
+        else if (name === 'bottom') {
+          if (oN === 'gnpUp' || oN === 'gnpDn') { g.lS = [-2.5, 0, .25]; g.lE = [-2.4, 0, 0]; g.rS = [-2.5, 0, .25]; g.rE = [-2.4, 0, 0]; g.hd[0] += .25; g.sp[2] += sn(tt * 3) * .1; }
+          else { g.lS[0] += sn(tt * 1.1) * .22; g.rS[0] += sn(tt * 1.1 + 1) * .22; g.lH[0] += sn(tt * .8) * .25; g.rH[0] += sn(tt * .8 + 2) * .25; g.lK[0] += sn(tt * .8 + 1) * .2; g.h += Math.pow(Math.max(0, sn(tt * .45)), 8) * .08; g.sp[2] += sn(tt * .5) * .08; }
+        } else if (name === 'subTop') { const q = sn(tt * 2.2) * .5 + .5; g.sp[0] += q * .15; g.lE[0] -= q * .25; g.rE[0] -= q * .25; g.hd[1] += sn(tt * .7) * .2; }
+        clipP = g;
+      }
+      fx.gpv[i] = name;
       if (fx.rp || c.wasSpin) { applyPose(c, clipP || POSE3[disp] || GD, Math.min(1, dt * (c.wasSpin ? 16 : rate))); if (c.vel) c.vel = null; }
       else applyPoseS(c, clipP || POSE3[disp] || GD, Math.min(dt, .05), clipP ? 34 : rate * 1.4);
       if (window.FX && FX.active && !fx.rp && !v.intro) FX.feet(i, c.root.position.x, c.root.position.z);

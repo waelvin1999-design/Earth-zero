@@ -135,3 +135,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - r3d.js CLIP: keyframed strike clips (load → chamber → contact → hold/miss follow-through → recovery) for jab/cross/hook/upper/body/head/leg/knee, critically damped spring blending (applyPoseS), combos start from the current pose, clips finish recovery when the sim drops to guard.
 - Fixed kicks turning the hips the wrong way (foot went sideways); kick GAP3 so the shin lands; lunge capped at .45 m and IK re-steps faster (no leg splits).
 - Next: ground animations (GnP posting/hip shifts, sub transitions), then character lookdev.
+
+## v4.2 — ground animation (done)
+- GnP alternates hands, 30% elbows, posting hand down on the opponent; top posture shifts; bottom frames/shifts hips/bridges, covers up under GnP; subTop squeeze pulses.
+- User wants MORE fluid: next = replace sparse keyframes with dense mocap curves (user offered 240fps video).
