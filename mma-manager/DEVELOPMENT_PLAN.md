@@ -144,3 +144,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - js/vendor/mtf_data.js: "Muay Thai" scan by 3dUVpro (Sketchfab, CC BY 4.0; credited on title screen) — spike flattened, rescaled, skinned to the Rocketbox (MIT) skeleton by scratchpad mtfit.py (posed-arm fit, normal-filtered weight transfer, geodesic arm/leg masks, rigid gloves shrunk 26%).
 - js/rbf.js: follows the hidden HK rig; trunks recoloured per fighter, skin tinted toward look.skin. Rocketbox body path kept (o.rbClassic).
 - Next: hairstyles/beards (scan has a baked headband: need scalp retexture), face variety, more scans.
+
+## v4.4 — fluid fights + hair/beards (done)
+- r3d.js livePose(): rhythmic bounce (knees/hips), weight shift, head movement, pumping hands, random feints (jab, level change, shoulder dip, knee); per-strike speed (0.86–1.18×) and shape jitter; pair circles (fx.th angle wanders, frozen on ground/clinch).
+- Scan: mongkol cap + neck cord repainted as scalp, band ridge smoothed; per-vertex scalp/beard/moustache masks (hb attribute) -> shader hair (look.hs 0-11) and beards (look.bs 0-5) in look.hair colour.
+- Next idea: dense mocap curves from the user's 240 fps video for footwork/strikes.

@@ -60,6 +60,7 @@ const RBF = (() => {
     mgeo.setAttribute('normal', new T.BufferAttribute(dec(M.nrm, Int8Array), 3, true));
     mgeo.setAttribute('uv', new T.BufferAttribute(dec(M.uv, Float32Array), 2));
     mgeo.setAttribute('skinIndex', new T.BufferAttribute(dec(M.si, Uint8Array), 4));
+    if (M.hb) mgeo.setAttribute('hb', new T.BufferAttribute(dec(M.hb, Uint8Array), 3, true));
     mgeo.setAttribute('skinWeight', new T.BufferAttribute(dec(M.sw, Uint8Array), 4, true));
     mgeo.setIndex(new T.BufferAttribute(dec(M.idx, Uint16Array), 1)); mgeo.computeBoundingSphere();
     MINV = []; for (let i = 0; i < D.bones.length; i++) MINV.push(new T.Matrix4().fromArray(M.inv, i * 16));
@@ -69,11 +70,19 @@ const RBF = (() => {
   const MT_FRAG = `vec3 bc = diffuseColor.rgb; float mx = max(bc.r, max(bc.g, bc.b)), mn = min(bc.r, min(bc.g, bc.b));
     float red = smoothstep(.8, .9, (bc.r - max(bc.g, bc.b)) / max(mx, .02)) * smoothstep(.04, .1, bc.r);
     float skin = 1. - red;
-    vec3 c2 = mix(bc, bc * uTone, skin); diffuseColor.rgb = mix(c2, uShorts * (.12 + 2.2 * bc.r), red);`;
-  function mtMat(tone, shorts) {
+    vec3 c2 = mix(bc, bc * uTone, skin);
+    float hn = fract(sin(dot(floor(vUv * 1500.), vec2(12.9898, 78.233))) * 43758.5453);
+    float hsc = smoothstep(uHS.y, uHS.y + .22, vHB.x) * uHS.x, hbd = smoothstep(.3, .75, vHB.y) * uHS.z + smoothstep(.25, .7, vHB.z) * uHS.w;
+    float hcov = clamp(max(hsc, hbd), 0., 1.); c2 = mix(c2, uHair * mix(.6, 1.25, hn), hcov * mix(.55, 1., hn));
+    diffuseColor.rgb = mix(c2, uShorts * (.12 + 2.2 * bc.r), red);`;
+  // hair/beard styles from the fighter's look (hs 0-11 hairstyles, bs 0-5 beards): density, scalp-mask threshold (hairline), beard, moustache
+  const HS = [[0, .5], [.32, .45], [.7, .5], [.95, .4], [.9, .72], [1, .3], [.85, .6], [.6, .5], [1, .5], [.95, .55], [.8, .7], [1, .45]];
+  const BS = [[0, 0], [.32, .25], [.7, .6], [1, 1], [.3, .9], [1, 1]];
+  function mtMat(tone, shorts, look) {
     const m = new T.MeshPhysicalMaterial({ map: MTEX, roughness: .62, sheen: .12, sheenRoughness: .7, sheenColor: new T.Color('#ff9a80').multiplyScalar(.15), envMapIntensity: .3 });
-    const u = { uTone: { value: new T.Vector3(...tone) }, uShorts: { value: new T.Color(shorts) } }; m.userData.u = u;
-    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.fragmentShader = 'uniform vec3 uTone; uniform vec3 uShorts;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + MT_FRAG); };
+    const hs = HS[(look && look.hs) | 0] || HS[2], bs = BS[(look && look.bs) | 0] || BS[0];
+    const u = { uTone: { value: new T.Vector3(...tone) }, uShorts: { value: new T.Color(shorts) }, uHair: { value: new T.Color((look && look.hair) || '#1b1410').multiplyScalar(.8) }, uHS: { value: new T.Vector4(hs[0], hs[1], bs[0], bs[1]) } }; m.userData.u = u;
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = 'attribute vec3 hb; varying vec3 vHB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHB = hb;'); sh.fragmentShader = 'uniform vec3 uTone; uniform vec3 uShorts; uniform vec3 uHair; uniform vec4 uHS; varying vec3 vHB;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + MT_FRAG); };
     m.customProgramCacheKey = () => 'mtskin'; return m;
   }
   const _v = new T.Vector3(), _m = new T.Matrix4(), _inv = new T.Matrix4(), _p = new T.Vector3(), _s = new T.Vector3(), _q = new T.Quaternion(), _q2 = new T.Quaternion();
@@ -88,7 +97,7 @@ const RBF = (() => {
     const tone = [0, 1, 2].map(i => ht[i] / SM01[i] * tf[i]);
     const useMT = M && !o.rbClassic; if (useMT && !mgeo) initMT();
     let mesh, bm, hm;
-    if (useMT) { const tl2 = hexRGB(look.skin || '#c98f62'), st = tl2.map((v, i) => Math.min(1.6, Math.max(.3, v / MT_TONE[i]))); /* hexRGB is already linear */ bm = hm = mtMat(st, look.shorts || '#b3261e'); mesh = new T.SkinnedMesh(mgeo, bm); }
+    if (useMT) { const tl2 = hexRGB(look.skin || '#c98f62'), st = tl2.map((v, i) => Math.min(1.6, Math.max(.3, v / MT_TONE[i]))); /* hexRGB is already linear */ bm = hm = mtMat(st, look.shorts || '#b3261e', look); mesh = new T.SkinnedMesh(mgeo, bm); }
     else { bm = skinMat(true, tone, look.shorts || '#222'); hm = skinMat(false, tf, '#000'); hm.map = headTex(hi); mesh = new T.SkinnedMesh(geo, [bm, hm]); } mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
     bones.forEach((b, i) => { if (D.bones[i].p < 0) mesh.add(b); });
     g.add(mesh); mesh.bind(new T.Skeleton(bones, (useMT ? MINV : INV).map(m => m.clone())), new T.Matrix4());

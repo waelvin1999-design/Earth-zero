@@ -1247,6 +1247,25 @@ const R3D = (() => {
   const easeS = t => t * t * (3 - 2 * t);
   function lerpPose(a, b, s, o) { o.h = a.h + (b.h - a.h) * s; o.rx = a.rx + (b.rx - a.rx) * s; o.ry = a.ry + (b.ry - a.ry) * s; for (const j of JN) { const x = a[j], y = b[j], z = o[j] || (o[j] = [0, 0, 0]); z[0] = x[0] + (y[0] - x[0]) * s; z[1] = x[1] + (y[1] - x[1]) * s; z[2] = x[2] + (y[2] - x[2]) * s; } return o; }
   // sample a clip at strike time t; returns null once fully recovered. start = spring pose when the strike began (combo chaining)
+  // living stance: bounce on the balls of the feet, weight shifts, head movement, pumping hands, random feints; strikes get a little per-throw variation
+  const nz = x => Math.sin(x) + .5 * Math.sin(2.3 * x + 1.7);
+  function livePose(i, p, t, disp, dt, sk) {
+    const L = fx.lf[i] || (fx.lf[i] = { f: 1.75 + R() * .55, ph: R() * 6, ft: .8 + R() * 2, fk: 0, fd: 0, sd: 1 });
+    const g = disp === 'guard', a = g ? 1 : sk ? .3 : .55, ph = t * L.f * 6.2832 + L.ph, bb = .5 - .5 * Math.cos(ph);
+    p.h -= bb * .03 * a; p.lK[0] += bb * .2 * a; p.rK[0] += bb * .2 * a; p.lH[0] -= bb * .1 * a; p.rH[0] -= bb * .1 * a;
+    p.sp[2] += nz(t * .7 + i * 3) * .05 * a; p.ry += nz(t * .5 + i) * .09 * a; p.sp[0] += nz(t * .6 + 5 + i) * .035 * a;
+    p.hd[1] += nz(t * .9 + i * 2) * .08 * a; p.hd[2] += nz(t * 1.1 + i) * .05 * a;
+    p.lS[0] += Math.sin(ph + 1) * .05 * a; p.rS[0] += Math.sin(ph + 2.5) * .04 * a; p.lE[0] -= Math.sin(ph + 1) * .07 * a;
+    if (g) { L.ft -= dt; if (L.ft < 0 && !L.fk) { L.fk = 1 + Math.floor(R() * 4); L.fd = 0; L.sd = R() < .5 ? 1 : -1; L.ft = 1 + R() * 2.6; } }
+    if (L.fk) { L.fd += dt; const s = Math.sin(Math.min(1, L.fd / .34) * Math.PI);
+      if (L.fk === 1) { p.lS[0] -= .45 * s; p.lE[0] += .65 * s; p.ry -= .12 * s; p.sp[0] += .06 * s; }
+      else if (L.fk === 2) { p.h -= .07 * s; p.lK[0] += .35 * s; p.rK[0] += .35 * s; p.lH[0] -= .22 * s; p.rH[0] -= .22 * s; p.sp[0] += .14 * s; }
+      else if (L.fk === 3) { p.sp[2] += .2 * s * L.sd; p.hd[2] += .15 * s * L.sd; p.ry += .1 * s; }
+      else { p.lH[0] -= .35 * s; p.lK[0] += .5 * s; }
+      if (L.fd > .34 || !g) L.fk = 0; }
+    if (sk && sk.jr != null) { const S = SK3[sk.kind], e = S ? Math.sin(Math.PI * Math.min(1, sk.t / (S[0] + S[2] + .18))) : 0; p.ry += sk.jr * e; p.sp[0] += sk.jl * e; p.hd[1] += sk.jh * e; }
+    return p;
+  }
   function clipPose(cl, S, sk, o) {
     const tI = S[0], tH = tI + S[2], t = sk.t;
     if (t < tI) { const ks = cl.pre; let a = sk.p0, u0 = 0;
@@ -1334,7 +1353,7 @@ const R3D = (() => {
     const bT = blobTex(), blobs = chars.map(() => { const m = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ color: 0x000000, alphaMap: bT, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -PI / 2; m.renderOrder = 1; scene.add(m); return m; });
     fx = { r, scene, cam, chars, blobs, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, an, rc, rnd: 0, clk: 300, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
       all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null,
-      sk: [null, null], sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, cp: [{}, {}], gp: [{}, {}], gpv: ['', ''], gh: [false, false], ge: [false, false], spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
+      sk: [null, null], lv: [{}, {}], lf: [null, null], th: 0, thT: 0, thV: 0, thC: 1, sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, cp: [{}, {}], gp: [{}, {}], gpv: ['', ''], gh: [false, false], ge: [false, false], spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
       ikv: { tp: ['guard', 'guard'], ikw: [null, null], ikt: [null, null], ikr: [0, 0] }, ikT: [new T.Vector3(), new T.Vector3()] };
     { const host = canvas.parentElement; let ov = host.querySelector('#rpov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rpov'; ov.innerHTML = '<i></i><i></i><b>REPLAY</b>'; host.appendChild(ov); } ov.classList.remove('on'); fx.ov = ov; if (!host.querySelector('#vign')) { const vg = document.createElement('div'); vg.id = 'vign'; host.appendChild(vg); } }
     try { if (window.FX && FX.ok) FX.init(scene, { renderer: r, host: canvas.parentElement }); } catch (e) { console.error(e); }
@@ -1413,7 +1432,7 @@ const R3D = (() => {
     // new strike from the event layer: start its 3D choreography (chamber -> extension -> contact -> retraction)
     if (v.sk3 && v.sk3 !== fx.sk3) { const k = v.sk3; fx.sk3 = k; const ac = fx.chars[k.a], dc = fx.chars[1 - k.a];
       if (SK3[k.kind] && !fx.walk && !v.intro) { const hb = hkBone(dc, 'head'), hp = new T.Vector3(); if (hb) { hp.setFromMatrixPosition(hb.matrixWorld); hp.y += .1 * (dc.root.scale.y || 1); } else dc.hd.getWorldPosition(hp);
-        fx.sk[k.a] = { ...k, t: 0, hit: false, x0: ac.root.position.x, sc: ac.s || 1, goal: null, blkd: false, hp }; } }
+        fx.sk[k.a] = { ...k, t: 0, spd: .86 + R() * .32, jr: (R() - .5) * .3, jl: (R() - .5) * .14, jh: (R() - .5) * .35, hit: false, x0: ac.root.position.x, sc: ac.s || 1, goal: null, blkd: false, hp }; } }
     // 3D spacing: keep the TV distance compact (fighters ~1.6 m apart instead of 2 m when circling)
     const bx = [(v.x[0] - 450) / 70, (v.x[1] - 450) / 70];
     for (let i = 0; i < 2; i++) v.x[i] += (v.tx[i] - v.x[i]) * Math.min(1, dt * 9);
@@ -1427,7 +1446,7 @@ const R3D = (() => {
       const sk = fx.sk[i], so = fx.sk[1 - i];
       if (sk && ((name !== sk.kind && !(name === 'guard' && CLIP[sk.kind])) || fx.rp)) fx.sk[i] = null; // the sim dropping back to guard lets the clip finish its recovery
       else if (sk) {
-        sk.t += dt; const S = SK3[sk.kind], tH = S[0] + S[2], cl = CLIP[sk.kind]; ikn = sk.kind;
+        sk.t += dt * (sk.spd || 1); const S = SK3[sk.kind], tH = S[0] + S[2], cl = CLIP[sk.kind]; ikn = sk.kind;
         if (cl) { if (!sk.p0) sk.p0 = JSON.parse(JSON.stringify(c.cur || GD)); const cp = clipPose(cl, S, sk, fx.cp[i]); if (cp) { disp = sk.kind; clipP = cp; rate = 26; if (sk.t > tH + .1) ikn = 'guard'; } else { disp = 'guard'; ikn = 'guard'; rate = 12; if (name === 'guard') fx.sk[i] = null; } }
         else if (S[3] && sk.t < S[1]) { disp = S[3]; rate = 22; }
         else if (sk.t < tH) { disp = sk.kind; rate = 26; }
@@ -1467,17 +1486,24 @@ const R3D = (() => {
         clipP = g;
       }
       fx.gpv[i] = name;
-      if (fx.rp || c.wasSpin) { applyPose(c, clipP || POSE3[disp] || GD, Math.min(1, dt * (c.wasSpin ? 16 : rate))); if (c.vel) c.vel = null; }
-      else applyPoseS(c, clipP || POSE3[disp] || GD, Math.min(dt, .05), clipP ? 34 : rate * 1.4);
+      let tgt = clipP || POSE3[disp] || GD;
+      if (!fx.rp && !c.wasSpin && !ground && name !== 'ko' && !fx.walk && !v.intro) tgt = livePose(i, lerpPose(tgt, tgt, 0, fx.lv[i]), t, disp, dt, fx.sk[i]);
+      if (fx.rp || c.wasSpin) { applyPose(c, tgt, Math.min(1, dt * (c.wasSpin ? 16 : rate))); if (c.vel) c.vel = null; }
+      else applyPoseS(c, tgt, Math.min(dt, .05), clipP ? 34 : rate * 1.4);
       if (window.FX && FX.active && !fx.rp && !v.intro) FX.feet(i, c.root.position.x, c.root.position.z);
-      if (disp === 'guard') { c.J.body.position.y += Math.sin(t * 6 + i * 2) * .012; c.J.body.rotation.y += Math.sin(t * 2.1 + i) * .05; }
       // spring hit reactions: head snap, torso fold, knee buckle, stumble
       const r = fx.spr[i];
       if (!fx.rp) { springStep(r, dt); if (r.e > 1e-4) { const x = r.x, J = c.J;
         J.head.rotation.x += x.hx; J.head.rotation.y += x.hy; J.head.rotation.z += x.hz; J.chest.rotation.x += x.cx; J.chest.rotation.y += x.cy; J.spine.rotation.x += x.cx * .5;
         J.body.position.y += x.by * .12 - Math.max(0, x.kb) * .05; J.lK.rotation.x += x.kb; J.lH.rotation.x -= x.kb * .45; J.body.rotation.z += x.kb * .08 * r.dir;
         if (name !== 'ko') c.root.position.x += r.dir * x.bx; } }
+      if (!fx.walk && !v.intro) { const m = (bx[0] + bx[1]) / 2, dxm = c.root.position.x - m, th = fx.th; c.root.position.x = m + dxm * Math.cos(th); c.root.position.z = -dxm * Math.sin(th); c.root.rotation.y += th; }
     }
+    // footwork: the pair circles (target angle wanders); frozen on the ground / in the clinch, eased home for walkouts
+    { const nm0 = PNAME.get(v.tp[0]) || '', nm1 = PNAME.get(v.tp[1]) || '', lock = ground || /clinch|ko|td|sprawl/.test(nm0 + nm1);
+      if (fx.walk || v.intro) fx.th *= Math.exp(-rdt * 3);
+      else if (!lock) { fx.thC -= dt; if (fx.thC < 0) { fx.thT = (R() - .5) * 1.1; fx.thC = 1.6 + R() * 2.8; } const a = (fx.thT - fx.th) * 1.8 - fx.thV * 1.9; fx.thV += a * dt; fx.th += fx.thV * dt; }
+      else fx.thV *= Math.exp(-dt * 6); }
     if (fx.walk) walkStep(v, rdt);
     if (fx.ph) { fx.ph.uniforms.t.value = fx.t; fx.ph.uniforms.on.value = fx.walk ? 1 : .22; }
     // referee keeps his distance, rushes in on a KO
