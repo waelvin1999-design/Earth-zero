@@ -8,7 +8,7 @@ const HK = (() => {
   const BI = {}; H.bones.forEach((b, i) => BI[b] = i);
   const HP = H.head.map(h => new T.Vector3(h[0], h[1], h[2]));
   const K = 1.8 / H.height;
-  let G = {}, MA = null, MB = null, MC = null, MD = null, HN = null;
+  let G = {}, MA = null, MB = null, MC = null, MD = null, HN = null, SD = null;
 
   function arr(buf, name) {
     const [off, n, dt] = H.meta[name];
@@ -69,6 +69,7 @@ const HK = (() => {
       G.needPalm = true; G.bd = new Uint8Array(arr(buf, 'b_bd'));
       [MA, MB, MC, MD] = await Promise.all([imgData(H.maskA), imgData(H.maskB), imgData(H.maskC), imgData(H.maskD)]);
       if (window.HERO_N && !kit.dbg.noHeroN) try { HN = await imgData(window.HERO_N); } catch (e) { HN = null; }
+      if (window.SKIN_D && !kit.dbg.noSkinD) try { SD = await imgData(window.SKIN_D); } catch (e) { SD = null; }
       { const uv = G.body.attributes.uv.array, nv = uv.length / 2; G.brw = new Float32Array(nv); G.gt = new Float32Array(nv);
         for (let i = 0; i < nv; i++) { const px = Math.min(1023, Math.max(0, Math.floor(uv[i * 2] * 1024))), py = Math.min(1023, Math.max(0, Math.floor((1 - uv[i * 2 + 1]) * 1024))), o = (py * 1024 + px) * 4;
           if (G.dom[i] === 'head') { G.brw[i] = MC[o] / 255; G.gt[i] = MC[o + 2] / 255; } }
@@ -591,6 +592,9 @@ const HK = (() => {
         d[o] = r; d[o + 1] = g; d[o + 2] = b;
       }
     }
+    // real skin detail (scan-derived ratio map): pores, blotches, nipples, lips, knuckle creases
+    if (SD) { const mm = 1024 / S, kd = look.skinDK ?? 1; for (let y = 0; y < S; y++) { if (y % 128 === 0 && y) yield; for (let x = 0; x < S; x++) { const i = y * S + x; if (!done[i]) continue; const o = i * 4, q = ((y * mm | 0) * 1024 + (x * mm | 0)) * 4;
+      d[o] *= 1 + (SD[q] / 128 - 1) * kd; d[o + 1] *= 1 + (SD[q + 1] / 128 - 1) * kd; d[o + 2] *= 1 + (SD[q + 2] / 128 - 1) * kd; } } }
     // moles: a few small dark spots stamped in UV space
     { const nm = 3 + Math.floor(fq() * 9), sz = S / 1024;
       for (let kk = 0, tries = 0; kk < nm && tries < 400; tries++) { const i = Math.floor(fq() * S * S), cx = i % S, cy = Math.floor(i / S), bn = CORE[(cy * k) * PS + cx * k]; if (bn === 255 || /^(index|middle|ring|pinky|thumb|ball|foot)/.test(H.bones[bn])) continue;
@@ -1229,8 +1233,9 @@ const HK = (() => {
       aim(B[BI['calf_' + s]], W1, bind['ca' + s], tv.copy(P.f[i]).sub(P.k[i]), W2);
     });
   }
-  function syncAll(scene) { scene.traverse(o => { if (o.userData.hmc) sync(o.userData.hmc); }); }
-  function dispose(c) { if (!c.hm) return; for (const p of c.hm.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; ms.forEach(m => { if (m.map !== undefined && m.map && !texShared(m.map)) m.map.dispose(); m.dispose(); }); } c.hm.skel.dispose(); }
+  function syncRB(c) { sync(c); if (c.rbf && typeof RBF !== "undefined") RBF.follow(c); }
+  function syncAll(scene) { scene.traverse(o => { if (o.userData.hmc) syncRB(o.userData.hmc); }); }
+  function dispose(c) { if (c.rbf && typeof RBF !== "undefined") RBF.dispose(c); if (!c.hm) return; for (const p of c.hm.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; ms.forEach(m => { if (m.map !== undefined && m.map && !texShared(m.map)) m.map.dispose(); m.dispose(); }); } c.hm.skel.dispose(); }
   const texShared = t => !!t._shared;
   Object.assign(kit, { attach, sync, syncAll, dispose, env, wear, _G: G, _skinTex: skinTex, _skinBake: (L, c, a, S) => runAll(skinGen(L, c, a || 0, S)), _nrmBake: (v, S) => runAll(nrmGen(v, S)), _posMap: S => runAll(posMapGen(S || 1024)), LOW });
   return kit;

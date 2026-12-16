@@ -186,6 +186,7 @@ const R3D = (() => {
     for (const k of [-1, 1]) mesh(GEO.cyl, mat('#1a1a1a', .5), [k * .62, 0, 0], [.2, .05, .2], bar).rotation.z = PI / 2;
     const c = { root, J, hd, bar, cur: null, s };
     if (HK.ready && USEHK && (!o.shirt || o.outfit)) { try { HK.attach(c, look, o); root.userData.hmc = c; } catch (e) { console.error(e); } }
+    if (c.hm && typeof RBF !== "undefined" && RBF.ok !== false && !o.outfit && !o.shirt && !o.noRB) { try { RBF.attach(c, look, o); } catch (e) { console.error(e); } } // scanned realistic body over the hidden rig
     return c;
   }
 
@@ -1594,6 +1595,7 @@ const R3D = (() => {
         if (q.t > .4) { hb.scale.set(1, 1, 1); fx.sq[i] = null; } else if (q.lat) hb.scale.set(1 - a, 1 + a * .35, 1 + a * .45); else hb.scale.set(1 + a * .45, 1 + a * .3, 1 - a); }
       try { if (window.PHYS && PHYS.ready()) { if (fx.rp) PHYS.show(fx.rp.pt); else PHYS.step(dt, fx.rt); } } catch (e) { } }
     if (window.FX && FX.active) FX.update(dt, fx.cam, rdt);
+    if (typeof RBF !== "undefined") RBF.followAll();
     if (!fx.noDraw) POST(fx.r, fx.scene, fx.cam, .45);
     // overlay banners
     const bn = document.getElementById('fban'), sb = document.getElementById('fsub');
