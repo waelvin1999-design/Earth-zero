@@ -10,8 +10,19 @@ const R3D = (() => {
 
   // ---------- helpers ----------
   const LOWGFX = localStorage.getItem('mmaGfx') === 'lo', USEHK = localStorage.getItem('mmaHK') !== '0';
+  // Leak guard: a WebGLRenderer hangs a 'dispose' listener on every geometry/material/texture/target it uploads. Shared module-level
+  // objects (post-fx materials, shared geometries, cached textures) then keep every old renderer (and its GL state) alive forever.
+  // Record which listeners each renderer adds and strip them when it is disposed.
+  let curR = null;
+  if (!T.EventDispatcher.prototype._r3dLG) { const ED = T.EventDispatcher.prototype, add = ED.addEventListener; ED._r3dLG = 1;
+    ED.addEventListener = function (type, l) { if (type === 'dispose' && curR) (curR._dl || (curR._dl = [])).push([new WeakRef(this), l]); return add.call(this, type, l); }; }
+  function trackR(r) {
+    for (const k of ['render', 'compile', 'setRenderTarget', 'initTexture', 'copyFramebufferToTexture']) { const f = r[k]; if (typeof f !== 'function') continue; r[k] = function () { const p = curR; curR = r; try { return f.apply(this, arguments); } finally { curR = p; } }; }
+    const d = r.dispose; r.dispose = function () { d.apply(this, arguments); for (const [w, l] of r._dl || []) { const o = w.deref(); o && o.removeEventListener('dispose', l); } r._dl = null; };
+    return r;
+  }
   function mkRenderer(canvas, o = {}) {
-    const r = new T.WebGLRenderer({ canvas, antialias: o.aa !== false, alpha: !!o.alpha, preserveDrawingBuffer: !!o.keep, powerPreference: 'high-performance' });
+    const r = trackR(new T.WebGLRenderer({ canvas, antialias: o.aa !== false, alpha: !!o.alpha, preserveDrawingBuffer: !!o.keep, powerPreference: 'high-performance' }));
     r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = o.exp || 1.1;
     if (o.shadow) { r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; }
     if (o.alpha) r.setClearColor(0x000000, 0);
@@ -30,7 +41,13 @@ const R3D = (() => {
     const sz = new T.Vector2();
     const ok = r => !LOWGFX && r.capabilities.isWebGL2 && !r._noPost && !!r.extensions.get('EXT_color_buffer_float');
     function pass(r, m, tgt) { quad.material = m; r.setRenderTarget(tgt); r.render(qs, cam); }
-    return function draw(r, scene, camera, str = .7) {
+    function release(r) { // drop this renderer's bloom targets and our uniforms' references to them (they kept the whole old GL context alive)
+      if (r && r._bl) { [r._bl.m, r._bl.a, r._bl.b].forEach(x => x.dispose()); r._bl = null; }
+      bright.uniforms.t.value = blur.uniforms.t.value = comp.uniforms.t.value = comp.uniforms.b.value = null;
+    }
+    draw.release = release;
+    return draw;
+    function draw(r, scene, camera, str = .7) {
       if (!ok(r)) { r.render(scene, camera); return; }
       try {
         r.getDrawingBufferSize(sz);
@@ -690,7 +707,9 @@ const R3D = (() => {
     const c = makeChar(f.look, { h: f.h * IN, bulk: bulkOf(f), fat: f.body ? f.body.fat : .2, mus: f.body ? f.body.mus : .45, cty: f.c, age: age(f), fid: f.id }); applyPose(c, POSE3.heroG, 1); c.root.rotation.y = -.25; pr.scene.add(c.root);
     const hh = f.h * IN;
     if (big) { pr.cam.position.set(0, hh * .55, hh * 2.35); pr.cam.lookAt(0, hh * .5, 0); }
-    else { pr.cam.position.set(0, hh * .83, hh * .95); pr.cam.lookAt(0, hh * .8, 0); }
+    else { pr.cam.position.set(0, hh * .83, hh * .95); pr.cam.lookAt(0, hh * .8, 0);
+      try { if (HK.ready) HK.syncAll(pr.scene); c.root.updateMatrixWorld(true); const hb = hkBone(c, 'head'); // frame the actual head (guard poses lower it and turn it off-centre)
+        if (hb) { const h = hb.getWorldPosition(new T.Vector3()); pr.cam.position.set(h.x + .08, h.y + .1, h.z + 1.05); pr.cam.lookAt(h.x, h.y + .03, h.z); } } catch (e) { } }
     if (HK.ready) { if (!pr.scene.environment) { pr.scene.environment = HK.env(pr.r); pr.r.setClearColor(0, 0); } HK.syncAll(pr.scene); } pr.r.render(pr.scene, pr.cam);
     const out = document.createElement('canvas'); out.width = out.height = 256; out.getContext('2d').drawImage(pr.r.domElement, 0, 0);
     pr.scene.remove(c.root); disposeObj(c.root);
@@ -1535,8 +1554,8 @@ const R3D = (() => {
     tt.cam.position.set(Math.sin(a) * 3.3 - 1.1, 1.3, Math.cos(a) * 3.3); tt.cam.lookAt(-1.05, 1.12, 0);
     if (HK.ready) { if (!tt.scene.environment) tt.scene.environment = HK.env(tt.r); HK.syncAll(tt.scene); } POST(tt.r, tt.scene, tt.cam, .3);
   }
-  function titleDispose() { if (!tt.r) return; if (tt.m3) { MENU3D.dispose(); tt.m3 = false; } disposeObj(tt.scene); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
-  function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
+  function titleDispose() { if (!tt.r) return; if (tt.m3) { MENU3D.dispose(); tt.m3 = false; } disposeObj(tt.scene); POST.release(tt.r); tt.r.dispose(); tt.r.forceContextLoss?.(); tt.r = null; tt.c = null; }
+  function fightDispose() { if (!fx) return; sfx.stop(); try { window.FX && FX.dispose(); window.PHYS && PHYS.ready() && PHYS.reset(); window.IK && fx.chars.forEach(c => IK.reset(c)); } catch (e) { } disposeObj(fx.scene); POST.release(fx.r); fx.r.renderLists && fx.r.renderLists.dispose(); fx.r.dispose(); fx.r.forceContextLoss?.(); fx = null; }
 
   return { ok: true, walk: (i, n, c) => walk(i, n, c), canWalk: () => !!(fx && fx.tun), sfx, titleRender, titleDispose, gymInit, gymRender, gymLabels, heroRender, artRender, portrait, fightInit, fightRender, fightDispose, replaying, replayStop: rpEnd };
 })();

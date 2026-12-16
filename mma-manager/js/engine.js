@@ -430,7 +430,9 @@ function fightOffer(f, p, title) {
     if (!opp) return;
   } else {
     // semi-pro is a lottery: anyone from a raw debutant to a seasoned veteran can turn up
-    const sk = p.lvl === 'semipro' && R() < .8 ? rf(p.opp[0], p.opp[1] + 1) : clamp(ovr(f) + gauss() * 5, p.opp[0], p.opp[1]);
+    let sk = p.lvl === 'semipro' && R() < .8 ? rf(p.opp[0], p.opp[1] + 1) : ovr(f) + gauss() * 6;
+    // fighters who outgrow a circuit still meet a spread of opponents (not everyone pinned to the cap)
+    if (sk > p.opp[1]) sk = p.opp[1] + 3 - Math.abs(gauss()) * 8; if (sk < p.opp[0]) sk = p.opp[0] + Math.abs(gauss()) * 4; sk = clamp(sk, p.opp[0] - 2, p.opp[1] + 4);
     const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 17) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
     opp = genFighter({ age: oa, target: Math.round(sk), wc: f.wc });
     opp.level = p.lvl === 'bk' ? 'amateur' : p.lvl; const n = ri(0, 4) + p.tier * 2; const w = ri(Math.floor(n * .3), n);

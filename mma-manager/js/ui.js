@@ -49,6 +49,10 @@ const lvlName = l => ({ youth: 'Youth', amateur: 'Amateur', semipro: 'Semi-Pro',
 const col = v => v >= 80 ? '#e8c547' : v >= 65 ? '#4cc27a' : v >= 50 ? '#4aa3ff' : v >= 35 ? '#c98b2c' : '#d2453a';
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 const potStars = p => clamp(Math.round((p - 30) / 13), 1, 5);
+function oppOvrTxt(op) { // scouting fog: a stable per-opponent error of up to ±3 (±1 with a scouting office, exact at L2)
+  const lv = facLvl('scout'), o = ovr(op); if (lv >= 2) return String(o); let h = 0; for (const ch of String(op.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const e = lv >= 1 ? (h % 3) - 1 : (h % 7) - 3; return '~' + Math.max(1, o + e);
+}
 function potShown(v) { const s = facLvl('scout') + (G.coaches.head ? 1 : 0); const step = s >= 3 ? 1 : s >= 1 ? 5 : 10; return Math.round(v / step) * step; }
 const short = n => Math.abs(n) >= 10000 ? (n < 0 ? '-' : '') + cur() + (Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100000 ? 0 : 1) + 'k' : money(n);
 const rankTxt = f => { if (!f || !f.promo) return 'NR'; const r = rankOf(f.id, f.promo.id, f.wc); return r === 0 ? 'Champion' : r > 0 ? '#' + r : 'NR'; };
@@ -227,7 +231,7 @@ function vOffers() {
       const op = getF(o.opp);
       body = o.type === 'tourney' ? `<h3 style="color:${p.col}">${esc(p.n)}</h3><p>${esc(fname(f))} — youth grappling bracket in ${o.wkIn} weeks. Entry ${money(p.fee)}.</p>`
         : `<h3 style="color:${p.col}">${o.defense ? '<span class="otag t">Title defense</span>' : o.title ? '<span class="otag t">Title fight</span>' : ''}${o.rematch ? '<span class="otag r">Rematch</span>' : ''}${esc(p.n)}</h3>
-        <div class="ovs"><div class="oside">${fig(f, 46)}<div><b>${esc(fname(f))}</b><small>${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} · ${ovr(f)} OVR</small></div></div><span class="vsb">VS</span><div class="oside r"><div><b>${esc(fname(op))}</b><small>${rec(op.rec.pro.w + op.rec.pro.l ? op.rec.pro : allRec(op))} · ~${Math.round(ovr(op) / 5) * 5} OVR</small></div>${fig(op, 46)}</div></div>
+        <div class="ovs"><div class="oside">${fig(f, 46)}<div><b>${esc(fname(f))}</b><small>${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} · ${ovr(f)} OVR</small></div></div><span class="vsb">VS</span><div class="oside r"><div><b>${esc(fname(op))}</b><small>${rec(op.rec.pro.w + op.rec.pro.l ? op.rec.pro : allRec(op))} · ${oppOvrTxt(op)} OVR</small></div>${fig(op, 46)}</div></div>
         <div class="ometa"><span class="chip">${o.rounds} rounds</span><span class="chip">In ${o.wkIn} weeks</span><span class="chip">${age(op)}y · ${ft(op.h)} · ${op.reach}"</span><span class="chip ${o.show || o.win ? 'y' : ''}">${o.show || o.win ? `Purse ${money(o.show)} + ${money(o.win)}` : 'No purse (amateur)'}</span><span class="chip">Camp ${money(p.fee)}</span><span class="chip">Your cut ${f.contract.cut}%</span></div>`;
     }
     return `<div class="card">${body}<div class="row oact"><span class="mut sp oexp">Expires in ${o.exp}w</span>${!o.neg && o.type !== 'surgery' && o.type !== 'tourney' && (o.show || o.pay || o.stip) ? `<button class="sm" data-neg="${o.id}">Negotiate</button>` : ''}<button class="sm" data-decline="${o.id}">${o.type === 'surgery' ? 'Rehab' : 'Decline'}</button><button class="sm pri" data-accept="${o.id}">${o.type === 'surgery' ? 'Surgery' : 'Accept'}</button></div></div>`;
