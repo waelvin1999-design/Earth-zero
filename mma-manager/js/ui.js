@@ -755,7 +755,7 @@ function gymLabels() {
       gymLabels();
     } else {
       drawGym(gcv);
-      if (mode === 'home') { drawHero(hcv, f); if (artCv.isConnected) drawArt(artCv, f); }
+      if (mode === 'home') { if (hcv.width) { hcv.width = 0; } /* cartoon hero figure removed */ if (artCv.isConnected) drawArt(artCv, f); }
     }
   }
   requestAnimationFrame(loop);
