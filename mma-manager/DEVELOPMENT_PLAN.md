@@ -124,3 +124,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Corner panel: judge scorecards per round, HP/gas bars, sig/TD/KD comparison, coach read + recommended plan.
 - New pace "Go for broke" (+pow −def −gas); Recover scales with coaching staff (cq).
 - Next: awards/Hall of Fame (year-end), gloves remodel.
+
+### v4.0 — loop.js (anti-repetition)
+- Weekly agenda: pick up to 2 of 4 rotating actions (media day, rival sparring, sponsor meeting, recovery, film study, tryouts, community event, coaches clinic, team night).
+- "Skip to next event": auto-trains and fast-forwards up to 12 quiet weeks; stops on events, fights, fight next week, money drop, chapter.
+- Next: character lookdev (eyes → skin → hair → faces), fight-night cards.

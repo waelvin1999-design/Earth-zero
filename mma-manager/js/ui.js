@@ -158,7 +158,7 @@ function drawPortraits(root) { root.querySelectorAll('canvas[data-fig]').forEach
 function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
 const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="${s * 2}" style="width:${s}px;height:${s}px"></canvas>`;
 // shared helpers for other modules (profile.js etc.) — ui.js consts are block-scoped, so expose them here
-window.UIH = { esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
+window.UIH = { busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
 
 function statusChips(f) {
   let h = `<span class="chip">${lvlName(f.level)}</span>`;
@@ -385,13 +385,14 @@ $('#gymc').addEventListener('pointerup', e => {
   const h = gym.hits.find(h => x >= h.x - 10 && x <= h.x + h.w + 10 && y >= h.y && y <= h.y + h.h);
   if (h) { selF = h.id; openSheet('fighter'); }
 });
-function nextWeek(force) {
+function nextWeek(force, noAg) {
   if (fightQueue.length || fightOn || G.over) return;
   if (G.picks) return showPicker();
   const u = untrained();
   if (u.length && !force) { modal(`<h2>Skip training?</h2><p>${u.map(f => esc(f.last)).join(', ')} ${u.length > 1 ? "haven't" : "hasn't"} trained this week. Untrained fighters only rest — no skill gains, and they lose a little sharpness.</p><div class="row"><button id="cno">Go to training</button><span class="sp"></span><button id="tall">Train all & advance</button><button class="pri" id="cyes">Advance anyway</button></div>`);
     $('#cno').onclick = () => { closeModal(); openSheet('train'); }; $('#cyes').onclick = () => { closeModal(); nextWeek(true); };
     $('#tall').onclick = () => { for (const f of u) trainNow(f); closeModal(); nextWeek(true); }; return; }
+  if (!noAg && window.LOOP && G._agT !== G.t) { G._agT = G.t; return LOOP.agendaModal(() => nextWeek(true, true)); }
   const due = advanceWeek();
   fightQueue = due.slice();
   render();

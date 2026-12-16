@@ -147,3 +147,11 @@
 .sg-in p{font-size:13px;opacity:.85;margin:0 auto 12px;max-width:470px;line-height:1.45}.sg-in ul{list-style:none;padding:0;margin:0 auto 14px;max-width:380px;text-align:left}
 .sg-in li{display:flex;gap:9px;align-items:center;padding:6px 10px;margin:4px 0;border-radius:9px;background:rgba(255,255,255,.05);font-size:12.5px}.sg-in li i{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;font-style:normal;font-size:11px}
 .sg-in li.ok i{background:#3fae6b;border-color:#3fae6b}.sg-in li.ok{opacity:.75}.sg-card.done h1{background:linear-gradient(180deg,#fff3c4,#e8c547);-webkit-background-clip:text}
+/* ---- loop.js: weekly agenda + skip ahead ---- */
+.ag-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ag{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#fff}
+.ag .ag-i{grid-row:span 2;font-size:24px;align-self:center}.ag b{font:800 15px var(--cond,inherit);letter-spacing:.03em;text-transform:uppercase}.ag small{color:rgba(255,255,255,.6);font-size:12px;line-height:1.3}
+.ag.on{background:rgba(255,106,46,.18);border-color:#ff6a2e;box-shadow:0 0 0 1px #ff6a2e inset}
+.skipah{display:block;width:100%;margin-top:6px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;font:700 12px var(--cond,inherit);letter-spacing:.08em;text-transform:uppercase}
+#advbox{overflow:visible}
+#advbox .skipah{position:absolute;right:0;bottom:calc(100% + 6px);width:auto;margin:0;padding:6px 12px;background:rgba(20,18,20,.85);backdrop-filter:blur(6px)}
