@@ -110,8 +110,8 @@ const FX = (() => {
     }
     if (kind === 'body') ring(0, x, y, z, .35 + .35 * p, .32, .9, .85, .75, .45 + .4 * p); // ripple through the torso
     if (kind === 'ground') { ring(2, x, S.y + .02, z, .7 + .5 * p, .5, .5, .45, .38, .5); }
-    if (big) { ring(0, x, y, z, .5 + .45 * p, .3, 1, .88, .62, .9); ring(1, x, y, z, .45 + .35 * p, .16, 2.4, 2.15, 1.8, 1.2); }
-    else if (kind !== 'body') ring(0, x, y, z, .22 + .2 * p, .2, 1, 1, 1, .45);
+    if (big) { ring(0, x, y, z, .3 + .25 * p, .22, 1, .85, .6, .45); ring(1, x, y, z, .08 + .06 * p, .05, 1.2, 1.1, .95, .5); } // brief hot core: contact stays readable
+    else if (kind !== 'body') ring(0, x, y, z, .14 + .12 * p, .16, 1, .95, .85, .2);
     shake(big ? .28 * p : .08 * p);
   }
   // blood droplets from a cut (amt 0..1); they leave small spots where they land on the canvas

@@ -142,7 +142,7 @@ const IK = (() => {
   function target(oc, ost, zone, out) {
     if (zone === 'head') out.copy(ost.headOff).applyMatrix4(ost.head.matrixWorld);
     else if (zone === 'body') wp(ost.spine, out).lerp(wp(ost.chest, vP), .35);
-    else wp(ost.oppLeg[0], out).lerp(wp(ost.oppLeg[1], vP), .65);
+    else wp(ost.oppLeg[0], out).lerp(wp(ost.oppLeg[1], vP), .5); // mid-thigh
     return RAD[zone];
   }
   function reach(c, st, oc, ost, name, dt, o) {
@@ -170,7 +170,7 @@ const IK = (() => {
       } else {
         wp(f.b1, vA); vE.copy(kk.end).applyMatrix4(f.b2.matrixWorld);
         vU.subVectors(vT, vA).normalize(); vT.addScaledVector(vU, -rad);
-        v1.subVectors(vE, vA).normalize(); const w = st.sw * sstep(-.1, .5, v1.dot(vU));
+        v1.subVectors(vE, vA).normalize(); const w = o.w != null ? st.sw : st.sw * sstep(-.1, .5, v1.dot(vU)); // choreographed kicks: trust the caller's timing
         vT.lerp(vE, 1 - w); solve2(f.b1, f.b2, kk.end, vT, null);
         st.gap = v1.copy(kk.end).applyMatrix4(f.b2.matrixWorld).distanceTo(vG) - r0 - .045;
       }

@@ -186,11 +186,11 @@ const R3D = (() => {
     cross: P(GD, { rS: [-1.55, 0, .08], rE: [-.08, 0, 0], sp: [.22, 0, 0], ch: [0, .85, 0], rK: [.15, 0, 0] }),
     hook: P(GD, { lS: [-1.25, 0, 1.15], lE: [-1.5, 0, 0], ch: [0, -.25, 0], sp: [.15, 0, 0] }),
     upper: P(GD, { rS: [-.85, 0, .25], rE: [-2.5, 0, 0], ch: [0, .75, 0], sp: [.05, 0, 0], h: .9 }),
-    head: P(GD, { rH: [-1.9, 0, .7], rK: [.15, 0, 0], lH: [.05, 0, .05], lK: [.1, 0, 0], sp: [-.35, 0, 0], ry: -.9, h: .95 }),
+    head: P(GD, { rH: [-1.9, 0, .7], rK: [.15, 0, 0], lH: [.05, 0, .05], lK: [.1, 0, 0], sp: [-.42, 0, 0], ry: -.9, h: 1.03 }),
     leg: P(GD, { rH: [-.9, 0, .55], rK: [.25, 0, 0], lK: [.15, 0, 0], sp: [-.12, 0, 0], ry: -.8 }),
     body: P(GD, { rH: [-1.45, 0, .65], rK: [.2, 0, 0], lK: [.12, 0, 0], sp: [-.25, 0, 0], ry: -.85 }),
     sbk: P(GD, { rH: [1.25, 0, .05], rK: [.1, 0, 0], lK: [.2, 0, 0], lH: [-.15, 0, 0], sp: [.5, 0, 0], ch: [.1, 0, 0], hd: [-.5, 0, 0], ry: 3.0, h: .96 }),
-    shk: P(GD, { rH: [-1.75, 0, 1.15], rK: [.05, 0, 0], lK: [.15, 0, 0], sp: [-.4, 0, 0], ry: 2.5, h: .95 }),
+    shk: P(GD, { rH: [-1.75, 0, 1.15], rK: [.05, 0, 0], lK: [.15, 0, 0], sp: [-.45, 0, 0], ry: 2.5, h: 1.02 }),
     sbf: P(GD, { rS: [-.25, 0, 1.55], rE: [-.08, 0, 0], lS: [-1.1, 0, .3], lE: [-1.6, 0, 0], sp: [.12, 0, 0], ry: 2.7 }),
     knee: P(GD, { rH: [-1.7, 0, .1], rK: [2.2, 0, 0], lS: [-1.5, 0, .1], lE: [-.7, 0, 0], rS: [-1.5, 0, .1], rE: [-.7, 0, 0], sp: [.3, 0, 0], ry: -.2 }),
     hit: P(GD, { sp: [-.35, 0, .1], hd: [-.45, .3, .15], lS: [-.35, 0, .35], lE: [-1.6, 0, 0], rS: [-.25, 0, .4], rE: [-1.5, 0, 0] }),
@@ -1187,13 +1187,13 @@ const R3D = (() => {
   const SK3 = { jab: [.1, 0, .06], cross: [.12, 0, .07], hook: [.13, 0, .07], upper: [.13, 0, .07], sbf: [.16, 0, .07], head: [.21, .1, .08, 'headC'], shk: [.24, .1, .08],
     body: [.19, .09, .08, 'bodyC'], sbk: [.22, .08, .08], leg: [.16, .075, .07, 'legC'], knee: [.15, .07, .08, 'kneeC'] };
   // root-to-root distance at contact for a 1.8 m fighter (calibrated so the limb lands at ~93% extension and IK closes the rest)
-  const GAP3 = { jab: .9, cross: .88, hook: .7, upper: .62, sbf: .8, head: 1.05, shk: 1.0, body: 1.0, sbk: .95, leg: .95, knee: .5 };
+  const GAP3 = { jab: .84, cross: .82, hook: .7, upper: .62, sbf: .78, head: .8, shk: .8, body: .84, sbk: .82, leg: .84, knee: .53 };
   const LEFT = { jab: 1, hook: 1 }; // lead-hand strikes (others: rear hand / right leg)
   // hit reactions: damped springs (stiffness, damping) and per-strike impulses (rad/s, m/s); y/z channels mirror with the striking side
   const RCH = ['hx', 'hy', 'hz', 'cx', 'cy', 'by', 'bx', 'kb'];
   const RK = { hx: [260, 13], hy: [220, 12], hz: [240, 12], cx: [150, 11], cy: [150, 11], by: [110, 12], bx: [26, 9], kb: [100, 9] };
-  const RIMP = { jab: { hx: -7, hy: 2.5, bx: .3 }, cross: { hx: -10, hy: 5, hz: -2, cy: 2, bx: .5 }, hook: { hy: 13, hz: -7, hx: -2, cy: 4, bx: .35 }, upper: { hx: -16, cx: -3, by: .5, bx: .3 },
-    sbf: { hy: 12, hz: -6, hx: -3, cy: 3, bx: .4 }, head: { hz: -12, hy: 10, hx: -3, cy: 5, cx: -1, bx: .6 }, shk: { hz: -12, hy: 11, hx: -3, cy: 5, bx: .7 },
+  const RIMP = { jab: { hx: -4.5, hy: 2, bx: .3 }, cross: { hx: -6, hy: 4, hz: -1.5, cy: 2, bx: .5 }, hook: { hy: 9, hz: -5, hx: -1.5, cy: 3.5, bx: .35 }, upper: { hx: -9, cx: -2.5, by: .5, bx: .3 },
+    sbf: { hy: 8.5, hz: -4.5, hx: -2, cy: 3, bx: .4 }, head: { hz: -9, hy: 7, hx: -2, cy: 4.5, cx: -1, bx: .6 }, shk: { hz: -9, hy: 8, hx: -2, cy: 4.5, bx: .7 },
     body: { cx: 9, cy: 3, by: -1, hx: 5, bx: .5 }, sbk: { cx: 11, by: -1.2, hx: 6, bx: .9 }, knee: { cx: 11, by: -.4, hx: 6, bx: .3 }, leg: { kb: 11, by: -1.1, cy: -2, bx: .15 }, gnp: { hx: -8 } };
   const mkSpring = () => ({ x: Object.fromEntries(RCH.map(k => [k, 0])), v: Object.fromEntries(RCH.map(k => [k, 0])), dir: 1, e: 0 });
   function springStep(r, dt) {
@@ -1289,8 +1289,8 @@ const R3D = (() => {
         FX.impact(pos, sdir, pw, h.zone, live);
         if ((h.big || h.ko) && h.zone === 'head' && R() < (fx.kind === 'bk' ? .9 : .55)) FX.blood(pos, h.ko ? .9 : .5, sdir, live);
         const kd = live && !h.ko && fx.sk3 && fx.sk3.kd && fx.sk3.a === h.a;
-        if (live && (h.ko || kd)) { if (h.ko) FX.flash(.45); try { if (window.PHYS && PHYS.ready() && PHYS.ragdoll(dc, { x: dir, y: .15, z: sd * .15 }, h.ko ? 1.2 : .8, { now: fx.rt }) && kd) fx.kdR[h.d] = true; } catch (e) { } }
-        fx.flash.position.copy(pos); fx.flash.intensity = h.big ? 9 : 4; sfx.hit(h.zone, pw); if (h.big) sfx.crowd(.9); fx.hype = Math.max(fx.hype || 0, h.ko ? 3 : h.big ? 1.4 : .5);
+        if (live && (h.ko || kd)) { if (h.ko) FX.flash(.25); try { if (window.PHYS && PHYS.ready() && PHYS.ragdoll(dc, { x: dir, y: .15, z: sd * .15 }, h.ko ? 1.2 : .8, { now: fx.rt }) && kd) fx.kdR[h.d] = true; } catch (e) { } }
+        fx.flash.position.copy(pos); fx.flash.intensity = h.big ? 2.2 : 1; sfx.hit(h.zone, pw); if (h.big) sfx.crowd(.9); fx.hype = Math.max(fx.hype || 0, h.ko ? 3 : h.big ? 1.4 : .5);
         return;
       }
       const add = (geo, color, p, s, vel, life, o = {}) => { const m = mesh(geo, new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, ...o }), [p.x, p.y, p.z], [s, s, s], fx.scene, false); fx.parts.push({ m, v: vel, life, max: life, ...o.p }); return m; };
@@ -1322,25 +1322,55 @@ const R3D = (() => {
     fx.t += dt; const t = fx.t;
     fx.rt += rdt;
     let ground = false;
+    // new strike from the event layer: start its 3D choreography (chamber -> extension -> contact -> retraction)
+    if (v.sk3 && v.sk3 !== fx.sk3) { const k = v.sk3; fx.sk3 = k; const ac = fx.chars[k.a], dc = fx.chars[1 - k.a];
+      if (SK3[k.kind] && !fx.walk && !v.intro) { const hb = hkBone(dc, 'head'), hp = new T.Vector3(); if (hb) { hp.setFromMatrixPosition(hb.matrixWorld); hp.y += .1 * (dc.root.scale.y || 1); } else dc.hd.getWorldPosition(hp);
+        fx.sk[k.a] = { ...k, t: 0, hit: false, x0: ac.root.position.x, sc: ac.s || 1, goal: null, blkd: false, hp }; } }
+    // 3D spacing: keep the TV distance compact (fighters ~1.6 m apart instead of 2 m when circling)
+    const bx = [(v.x[0] - 450) / 70, (v.x[1] - 450) / 70];
+    for (let i = 0; i < 2; i++) v.x[i] += (v.tx[i] - v.x[i]) * Math.min(1, dt * 9);
+    bx[0] = (v.x[0] - 450) / 70; bx[1] = (v.x[1] - 450) / 70;
+    if (!fx.walk && !v.intro) { const m = (bx[0] + bx[1]) / 2, hd = (bx[1] - bx[0]) / 2, ad = Math.abs(hd); if (ad > .6) { const nd = (.6 + (ad - .6) * .55) * Math.sign(hd); bx[0] = m - nd; bx[1] = m + nd; } }
     for (let i = 0; i < 2; i++) {
-      v.x[i] += (v.tx[i] - v.x[i]) * Math.min(1, dt * 9);
       if (fx.walk && (i === fx.walk.who || !fx.wd[i])) continue;
       const name = PNAME.get(v.tp[i]) || 'guard'; if (['bottom', 'top', 'gnpUp', 'gnpDn', 'subTop', 'ko'].includes(name)) ground = true;
       const c = fx.chars[i];
-      c.root.position.set((v.x[i] - 450) / 70, 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
-      { const sp = name === 'sbk' || name === 'shk' || name === 'sbf'; if (c.cur && c.wasSpin && !sp) c.cur.ry -= 2 * PI; c.wasSpin = sp; } // spins carry on round instead of unwinding
-      applyPose(c, POSE3[name] || GD, Math.min(1, dt * (c.wasSpin ? 16 : 13)));
-      if (window.FX && FX.active && !fx.rp && !v.intro) FX.feet(i, c.root.position.x, c.root.position.z);
-      if (name === 'guard') { c.J.body.position.y += Math.sin(t * 6 + i * 2) * .012; c.J.body.rotation.y += Math.sin(t * 2.1 + i) * .05; }
-      const rc = fx.react[i];
-      if (rc) {
-        rc.t += dt; const k = rc.amp * Math.exp(-rc.t * 5.5) * Math.min(1, rc.t / .035);
-        if (k < .01 && rc.t > .2) fx.react[i] = null;
-        else if (rc.zone === 'head' || rc.zone === 'ground') { c.J.head.rotation.x -= .75 * k; c.J.head.rotation.z += .35 * k * rc.dir; c.J.chest.rotation.x -= .22 * k; c.J.chest.rotation.y += .25 * k * rc.dir; }
-        else if (rc.zone === 'body') { c.J.chest.rotation.x += .55 * k; c.J.spine.rotation.x += .3 * k; c.J.head.rotation.x += .2 * k; c.J.body.position.y -= .05 * k; }
-        else { c.J.body.position.y -= .1 * k; c.J.lK.rotation.x += .7 * k; c.J.body.rotation.z += .12 * k * rc.dir; }
-        if (rc.zone !== 'ground') c.root.position.x += rc.dir * .1 * k;
+      let disp = name, rate = 13, ikn = name, ikw = null, ikt = null, ikr = 0;
+      const sk = fx.sk[i], so = fx.sk[1 - i];
+      if (sk && (name !== sk.kind || fx.rp)) fx.sk[i] = null;
+      else if (sk) {
+        sk.t += dt; const S = SK3[sk.kind], tH = S[0] + S[2]; ikn = sk.kind;
+        if (S[3] && sk.t < S[1]) { disp = S[3]; rate = 22; }
+        else if (sk.t < tH) { disp = sk.kind; rate = 26; }
+        else if (S[3] && sk.t < tH + .12) { disp = S[3]; rate = 18; }
+        else { disp = 'guard'; rate = 12; ikn = 'guard'; }
+        ikw = sstep3(S[1] + (S[0] - S[1]) * .3, S[0], sk.t) * (1 - sstep3(tH, tH + .09, sk.t));
+        if (!sk.land) { const dc = fx.chars[1 - i];
+          if (sk.blk) { const a = hkBone(dc, 'hand_l'), b = hkBone(dc, 'hand_r'); if (a && b) { const pa = fx.ikT[i].setFromMatrixPosition(a.matrixWorld), pb = new T.Vector3().setFromMatrixPosition(b.matrixWorld); if (Math.abs(pb.y - sk.hp.y) < Math.abs(pa.y - sk.hp.y)) pa.copy(pb); ikt = pa; ikr = .05; } }
+          else { ikt = fx.ikT[i].copy(sk.hp); ikr = .02; } // slipped: punch goes through where the head was
+          if (sk.blk && !sk.blkd && sk.t >= S[0]) { sk.blkd = true; const sp = fx.spr[1 - i]; sp.dir = v.fc[i]; sp.v.hx -= 3; sp.v.bx += .25; sp.v.cx -= 1.5;
+            if (window.FX && FX.active && ikt) FX.impact(ikt, v.fc[i], .25, 'leg', true); } }
+        if (sk.land && (sk.kind === 'head' || sk.kind === 'shk')) { const hb = hkBone(fx.chars[1 - i], 'head'); if (hb) { ikt = fx.ikT[i].setFromMatrixPosition(hb.matrixWorld); ikt.y += .04; ikr = .09; } } // head kicks land on the jaw/temple
+        // step in so the limb meets the target at ~full extension; freeze the spot at contact
+        if (!sk.hit && sk.t <= S[0]) sk.goal = bx[1 - i] - v.fc[i] * GAP3[sk.kind] * sk.sc;
+        if (sk.goal != null) fx.ox[i] = sk.x0 + (sk.goal - sk.x0) * sstep3(0, S[0] * .9, sk.t) - bx[i];
       }
+      if (!fx.sk[i]) fx.ox[i] *= Math.exp(-dt * 5);
+      if (so && !so.land && name !== 'ko' && so.t > SK3[so.kind][0] * .25 && so.t < SK3[so.kind][0] + .3) { disp = so.blk ? 'block' : 'slip'; rate = 18; }
+      if ((fx.pend && fx.pend.h.d === i) || (v.hit3 && v.hit3.d === i && fx.sk[v.hit3.a] && !fx.sk[v.hit3.a].hit)) disp = fx.disp[i]; // brace until the shot actually lands
+      if (fx.kdR[i] && name !== 'ko') { fx.kdR[i] = false; try { PHYS.recover(c, 800, { wait: .2 }); } catch (e) { } }
+      fx.disp[i] = disp; const iv = fx.ikv; iv.tp[i] = ikn; iv.ikw[i] = ikw; iv.ikt[i] = ikt; iv.ikr[i] = ikr;
+      c.root.position.set(bx[i] + fx.ox[i], 0, 0); c.root.rotation.y = v.fc[i] > 0 ? PI / 2 : -PI / 2;
+      { const sp = disp === 'sbk' || disp === 'shk' || disp === 'sbf'; if (c.cur && c.wasSpin && !sp) c.cur.ry -= 2 * PI; c.wasSpin = sp; } // spins carry on round instead of unwinding
+      applyPose(c, POSE3[disp] || GD, Math.min(1, dt * (c.wasSpin ? 16 : rate)));
+      if (window.FX && FX.active && !fx.rp && !v.intro) FX.feet(i, c.root.position.x, c.root.position.z);
+      if (disp === 'guard') { c.J.body.position.y += Math.sin(t * 6 + i * 2) * .012; c.J.body.rotation.y += Math.sin(t * 2.1 + i) * .05; }
+      // spring hit reactions: head snap, torso fold, knee buckle, stumble
+      const r = fx.spr[i];
+      if (!fx.rp) { springStep(r, dt); if (r.e > 1e-4) { const x = r.x, J = c.J;
+        J.head.rotation.x += x.hx; J.head.rotation.y += x.hy; J.head.rotation.z += x.hz; J.chest.rotation.x += x.cx; J.chest.rotation.y += x.cy; J.spine.rotation.x += x.cx * .5;
+        J.body.position.y += x.by * .12 - Math.max(0, x.kb) * .05; J.lK.rotation.x += x.kb; J.lH.rotation.x -= x.kb * .45; J.body.rotation.z += x.kb * .08 * r.dir;
+        if (name !== 'ko') c.root.position.x += r.dir * x.bx; } }
     }
     if (fx.walk) walkStep(v, rdt);
     if (fx.ph) { fx.ph.uniforms.t.value = fx.t; fx.ph.uniforms.on.value = fx.walk ? 1 : .22; }
@@ -1369,8 +1399,11 @@ const R3D = (() => {
       for (let k = i0 + 1; k <= rp.i; k++) if (rp.fr[k].h) hitFx(rp.fr[k].h, false);
       if (rp.pt >= rp.t1) rpEnd();
     }
-    if (v.hit3 && !fx.rp) { const h = v.hit3; v.hit3 = null; fx.lastHit = h; hitFx(h, true); }
-    else if (fx.rp) v.hit3 = null;
+    const fire = h => { const sk = fx.sk[h.a]; if (sk) sk.hit = true; fx.lastHit = h; hitFx(h, true); };
+    if (v.hit3 && !fx.rp) { const h = v.hit3, sk = fx.sk[h.a]; v.hit3 = null;
+      if (sk && sk.land && !sk.hit && sk.t < SK3[sk.kind][0]) fx.pend = { h, w: 0 }; else fire(h); } // contact is deferred to the impact frame
+    else if (fx.rp) { v.hit3 = null; fx.pend = null; }
+    if (fx.pend) { const p = fx.pend, sk = fx.sk[p.h.a]; p.w += dt; if (!sk || sk.t >= SK3[sk.kind][0] || p.w > .2) { fx.pend = null; fire(p.h); } }
     if (!fx.rp) { fx.rec.push({ t: fx.rt, s: snap(), h: fx.lastHit || null }); fx.lastHit = null; while (fx.rec.length && fx.rec[0].t < fx.rt - 4.5) fx.rec.shift(); }
     { const sw = Math.min(1, .12 + fx.rt / 160); fx.chars.forEach((c, i) => HK.wear(c, sw, fx.dmg[i])); }
     fx.flash.intensity = Math.max(0, fx.flash.intensity - dt * 70);
@@ -1405,6 +1438,7 @@ const R3D = (() => {
     // crowd camera flashes
     for (const fl of fx.flashes) { if (fl.material.opacity > 0) fl.material.opacity -= dt * 6; else if (R() < .01) { const p = pick(fx.per); fl.position.set(p[0], p[1] + 1.1, p[2]); fl.material.opacity = 1; } }
     // TV camera
+    fx.cam.position.sub(fx.cpo); fx.cpo.set(0, 0, 0);
     const mid = ((v.x[0] + v.x[1]) / 2 - 450) / 70;
     fx.ang += (Math.sin(t * .12) * .45 - fx.ang) * dt;
     const ko = v.tp.some(p => p === POSES.ko);
@@ -1432,8 +1466,10 @@ const R3D = (() => {
     } else {
       if (fx.cut) { fx.cam.position.copy(want); fx.cut = false; } else fx.cam.position.lerp(want, Math.min(1, rdt * 2.5));
     }
-    fx.cam.fov = (fx.rp ? 34 : fx.shot === 'wide' && !v.intro && !fx.walk ? 50 : 40) - fx.kick * 5; fx.cam.updateProjectionMatrix();
-    if (!v.intro && !fx.rp) fx.cam.lookAt(mid + sh, SH[2], 0);
+    fx.cam.fov = (fx.rp ? 34 : fx.shot === 'wide' && !v.intro && !fx.walk ? 50 : 40) - fx.kick * 6; fx.cam.updateProjectionMatrix();
+    if (fx.kickP && fx.kick > .02 && !v.intro && !fx.rp && !fx.walk) { fx.cpo.subVectors(fx.kickP, fx.cam.position).multiplyScalar(Math.min(.16, fx.kick * .11)); fx.cam.position.add(fx.cpo); }
+    if (fx.dbgCam && !v.intro) { const m = (fx.chars[0].root.position.x + fx.chars[1].root.position.x) / 2; fx.cam.position.set(m + fx.dbgCam.x, fx.dbgCam.y, fx.dbgCam.z); fx.cam.fov = fx.dbgCam.fov; fx.cam.updateProjectionMatrix(); fx.cam.lookAt(m, fx.dbgCam.ly, 0); fx.cpo.set(0, 0, 0); }
+    if (!v.intro && !fx.rp && !fx.dbgCam) fx.cam.lookAt(mid + sh, SH[2], 0);
     // celebration: confetti + belt
     if (v.celebrate && !fx.celeb) {
       fx.celeb = true; const w = fx.chars[v.celebrate.w];
@@ -1446,7 +1482,11 @@ const R3D = (() => {
       sfx.roar(); fx.hype = 3;
     }
     if (HK.ready) { if (!fx.scene.environment) fx.scene.environment = HK.env(fx.r); HK.syncAll(fx.scene);
-      try { if (window.IK && IK.enabled) IK.apply(fx.chars[0], fx.chars[1], fx.walk || v.intro || fx.rp ? null : v, dt); } catch (e) { }
+      try { if (window.IK && IK.enabled) IK.apply(fx.chars[0], fx.chars[1], fx.walk || v.intro || fx.rp ? null : fx.ikv, dt); } catch (e) { }
+      // face squash + cheek ripple on head contact (short head-bone scale wobble, frozen during hit-stop)
+      for (let i = 0; i < 2; i++) { const q = fx.sq[i], hb = q && hkBone(fx.chars[i], 'head'); if (!q) continue; if (!hb) { fx.sq[i] = null; continue; }
+        q.t += dt; const a = q.a * .11 * Math.exp(-q.t * 14) * Math.cos(q.t * 52) * Math.min(1, q.t / .012);
+        if (q.t > .4) { hb.scale.set(1, 1, 1); fx.sq[i] = null; } else if (q.lat) hb.scale.set(1 - a, 1 + a * .35, 1 + a * .45); else hb.scale.set(1 + a * .45, 1 + a * .3, 1 - a); }
       try { if (window.PHYS && PHYS.ready()) { if (fx.rp) PHYS.show(fx.rp.pt); else PHYS.step(dt, fx.rt); } } catch (e) { } }
     if (window.FX && FX.active) FX.update(dt, fx.cam, rdt);
     if (!fx.noDraw) POST(fx.r, fx.scene, fx.cam, .45);
