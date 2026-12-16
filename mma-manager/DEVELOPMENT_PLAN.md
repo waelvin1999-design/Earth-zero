@@ -179,3 +179,12 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Home backdrop: drawBackdrop() arena atmosphere replaces blurred 2D gym (gym view unchanged).
 - v4.12: +420 faces (img/faces2.jpg), 780 total (L282 M311 D187, blond 43, red 35); FACES_META.files multi-atlas.
 - v4.13: FACES_META.eth (W282 B187 A171 X140) hand-tagged; bust.js ethOf(country, tone) -> faceOf passes eth+hair, eth, tone+hair, tone. look.fv=2 forces one-time reassignment of old faces.
+
+## v4.14 — balance pass + exit fixes
+- Training +30% and less tied to gym room; wins under 32 can raise potential.
+- Faster promotion (am→semi 2 wins; semi→pro 1 semi win or 5 am wins); amateur opponents scale with win streak.
+- Ranking climb scales with streak/finish; title shots from #2 (2-streak) or #3–4 (4-streak).
+- Sponsor payouts nerfed; cash-runway and gym-full warnings.
+- Tourney place guard + NaN sanitizer on advanceWeek (repairs old saves).
+- Fight result panel above commentary (z 12); modal last buttons sticky; compact awards grid.
+- Sim (10 yrs, 2 runs): no NaN, 1 belt each, first pro wk 98–135, no bankruptcy; late-game cash still high (£370–500k) — next tuning target.

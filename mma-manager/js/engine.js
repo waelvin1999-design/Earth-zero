@@ -202,10 +202,10 @@ function trainWeek(f) {
   const wtrait = { wrestler: 'wre', bjj: 'grp' };
   for (const [k] of ATTRS) {
     const w = fo.w[k] || 0; if (!w) continue;
-    let g = 0.34 * w * mul * facMul(k) * ttTrainMul(f, k);
+    let g = 0.44 * w * mul * facMul(k) * ttTrainMul(f, k);
     if (wtrait.wrestler === k && has(f, 'wrestler') || wtrait.bjj === k && has(f, 'bjj')) g *= 1.2;
     const room = (f.pot[k] - f.a[k]);
-    g *= clamp(room / 18, 0, 1);
+    g *= clamp(room / 11, 0, 1);
     if (ag < 16 && (k === 'pow' || k === 'chn')) g *= .4; // kids don't build power fast
     f.a[k] = Math.min(f.pot[k], f.a[k] + g * rf(.6, 1.4));
   }
@@ -260,6 +260,10 @@ const rent = () => gymSize().rent;
 
 function advanceWeek() {
   if (G.over) return [];
+  // repair any non-numeric values (old saves hit a youth-tournament bug that produced NaN morale)
+  const fix = (o, k, d) => { if (typeof o[k] !== 'number' || !isFinite(o[k])) o[k] = d; };
+  fix(G, 'money', 0); fix(G, 'rep', 5); fix(G, 'members', 30);
+  for (const f of G.fighters) { fix(f, 'morale', 60); fix(f, 'fatigue', 20); fix(f, 'hype', 0); fix(f, 'wear', 0); for (const [k] of ATTRS) { fix(f.pot, k, 50); fix(f.a, k, Math.min(40, f.pot[k])); } }
   G.t++;
   G.weekFin = { members: 0, purses: 0, sponsors: 0, rent: 0, upkeep: 0, staff: 0, stipends: 0, diets: 0, medical: 0, fights: 0, loan: 0, signing: 0, other: 0 };
   const F = G.weekFin;
@@ -274,6 +278,9 @@ function advanceWeek() {
   sponsorWeek(F);
   if (G.loan) { F.loan = -G.loan.pay; G.loan.left--; if (G.loan.left <= 0) { log('Bank loan fully repaid.', 'good'); G.loan = null; } }
   G.money += F.members + F.rent + F.upkeep + F.staff + F.stipends + F.diets + F.sponsors + F.loan;
+  { const net = F.members + F.rent + F.upkeep + F.staff + F.stipends + F.diets + F.sponsors + F.loan;
+    if (net < 0 && G.money < -net * 12 && G.t - (G._warnCash || -99) >= 8) { G._warnCash = G.t; log(`⚠️ Cash warning: you're losing ${money(-net)}/wk in running costs and have about ${Math.max(0, Math.floor(G.money / -net))} weeks left. Raise fees, cut staff or get fighters booked.`, 'bad'); }
+    if (G.members >= memberCap() * .95 && memberTarget() > memberCap() && G.t - (G._warnCap || -99) >= 26) { G._warnCap = G.t; log(`🏗️ The gym is full (${G.members}/${memberCap()} members) and people are being turned away. A bigger space would bring in more money.`, 'info'); } }
 
   // fighters
   for (const f of [...G.fighters]) {
@@ -431,6 +438,7 @@ function fightOffer(f, p, title) {
   } else {
     // semi-pro is a lottery: anyone from a raw debutant to a seasoned veteran can turn up
     let sk = p.lvl === 'semipro' && R() < .8 ? rf(p.opp[0], p.opp[1] + 1) : ovr(f) + gauss() * 6;
+    if (p.lvl === 'amateur' || p.lvl === 'semipro') { let st = 0; for (const h of f.hist || []) { if (h.res === 'W') st++; else if (h.res === 'L' || h.res === 'D') break; } sk += Math.min(9, st * 2); } // matchmakers test unbeaten fighters
     // fighters who outgrow a circuit still meet a spread of opponents (not everyone pinned to the cap)
     if (sk > p.opp[1]) sk = p.opp[1] + 3 - Math.abs(gauss()) * 8; if (sk < p.opp[0]) sk = p.opp[0] + Math.abs(gauss()) * 4; sk = clamp(sk, p.opp[0] - 2, p.opp[1] + 4);
     const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 17) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
@@ -486,8 +494,8 @@ function declineOffer(oid) {
 // level progression
 function canPromote(f) {
   const ag = age(f);
-  if (f.level === 'amateur') return ag >= 18 && f.rec.am.w >= 3 ? { to: 'semipro' } : { no: ag < 18 ? 'Must be 18' : 'Need 3 amateur wins' };
-  if (f.level === 'semipro') return ag >= 18 && (f.rec.semi.w >= 2 || amW(f) >= 7) ? { to: 'pro' } : { no: 'Need 2 semi-pro wins' };
+  if (f.level === 'amateur') return ag >= 18 && f.rec.am.w >= 2 ? { to: 'semipro' } : { no: ag < 18 ? 'Must be 18' : 'Need 2 amateur wins' };
+  if (f.level === 'semipro') return ag >= 18 && (f.rec.semi.w >= 1 || amW(f) >= 5) ? { to: 'pro' } : { no: 'Need 1 semi-pro win' };
   return { no: f.level === 'youth' ? 'Youth (under 16)' : 'Already pro' };
 }
 function promote(f) {
@@ -506,7 +514,7 @@ function applyResult(f, res) {
   let summary = '';
   if (fi.type === 'tourney') {
     // youth tournament: multiple matches, res.place
-    const place = res.place;
+    const place = [1, 2, 3, 4].includes(res.place) ? res.place : res.winner === 0 ? 1 : 4; // guard: a bad place made morale NaN, which spread to stats and cash
     G.rep += [0, .8, .4, .2, 0][place] || 0;
     f.morale = clamp(f.morale + [0, 15, 8, 2, -5][place], 0, 100);
     f.hype += place === 1 ? 2 : 0;
@@ -542,7 +550,7 @@ function applyResult(f, res) {
     const mi = L.indexOf(f.id), oi = L.indexOf(opp.id);
     if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(oi, 0, f.id); }
     else if (!win && !draw && mi >= 0) { L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + 2), 0, f.id); }
-    else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - 2), 0, f.id); }
+    else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - (2 + Math.min(4, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0))), 0, f.id); } // streaks and finishes climb faster
     if (fi.title && !win && !draw && fi.defense) { const oi2 = L.indexOf(opp.id); if (oi2 > 0) { L.splice(oi2, 1); L.unshift(opp.id); } }
     if (fi.title && win && L[0] !== f.id || fi.title && win && !fi.defense) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
     f.promo.fightsLeft--;
@@ -561,6 +569,11 @@ function applyResult(f, res) {
   else if (R() < dmg / 220 + .05) injure(f, 1);
   // experience bonus
   for (const k of ['iq', 'def']) f.a[k] = Math.min(f.pot[k], f.a[k] + .6 + (win ? .2 : .4));
+  if (win && age(f) < 32) { // breakthrough: wins raise the ceiling (more for finishes)
+    const ks = ATTRS.map(x => x[0]).sort(() => R() - .5).slice(0, res.method === 'Decision' ? 2 : 3);
+    for (const k of ks) f.pot[k] = Math.min(99, f.pot[k] + 1 + (res.method !== 'Decision' && R() < .5 ? 1 : 0));
+    if (res.method !== 'Decision') log(`📈 ${fname(f)}'s finish has the coaches excited — his ceiling just went up.`, 'good');
+  }
   f.hist.unshift({ t: G.t, res: win ? 'W' : draw ? 'D' : 'L', opp: fname(opp), how: `${res.method}${res.method === 'Decision' ? ` (${res.dec})` : ` R${res.round} ${res.time}`}`, promo: p.n, pro: bucket === 'pro' });
   log(`${win ? '✅' : draw ? '➖' : '❌'} ${fname(f)} ${win ? 'def.' : draw ? 'drew with' : 'lost to'} ${fname(opp)} by ${res.method}${res.method === 'Decision' ? ' (' + res.dec + ')' : ' R' + res.round}. Gym earns ${money(gymCut)}.${summary}`, win ? 'good' : 'bad');
   // title shot offers for non-roster belt promos
@@ -574,7 +587,7 @@ function applyResult(f, res) {
   if (f.promo) {
     const L = G.ranks[f.promo.id][f.wc];
     const r = L.indexOf(f.id);
-    if (r === 1 || (r === 2 && f.streak >= 3)) f.titleShot = f.promo.id;
+    if (r === 1 || (r === 2 && f.streak >= 2) || (r >= 3 && r <= 4 && f.streak >= 4)) f.titleShot = f.promo.id;
   }
   save();
 }

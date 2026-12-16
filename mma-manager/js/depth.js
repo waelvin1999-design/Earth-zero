@@ -68,7 +68,7 @@ function sponsorOffers() {
     const pull = f.hype + Math.sqrt(f.fans || 0) / 8;
     if (pull < 6 || R() > .05 + pull / 500) continue;
     const tierM = f.promo ? .6 + promoById(f.promo.id).tier * .2 : f.level === 'pro' ? .7 : .35;
-    const pay = Math.round((15 + Math.pow(pull, 1.55) * 1.1) * tierM / 5) * 5;
+    const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM / 5) * 5;
     const used = (f.spons || []).map(s => s.b);
     const b = pick(BRANDS.filter(x => !used.includes(x)));
     const cl = pick(['loss', 'active', 'none']);
@@ -76,7 +76,7 @@ function sponsorOffers() {
     log(`🤝 ${b} wants to sponsor ${fname(f)} (${money(pay)}/wk).`, 'good');
   }
   if (!G.gymSp && G.rep >= 20 && !G.offers.some(o => o.type === 'gymsp') && R() < .06) {
-    const pay = Math.round(G.rep * G.rep * .35 / 10) * 10, min = Math.floor(G.rep * .8);
+    const pay = Math.round(Math.pow(G.rep, 1.7) * .5 / 10) * 10, min = Math.floor(G.rep * .8);
     G.offers.push({ id: 'o' + G.nextId++, type: 'gymsp', b: pick(BRANDS), pay, weeks: 52, min, exp: 4 });
     log(`🏢 A brand wants to sponsor the whole gym (${money(pay)}/wk).`, 'good');
   }

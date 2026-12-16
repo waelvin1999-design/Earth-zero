@@ -36,8 +36,8 @@ function legacyResult(f, res, fi, opp) {
   G.yr.fights.push({ fid: f.id, n: nm, win, draw: res.winner === -1, m: res.method, s: secs(res), opp: opp ? fname(opp) : '?', title: !!fi.title, p: p ? p.n : '' });
   if (!win) return;
   const tw = allRec(f).w;
-  if (/KO/.test(res.method) && rec1('fastKO', secs(res), nm, `${secs(res)}s vs ${opp ? opp.last : '?'} (${p ? p.n : ''})`, (a, b) => a < b)) log(`📕 NEW GYM RECORD: fastest finish — ${nm} in ${secs(res)} seconds!`, 'good');
-  if (/Sub/.test(res.method)) rec1('fastSub', secs(res), nm, `${secs(res)}s vs ${opp ? opp.last : '?'}`, (a, b) => a < b);
+  if (/KO/.test(res.method) && rec1('fastKO', secs(res), nm, `${Math.floor(secs(res) / 60)}:${String(secs(res) % 60).padStart(2, '0')} into the fight vs ${opp ? opp.last : '?'} (${p ? p.n : ''})`, (a, b) => a < b)) log(`📕 NEW GYM RECORD: fastest finish — ${nm} in ${secs(res)} seconds!`, 'good');
+  if (/Sub/.test(res.method)) rec1('fastSub', secs(res), nm, `${Math.floor(secs(res) / 60)}:${String(secs(res) % 60).padStart(2, '0')} into the fight vs ${opp ? opp.last : '?'}`, (a, b) => a < b);
   if (rec1('streak', f.streak, nm, `${f.streak} wins in a row`, (a, b) => a > b) && f.streak >= 3) log(`📕 GYM RECORD: ${nm} is on a ${f.streak}-fight win streak!`, 'good');
   rec1('wins', tw, nm, `${tw} career wins`, (a, b) => a > b);
   rec1('purse', fi.show + fi.win, nm, money(fi.show + fi.win) + ' purse', (a, b) => a > b);
@@ -65,9 +65,9 @@ function yearAwards() {
   const aw = [];
   const foty = list[0]; if (foty && foty.w >= 2) { aw.push({ k: 'Fighter of the Year', n: foty.n, d: `${foty.w} wins, ${foty.fin} finishes` }); const f = getF(foty.fid); if (f) { f.hype += 8; f.morale = clamp(f.morale + 15, 0, 100); (f.awards = f.awards || []).push(`Fighter of the Year ${year}`); } }
   const ko = Y.fights.filter(x => x.win && /KO/.test(x.m)).sort((a, b) => a.s - b.s)[0];
-  if (ko) { aw.push({ k: 'Knockout of the Year', n: ko.n, d: `${ko.s}s vs ${ko.opp}` }); const f = getF(ko.fid); if (f) { f.hype += 4; (f.awards = f.awards || []).push(`Knockout of the Year ${year}`); } }
+  if (ko) { aw.push({ k: 'Knockout of the Year', n: ko.n, d: `${Math.floor(ko.s / 60)}:${String(ko.s % 60).padStart(2, '0')} into the fight vs ${ko.opp}` }); const f = getF(ko.fid); if (f) { f.hype += 4; (f.awards = f.awards || []).push(`Knockout of the Year ${year}`); } }
   const sub = Y.fights.filter(x => x.win && /Sub/.test(x.m)).sort((a, b) => a.s - b.s)[0];
-  if (sub) aw.push({ k: 'Submission of the Year', n: sub.n, d: `${sub.s}s vs ${sub.opp}` });
+  if (sub) aw.push({ k: 'Submission of the Year', n: sub.n, d: `${Math.floor(sub.s / 60)}:${String(sub.s % 60).padStart(2, '0')} into the fight vs ${sub.opp}` });
   const myW = Y.fights.filter(x => x.win).length, best = [...G.gyms].sort((a, b) => b.yw - a.yw)[0];
   const gymYear = myW >= Math.max(3, best.yw);
   if (gymYear) { aw.push({ k: 'Gym of the Year', n: G.gymName, d: `${myW} wins this year` }); G.rep += 2; G.gymYears = (G.gymYears || 0) + 1; }
