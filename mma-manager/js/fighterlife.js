@@ -26,7 +26,7 @@ function ambSat(f) {
     case 'star': return Math.max(-.6, Math.min(.7, (f.hype - (({ pro: 8, semipro: 4 })[f.level] || 1)) / 12)) + (f.fans > 20000 ? .2 : 0);
     case 'unbeaten': return lost ? -.6 : f.streak >= 2 ? .4 : .1;
     case 'active': return idle <= 6 || f.fight ? .4 : idle > 12 ? -.6 : -.1;
-    case 'craft': { let s = 0; for (const k of ['bags', 'mats', 'cage', 'weights', 'cardio']) s += typeof facLvl === 'function' ? facLvl(k) : 0; return Math.max(-.4, Math.min(.6, (s - 3 - (f.level === 'pro' ? 5 : 0)) / 10)) + ((G.coaches || []).length >= 1 ? .15 : 0); }
+    case 'craft': { let s = 0; for (const k of ['bags', 'mats', 'cage', 'weights', 'cardio']) s += typeof facLvl === 'function' ? facLvl(k) : 0; return Math.max(-.4, Math.min(.6, (s - 3 - (f.level === 'pro' ? 5 : 0)) / 10)) + (Object.keys(G.coaches || {}).length >= 1 ? .15 : 0); }
   }
   return 0;
 }

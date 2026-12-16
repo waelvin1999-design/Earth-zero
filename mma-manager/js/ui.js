@@ -272,7 +272,7 @@ function vLeagues() {
 }
 function vMoney() {
   const lw = G.lastWeek || {};
-  const rows = [['Memberships', lw.members], ['Purse cuts', lw.purses], ['Sponsorship cuts', lw.sponsors], ['Rent', lw.rent], ['Facility upkeep', lw.upkeep], ['Staff wages', lw.staff], ['Fighter stipends', lw.stipends], ['Diet plans', lw.diets], ['Medical bills', lw.medical], ['Fight camps', lw.fights], ['Loan', lw.loan]].filter(r => r[1]);
+  const rows = [['Memberships', lw.members], ['Purse cuts', lw.purses], ['Sponsorship cuts', lw.sponsors], ...(lw.merch ? [['Merch & seminars', lw.merch]] : []), ['Rent', lw.rent], ['Facility upkeep', lw.upkeep], ['Staff wages', lw.staff], ['Fighter stipends', lw.stipends], ['Diet plans', lw.diets], ['Medical bills', lw.medical], ['Fight camps', lw.fights], ['Loan', lw.loan]].filter(r => r[1]);
   const mx = Math.max(1, ...G.fin.map(x => Math.abs(x.money)));
   return `<div class="grid"><div class="card"><h3>Last week</h3><table>${rows.map(([n, v]) => `<tr><td>${n}</td><td style="text-align:right" class="${v < 0 ? 'neg' : 'pos'}">${money(v)}</td></tr>`).join('') || '<tr><td class="mut">Advance a week to see your books.</td></tr>'}</table></div>
   <div class="card"><h3>Membership</h3><p>${G.members} members paying <b>${money(G.fee)}/wk</b>. Capacity ${memberCap()}, trending to ${memberTarget()}.</p><div class="row"><button class="sm" data-fee="-2">−£2</button><b>${money(G.fee)}</b><button class="sm" data-fee="2">+£2</button></div><p class="mut">Higher price = more per head, fewer members. Rep, facilities and the Members Lounge grow the base.</p></div>
