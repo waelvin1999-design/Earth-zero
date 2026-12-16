@@ -58,32 +58,56 @@
 
   // ---------- commentary ----------
   const T = {
-    open: [c => `${c.A} the ${PLN[c.pa] || 'all-rounder'} against ${c.B} the ${PLN[c.pb] || 'all-rounder'} — contrasting styles tonight.`, c => `Both men touch gloves. ${c.fav} comes in as the betting favourite.`, c => `${c.A} has a ${c.reach} reach edge — watch how he uses that range.`, c => `Here we go! The crowd is on its feet for ${c.A} and ${c.B}.`],
+    open: [c => `${c.A} versus ${c.B}. One of these men leaves with a loss tonight — let's find out who.`, c => `Referee gives the final instructions. Lights down, crowd up — here we go!`, c => `Big night for both of these guys. A win here changes careers.`, c => `${c.A} the ${PLN[c.pa] || 'all-rounder'} against ${c.B} the ${PLN[c.pb] || 'all-rounder'} — contrasting styles tonight.`, c => `Both men touch gloves. ${c.fav} comes in as the betting favourite.`, c => `${c.A} has a ${c.reach} reach edge — watch how he uses that range.`, c => `Here we go! The crowd is on its feet for ${c.A} and ${c.B}.`],
     openWr: [c => `${c.W} will want this on the mat — ${c.S} has to keep it standing.`, c => `Classic striker versus grappler. Every takedown attempt matters here.`],
-    rnd: [c => `Round ${c.r}. ${c.lead ? c.lead + ' edged the last one on our card.' : 'Too close to call so far.'}`, c => `Round ${c.r} underway. ${c.tired} looks the more tired of the two.`, c => `Into round ${c.r}. Corners have had their say — let's see the adjustments.`],
+    rnd: [c => `Round ${c.r}. Corners have both told their man the same thing — win THIS round.`, c => `Here's round ${c.r}. ${c.tired} took longer to get off the stool.`, c => `Round ${c.r}. ${c.lead ? c.lead + ' edged the last one on our card.' : 'Too close to call so far.'}`, c => `Round ${c.r} underway. ${c.tired} looks the more tired of the two.`, c => `Into round ${c.r}. Corners have had their say — let's see the adjustments.`],
     champ: [c => `Championship rounds! This is where titles are won and lost.`, c => `Round ${c.r} — deep water now. Cardio decides this.`],
-    kd: [c => `${c.d} is DOWN! ${c.a} is all over him — can he survive this?!`, c => `DOWN GOES ${c.d.toUpperCase()}! ${c.a} drops him!`, c => `What a shot! ${c.d} is on the canvas!`, c => `${c.a} has him hurt — the referee is taking a close look!`],
-    crit: [c => `OOF! ${c.d} ate that ${c.k.toLowerCase()} flush. His legs are gone!`, c => `Big ${c.k.toLowerCase()} from ${c.a}! That one shook him.`, c => `${c.d} felt that ${c.k.toLowerCase()} — his legs wobbled.`, c => `Huge connection! ${c.a} is finding the range.`],
-    body: [c => `Investing in the body — that pays off in the later rounds.`, c => `${c.a} going downstairs. You can hear that one.`],
-    leg: [c => `${c.d} is limping now — that lead leg is compromised!`, c => `Those calf kicks add up. ${c.d}'s lead leg is turning red.`, c => `${c.a} chopping the leg again — smart work.`],
-    land: [c => `Clean ${c.k.toLowerCase()} from ${c.a}.`, c => `${c.a} is landing the cleaner shots in this exchange.`, c => `Nice work from ${c.a} — sharp and on target.`],
-    clinchK: [c => `Dirty boxing on the fence — ${c.a} making him carry that weight.`, c => `Short shots in the clinch. ${c.a} is grinding.`],
-    tdok: [c => `${c.a} dumps him on the mat! ${c.d} is going to have to work off his back.`, c => `${c.a} gets him down! ${c.d} has work to do now.`, c => `Great level change from ${c.a}. ${c.td} takedown${c.tdn > 1 ? 's' : ''} landed so far.`, c => `Textbook takedown. That's ${c.a}'s world now.`],
-    tdno: [c => `Stuffed! ${c.d}'s takedown defence is holding up.`, c => `${c.a} shoots but can't finish — wasted energy.`, c => `Great sprawl from ${c.d}.`],
-    gnp: [c => `${c.a} has his posture up and he's landing HUGE elbows — this doesn't look good for ${c.d}!`, c => `Brutal shots raining down from ${c.a}! ${c.d} needs to get out of there NOW.`, c => `${c.d} is just covering up — the ref is inching closer!`, c => `${c.a} posturing up from ${GPN[c.gp] || 'top'} — heavy shots.`, c => `${c.d} has to scramble. This ground and pound is mounting.`, c => `The referee is watching closely — ${c.d} needs to intelligently defend.`],
-    sub: [c => `OH, THAT'S DEEP! ${c.a} has the ${c.sub} locked up — ${c.d} might have to tap!`, c => `${c.d}'s face is turning red in that ${c.sub}... how is he still in this?!`, c => `${c.a} is hunting the ${c.sub}! Is it tight?`, c => `Dangerous ${c.sub} attempt — ${c.d} is fighting the hands.`, c => `${c.d} escapes the ${c.sub}! Huge composure.`],
-    ctrl: [c => `${c.a} slides into ${GPN[c.gp] || 'a dominant spot'} — ${c.d} is in real trouble here.`, c => `${c.d} can't do anything from underneath. ${c.a} is smothering him.`, c => `${c.a} advances to ${GPN[c.gp] || 'a dominant spot'}. Total control.`, c => `Patient passing from ${c.a}. He's in ${GPN[c.gp] || 'top position'} now.`, c => `${c.a} has racked up ${c.ctl} of control time.`],
-    clinch: [c => `${c.a} pins him on the cage — that saps the gas tank.`, c => `Grinding work against the fence from ${c.a}.`],
-    up: [c => `Back to the feet. The referee wants action.`, c => `Reset. ${c.a} wanted to stay on the mat there.`],
-    mswing: [c => `The momentum has shifted — ${c.a} has taken over!`, c => `What a turnaround! ${c.a} is in control of this fight now.`, c => `Huge swing! ${c.a} has the crowd behind him.`],
-    hurt: [c => `${c.d} is in trouble — he needs to survive.`, c => `${c.d} is badly hurt. Can he hang on?`, c => `${c.d}'s legs aren't under him!`],
-    worn: [c => `${c.d} is taking real damage here.`, c => `The accumulation is showing on ${c.d}.`],
-    gas: [c => `${c.d}'s hands are dropping — he's slowing down.`, c => `${c.d} breathing through his mouth. The gas tank is running low.`],
-    cut: [c => `There's blood! ${c.d} is cut.`, c => `That cut on ${c.d} is getting worse — the doctor may need a look.`],
-    fill: [c => `${c.A} ${c.s0}–${c.s1} ${c.B} in significant strikes.`, c => `${c.lead} is out-landing his man right now.`, c => `Tactical phase. Both men looking for an opening.`, c => `${c.A} with ${c.tdA} takedown${c.tdA === 1 ? '' : 's'}, ${c.B} with ${c.tdB}.`],
-    bell: [c => `There's the bell! ${c.lead ? c.lead + "'s round, I think." : 'Close round.'}`, c => `End of round ${c.r}. ${c.lead ? 'Clear edge to ' + c.lead + '.' : 'Could go either way.'}`],
-    finish: [c => `IT'S ALL OVER! ${c.a} with a statement finish!`, c => `Unbelievable! ${c.a} gets it done!`],
+    kd: [c => `HE DROPPED HIM! ${c.d} is on wobbly legs — the crowd is on its feet!`, c => `BANG! ${c.a} puts ${c.d} on the seat of his pants!`, c => `Timber! ${c.d} goes down and this place ERUPTS!`, c => `${c.d} is DOWN! ${c.a} is all over him — can he survive this?!`, c => `DOWN GOES ${c.d.toUpperCase()}! ${c.a} drops him!`, c => `What a shot! ${c.d} is on the canvas!`, c => `${c.a} has him hurt — the referee is taking a close look!`],
+    crit: [c => `Ohhh, ${c.d} did NOT like that one!`, c => `That ${c.k.toLowerCase()} rattled his teeth — you could hear it from up here.`, c => `Flush! ${c.a} just found the home for that ${c.k.toLowerCase()}.`, c => `OOF! ${c.d} ate that ${c.k.toLowerCase()} flush. His legs are gone!`, c => `Big ${c.k.toLowerCase()} from ${c.a}! That one shook him.`, c => `${c.d} felt that ${c.k.toLowerCase()} — his legs wobbled.`, c => `Huge connection! ${c.a} is finding the range.`],
+    body: [c => `Ooh, right in the liver. ${c.d} is folding.`, c => `${c.a} is digging to the body — that's money in the bank for later.`, c => `Investing in the body — that pays off in the later rounds.`, c => `${c.a} going downstairs. You can hear that one.`],
+    leg: [c => `Another calf kick — ${c.d} is starting to switch stances to hide that leg.`, c => `CRACK. That leg kick echoed round the arena.`, c => `${c.d} is limping now — that lead leg is compromised!`, c => `Those calf kicks add up. ${c.d}'s lead leg is turning red.`, c => `${c.a} chopping the leg again — smart work.`],
+    land: [c => `${c.a} is starting to find his timing.`, c => `Crisp. ${c.a} is putting it together now.`, c => `${c.d} is eating too many of those.`, c => `Clean ${c.k.toLowerCase()} from ${c.a}.`, c => `${c.a} is landing the cleaner shots in this exchange.`, c => `Nice work from ${c.a} — sharp and on target.`],
+    clinchK: [c => `${c.a} with knees in the clinch — ugly, but effective.`, c => `Dirty boxing on the fence — ${c.a} making him carry that weight.`, c => `Short shots in the clinch. ${c.a} is grinding.`],
+    tdok: [c => `SLAM! ${c.a} lifts him and dumps him on the canvas!`, c => `${c.a} chains it beautifully — single leg to the trip. He's on top.`, c => `${c.a} dumps him on the mat! ${c.d} is going to have to work off his back.`, c => `${c.a} gets him down! ${c.d} has work to do now.`, c => `Great level change from ${c.a}. ${c.td} takedown${c.tdn > 1 ? 's' : ''} landed so far.`, c => `Textbook takedown. That's ${c.a}'s world now.`],
+    tdno: [c => `${c.d} reads it all the way and shrugs him off.`, c => `Nothing doing! ${c.d} is not going down today.`, c => `Stuffed! ${c.d}'s takedown defence is holding up.`, c => `${c.a} shoots but can't finish — wasted energy.`, c => `Great sprawl from ${c.d}.`],
+    gnp: [c => `Elbows! ${c.a} is slicing him up from the top.`, c => `${c.d} is turtling — he's got to give the referee a reason not to stop this!`, c => `${c.a} has his posture up and he's landing HUGE elbows — this doesn't look good for ${c.d}!`, c => `Brutal shots raining down from ${c.a}! ${c.d} needs to get out of there NOW.`, c => `${c.d} is just covering up — the ref is inching closer!`, c => `${c.a} posturing up from ${GPN[c.gp] || 'top'} — heavy shots.`, c => `${c.d} has to scramble. This ground and pound is mounting.`, c => `The referee is watching closely — ${c.d} needs to intelligently defend.`],
+    sub: [c => `${c.a} is threatening the ${c.sub} — he's a shark on the mat.`, c => `OH, that ${c.sub} looked DEEP for a second — but ${c.d} somehow slips out!`, c => `${c.d}'s face turned red in that ${c.sub}... how did he survive that?!`, c => `${c.a} is hunting the ${c.sub}! Is it tight?`, c => `Dangerous ${c.sub} attempt — ${c.d} is fighting the hands.`, c => `${c.d} escapes the ${c.sub}! Huge composure.`],
+    ctrl: [c => `${c.a} switches to ${GPN[c.gp] || 'a dominant spot'} — slick transition.`, c => `Heavy hips from ${c.a}. ${c.d} is carrying all that weight.`, c => `${c.a} slides into ${GPN[c.gp] || 'a dominant spot'} — ${c.d} is in real trouble here.`, c => `${c.d} can't do anything from underneath. ${c.a} is smothering him.`, c => `${c.a} advances to ${GPN[c.gp] || 'a dominant spot'}. Total control.`, c => `Patient passing from ${c.a}. He's in ${GPN[c.gp] || 'top position'} now.`, c => `${c.a} has racked up ${c.ctl} of control time.`],
+    clinch: [c => `They're locked up against the cage. Lots of hand-fighting here.`, c => `${c.a} pins him on the cage — that saps the gas tank.`, c => `Grinding work against the fence from ${c.a}.`],
+    up: [c => `${c.a} gets back up — huge for him, he did NOT want to be down there.`, c => `Great scramble! We're back on the feet.`, c => `Back to the feet. The referee wants action.`, c => `Reset. ${c.a} wanted to stay on the mat there.`],
+    mswing: [c => `What a moment! The whole fight has flipped — ${c.a} is taking over!`, c => `${c.a} just turned this into a different fight!`, c => `The momentum has shifted — ${c.a} has taken over!`, c => `What a turnaround! ${c.a} is in control of this fight now.`, c => `Huge swing! ${c.a} has the crowd behind him.`],
+    hurt: [c => `${c.d} is out on his feet! The referee is right there!`, c => `${c.d} is just trying to survive now — he's holding on for dear life.`, c => `${c.d} is in trouble — he needs to survive.`, c => `${c.d} is badly hurt. Can he hang on?`, c => `${c.d}'s legs aren't under him!`],
+    worn: [c => `${c.d}'s face is starting to show the damage.`, c => `${c.d} is taking real damage here.`, c => `The accumulation is showing on ${c.d}.`],
+    gas: [c => `${c.d} is leaning on him — he's tired, no question.`, c => `Look at ${c.d}'s shoulders. He's exhausted.`, c => `${c.d}'s hands are dropping — he's slowing down.`, c => `${c.d} breathing through his mouth. The gas tank is running low.`],
+    cut: [c => `The blood is pouring down into ${c.d}'s eye.`, c => `That's a nasty gash on ${c.d}. The cutman will be busy.`, c => `There's blood! ${c.d} is cut.`, c => `That cut on ${c.d} is getting worse — the doctor may need a look.`],
+    fill: [c => `Feints and footwork. Both men respecting each other here.`, c => `${c.lead} is controlling the centre of the cage.`, c => `Lot of fight left in this one.`, c => `${c.A} ${c.s0}–${c.s1} ${c.B} in significant strikes.`, c => `${c.lead} is out-landing his man right now.`, c => `Tactical phase. Both men looking for an opening.`, c => `${c.A} with ${c.tdA} takedown${c.tdA === 1 ? '' : 's'}, ${c.B} with ${c.tdB}.`],
+    bell: [c => `Saved by the bell? ${c.lead ? c.lead + ' will be happier with that round.' : 'Very hard round to score.'}`, c => `There's the bell! ${c.lead ? c.lead + "'s round, I think." : 'Close round.'}`, c => `End of round ${c.r}. ${c.lead ? 'Clear edge to ' + c.lead + '.' : 'Could go either way.'}`],
+    hx: [],
+    stall: [c => `The crowd is getting restless — boos ringing out. ${c.a} has to do something with this position.`, c => `Referee warns them to work. ${c.a} is just lying on him.`, c => `${c.a} is happy to ride out the clock here. The fans aren't.`],
+    late: [c => `Under a minute left in the round! ${c.trail ? c.trail + ' needs something big.' : 'Every exchange counts now.'}`, c => `Final minute — ${c.trail ? c.trail + ' is behind in this round and he knows it.' : 'this round is up for grabs.'}`, c => `Ten seconds... no wait, sixty! ${c.lead ? c.lead + ' just needs to see this out.' : 'Big finish needed!'}`],
+    lateF: [c => `Final round, final minute! ${c.trail ? c.trail + ' has to go for broke!' : 'Leave it all in there, boys!'}`, c => `This is it — last minute of the fight! ${c.trail ? 'If ' + c.trail + " doesn't finish it, he loses." : 'Too close to call!'}`],
+    towel: [c => `The towel comes in! ${c.d}'s corner has seen enough — the right call to protect their fighter.`, c => `That's a tough decision from ${c.d}'s corner, but you have to respect it. ${c.a} gets the win.`],
+    finish: [c => `GOOD NIGHT! ${c.a} finishes it in style and the place goes absolutely wild!`, c => `That's how you end a fight! ${c.a} is the winner!`, c => `IT'S ALL OVER! ${c.a} with a statement finish!`, c => `Unbelievable! ${c.a} gets it done!`],
   };
+  function histLines(A, B) {
+    const out = [], fn = F => F.first + ' ' + F.last, H = F => (F.hist || []).filter(h => /^[WLD]$/.test(h.res));
+    const strk = (h, r) => { let n = 0; for (const x of h) { if (x.res === r) n++; else break; } return n; };
+    for (const [F, O] of [[A, B], [B, A]]) {
+      const h = H(F), w = strk(h, 'W'), l = strk(h, 'L'), ko = h.filter(x => x.res === 'W' && /KO/.test(x.how || '')).length, sb = h.filter(x => x.res === 'W' && /Sub|choke|lock|bar|triangle|guillotine/i.test(x.how || '')).length;
+      if (!h.length) out.push(`This is ${fn(F)}'s debut — nobody knows how he handles the bright lights.`);
+      if (w >= 3) out.push(`${F.last} comes in riding a ${w}-fight win streak. Confidence is sky high.`);
+      if (l >= 2) out.push(`${F.last} has dropped his last ${l}. Another loss and his career is in real trouble.`);
+      if (ko >= 3) out.push(`${F.last} has ${ko} knockouts on his record — ${O.last} cannot afford to get careless.`);
+      if (sb >= 2) out.push(`${F.last} has ${sb} submission wins. If this hits the mat, ${O.last} is in his world.`);
+      const pm = (F.hist || []).find(x => x.opp === fn(O)); if (pm) out.push(`These two have met before — ${F.last} ${pm.res === 'W' ? 'won' : pm.res === 'L' ? 'lost' : 'drew'} that one by ${pm.how}. ${pm.res === 'L' ? 'Revenge on his mind tonight.' : ''}`);
+      if (F.rival === O.id) out.push(`There is real bad blood here. ${F.last} has been calling ${O.last} out for months.`);
+      if (F.nick) out.push(`They call him "${F.nick}" — let's see if he lives up to it.`);
+    }
+    if (A.c && B.c && A.c !== B.c) out.push(`${A.c} versus ${B.c} — both sets of fans making themselves heard.`);
+    const ag = (typeof age === 'function' ? age(A) - age(B) : 0); if (Math.abs(ag) >= 7) out.push(`Big age gap tonight — ${ag > 0 ? A.last : B.last} is the veteran, ${ag > 0 ? B.last : A.last} the young gun.`);
+    return out.sort(() => R() - .5);
+  }
+  function sayRaw(txt) { if (!S || !txt) return; S.sayT = performance.now(); const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>ANALYST</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = '🎙 ' + txt; cl.prepend(d); } }
   function say(key, c, imp) {
     if (!S) return; const now = performance.now();
     if (!imp && now - S.sayT < 4500) return;
@@ -101,13 +125,16 @@
     if (e.k === 'round') { S.rStart = cl(m.tot); S.r = e.r;
       const pl = S.opt.plans || [], tA = m.tot[0], tB = m.tot[1];
       if (e.r === 1) { const W = /wrestle|grapple/.test(pl[0]) && !/wrestle|grapple/.test(pl[1]) ? [0, 1] : /wrestle|grapple/.test(pl[1]) && !/wrestle|grapple/.test(pl[0]) ? [1, 0] : null;
-        if (W) say('openWr', { W: S.N[W[0]], S: S.N[W[1]] }, 1); else say('open', { A: S.N[0], B: S.N[1], pa: pl[0], pb: pl[1], fav: S.N[S.odds[2] >= .5 ? 0 : 1], reach: Math.abs(S.A.reach - S.B.reach) + '"' }, 1); }
+        if (W) say('openWr', { W: S.N[W[0]], S: S.N[W[1]] }, 1); else say('open', { A: S.N[0], B: S.N[1], pa: pl[0], pb: pl[1], fav: S.N[S.odds[2] >= .5 ? 0 : 1], reach: Math.abs(S.A.reach - S.B.reach) + '"' }, 1);
+        if (S.hx.length) setTimeout(() => S && sayRaw(S.hx[S.hxU++]), 3500);
+      }
       else if (e.r >= 4) say('champ', { r: e.r }, 1);
       else { const rs = m.roundStats[e.r - 2] || [], w0 = rs.filter(x => x[0] > x[1]).length; say('rnd', { r: e.r, lead: rs.length ? S.N[w0 >= 2 ? 0 : 1] : '', tired: S.N[e.st[0] < e.st[1] ? 0 : 1] }, 1); }
       return; }
     if (e.k === 'bell') { const rs = m.roundStats[e.r - 1] || [], w0 = rs.filter(x => x[0] > x[1]).length; say('bell', { r: e.r, lead: rs.length ? S.N[w0 >= 2 ? 0 : 1] : '' }, 1); roundCard(e); return; }
-    if (e.k === 'ko' || (e.k === 'sub' && e.ok)) { say('finish', c, 1); return; }
+    if (e.k === 'ko' || (e.k === 'sub' && e.ok)) { say(e.kind === 'towel' ? 'towel' : 'finish', c, 1); return; }
     if (e.k === 'end') return;
+    if (/^0:/.test(e.tm || '') && e.tm !== '0:00' && !S.flag['late' + e.r]) { S.flag['late' + e.r] = 1; const rr = m.roundStats.length >= e.r ? null : null, sc0 = (S.rStart ? m.tot[0].ss - S.rStart[0].ss : 0) - (S.rStart ? m.tot[1].ss - S.rStart[1].ss : 0); const lead = sc0 > 3 ? S.N[0] : sc0 < -3 ? S.N[1] : '', trail = sc0 > 3 ? S.N[1] : sc0 < -3 ? S.N[0] : ''; return say(e.r >= (S.opt.rounds || 3) ? 'lateF' : 'late', { lead, trail }, 1); }
     // state-driven lines first (damage, momentum, cuts, gas)
     for (let i = 0; i < 2; i++) {
       const cc = { d: S.N[i], a: S.N[1 - i] };
@@ -122,9 +149,11 @@
     if (e.k === 'td') return say(e.ok ? 'tdok' : 'tdno', e.ok ? c : { a: S.N[a], d: S.N[d] }, e.ok);
     if (e.k === 'gnp' && e.land) return say('gnp', c);
     if (e.k === 'sub') return say('sub', c, 1);
+    if (e.k === 'ctrl') { S.gc = (S.gc || 0) + 1; if (S.gc >= 4 && !S.flag['st' + S.r]) { S.flag['st' + S.r] = 1; return say('stall', c); } } else if (e.k === 'gnp' || e.k === 'up' || e.k === 'sub' || e.k === 'strike') S.gc = 0;
     if (e.k === 'ctrl' && e.gp !== S.gp) { S.gp = e.gp; return say('ctrl', c); }
     if (e.k === 'clinch') return say('clinch', c);
     if (e.k === 'up') return say('up', c);
+    if (performance.now() - S.sayT > 11000 && S.hxU < S.hx.length && R() < .5) return sayRaw(S.hx[S.hxU++]);
     if (performance.now() - S.sayT > 11000) { const t = m.tot; say('fill', { A: S.N[0], B: S.N[1], s0: t[0].ss, s1: t[1].ss, lead: S.N[t[0].ss >= t[1].ss ? 0 : 1], tdA: t[0].td, tdB: t[1].td }); }
   }
 
@@ -134,6 +163,7 @@
     const A = L.A, B = L.B, fi = A.fight || {}, p = (typeof promoById === 'function' && promoById(fi.pid)) || { n: 'Fight Night' };
     S = { L, v, m: L.m, A, B, opt: L.opt, p, N: [A.last, B.last], title: !!(L.opt.title || fi.title), def: !!fi.defense, hold: false, used: [], sayT: 0, flag: {}, cuts: [0, 0], mo: 0, gp: '', r: 1, rStart: cl(L.m.tot), odds: odds(A, B), tape: false, post: false };
     fs.classList.add('bc'); if (S.title) fs.classList.add('bc-title');
+    try { S.hx = histLines(A, B); } catch (e) { S.hx = []; } S.hxU = 0;
     const hud = q('.fhud', fs);
     if (hud) {
       hud.insertAdjacentHTML('beforeend', `<div class="bcbug"><div class="bcnet">${NET}</div><div class="bcclk"><b id="bcr">R1</b><span id="bct">5:00</span><i>/${L.opt.rounds || 3}</i></div><div class="bcmom"><u id="bcm"></u></div></div>`);

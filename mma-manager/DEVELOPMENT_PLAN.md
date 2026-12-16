@@ -172,3 +172,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Home hero: cartoon figure removed; #hcard = photo portrait + record/age + 9 attribute bars (click opens profile).
 - v4.10: hcard adds form chips, morale/fatigue/injury, next-opponent row, rank/belt badges, monthly stat deltas (f.aH snapshots), swipe to switch fighter.
 - v4.10.1: hcard auto-scales (fitHC) to space between top and name plate; OVR moved onto portrait; name one line; slimmer arrows. Checked 800/915/1000/1280 widths.
+
+## v4.11
+- Commentary: ~60 more analyst lines; history-aware facts (streaks, debut, KO/sub record, rematch, rivalry, nickname, nations, age gap) via histLines(); stall boos; final-minute urgency (late/lateF); towel lines.
+- Corner: scouting weakness hint, Focus head/body/legs (fight.js tgt[] weights), Sprawl & brawl (tdd[]: -35% opp TD, fewer own TD), cutman quick/full (cutw), throw in the towel (m.towel, double-tap). Corner dlg scrolls with sticky nav.
+- Home backdrop: drawBackdrop() arena atmosphere replaces blurred 2D gym (gym view unchanged).

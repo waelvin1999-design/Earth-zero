@@ -611,12 +611,22 @@ function watchFight(f, opp, p, m) {
     <div><div class="crn-st"><div class="cs h"><b>${esc(f.last)}</b><span></span><b>${esc(opp.last)}</b></div>${stat('Sig. strikes', T0.ss, T1.ss)}${stat('Takedowns', T0.td, T1.td)}${stat('Knockdowns', T0.kd, T1.kd)}</div>
     <p class="crn-read">🧠 <b>Coach's read:</b> ${read}</p></div></div>
     <select id="cplan">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${m.plans[0] === k ? 'selected' : ''}>Gameplan: ${v}${k === rec ? ' ★ coach recommends' : ''}</option>`).join('')}</select>
-    <div class="row crn-b">${m.cuts[0] ? '<button class="sm" data-pace="cut">🩹 Treat the cut</button>' : ''}<button class="sm" data-pace="calm" title="+stamina, +health${cq ? ' (better with good coaches)' : ''}">💨 Recover</button><button class="sm pri" data-pace="">👊 Keep it up</button><button class="sm" data-pace="push">🔥 Push the pace</button><button class="sm" data-pace="broke" title="+power, −defence, −stamina">💥 Go for broke</button></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="pri" id="nxr">Next round ▶</button></div></div>`;
+    ${(() => { const oa = opp.a || {}, wk = [['chn', 'His chin is suspect — headhunt.', 'head'], ['car', 'His cardio is poor — go to the body and drain him.', 'body'], ['spd', "He's slow on his feet — chop the lead leg.", 'legs'], ['wre', "His wrestling is weak — he can't stop the takedown.", ''], ['def', 'His defence is leaky — sit down on your shots.', 'head']].sort((x, y) => (oa[x[0]] || 50) - (oa[y[0]] || 50))[0]; return `<p class="crn-scout">🔎 <b>Scouting:</b> ${wk[1]} <span class="mut">(${wk[0].toUpperCase()} ${Math.round(oa[wk[0]] || 0)})</span></p>`; })()}
+    <div class="crn-x"><span>Focus</span>${[['', 'Mix it up'], ['head', '🎯 Head'], ['body', '🫁 Body'], ['legs', '🦵 Legs']].map(([k, n]) => `<button class="sm ${(m._tgt || '') === k ? 'pri' : ''}" data-tgt="${k}">${n}</button>`).join('')}<button class="sm ${m._tdd ? 'pri' : ''}" data-tdd>🛡 Sprawl &amp; brawl</button></div>
+    ${m.cuts[0] ? `<div class="crn-x"><span>Cutman</span><button class="sm pri" data-cutw="quick">🩹 Quick patch</button><button class="sm" data-cutw="full">🧊 Full treatment (−gas)</button>${m.cuts[0] >= 2 ? '<em>⚠ The doctor is watching that cut</em>' : ''}</div>` : ''}
+    <div class="row crn-b"><button class="sm" data-pace="calm" title="+stamina, +health${cq ? ' (better with good coaches)' : ''}">💨 Recover</button><button class="sm pri" data-pace="">👊 Keep it up</button><button class="sm" data-pace="push">🔥 Push the pace</button><button class="sm" data-pace="broke" title="+power, −defence, −stamina">💥 Go for broke</button></div><div class="row crn-nav" style="justify-content:space-between;margin-top:8px"><button class="sm" id="towel">🏳 Throw in the towel</button><button class="pri" id="nxr">Next round ▶</button></div></div>`;
     let pace = '';
     $('#corner').querySelectorAll('[data-pace]').forEach(b => b.onclick = e => { e.stopPropagation(); pace = b.dataset.pace; $('#corner').querySelectorAll('[data-pace]').forEach(x => x.classList.toggle('pri', x === b)); });
+    let tgt = m._tgt || '', tdd = !!m._tdd, cutw = m.cuts[0] ? 'quick' : '';
+    const tog = (sel, b) => $('#corner').querySelectorAll(sel).forEach(x => x.classList.toggle('pri', x === b));
+    $('#corner').querySelectorAll('[data-tgt]').forEach(b => b.onclick = e => { e.stopPropagation(); tgt = b.dataset.tgt; tog('[data-tgt]', b); });
+    $('#corner').querySelectorAll('[data-cutw]').forEach(b => b.onclick = e => { e.stopPropagation(); cutw = b.dataset.cutw; tog('[data-cutw]', b); });
+    const td = $('#corner [data-tdd]'); if (td) td.onclick = e => { e.stopPropagation(); tdd = !tdd; td.classList.toggle('pri', tdd); };
+    $('#towel').onclick = e => { e.stopPropagation(); const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '🏳 Tap again to stop the fight'; b.classList.add('pri'); return; }
+      m.towel(0); $('#corner').innerHTML = ''; fin(); paused = false; nextAt = 0; };
     $('#nxr').onclick = e => {
-      e.stopPropagation();
-      m.corner(0, { plan: $('#cplan').value, pace, cq, cutman: Object.keys(G.coaches || {}).length >= 3 ? 1 : 0 }); m.aiCorner(1);
+      e.stopPropagation(); m._tgt = tgt; m._tdd = tdd;
+      m.corner(0, { plan: $('#cplan').value, pace, cq, cutman: Object.keys(G.coaches || {}).length >= 3 ? 1 : 0, tgt, tdd, cutw }); m.aiCorner(1);
       $('#corner').innerHTML = ''; m.tick(); if (m.done && !m.live) fin(); paused = false; nextAt = 0;
     };
   };
@@ -779,7 +789,7 @@ function gymLabels() {
       else if (mode === 'home') { R3D.heroRender(hcv, f, dt); if (artCv.isConnected) R3D.artRender(artCv, f, dt); }
       gymLabels();
     } else {
-      drawGym(gcv);
+      if (mode === 'home') drawBackdrop(gcv); else { gcv._bk = ''; drawGym(gcv); }
       if (mode === 'home') { if (hcv.width) { hcv.width = 0; } /* cartoon hero figure removed */ if (artCv.isConnected) drawArt(artCv, f); }
     }
   }

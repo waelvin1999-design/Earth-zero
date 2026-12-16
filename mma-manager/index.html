@@ -20,7 +20,7 @@ button.sm{min-height:32px;padding:4px 10px;font-size:12px}
 select,input,textarea{font:16px Roboto,system-ui;background:rgba(0,0,0,.45);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-height:38px;width:100%;user-select:text;-webkit-user-select:text}
 label{display:block;margin-top:6px}
 #gymc{position:fixed;inset:0;width:100vw;height:100vh;display:block;transition:filter .3s}
-body.home #gymc{filter:blur(2.5px) brightness(.55) saturate(.8)}
+body.home #gymc{filter:none}
 #shade{position:fixed;inset:0;background:linear-gradient(90deg,rgba(8,7,9,.88) 0%,rgba(8,7,9,.6) 48%,rgba(8,7,9,0) 75%);pointer-events:none}
 body:not(.home) #shade,body:not(.home) #hub,body:not(.home) #hero{display:none}
 /* top bar */
@@ -158,7 +158,7 @@ button.gold{background:linear-gradient(135deg,#ffd76a,#e8a618);border:0;box-shad
 button.sm{border-radius:8px}
 select,input,textarea{background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:10px;font-family:var(--ui)}
 select:focus,input:focus{outline:2px solid rgba(255,122,47,.5);outline-offset:0}
-body.home #gymc{filter:blur(6px) brightness(.45) saturate(.9)}
+body.home #gymc{filter:none}
 #shade{background:linear-gradient(90deg,rgba(9,11,15,.92) 0%,rgba(9,11,15,.55) 50%,rgba(9,11,15,0) 78%),linear-gradient(0deg,rgba(9,11,15,.7),transparent 30%)}
 #top{background:rgba(12,14,19,.72);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .cal{background:#fff;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -320,6 +320,8 @@ body.gymmode #next{bottom:14px}
 #cst .cb{display:grid;grid-template-columns:44px 1fr 1fr;gap:5px;align-items:center;margin:3px 0;color:var(--mut);font-size:11px}#cst .cb i{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;display:block}#cst .cb u{display:block;height:100%;background:var(--grn)}#cst .cb i+i{transform:scaleX(-1)}
 #cmtl{flex:1;min-width:0;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:5px;mask-image:linear-gradient(#000 70%,transparent)}
 #cmtl div{font-size:15px;color:#d8d4ce;line-height:1.35;animation:cmin .35s}#cmtl div:first-child{font-size:18px;font-weight:700;color:#fff}#cmtl .rd{color:var(--gold);font:900 italic 16px var(--cond,sans-serif);text-transform:uppercase;margin-top:6px}#cmtl .big{color:#ff6b5e;font-weight:800}#cmtl .an{color:#f3d48a;font-style:italic}
+.dlg.crn{max-height:calc(100vh - 14px);overflow-y:auto;padding-bottom:0!important;overscroll-behavior:contain}.dlg.crn .crn-nav{position:sticky;bottom:0;background:linear-gradient(transparent,rgba(18,20,26,.97) 30%);padding:14px 0 12px;margin-top:4px!important}
+.crn-x{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}.crn-x>span{font:800 11px var(--cond);text-transform:uppercase;letter-spacing:1px;color:var(--mut);width:58px}.crn-x em{font-size:11px;color:#ff8a6e;font-style:normal}.crn-scout{margin:6px 0 0;font-size:13px}
 @keyframes cmin{from{opacity:0;transform:translateY(-6px)}}
 #vtog{white-space:nowrap}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -570,7 +572,7 @@ body.sheet #snav{display:grid!important}
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v4.10.1</div></div>
+  <div class="tver">v4.11</div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script>window.NO3D = true;</script>
 <script src="js/vendor/three.min.js"></script>

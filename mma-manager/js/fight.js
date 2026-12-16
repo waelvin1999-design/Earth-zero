@@ -90,6 +90,7 @@ function makeFight(A, B, opt) {
   const jw = [0, 1, 2].map(() => ({ s: 1 + gauss() * .18, g: 1 + gauss() * .22, b: gauss() * 1.8 })); // judges: striking vs grappling bias
   const plans = [opt.plans[0], opt.plans[1]];
   const push0 = [0, 0]; // per-round pace boost
+  const tgt = ['', ''], tdd = [0, 0]; // corner: strike target focus, takedown-defence stance
   const ln = [A.last, B.last];
   const hp = [100, 100], st = [100, 100], sc = [0, 0], cuts = [0, 0];
   let mo = 0; const ord = [null, null], ordT = [0, 0], obey = [0, 0]; let gen = null; // momentum (+ = red corner), live corner calls
@@ -146,7 +147,7 @@ function makeFight(A, B, opt) {
 
       if (pos === 'stand') {
         const wStrike = sa.str + sa.pow * .3 + ({ strike: 45, pressure: 35, counter: 20, wrestle: -20, grapple: -10 }[pl] || 0);
-        const wTD = opt.bk ? 0 : sa.wre * .38 + ({ wrestle: 70, grapple: 45, strike: -30, counter: -25 }[pl] || 0) + (hp[a] < 40 ? 20 : 0) + (on(a, 'takedown') ? 110 : 0) - (on(a, 'finish') || on(a, 'body') ? 40 : 0);
+        const wTD = opt.bk ? 0 : sa.wre * .38 + ({ wrestle: 70, grapple: 45, strike: -30, counter: -25 }[pl] || 0) + (hp[a] < 40 ? 20 : 0) + (on(a, 'takedown') ? 110 : 0) - tdd[a] * 45 - (on(a, 'finish') || on(a, 'body') ? 40 : 0);
         const wCl = opt.bk ? 0 : 8 + sa.wre * .22 + sa.str * .06 + ({ pressure: 22, wrestle: 18, grapple: 10, counter: -8 }[pl] || 0) + (on(a, 'takedown') ? 20 : 0);
         if (!opt.bk && R() < wCl / (wCl + wStrike + Math.max(5, wTD))) { // tie up
           if (R() < clamp(.45 + (sa.wre + sa.str * .3 - sd.wre - sd.def * .3) / 200, .2, .8)) { pos = 'clinch'; top = -1; sc[a] += .6; scG[a] += .6; push({ k: 'clinch', a, txt: `${ln[a]} ${pick(['ties up and pushes him to the fence', 'clinches and pins him against the cage', 'grabs a collar tie in close', 'locks up an over-under clinch'])}.` }, r, tick); }
@@ -154,7 +155,7 @@ function makeFight(A, B, opt) {
         } else if (opt.bk || R() < wStrike / (wStrike + Math.max(5, wTD))) {
           // striking exchange
           const ac = sa.tt.acrobat || 0, isK = k => ['leg', 'body', 'head', 'sbk', 'shk'].includes(k);
-          const kind = wpick(Object.keys(STRIKES), k => (SPINS.includes(k) ? (.45 + ac * 1.5) * (1 + (sa.mv[k] || 0) * .25) : STRIKES[k].w * (1 + (sa.mv[k] || 0) * .04)) * (k === 'body' && on(a, 'body') ? 5 : 1) * (on(a, 'finish') && ['hook', 'cross', 'upper', 'knee'].includes(k) ? 1.8 : 1) * (k === 'head' && sa.spd + sa.str < 120 ? .3 : 1) * (isK(k) ? 1 + ac * .15 : 1));
+          const kind = wpick(Object.keys(STRIKES), k => (SPINS.includes(k) ? (.45 + ac * 1.5) * (1 + (sa.mv[k] || 0) * .25) : STRIKES[k].w * (1 + (sa.mv[k] || 0) * .04)) * (k === 'body' && on(a, 'body') ? 5 : 1) * (tgt[a] === 'head' && ['cross', 'hook', 'upper', 'head'].includes(k) ? 2.2 : tgt[a] === 'body' && (k === 'body' || k === 'sbk') ? 4 : tgt[a] === 'legs' && k === 'leg' ? 4 : 1) * (on(a, 'finish') && ['hook', 'cross', 'upper', 'knee'].includes(k) ? 1.8 : 1) * (k === 'head' && sa.spd + sa.str < 120 ? .3 : 1) * (isK(k) ? 1 + ac * .15 : 1));
           const K = STRIKES[kind];
           const acc = clamp(.36 + K.acc + (a === 0 ? mo : -mo) / 1100 - (on(d, 'survive') ? .08 : 0) - (on(a, 'finish') ? .04 : 0) + (sa.str - sd.def) / 200 + (sa.iq - sd.iq) / 500 + (a === 0 ? reachD : -reachD) * .006 + (st[a] - st[d]) / 400 + (100 - hp[d]) / 600 + [0, .03, .05, .08][sa.tt.sniper || 0] + (isK(kind) ? [0, .03, .05, .08][ac] : 0) - [0, .02, .04, .06][sd.tt.slick || 0], .08, .88);
           tot[a].t++; { const n = 1 + binom(2, .3 + sa.spd / 250); tot[a].sa += n; tot[a].ss += binom(n - 1, acc * .8); }
@@ -189,7 +190,7 @@ function makeFight(A, B, opt) {
           }
         } else {
           const hd = (a === 0 ? 1 : -1) * (S[0].h - S[1].h);
-          const p = clamp(.24 + (sa.wre - sd.wre) / 150 - (sd.def - 50) / 900 + (st[a] - st[d]) / 300 - hd * .006 + (100 - hp[d]) / 400 + [0, .03, .05, .08][sa.tt.bulldozer || 0] - [0, .03, .05, .08][sd.tt.sprawl || 0], .05, .85) * (1 + mvB(sa, 'td'));
+          const p = clamp(.24 + (sa.wre - sd.wre) / 150 - (sd.def - 50) / 900 + (st[a] - st[d]) / 300 - hd * .006 + (100 - hp[d]) / 400 + [0, .03, .05, .08][sa.tt.bulldozer || 0] - [0, .03, .05, .08][sd.tt.sprawl || 0], .05, .85) * (1 + mvB(sa, 'td')) * (1 - tdd[d] * .35);
           st[a] -= 3;
           tot[a].tda++;
           if (R() < p) { tot[a].td++; rtd[a]++; pos = 'ground'; top = a; gp = R() < .45 ? 'half' : 'guard'; sc[a] += 5; scG[a] += 5; push({ k: 'td', a, ok: true, txt: `${ln[a]} ${pick(['shoots a double-leg and gets it!', 'chains to a single and finishes', 'hits a beautiful trip takedown', 'scoops him up and slams him!'])}` }, r, tick); }
@@ -285,7 +286,10 @@ function makeFight(A, B, opt) {
     if (c.pace === 'calm') { const q = c.cq || 0; st[i] = clamp(st[i] + 12 + q * 6, 0, 100); hp[i] = clamp(hp[i] + 3 + q * 3, 0, 100); push0[i] = -.6; }
     if (c.pace === 'broke') { push0[i] = 1.7; S[i].pow += 4; S[i].def -= 5; st[i] = clamp(st[i] - 6, 0, 100); }
     if (c.pace === 'cut' && cuts[i] > 0) { if (R() < .6 + (c.cutman || 0) * .12) cuts[i]--; if (cuts[i] > 0 && R() < .5) cuts[i]--; }
+    if (c.cutw && cuts[i] > 0) { if (c.cutw === 'full') { cuts[i] = Math.max(0, cuts[i] - (R() < .8 + (c.cutman || 0) * .1 ? 2 : 1)); st[i] = clamp(st[i] - 8, 0, 100); } else if (R() < .45 + (c.cutman || 0) * .15) cuts[i]--; }
+    tgt[i] = c.tgt || ''; tdd[i] = c.tdd ? 1 : 0;
   }
+  function towel(i) { if (winner !== null) return; winner = 1 - i; method = 'TKO'; fr = r; ftm = '5:00'; gen = null; push({ k: 'ko', a: 1 - i, kind: 'towel', txt: `${ln[i]}'s corner throws in the towel! The fight is over.` }, r, 30); }
   function aiCorner(i) {
     const lead = roundStats.reduce((t, rs) => t + rs.filter(x => x[i] > x[1 - i]).length - rs.filter(x => x[i] < x[1 - i]).length, 0);
     let plan = '';
@@ -316,7 +320,7 @@ function makeFight(A, B, opt) {
     ev, hp, st, plans, cards, roundStats, tot,
     get r() { return r; }, get mo() { return mo; }, get cuts() { return cuts; }, get ord() { return ord[0]; }, get live() { return !!gen; }, get done() { return winner !== null || (r >= opt.rounds && !gen); },
     step() { const n = ev.length; runRound(); return ev.slice(n); },
-    corner, aiCorner, finish, call, tick
+    corner, aiCorner, finish, call, tick, towel, get S() { return S; }
   };
 }
 

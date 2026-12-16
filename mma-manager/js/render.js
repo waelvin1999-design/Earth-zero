@@ -444,3 +444,27 @@ function drawFight(cv, v, dt) {
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
+
+// Home-screen backdrop: dark arena atmosphere (spotlights, cage mesh, corner haze, gym-name watermark). Redrawn only on resize/name change.
+function drawBackdrop(cv) {
+  const W = cv.width, H = cv.height, key = W + 'x' + H + (typeof G !== 'undefined' && G ? G.gymName : '');
+  if (cv._bk === key) return; cv._bk = key;
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0);
+  let g = c.createRadialGradient(W * .5, H * .35, 0, W * .5, H * .5, Math.max(W, H) * .8); g.addColorStop(0, '#1a1d26'); g.addColorStop(1, '#050608'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const haze = (x, y, r, col) => { const h = c.createRadialGradient(x, y, 0, x, y, r); h.addColorStop(0, col); h.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = h; c.fillRect(0, 0, W, H); };
+  haze(W * .08, H * .95, W * .45, 'rgba(210,50,40,.22)'); haze(W * .95, H * .9, W * .4, 'rgba(40,90,220,.16)');
+  c.globalCompositeOperation = 'screen'; // spotlight cones
+  for (const [x, a] of [[.28, .1], [.62, .07], [.86, .05]]) { const cx = W * x, gg = c.createLinearGradient(0, 0, 0, H); gg.addColorStop(0, `rgba(255,240,220,${a * 1.6})`); gg.addColorStop(1, 'rgba(255,240,220,0)'); c.fillStyle = gg; c.beginPath(); c.moveTo(cx - W * .015, 0); c.lineTo(cx + W * .015, 0); c.lineTo(cx + W * .16, H); c.lineTo(cx - W * .16, H); c.closePath(); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+  // octagon floor outline
+  c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = Math.max(1, W / 600); c.beginPath();
+  for (let k = 0; k <= 8; k++) { const t = (k + .5) / 8 * Math.PI * 2, x = W * .55 + Math.cos(t) * W * .42, y = H * 1.02 + Math.sin(t) * H * .2; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  // chain-link mesh, fading downwards
+  const s = Math.max(14, W / 70); c.lineWidth = 1; const mg = c.createLinearGradient(0, 0, 0, H); mg.addColorStop(0, 'rgba(255,255,255,.035)'); mg.addColorStop(.7, 'rgba(255,255,255,.012)'); mg.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = mg;
+  c.beginPath(); for (let x = -H; x < W + H; x += s) { c.moveTo(x, 0); c.lineTo(x + H, H); c.moveTo(x + H, 0); c.lineTo(x, H); } c.stroke();
+  // gym name watermark
+  const nm = (typeof G !== 'undefined' && G && G.gymName || '').toUpperCase(); if (nm) { c.save(); c.font = `900 italic ${Math.round(H * .2)}px Barlow Condensed, Arial Narrow, sans-serif`; c.fillStyle = 'rgba(255,255,255,.028)'; c.textAlign = 'right'; c.fillText(nm, W * .98, H * .96); c.restore(); }
+  // grain + vignette
+  try { const id = c.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 9; d[i] += n; d[i + 1] += n; d[i + 2] += n; } c.putImageData(id, 0, 0); } catch (e) { }
+  g = c.createRadialGradient(W * .5, H * .5, Math.min(W, H) * .3, W * .5, H * .5, Math.max(W, H) * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+}
