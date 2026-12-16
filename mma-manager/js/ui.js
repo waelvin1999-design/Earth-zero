@@ -514,11 +514,17 @@ function watchFight(f, opp, p, m) {
   <div class="clock" id="clk">R1 5:00</div><div class="mom"><i id="mom"></i></div>
   <div class="r"><div class="nm"><span class="cutb" id="c1"></span>${esc(opp.last.toUpperCase())}</div><div class="bar"><i id="h1" style="width:100%;background:var(--grn);left:auto;right:0"></i></div><div class="bar" style="height:5px"><i id="s1" style="width:100%;background:var(--blu);left:auto;right:0"></i></div></div></div>
   <div class="lower" id="pbp"><div>${esc(p.n)} — ${esc(fname(f))} vs ${esc(fname(opp))}</div></div>
-  <div class="fctl"><button class="sm" data-sp="1">1×</button><button class="sm pri" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">Skip ⏭</button></div>
-  <div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
+  <div class="fctl"><button class="sm" id="vtog"></button><button class="sm" data-sp="1">1×</button><button class="sm pri" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">Skip ⏭</button></div>
+  <div id="cmt"><div id="cmtl"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
   const cv = $('#fightc'); sizeFight(cv);
   const v = makeFightView(f, opp, ['#b3261e', '#1d4fa3']); v.promo = p.n.toUpperCase(); v.bk = p.lvl === 'bk';
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
+  // commentary is the default fight view; 3D is an opt-in toggle (remembered)
+  let cm = localStorage.getItem('mmaView') !== '3d';
+  const rpl = () => !cm && R3D.replaying && R3D.replaying();
+  const setView = () => { $('#fs').classList.toggle('cm', cm); $('#vtog').textContent = cm ? '📺 Watch 3D' : '📝 Commentary'; };
+  setView();
+  $('#vtog').onclick = e => { e.stopPropagation(); cm = !cm; localStorage.setItem('mmaView', cm ? 'c' : '3d'); if (cm && R3D.replayStop) R3D.replayStop(); setView(); };
   let speed = 2, i = 0, last = performance.now(), nextAt = 0, done = false, ended = false;
   // ---- introductions + tale of the tape ----
   const odds = (() => { const d = ovr(f) - ovr(opp), pa = clamp(1 / (1 + Math.exp(-d / 7)), .04, .96); const am = q => q >= .5 ? '-' + Math.round(q / (1 - q) * 100) : '+' + Math.round((1 - q) / q * 100); return [am(pa), am(1 - pa)]; })();
@@ -530,7 +536,7 @@ function watchFight(f, opp, p, m) {
     [4600, () => { v.intro = { who: -1 }; $('#intro').innerHTML = `<div class="tott"><h3>${v.bk ? 'BARE KNUCKLE' : esc(p.n)}${f.fight.title ? ' · <span style="color:var(--gold)">TITLE FIGHT</span>' : ''}</h3><div class="tnames"><b style="color:#ff6b5e">${esc(f.last)}</b><span>TALE OF THE TAPE</span><b style="color:#6fa8ff">${esc(opp.last)}</b></div><table>${rowT('Record', rec(f.level === 'pro' ? f.rec.pro : allRec(f)), rec(opp.level === 'pro' ? opp.rec.pro : allRec(opp)))}${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"')}${rowT('Overall', ovr(f), ovr(opp))}${rowT('Odds', odds[0], odds[1])}</table><p class="mut">Tap to skip</p></div>`; }],
     [8200, () => { introEnd(); }],
   ];
-  const walks = R3D.canWalk && R3D.canWalk() && localStorage.getItem('mmaWalk') !== '0';
+  const walks = !cm && R3D.canWalk && R3D.canWalk() && localStorage.getItem('mmaWalk') !== '0';
   const introSteps = walks ? [
     [0, () => { v.intro = { who: -2 }; R3D.walk(1, fname(opp), 'BLUE CORNER'); $('#intro').innerHTML = card(opp, 'b'); R3D.sfx.crowd(1.2); }],
     [7700, () => { R3D.walk(0, fname(f), 'RED CORNER'); $('#intro').innerHTML = card(f, 'a'); R3D.sfx.crowd(2.2); }],
@@ -552,7 +558,9 @@ function watchFight(f, opp, p, m) {
     if (e.cuts) for (let k = 0; k < 2; k++) $('#c' + k).textContent = e.cuts[k] ? ' ✚'.repeat(Math.min(3, e.cuts[k])) : '';
     lines.unshift(e.txt); lines.length = Math.min(lines.length, 2);
     $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
+    cmtAdd(e.txt, e.k === 'round' || e.k === 'bell' ? 'rd' : (e.k === 'ko' || e.k === 'sub' || e.k === 'end' || e.k === 'kd') ? 'big' : '');
   };
+  const cmtAdd = (t, c) => { const l = $('#cmtl'); if (!l || !t) return; const d = document.createElement('div'); if (c) d.className = c; d.textContent = t; l.prepend(d); while (l.children.length > 60) l.lastChild.remove(); };
   const endWatch = () => { if (ended) return; ended = true; finish(f, opp, p, res, true); };
   let paused = true;
   const fin = () => { res = m.finish(); };
@@ -583,7 +591,7 @@ function watchFight(f, opp, p, m) {
     if (!$('#fightc')) return;
     const dt = Math.min(.05, (ts - last) / 1000); last = ts;
     introTick(dt);
-    if (R3D.replaying && R3D.replaying()) nextAt = Math.max(nextAt, ts + 400);
+    if (rpl()) nextAt = Math.max(nextAt, ts + 400);
     if (!done && !paused && ts >= nextAt && i >= evs.length && m.live) m.tick();
     if (!done && !paused && ts >= nextAt && i < evs.length) {
       const e = evs[i++]; hudU(e);
@@ -595,17 +603,17 @@ function watchFight(f, opp, p, m) {
       if (i >= evs.length && !m.live) {
         if (!res && !m.done) setTimeout(showCorner, 900 / speed);
         else if (!res) fin();
-        else { done = true; setTimeout(function ew() { R3D.replaying && R3D.replaying() ? setTimeout(ew, 300) : endWatch(); }, 1800 / speed); }
+        else { done = true; setTimeout(function ew() { rpl() ? setTimeout(ew, 300) : endWatch(); }, 1800 / speed); }
       }
     }
-    if (R3D.ok) R3D.fightRender(cv, v, dt * Math.min(speed, 2)); else drawFight(cv, v, dt * Math.min(speed, 2));
+    if (!cm) { if (R3D.ok) R3D.fightRender(cv, v, dt * Math.min(speed, 2)); else drawFight(cv, v, dt * Math.min(speed, 2)); }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
   let cdUntil = 0;
   const CALLTXT = { pressure: 'Walk him down! Pressure!', takedown: 'Change levels — take him down!', body: 'Go to the body!', counter: "Make him miss, make him pay!", survive: 'Tie up, recover, survive!', finish: "He's hurt — FINISH HIM!" };
   document.querySelectorAll('[data-call]').forEach(b => b.onclick = e => { e.stopPropagation(); const now = performance.now(); if (now < cdUntil || done || paused || !m.live) return;
-    m.call(0, b.dataset.call); cdUntil = now + 9000 / speed; lines.unshift('📣 Corner: "' + CALLTXT[b.dataset.call] + '"'); lines.length = 2; $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
+    m.call(0, b.dataset.call); cdUntil = now + 9000 / speed; lines.unshift('📣 Corner: "' + CALLTXT[b.dataset.call] + '"'); lines.length = 2; cmtAdd(lines[0], 'rd'); $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
     document.querySelectorAll('[data-call]').forEach(x => x.classList.toggle('on', x === b)); });
   const callTick = setInterval(() => { if (!$('#calls')) return clearInterval(callTick); if (done || ended) { $('#calls').style.display = 'none'; if (ended) { const fc = $('#fs .fctl'); fc && (fc.style.display = 'none'); } return; } const left = Math.max(0, cdUntil - performance.now()); $('#calls').classList.toggle('cd', left > 0 || done || paused); $('#callcd').textContent = left > 0 ? Math.ceil(left / 1000) + 's' : ''; if (!left) document.querySelectorAll('[data-call].on').forEach(x => x.classList.remove('on')); const fb = $('[data-call=finish]'); if (fb) fb.classList.toggle('hot', m.hp[1] < 45); }, 250);
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('pri', x === b)); });

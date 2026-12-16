@@ -312,6 +312,13 @@ body.gymmode #next{bottom:14px}
 .tog:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#ddd;transition:left .15s}
 .tog.on{background:var(--red)}.tog.on:after{left:23px;background:#fff}
 .tver{position:absolute;right:14px;bottom:10px;font-size:10px;color:#555;letter-spacing:.1em}
+.tcred{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;font-size:7px;color:#555;text-align:center;max-width:70vw;z-index:1}.tcred span{cursor:pointer;text-decoration:underline;letter-spacing:.1em;padding:4px}.tcred div{display:none;margin-top:1px}.tcred.on div{display:block}
+#cmt{position:absolute;left:0;right:0;top:70px;bottom:0;z-index:5;background:radial-gradient(ellipse at 50% 20%,#161a24,#07080c 75%);display:none;padding:8px max(16px,env(safe-area-inset-left)) 112px;overflow:hidden}
+#fs.cm #cmt{display:block}#fs.cm .lower{display:none}
+#cmtl{height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:5px;max-width:720px;margin:0 auto;mask-image:linear-gradient(#000 70%,transparent)}
+#cmtl div{font-size:15px;color:#d8d4ce;line-height:1.35;animation:cmin .35s}#cmtl div:first-child{font-size:18px;font-weight:700;color:#fff}#cmtl .rd{color:var(--gold);font:900 italic 16px var(--cond,sans-serif);text-transform:uppercase;margin-top:6px}#cmtl .big{color:#ff6b5e;font-weight:800}
+@keyframes cmin{from{opacity:0;transform:translateY(-6px)}}
+#vtog{white-space:nowrap}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mtile{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--line);min-height:54px}
 .mtile b{font:900 italic 17px var(--cond);text-transform:uppercase}
@@ -547,7 +554,7 @@ body.sheet #snav{display:grid!important}
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">MMA</div><div class="tl2">MANAGER</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v4.5 · fighter scan "Muay Thai" by 3dUVpro (CC BY 4.0) · Rocketbox (MIT)</div></div>
+  <div class="tver">v4.6</div><div class="tcred"><span onclick="this.parentNode.classList.toggle('on')">Credits</span><div>Fighter model: "Muay Thai" by 3dUVpro, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0) · Skeleton/body: Microsoft Rocketbox (MIT) · Engine: three.js (MIT)</div></div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/data.js"></script>

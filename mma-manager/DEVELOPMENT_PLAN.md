@@ -153,3 +153,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.5 — footwork fixes (done)
 - ik.js: feet step to where the body is going (smoothed root velocity, up to 32 cm lead) so step-in jabs move the lead foot and the rear drags after; faster steps while moving; re-step on 0.32 rad body turn (circling no longer crosses legs); knee pole follows the toe direction (no knee caving).
 - Next: real footwork mocap from user video (240 fps shadowboxing/footwork) to replace procedural stance.
+
+## v4.6
+- Credits link (tiny, bottom of title screen) holds CC-BY/MIT attributions.
+- Fights default to scrolling commentary view (3D render skipped = faster); "Watch 3D" toggle in fight controls, choice remembered (localStorage mmaView).
