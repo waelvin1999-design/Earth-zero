@@ -2,7 +2,7 @@
  {
   "id": "hero",
   "seed": 100,
-  "melanin": 0.4,
+  "melanin": 0.52,
   "hemo": 0.42,
   "tint": [
    1.0,
@@ -11,8 +11,8 @@
   ],
   "freckles": 0.12,
   "moles": 0.035,
-  "stubble": 0.6,
-  "buzz": 0.55,
+  "stubble": 0.8,
+  "buzz": 0.9774999999999999,
   "brow": 0.85,
   "hair_rgb": [
    0.035,
@@ -47,7 +47,7 @@
   "freckles": 0.95,
   "moles": 0.05,
   "stubble": 0.35,
-  "buzz": 0.3,
+  "buzz": 0.345,
   "brow": 0.6,
   "hair_rgb": [
    0.22,
@@ -82,7 +82,7 @@
   "freckles": 0.05,
   "moles": 0.05,
   "stubble": 0.8,
-  "buzz": 0.75,
+  "buzz": 0.8624999999999999,
   "brow": 0.95,
   "hair_rgb": [
    0.02,
@@ -117,7 +117,7 @@
   "freckles": 0.02,
   "moles": 0.03,
   "stubble": 0.15,
-  "buzz": 0.65,
+  "buzz": 0.7474999999999999,
   "brow": 0.8,
   "hair_rgb": [
    0.015,
@@ -152,7 +152,7 @@
   "freckles": 0.0,
   "moles": 0.03,
   "stubble": 0.5,
-  "buzz": 0.8,
+  "buzz": 0.9199999999999999,
   "brow": 0.9,
   "hair_rgb": [
    0.012,
@@ -187,7 +187,7 @@
   "freckles": 0.0,
   "moles": 0.02,
   "stubble": 0.4,
-  "buzz": 0.9,
+  "buzz": 1,
   "brow": 0.9,
   "hair_rgb": [
    0.008,

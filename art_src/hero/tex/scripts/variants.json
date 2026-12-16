@@ -1,14 +1,212 @@
 [
- {"id":"hero","seed":100,"melanin":0.40,"hemo":0.42,"tint":[1.0,1.0,0.97],"freckles":0.12,"moles":0.035,"stubble":0.6,"buzz":0.55,"brow":0.85,
-  "hair_rgb":[0.035,0.024,0.018],"iris_rgb":[0.16,0.095,0.04],"iris2_rgb":[0.32,0.24,0.08],"eye_red":0.55,"scars":1.0,"veins":0.85,"age":0.55},
- {"id":"v1_fair_freckled","seed":200,"melanin":0.10,"hemo":0.55,"tint":[1.0,0.99,0.98],"freckles":0.95,"moles":0.05,"stubble":0.35,"buzz":0.3,"brow":0.6,
-  "hair_rgb":[0.22,0.08,0.03],"iris_rgb":[0.18,0.26,0.32],"iris2_rgb":[0.30,0.30,0.18],"eye_red":0.5,"scars":0.4,"veins":0.6,"age":0.4},
- {"id":"v2_olive","seed":300,"melanin":0.30,"hemo":0.40,"tint":[1.0,1.0,0.95],"freckles":0.05,"moles":0.05,"stubble":0.8,"buzz":0.75,"brow":0.95,
-  "hair_rgb":[0.02,0.016,0.014],"iris_rgb":[0.10,0.06,0.03],"iris2_rgb":[0.22,0.14,0.05],"eye_red":0.5,"scars":0.7,"veins":0.9,"age":0.7},
- {"id":"v3_warm_golden","seed":400,"melanin":0.34,"hemo":0.32,"tint":[1.02,1.0,0.88],"freckles":0.02,"moles":0.03,"stubble":0.15,"buzz":0.65,"brow":0.8,
-  "hair_rgb":[0.015,0.014,0.014],"iris_rgb":[0.07,0.045,0.025],"iris2_rgb":[0.16,0.10,0.04],"eye_red":0.4,"scars":0.5,"veins":0.6,"age":0.35},
- {"id":"v4_brown","seed":500,"melanin":0.62,"hemo":0.38,"tint":[1.0,0.98,0.96],"freckles":0.0,"moles":0.03,"stubble":0.5,"buzz":0.8,"brow":0.9,
-  "hair_rgb":[0.012,0.01,0.009],"iris_rgb":[0.06,0.035,0.02],"iris2_rgb":[0.14,0.08,0.03],"eye_red":0.5,"scars":0.8,"veins":0.7,"age":0.5},
- {"id":"v5_deep","seed":600,"melanin":0.86,"hemo":0.30,"tint":[1.0,0.97,0.97],"freckles":0.0,"moles":0.02,"stubble":0.4,"buzz":0.9,"brow":0.9,
-  "hair_rgb":[0.008,0.007,0.007],"iris_rgb":[0.04,0.025,0.015],"iris2_rgb":[0.09,0.05,0.02],"eye_red":0.45,"scars":0.6,"veins":0.5,"age":0.6}
+ {
+  "id": "hero",
+  "seed": 100,
+  "melanin": 0.52,
+  "hemo": 0.42,
+  "tint": [
+   1.0,
+   1.0,
+   0.97
+  ],
+  "freckles": 0.12,
+  "moles": 0.035,
+  "stubble": 0.8,
+  "buzz": 0.9774999999999999,
+  "brow": 0.85,
+  "hair_rgb": [
+   0.035,
+   0.024,
+   0.018
+  ],
+  "iris_rgb": [
+   0.16,
+   0.095,
+   0.04
+  ],
+  "iris2_rgb": [
+   0.32,
+   0.24,
+   0.08
+  ],
+  "eye_red": 0.55,
+  "scars": 1.0,
+  "veins": 0.85,
+  "age": 0.55
+ },
+ {
+  "id": "v1_fair_freckled",
+  "seed": 200,
+  "melanin": 0.1,
+  "hemo": 0.55,
+  "tint": [
+   1.0,
+   0.99,
+   0.98
+  ],
+  "freckles": 0.95,
+  "moles": 0.05,
+  "stubble": 0.35,
+  "buzz": 0.345,
+  "brow": 0.6,
+  "hair_rgb": [
+   0.22,
+   0.08,
+   0.03
+  ],
+  "iris_rgb": [
+   0.18,
+   0.26,
+   0.32
+  ],
+  "iris2_rgb": [
+   0.3,
+   0.3,
+   0.18
+  ],
+  "eye_red": 0.5,
+  "scars": 0.4,
+  "veins": 0.6,
+  "age": 0.4
+ },
+ {
+  "id": "v2_olive",
+  "seed": 300,
+  "melanin": 0.3,
+  "hemo": 0.4,
+  "tint": [
+   1.0,
+   1.0,
+   0.95
+  ],
+  "freckles": 0.05,
+  "moles": 0.05,
+  "stubble": 0.8,
+  "buzz": 0.8624999999999999,
+  "brow": 0.95,
+  "hair_rgb": [
+   0.02,
+   0.016,
+   0.014
+  ],
+  "iris_rgb": [
+   0.1,
+   0.06,
+   0.03
+  ],
+  "iris2_rgb": [
+   0.22,
+   0.14,
+   0.05
+  ],
+  "eye_red": 0.5,
+  "scars": 0.7,
+  "veins": 0.9,
+  "age": 0.7
+ },
+ {
+  "id": "v3_warm_golden",
+  "seed": 400,
+  "melanin": 0.34,
+  "hemo": 0.32,
+  "tint": [
+   1.02,
+   1.0,
+   0.88
+  ],
+  "freckles": 0.02,
+  "moles": 0.03,
+  "stubble": 0.15,
+  "buzz": 0.7474999999999999,
+  "brow": 0.8,
+  "hair_rgb": [
+   0.015,
+   0.014,
+   0.014
+  ],
+  "iris_rgb": [
+   0.07,
+   0.045,
+   0.025
+  ],
+  "iris2_rgb": [
+   0.16,
+   0.1,
+   0.04
+  ],
+  "eye_red": 0.4,
+  "scars": 0.5,
+  "veins": 0.6,
+  "age": 0.35
+ },
+ {
+  "id": "v4_brown",
+  "seed": 500,
+  "melanin": 0.62,
+  "hemo": 0.38,
+  "tint": [
+   1.0,
+   0.98,
+   0.96
+  ],
+  "freckles": 0.0,
+  "moles": 0.03,
+  "stubble": 0.5,
+  "buzz": 0.9199999999999999,
+  "brow": 0.9,
+  "hair_rgb": [
+   0.012,
+   0.01,
+   0.009
+  ],
+  "iris_rgb": [
+   0.06,
+   0.035,
+   0.02
+  ],
+  "iris2_rgb": [
+   0.14,
+   0.08,
+   0.03
+  ],
+  "eye_red": 0.5,
+  "scars": 0.8,
+  "veins": 0.7,
+  "age": 0.5
+ },
+ {
+  "id": "v5_deep",
+  "seed": 600,
+  "melanin": 0.86,
+  "hemo": 0.3,
+  "tint": [
+   1.0,
+   0.97,
+   0.97
+  ],
+  "freckles": 0.0,
+  "moles": 0.02,
+  "stubble": 0.4,
+  "buzz": 1,
+  "brow": 0.9,
+  "hair_rgb": [
+   0.008,
+   0.007,
+   0.007
+  ],
+  "iris_rgb": [
+   0.04,
+   0.025,
+   0.015
+  ],
+  "iris2_rgb": [
+   0.09,
+   0.05,
+   0.02
+  ],
+  "eye_red": 0.45,
+  "scars": 0.6,
+  "veins": 0.5,
+  "age": 0.6
+ }
 ]

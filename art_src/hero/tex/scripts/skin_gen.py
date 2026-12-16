@@ -70,14 +70,14 @@ def regions():
     # hairline height around the head
     Hk = np.interp(ath, [0, 0.45, 0.8, 1.05, 1.25, 1.6, 2.1, 2.6, np.pi], [7.98, 7.92, 7.72, 7.5, 7.18, 7.55, 7.05, 6.62, 6.55])
     Hk = Hk + 0.035 * fbm(P, 6.0, 3, seed=11)
-    scalp = smooth(-0.03, 0.06, y - Hk) * head * (1 - ear)
+    scalp = smooth(-0.08, 0.1, y - Hk) * head * (1 - ear)
     M['scalp'] = scalp
     front = smooth(0.7, 1.05, z) * head
     lips = soft_ell((0, 6.625, 1.52), (0.25, 0.085, 0.22), 0.25) * smooth(1.3, 1.45, z)
     M['lips'] = lips * BODY
     # beard/stubble zone: chin, jaw, upper lip, cheeks below cheekbone, front neck under jaw
     Hb = np.interp(ax, [0, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8], [6.8, 6.79, 6.74, 6.62, 6.78, 7.0, 7.1]) + 0.02 * fbm(P, 9.0, 2, seed=12)
-    beard = (1 - smooth(-0.04, 0.03, y - Hb)) * smooth(6.0, 6.25, y) * smooth(-0.1, 0.25, z) * (1 - lips)
+    beard = (1 - smooth(-0.12, 0.06, y - Hb)) * smooth(6.0, 6.25, y) * smooth(-0.1, 0.25, z) * (1 - lips)
     beard *= 1 - smooth(0.2, 0.35, -NR[:, 1]) * soft_ell((0, 6.83, 1.6), (0.2, 0.06, 0.2))  # nostril underside
     neckbeard = smooth(6.0, 6.25, y) * (1 - smooth(6.35, 6.5, y)) * smooth(0.3, 0.8, z)
     M['beard'] = np.clip(np.maximum(beard, neckbeard * 0.6) * BODY * (1 - ear), 0, 1)
@@ -260,11 +260,12 @@ def build(var, M=None):
     # stubble / buzzcut (sub-surface hair shadow, slightly blue-grey for dark hair)
     hairc = np.array(var['hair_rgb'])
     hs = worley(P, 140.0, seed=rs + 10)[0] if False else None
-    stub_n = 0.5 + 0.5 * fbm(P, 120.0, 2, seed=rs + 11, texel=TEXEL, minfeat=1.5)
-    stub = np.clip(var['stubble'] * M['beard'] * (0.65 + 0.35 * stub_n) + var['buzz'] * M['scalp'] * (0.75 + 0.25 * stub_n), 0, 1)
+    _sf, _, _sid = worley(P, 70.0, seed=rs + 11)
+    stub_n = np.clip((1 - smooth(0.1, 0.45, _sf)) * (0.5 + 0.5 * _sid) * 1.3 + 0.15 * fbm(P, 9, 2, seed=rs + 41), 0, 1)
+    stub = np.clip(var['stubble'] * M['beard'] * (0.35 + 0.65 * stub_n) * 0.75 + var['buzz'] * M['scalp'] * (0.45 + 0.55 * stub_n), 0, 1)
     brow = M['brow'] * (0.6 + 0.4 * smooth(-0.3, 0.3, fbm(P * np.array([0.4, 3, 1], np.float32), 90, 2, seed=rs + 12)))
     stub = np.maximum(stub, brow * var['brow'])
-    col = col * (1 - stub[:, None]) + (col * hairc / (hairc.mean() + 1e-3) * 0.25 + hairc * 0.6) * stub[:, None]
+    col = col * (1 - stub[:, None]) + (col * 0.25 + hairc * 2.0) * stub[:, None]
     # scars: paler, pinker, less melanin
     sc, sh = scar_field()
     sc *= var['scars']
@@ -297,7 +298,7 @@ def build(var, M=None):
     age = var['age']
     fl = np.sin(y * 2 * np.pi / 0.085 + 0.6 * fbm(P, 3, 2, seed=rs + 17))
     fore = smooth(7.55, 7.65, y) * (1 - smooth(7.85, 7.95, y)) * (1 - smooth(0.45, 0.6, ax)) * smooth(1.15, 1.3, z)
-    h -= fore * smooth(0.6, 0.98, fl) * 0.7 * age
+    h -= fore * smooth(0.6, 0.98, fl) * 0.35 * age * smooth(-0.3, 0.5, fbm(P, 4, 2, seed=rs + 40))
     for sg in (1, -1):
         cc = np.array([0.62 * sg, 7.28, 1.22], np.float32)
         d = P - cc; ang = np.arctan2(d[:, 1], d[:, 2] * sg)

@@ -87,7 +87,7 @@ def main(hero_only=False):
     S.save(alb, OUT + '/skin_albedo_2048.png')
     S.save(alb, ASSET + '/skin_albedo.webp', 1024)
     S.save(alb, ASSET + '/skin_albedo.jpg', 1024)
-    nrm = S.normal_from_height(R['h'], 0.0028)
+    nrm = S.normal_from_height(R['h'], 0.006)
     nimg = img(nrm * 0.5 + 0.5)
     S.save(nimg, OUT + '/skin_detail_n_2048.png'); S.save(nimg, ASSET + '/skin_detail_n.png', 1024)
     orm = np.stack([R['ao'], R['rough'], R['trans']], 1)

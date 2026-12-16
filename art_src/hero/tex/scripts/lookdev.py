@@ -40,10 +40,10 @@ def skin_mat(name='skin'):
     L(mix.outputs[2], b.inputs['Base Color'])
     L(sep.outputs[1], b.inputs['Roughness'])
     nm = nt.nodes.new('ShaderNodeNormalMap'); L(tn.outputs[0], nm.inputs['Color']); L(nm.outputs[0], b.inputs['Normal'])
-    b.inputs['Subsurface Weight'].default_value = 1.0
+    b.inputs['Subsurface Weight'].default_value = float(os.environ.get('SSSW', '1.0'))
     b.inputs['Subsurface Radius'].default_value = (1.0, 0.38, 0.2)
     mth = nt.nodes.new('ShaderNodeMath'); mth.operation = 'MULTIPLY_ADD'
-    L(sep.outputs[2], mth.inputs[0]); mth.inputs[1].default_value = 0.008; mth.inputs[2].default_value = 0.006
+    L(sep.outputs[2], mth.inputs[0]); mth.inputs[1].default_value = 0.003; mth.inputs[2].default_value = 0.0025
     L(mth.outputs[0], b.inputs['Subsurface Scale'])
     try:
         b.subsurface_method = 'RANDOM_WALK_SKIN'
@@ -68,8 +68,6 @@ def helper_meshes(mat):
         for p in me.polygons: p.use_smooth = True
         o = bpy.data.objects.new(g, me); sc.collection.objects.link(o)
         o.data.materials.append(mat)
-        o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'head'
-        o.matrix_parent_inverse = (arm.matrix_world @ arm.pose.bones['head'].matrix).inverted()
         if 'eye' in g:  # cornea shell
             c = o.copy(); c.data = o.data.copy(); sc.collection.objects.link(c)
             c.scale = (1.0, 1.0, 1.0)
@@ -109,7 +107,7 @@ def lights(kind):
     # floor (canvas)
     bpy.ops.mesh.primitive_plane_add(size=14, location=(0, 0, LB.conv([0, -8.18, 0])[2]))
     fl = bpy.context.active_object; m = bpy.data.materials.new('floor'); m.use_nodes = True
-    fb = m.node_tree.nodes['Principled BSDF']; fb.inputs['Base Color'].default_value = (0.32, 0.32, 0.33, 1) if kind == 'arena' else (0.1, 0.1, 0.11, 1)
+    fb = m.node_tree.nodes['Principled BSDF']; fb.inputs['Base Color'].default_value = (0.16, 0.16, 0.17, 1) if kind == 'arena' else (0.1, 0.1, 0.11, 1)
     fb.inputs['Roughness'].default_value = 0.8; fl.data.materials.append(m)
 
 
@@ -119,11 +117,13 @@ def render_setup():
     sc.render.resolution_x, sc.render.resolution_y = RES
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy' if False else 'None'
     sc.cycles.max_bounces = 6
+    sc.view_settings.exposure = float(os.environ.get('EXPO', '-1.3'))
 
 
 mat = skin_mat()
 body.data.materials.clear(); body.data.materials.append(mat)
-list(helper_meshes(mat))
+if shot in ('face', 'face3q'):
+    list(helper_meshes(mat))
 lights(light)
 render_setup()
 pose = os.environ.get('POSE', '')

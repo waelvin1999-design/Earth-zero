@@ -1,0 +1,22 @@
+{
+ "0": {
+  "gear_gloves": 14380,
+  "gear_mouthguard": 2322,
+  "gear_shorts": 7682,
+  "gear_wraps": 3118,
+  "bytes": 1259324
+ },
+ "1": {
+  "gear_gloves": 7190,
+  "gear_mouthguard": 1160,
+  "gear_shorts": 3840,
+  "gear_wraps": 1558,
+  "bytes": 711792
+ },
+ "2": {
+  "gear_gloves": 2876,
+  "gear_mouthguard": 464,
+  "gear_shorts": 1536,
+  "bytes": 307700
+ }
+}
