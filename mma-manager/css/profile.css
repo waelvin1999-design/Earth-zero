@@ -105,7 +105,8 @@
 .pf-crs{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto}
 .pf-recs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
 .pf-recs>div{padding:4px 8px;border-radius:var(--ds-r-sm);background:rgba(0,0,0,.26);border:1px solid var(--ds-line);display:flex;flex-direction:column}
-.pf-recs span{font:700 11px var(--ds-cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-mut);white-space:nowrap}
+.pf-recs span{font:700 11px var(--ds-cond);letter-spacing:0;text-transform:uppercase;color:var(--ds-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-recs>div{min-width:0;padding:4px 6px!important}
 .pf-recs b{font:900 italic 15px var(--ds-cond);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-belts{display:flex;flex-wrap:wrap;gap:4px}.pf-belt{font:800 12px var(--ds-cond);padding:3px 8px;border-radius:7px;color:#2a1a00;background:linear-gradient(135deg,#ffd76a,#e8a618)}
 .pf-spons .row{margin:2px 0;font-size:12px}
@@ -129,7 +130,7 @@
   .pf-f{padding:3px 6px}.pf-f b{font-size:13px}.pf-f.big b{font-size:16px}
   .pf-f.dv{display:none}
   .pf-ovr b{font-size:20px}
-  .pf-tabs button{padding:0 7px!important;min-height:26px!important}
+  .pf-tabs button{padding:0 4px!important;min-height:26px!important;letter-spacing:0!important;font-size:11.5px!important}
 }
 @media (max-height:380px){.pf-back{display:none}.pf-pl,.pf-mv{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.pf,.pf-pane.on,.pf-stage canvas[data-fig]{animation:none!important}}

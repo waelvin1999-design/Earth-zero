@@ -78,13 +78,13 @@ const PF = (() => {
 
   function careerPane(f) {
     const r = f.rec, belts = [...new Set(f.belts)], H = f.hist || [];
-    const lv = [['Amateur', r.am], ['Semi-pro', r.semi], ['Pro', r.pro]].concat(r.bk && (r.bk.w + r.bk.l) ? [['BKB', r.bk]] : []);
+    const lv = [['Am', r.am], ['Semi', r.semi], ['Pro', r.pro]].concat(r.bk && (r.bk.w + r.bk.l) ? [['BKB', r.bk]] : []);
     const fin = H.filter(h => h.res === 'W' && !/Decision/.test(h.how || '')).length, wins = H.filter(h => h.res === 'W').length;
     const tl = H.slice(0, 40).map(h => { const c = h.res === 'W' || h.res === 'GOLD' ? 'w' : h.res === 'L' ? 'l' : 'd';
       return `<div class="pf-tl ${c}"><span class="pf-tld">${h.t ? shortDate(h.t) : ''}</span><b class="hres ${c}">${esc(h.res)}</b><div class="sp"><b>${esc(h.opp)}</b><small>${esc(h.how || '')}${h.promo ? ' · ' + esc(h.promo) : ''}</small></div></div>`; }).join('');
     return `<div class="pf-cr"><div class="pf-crs">
       <div class="pf-recs">${lv.map(([n, x]) => `<div><span>${n}</span><b>${rec(x)}</b></div>`).join('')}</div>
-      <div class="pf-recs">${fact('Finishes', wins ? Math.round(fin / wins * 100) + '%' : '–')}${fact('Defenses', f.defs || 0)}${fact('Rival', f.rival && getF(f.rival) ? esc(getF(f.rival).last) : '–')}</div>
+      <div class="pf-recs">${fact('Fin%', wins ? Math.round(fin / wins * 100) + '%' : '–')}${fact('Defs', f.defs || 0)}${fact('Rival', f.rival && getF(f.rival) ? esc(getF(f.rival).last) : '–')}</div>
       ${belts.length ? `<div class="pf-belts">${belts.map(b => `<span class="pf-belt">🏆 ${esc(b)}</span>`).join('')}</div>` : '<p class="mut">No belts yet — win a title fight to hang gold in the gym.</p>'}
       <div class="pf-spons"><span class="ds-eyebrow">Sponsors</span>${(f.spons || []).length ? f.spons.map(s => `<div class="row"><b class="sp">${esc(s.b)}</b><span class="mut">${money(s.pay)}/wk · ${s.wk}w</span></div>`).join('') : '<p class="mut">No deals yet. Brands call fighters with hype and fans.</p>'}</div>
     </div><div class="pf-tlw">${tl ? `<span class="ds-eyebrow">Fight history · ${H.length}</span>${tl}` : UIH.emptyB('offers', 'No fights yet', 'Accept a fight offer to start building a record.')}</div></div>`;
@@ -127,7 +127,7 @@ const PF = (() => {
     <div class="pf-side"><div class="pf-stage ${belts.length ? 'champ' : ''}" id="pf3d">${live ? '' : U.fig(f, 150)}
       <div class="pf-ovr"><b>${ovr(f)}</b><small>OVR</small></div>
       <div class="pf-pot">${U.potS(U.potStars(potOvr(f)))}<small>Potential</small></div>
-      <div class="pf-plate">${belts.length ? `<span class="pf-gold">🏆 Champion</span>` : rk !== 'NR' ? `<span class="pf-rk">${rk}</span>` : ''}<span>${esc(U.lvlName(f.level))}</span></div>
+      <div class="pf-plate">${belts.length ? `<span class="pf-gold">🏆 Champion</span>` : rk !== 'NR' ? `<span class="pf-rk">${rk}</span>` : ''}${belts.length ? '' : `<span>${esc(U.lvlName(f.level))}</span>`}</div>
     </div><button class="sm pf-back" data-sheet="roster">‹ All fighters</button></div>
     <div class="pf-main">
       <div class="pf-facts">${fact('Record', rec(r), 'big')}${fact('Rank', rk)}${fact('Belts', belts.length ? `🏆 ${belts.length}` : '—', belts.length ? 'gold' : '')}${fact('Age', age(f))}${fact('Style', style(f), 'st')}<div class="pf-f"><span>Form</span>${U.formG(f)}</div></div>
