@@ -171,3 +171,4 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.9
 - Home hero: cartoon figure removed; #hcard = photo portrait + record/age + 9 attribute bars (click opens profile).
 - v4.10: hcard adds form chips, morale/fatigue/injury, next-opponent row, rank/belt badges, monthly stat deltas (f.aH snapshots), swipe to switch fighter.
+- v4.10.1: hcard auto-scales (fitHC) to space between top and name plate; OVR moved onto portrait; name one line; slimmer arrows. Checked 800/915/1000/1280 widths.
