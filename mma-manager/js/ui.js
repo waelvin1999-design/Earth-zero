@@ -52,6 +52,8 @@ const potStars = p => clamp(Math.round((p - 30) / 13), 1, 5);
 function potShown(v) { const s = facLvl('scout') + (G.coaches.head ? 1 : 0); const step = s >= 3 ? 1 : s >= 1 ? 5 : 10; return Math.round(v / step) * step; }
 const short = n => Math.abs(n) >= 10000 ? (n < 0 ? '-' : '') + cur() + (Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100000 ? 0 : 1) + 'k' : money(n);
 const rankTxt = f => { if (!f || !f.promo) return 'NR'; const r = rankOf(f.id, f.promo.id, f.wc); return r === 0 ? 'Champion' : r > 0 ? '#' + r : 'NR'; };
+const HCV = document.getElementById('heroc');
+const lowG = () => { try { return window.LOWGFX === true || localStorage.getItem('mmaGfx') === 'lo'; } catch (e) { return false; } };
 
 // ---------- Top bar + hub ----------
 function hud() {
@@ -102,15 +104,23 @@ function render() {
   document.body.classList.toggle('sheet', !!sheet);
   const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
   $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}"><span class="nic">${ICON[k === 'roster' ? 'fighter' : k] || ICON.menu}</span><span class="ntx">${n}</span>${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'train' && untrained().length ? `<em>${untrained().length}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}>Advance week ›</button>`;
-  if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); return; }
+  if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); mountHero(); return; }
   const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain };
-  $('#stitle').innerHTML = `<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${TITLES[sheet]}</b><small>${esc(subTitle(sheet))}</small></span>`;
+  const pff = sheet === 'fighter' && getF(selF);
+  $('#stitle').innerHTML = `<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : TITLES[sheet]}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + lvlName(pff.level) + ' · ' + wcById(pff.wc).name + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
   sh.dataset.k = sheet;
   $('#sbody').innerHTML = views[sheet]();
   enhanceSelects(sh);
   sh.classList.toggle('wide', sheet === 'fighter');
   sh.classList.add('on'); $('#veil').classList.add('on');
   drawPortraits(sh);
+  mountHero();
+}
+// live 3D preview on the fighter profile: borrow the home hero canvas (its renderer is bound to it) while the profile is open
+function mountHero() {
+  const host = sheet === 'fighter' && R3D.ok && !lowG() ? document.getElementById('pf3d') : null, home = document.getElementById('hero');
+  if (host) { host.appendChild(HCV); host.classList.add('live'); }
+  else if (home && HCV.parentNode !== home) home.prepend(HCV);
 }
 function feedN() { return ''; }
 function subTitle(k) {
@@ -143,6 +153,8 @@ function openPicker(s) {
 function drawPortraits(root) { root.querySelectorAll('canvas[data-fig]').forEach(c => { const id = c.dataset.fig, f = getF(id) || G.recruits.find(r => r.id === id) || (G.picks || []).find(r => r.id === id) || (G.leads || []).map(l => l.f).find(r => r.id === id) || (G.events || []).map(e => e.f).find(r => r && r.id === id); if (f) portrait(c, f); }); }
 function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
 const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="${s * 2}" style="width:${s}px;height:${s}px"></canvas>`;
+// shared helpers for other modules (profile.js etc.) — ui.js consts are block-scoped, so expose them here
+window.UIH = { esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
 
 function statusChips(f) {
   let h = `<span class="chip">${lvlName(f.level)}</span>`;
@@ -172,6 +184,11 @@ function attrRows(f, showPot) {
   return ATTRS.map(([k, n]) => { const v = Math.round(f.a[k]), p = potShown(f.pot[k]); return `<div class="attr"><span>${n}</span><div class="bar">${showPot ? `<i style="width:${p}%;background:rgba(255,255,255,.13)"></i>` : ''}<i style="width:${v}%;background:${col(v)}"></i></div><b>${v}</b></div>`; }).join('');
 }
 function vFighter() {
+  const f = G.fighters.find(x => x.id === selF); if (!f) { sheet = 'roster'; return vRoster(); }
+  if (typeof PF !== 'undefined') { try { return PF.view(f); } catch (e) { console.warn('profile', e); } }
+  return vFighterOld();
+}
+function vFighterOld() {
   const f = G.fighters.find(x => x.id === selF); if (!f) { sheet = 'roster'; return vRoster(); }
   const pr = canPromote(f); const ci = cutInfo(f);
   const wcs = WCS.filter((w, i) => Math.abs(i - WCS.findIndex(x => x.id === wcForWeight(f.wt))) <= 1);
@@ -420,7 +437,7 @@ function vTrain() {
 }
 $('#hprev').onclick = () => { heroIdx--; render(); };
 $('#hnext').onclick = () => { heroIdx++; render(); };
-$('#heroc').onclick = () => { const f = heroF(); if (f) { selF = f.id; openSheet('fighter'); } };
+$('#heroc').onclick = () => { if (sheet) return; const f = heroF(); if (f) { selF = f.id; openSheet('fighter'); } };
 
 // ---------- Gym loop ----------
 const gcv = $('#gymc');
@@ -702,7 +719,8 @@ function gymLabels() {
     const f = heroF();
     if (R3D.ok) {
       R3D.gymRender(gcv, dt, mode === 'home');
-      if (mode === 'home') { R3D.heroRender(hcv, f, dt); if (artCv.isConnected) R3D.artRender(artCv, f, dt); }
+      if (sheet === 'fighter' && HCV.parentNode && HCV.parentNode.id === 'pf3d') R3D.heroRender(hcv, getF(selF), dt);
+      else if (mode === 'home') { R3D.heroRender(hcv, f, dt); if (artCv.isConnected) R3D.artRender(artCv, f, dt); }
       gymLabels();
     } else {
       drawGym(gcv);

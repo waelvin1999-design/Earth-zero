@@ -9,6 +9,9 @@
 // API: IK.apply(charA, charB, v, dt)  v = fight view ({ tp: [pose, pose] }, POSES objects or names); pass null
 //      (replay / ring walk) to release everything and restore the feet. IK.enabled toggles the pass.
 //      IK.reset(c) drops a character's IK state. IK.stats = { ms } last frame cost.
+//      Optional strike control on v (from the 3D strike choreography): v.ikw[i] = reach weight 0..1 (overrides the
+//      built-in timing), v.ikt[i] = world target (Vector3, e.g. a guard glove on a blocked shot or the spot a slipped
+//      head left), v.ikr[i] = its contact radius. After apply, c._ik.gap = limb surface distance to its target (m).
 // Allocation-free per frame: all vectors / quaternions are module scratch, per-character state built once.
 const IK = (() => {
   const T = window.THREE;
@@ -16,7 +19,7 @@ const IK = (() => {
   if (!T) return kit;
   try { kit.lite = window.LOWGFX === true || localStorage.getItem('mmaGfx') === 'lo'; } catch (e) { }
   const V = () => new T.Vector3(), Q = () => new T.Quaternion();
-  const vA = V(), vB = V(), vC = V(), vT = V(), vU = V(), vN = V(), vK = V(), v1 = V(), v2 = V(), vS = V(), vP = V(), vF = V(), vE = V();
+  const vG = V(), vA = V(), vB = V(), vC = V(), vT = V(), vU = V(), vN = V(), vK = V(), v1 = V(), v2 = V(), vS = V(), vP = V(), vF = V(), vE = V();
   const qA = Q(), qB = Q(), qP = Q(), qD = Q(), qY = Q(), qX = Q(), qF = Q();
   const UP = new T.Vector3(0, 1, 0), XA = new T.Vector3(1, 0, 0), ZF = new T.Vector3(0, 0, 1);
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -144,28 +147,32 @@ const IK = (() => {
   }
   function reach(c, st, oc, ost, name, dt, o) {
     const sk = STRIKE[name];
-    if (sk && !o.off) { if (st.limb !== sk[0] || st.pose !== name) { st.limb = sk[0]; st.zone = sk[1]; } st.sw = sstep(.03, .12, st.tp) * (o.miss ? .35 : 1); }
+    if (sk && !o.off) { if (st.limb !== sk[0] || st.pose !== name) { st.limb = sk[0]; st.zone = sk[1]; } st.sw = o.w != null ? o.w : sstep(.03, .12, st.tp) * (o.miss ? .35 : 1); }
     else st.sw *= Math.exp(-dt * 12);
-    if (!st.limb || st.sw < .01) { if (st.sw < .01) st.limb = null; return; }
+    if (!st.limb || st.sw < .01) { if (st.sw < .01) st.limb = null; st.gap = 9; return; }
     const L = st.limb, side = L[0] === 'l' ? 0 : 1;
-    const rad = target(oc, ost, st.zone, vT);
+    let rad; if (o.tgt) { vT.copy(o.tgt); rad = o.rad || .06; } else rad = target(oc, ost, st.zone, vT);
+    vG.copy(vT); const r0 = rad;
     if (L[1] === 'A') {
       const a = st['a' + side]; wp(a.b1, vA); vE.copy(a.end).applyMatrix4(a.b2.matrixWorld);
       vU.subVectors(vT, vA).normalize(); vT.addScaledVector(vU, -rad);
       // don't wrench the arm far off its strike line
       v1.subVectors(vE, vA).normalize(); const w = st.sw * sstep(-.2, .45, v1.dot(vU));
       vT.lerp(vE, 1 - w); solve2(a.b1, a.b2, a.end, vT, null);
+      st.gap = v1.copy(a.end).applyMatrix4(a.b2.matrixWorld).distanceTo(vG) - r0;
     } else {
       const f = st.f[side], kk = st['k' + side];
       if (L[1] === 'N') { // knee: aim the thigh so the knee drives into the target
         wp(f.b1, vA); wp(f.b2, vB); vU.subVectors(vT, vA); const d = vU.length(); vU.normalize(); vT.addScaledVector(vU, -rad);
         v1.subVectors(vB, vA).normalize(); v2.copy(vU); const w = st.sw * sstep(-.2, .5, v1.dot(v2)) * (d < .75 ? 1 : .5);
         v2.lerp(v1, 1 - w).normalize(); qD.setFromUnitVectors(v1, v2); wq(f.b1.parent, qP); wq(f.b1, qA); qA.premultiply(qD); f.b1.quaternion.copy(qP.invert()).multiply(qA); upd(f.b1); upd(f.b2);
+        st.gap = wp(f.b2, v1).distanceTo(vG) - r0 - .05;
       } else {
         wp(f.b1, vA); vE.copy(kk.end).applyMatrix4(f.b2.matrixWorld);
         vU.subVectors(vT, vA).normalize(); vT.addScaledVector(vU, -rad);
         v1.subVectors(vE, vA).normalize(); const w = st.sw * sstep(-.1, .5, v1.dot(vU));
         vT.lerp(vE, 1 - w); solve2(f.b1, f.b2, kk.end, vT, null);
+        st.gap = v1.copy(kk.end).applyMatrix4(f.b2.matrixWorld).distanceTo(vG) - r0 - .045;
       }
       if (f.ft) upd(f.ft);
     }
@@ -181,7 +188,7 @@ const IK = (() => {
     qD.setFromUnitVectors(v1, v2); qA.premultiply(qD); wq(st.head.parent, qP); st.head.quaternion.copy(qP.invert()).multiply(qA); upd(st.head);
   }
 
-  const OPT = { off: false, pivot: false, miss: false, fwd: V() };
+  const OPT = { off: false, pivot: false, miss: false, fwd: V(), w: null, tgt: null, rad: 0 };
   function release(c) { const st = c && c._ik; if (!st) return; for (const f of st.f) { f.w = 0; f.state = 0; if (f.ft) f.ft.quaternion.identity(); } st.sw = 0; st.limb = null; st.lw = 0; }
   kit.reset = c => { release(c); if (c) c._ik = null; };
   kit.apply = function (cA, cB, v, dt) {
@@ -198,7 +205,9 @@ const IK = (() => {
       wp(C[1 - i].root, vP); wp(c.root, OPT.fwd); OPT.fwd.subVectors(vP, OPT.fwd); OPT.fwd.y = 0; if (OPT.fwd.lengthSq() < 1e-6) OPT.fwd.set(1, 0, 0); OPT.fwd.normalize();
       legs(c, st, nm, dt, OPT);
     }
-    for (let i = 0; i < 2; i++) { OPT.off = false; OPT.miss = NM[1 - i] === 'slip'; reach(C[i], S[i], C[1 - i], S[1 - i], NM[i], dt, OPT); }
+    for (let i = 0; i < 2; i++) { OPT.off = false; OPT.miss = NM[1 - i] === 'slip'; OPT.w = v.ikw ? v.ikw[i] : null; OPT.tgt = v.ikt ? v.ikt[i] : null; OPT.rad = v.ikr ? v.ikr[i] : 0;
+      reach(C[i], S[i], C[1 - i], S[1 - i], NM[i], dt, OPT); }
+    OPT.w = OPT.tgt = null;
     if (!kit.lite) for (let i = 0; i < 2; i++) look(C[i], S[i], C[1 - i], S[1 - i], NM[i], dt);
     kit.stats.ms = performance.now() - t0;
   };

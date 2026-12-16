@@ -10,3 +10,6 @@ test-results/
 art_src/**/*.npz
 art_src/**/*.blend1
 art_src/**/*.exr
+__pycache__/
+*.pyc
+art_src/**/*.npy

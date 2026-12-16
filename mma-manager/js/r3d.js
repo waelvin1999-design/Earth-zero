@@ -1177,6 +1177,39 @@ const R3D = (() => {
       fragmentShader: 'varying float vA;\nvoid main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(vec3(2.2, 2.3, 2.6) * vA * smoothstep(.5, 0., d), 1.); }' });
     const pt = new T.Points(g, m); pt.frustumCulled = false; scene.add(pt); return m;
   }
+  // kick chamber / retraction (knee lifted and folded before the leg whips out), knee-strike pull, high cover-up
+  POSE3.headC = P(GD, { rH: [-1.8, 0, .8], rK: [2.15, 0, 0], lK: [.22, 0, 0], sp: [-.12, 0, 0], ry: -.75, h: .95 });
+  POSE3.bodyC = P(GD, { rH: [-1.5, 0, .65], rK: [2.05, 0, 0], lK: [.2, 0, 0], sp: [-.1, 0, 0], ry: -.7, h: .95 });
+  POSE3.legC = P(GD, { rH: [-1.0, 0, .45], rK: [1.75, 0, 0], lK: [.2, 0, 0], sp: [-.05, 0, 0], ry: -.65 });
+  POSE3.kneeC = P(POSE3.knee, { rH: [-.55, 0, .08], rK: [1.7, 0, 0], sp: [.15, 0, 0] });
+  POSE3.block = P(GD, { lS: [-1.05, 0, .18], lE: [-2.5, 0, 0], rS: [-.95, 0, .22], rE: [-2.55, 0, 0], hd: [.28, 0, 0], sp: [.22, 0, 0], h: .9 });
+  // strike timeline (render-time s): [impact, chamber end, hold at full extension, chamber pose]
+  const SK3 = { jab: [.1, 0, .06], cross: [.12, 0, .07], hook: [.13, 0, .07], upper: [.13, 0, .07], sbf: [.16, 0, .07], head: [.21, .1, .08, 'headC'], shk: [.24, .1, .08],
+    body: [.19, .09, .08, 'bodyC'], sbk: [.22, .08, .08], leg: [.16, .075, .07, 'legC'], knee: [.15, .07, .08, 'kneeC'] };
+  // root-to-root distance at contact for a 1.8 m fighter (calibrated so the limb lands at ~93% extension and IK closes the rest)
+  const GAP3 = { jab: .9, cross: .88, hook: .7, upper: .62, sbf: .8, head: 1.05, shk: 1.0, body: 1.0, sbk: .95, leg: .95, knee: .5 };
+  const LEFT = { jab: 1, hook: 1 }; // lead-hand strikes (others: rear hand / right leg)
+  // hit reactions: damped springs (stiffness, damping) and per-strike impulses (rad/s, m/s); y/z channels mirror with the striking side
+  const RCH = ['hx', 'hy', 'hz', 'cx', 'cy', 'by', 'bx', 'kb'];
+  const RK = { hx: [260, 13], hy: [220, 12], hz: [240, 12], cx: [150, 11], cy: [150, 11], by: [110, 12], bx: [26, 9], kb: [100, 9] };
+  const RIMP = { jab: { hx: -7, hy: 2.5, bx: .3 }, cross: { hx: -10, hy: 5, hz: -2, cy: 2, bx: .5 }, hook: { hy: 13, hz: -7, hx: -2, cy: 4, bx: .35 }, upper: { hx: -16, cx: -3, by: .5, bx: .3 },
+    sbf: { hy: 12, hz: -6, hx: -3, cy: 3, bx: .4 }, head: { hz: -12, hy: 10, hx: -3, cy: 5, cx: -1, bx: .6 }, shk: { hz: -12, hy: 11, hx: -3, cy: 5, bx: .7 },
+    body: { cx: 9, cy: 3, by: -1, hx: 5, bx: .5 }, sbk: { cx: 11, by: -1.2, hx: 6, bx: .9 }, knee: { cx: 11, by: -.4, hx: 6, bx: .3 }, leg: { kb: 11, by: -1.1, cy: -2, bx: .15 }, gnp: { hx: -8 } };
+  const mkSpring = () => ({ x: Object.fromEntries(RCH.map(k => [k, 0])), v: Object.fromEntries(RCH.map(k => [k, 0])), dir: 1, e: 0 });
+  function springStep(r, dt) {
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; let e = 0;
+    for (let s = 0; s < n; s++) for (const k of RCH) { const [K, C] = RK[k]; r.v[k] += (-K * r.x[k] - C * r.v[k]) * h; r.x[k] += r.v[k] * h; }
+    for (const k of RCH) e += Math.abs(r.x[k]) + Math.abs(r.v[k]) * .05; r.e = e;
+  }
+  const sstep3 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  // world contact point of a fighter's active striking limb (glove front / lower shin / knee), from the IK rig
+  function limbEnd(c, out) {
+    const st = c._ik; if (!st || !st.limb) return null; const L = st.limb, sd = L[0] === 'l' ? 0 : 1;
+    if (L[1] === 'A') return out.copy(st['a' + sd].end).applyMatrix4(st['a' + sd].b2.matrixWorld);
+    if (L[1] === 'N') return out.setFromMatrixPosition(st.f[sd].b2.matrixWorld);
+    return out.copy(st['k' + sd].end).applyMatrix4(st.f[sd].b2.matrixWorld);
+  }
+  const hkBone = (c, n) => c.hm && window.HUMAN ? c.hm.bones[HUMAN.bones.indexOf(n)] : null;
   function fightInit(canvas, v, promo, A, B) {
     fightDispose();
     const P = PROMOS.find(p => p.n === promo) || { lvl: 'pro', tier: 3 };
@@ -1214,7 +1247,9 @@ const R3D = (() => {
       rcc.root.visible = false; scene.add(rcc.root); rc = { c: rcc, cv, tx: ctx2, t: null, col: pc, promo };
     }
     fx = { r, scene, cam, chars, flashes, per, parts, t: 0, tun, ent, wsp, wbeam, pyL, ph, walk: null, an, rc, rnd: 0, clk: 300, wd: [true, true], ang: .35, kind, react: [null, null], stop: 0, slow: 0, kick: 0, flash, decals: [], ref,
-      all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null };
+      all: [...chars, ref, ...ent].filter(Boolean), rec: [], rt: 0, dmg: [0, 0], shot: 'main', shotT: 6, cut: false, koRT: null, rp: null,
+      sk: [null, null], sk3: v.sk3 || null, ox: [0, 0], disp: ['guard', 'guard'], pend: null, spr: [mkSpring(), mkSpring()], sq: [null, null], kdR: [false, false], cpo: new T.Vector3(), kickP: null,
+      ikv: { tp: ['guard', 'guard'], ikw: [null, null], ikt: [null, null], ikr: [0, 0] }, ikT: [new T.Vector3(), new T.Vector3()] };
     { const host = canvas.parentElement; let ov = host.querySelector('#rpov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rpov'; ov.innerHTML = '<i></i><i></i><b>REPLAY</b>'; host.appendChild(ov); } ov.classList.remove('on'); fx.ov = ov; if (!host.querySelector('#vign')) { const vg = document.createElement('div'); vg.id = 'vign'; host.appendChild(vg); } }
     try { if (window.FX && FX.ok) FX.init(scene, { renderer: r, host: canvas.parentElement }); } catch (e) { console.error(e); }
     try { if (HK.gear) { chars.forEach((c, i) => HK.gear(c, 'fight', { col: v.col[i] })); if (ref) HK.dressRef(ref); ent.forEach(e => HK.dressCorner(e)); } } catch (e) { console.error(e); }
@@ -1230,21 +1265,31 @@ const R3D = (() => {
   // one strike landing: reactions (live only), sweat spray, shock ring, blood, flash, sound
   function hitFx(h, live) {
  const dc = fx.chars[h.d], ac = fx.chars[h.a];
-      const pos = new T.Vector3();
-      (h.zone === 'head' || h.zone === 'ground' ? dc.hd : h.zone === 'body' ? dc.J.chest : dc.J.lK).getWorldPosition(pos);
-      if (h.zone === 'body') pos.y += .05;
+      const pos = new T.Vector3(), le = new T.Vector3(), hb = h.zone === 'head' || h.zone === 'ground' ? hkBone(dc, 'head') : null;
+      if (hb) { pos.setFromMatrixPosition(hb.matrixWorld); pos.y += .1 * (dc.root.scale.y || 1); } else (h.zone === 'head' || h.zone === 'ground' ? dc.hd : h.zone === 'body' ? dc.J.chest : dc.J.lK).getWorldPosition(pos);
+      if (h.zone === 'body' && !hb) pos.y += .05;
       const dir = Math.sign(dc.root.position.x - ac.root.position.x) || 1, pw = h.ko ? 1.4 : h.big ? 1 : .55;
+      // contact point: target surface facing the striking limb; spray along the strike line
+      let sdir = dir;
+      if (h.zone !== 'ground' && limbEnd(ac, le) && le.distanceTo(pos) < .6) {
+        const rad = { head: .1, body: .14, leg: .075 }[h.zone] || .1, n = le.clone().sub(pos); const d = n.length();
+        if (d > 1e-3) { n.divideScalar(d); pos.addScaledVector(n, Math.min(rad, d)); sdir = { x: -n.x, y: Math.max(-.3, -n.y), z: -n.z }; }
+      }
+      const sd = LEFT[h.kind] ? 1 : -1;
       if (live) {
-        fx.react[h.d] = { t: 0, zone: h.zone, amp: pw, dir };
-        fx.stop = h.ko ? .22 : h.big ? .11 : .05; if (h.ko) fx.slow = 1.1;
+        const sp = fx.spr[h.d], im = RIMP[h.kind] || (h.zone === 'body' ? RIMP.body : h.zone === 'leg' ? RIMP.leg : h.zone === 'ground' ? RIMP.gnp : RIMP.cross), j = pw * rf(.85, 1.15);
+        sp.dir = dir; for (const k in im) sp.v[k] += im[k] * j * (k === 'hy' || k === 'hz' || k === 'cy' ? sd : 1);
+        fx.stop = h.ko ? .22 : .035 + .075 * pw; if (h.ko) fx.slow = 1.1;
         if (h.zone === 'head' || h.zone === 'ground') fx.dmg[h.d] = Math.min(1, fx.dmg[h.d] + (h.ko ? .35 : h.big ? .1 : .03));
         if (h.big && !h.ko && R() < .3) { fx.shot = 'tight'; fx.shotT = rf(2.5, 4); fx.cut = true; }
       }
-      fx.kick = Math.max(fx.kick, pw);
+      if (h.zone === 'head') fx.sq[h.d] = { t: 0, a: pw, lat: !!(RIMP[h.kind] && Math.abs(RIMP[h.kind].hy || 0) > 8) };
+      fx.kick = Math.max(fx.kick, pw); if (pw >= 1) fx.kickP = pos.clone();
       if (window.FX && FX.active) {
-        FX.impact(pos, dir, pw, h.zone, live);
-        if ((h.big || h.ko) && h.zone === 'head' && R() < (fx.kind === 'bk' ? .9 : .55)) FX.blood(pos, h.ko ? .9 : .5, dir, live);
-        if (live && h.ko) { FX.flash(.45); try { if (window.PHYS && PHYS.ready()) PHYS.ragdoll(dc, { x: dir, y: .15, z: 0 }, 1.2, { now: fx.rt }); } catch (e) { } }
+        FX.impact(pos, sdir, pw, h.zone, live);
+        if ((h.big || h.ko) && h.zone === 'head' && R() < (fx.kind === 'bk' ? .9 : .55)) FX.blood(pos, h.ko ? .9 : .5, sdir, live);
+        const kd = live && !h.ko && fx.sk3 && fx.sk3.kd && fx.sk3.a === h.a;
+        if (live && (h.ko || kd)) { if (h.ko) FX.flash(.45); try { if (window.PHYS && PHYS.ready() && PHYS.ragdoll(dc, { x: dir, y: .15, z: sd * .15 }, h.ko ? 1.2 : .8, { now: fx.rt }) && kd) fx.kdR[h.d] = true; } catch (e) { } }
         fx.flash.position.copy(pos); fx.flash.intensity = h.big ? 9 : 4; sfx.hit(h.zone, pw); if (h.big) sfx.crowd(.9); fx.hype = Math.max(fx.hype || 0, h.ko ? 3 : h.big ? 1.4 : .5);
         return;
       }
@@ -1404,7 +1449,7 @@ const R3D = (() => {
       try { if (window.IK && IK.enabled) IK.apply(fx.chars[0], fx.chars[1], fx.walk || v.intro || fx.rp ? null : v, dt); } catch (e) { }
       try { if (window.PHYS && PHYS.ready()) { if (fx.rp) PHYS.show(fx.rp.pt); else PHYS.step(dt, fx.rt); } } catch (e) { } }
     if (window.FX && FX.active) FX.update(dt, fx.cam, rdt);
-    POST(fx.r, fx.scene, fx.cam, .45);
+    if (!fx.noDraw) POST(fx.r, fx.scene, fx.cam, .45);
     // overlay banners
     const bn = document.getElementById('fban'), sb = document.getElementById('fsub');
     if (bn) { if (v.banner && v.banner.life > 0) { v.banner.life -= dt; bn.textContent = v.banner.t; bn.style.opacity = 1; } else bn.style.opacity = 0; }

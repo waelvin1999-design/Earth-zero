@@ -355,6 +355,7 @@ function animEvent(v, e) {
     case 'clinch': { const cx = C + (a === 0 ? 40 : -40); setPose(v, a, 'knee', cx - 22 * (a === 0 ? 1 : -1)); setPose(v, d, 'hit', cx + 22 * (a === 0 ? 1 : -1)); return [[380, () => { setPose(v, a, 'guard'); setPose(v, d, 'guard'); }]]; }
     case 'strike': {
       if (v.tp[a] === POSES.bottom || v.tp[a] === POSES.top) groundPos(v, -1);
+      v.sk3 = { a, kind: e.kind, land: !!e.land, crit: !!e.crit, kd: !!e.kd, blk: !e.land && /block|smother|thigh|tie/i.test(e.txt || '') }; // 3D strike choreography (r3d)
       { const RNG = { jab: 50, cross: 48, hook: 40, upper: 34, head: 60, leg: 56, body: 58, knee: 30, sbk: 62, shk: 60, sbf: 44 }[e.kind] || 46; setPose(v, a, e.kind, v.x[d] - v.fc[a] * (e.land ? RNG : RNG + 14)); }
       if (e.land) {
         const zone = ['leg'].includes(e.kind) ? 'leg' : (e.kind === 'body' || e.kind === 'sbk') ? 'body' : 'head';
@@ -373,6 +374,7 @@ function animEvent(v, e) {
     case 'up': return [[50, base]];
     case 'ko':
       setPose(v, a, e.kind === 'gnp' ? 'gnpDn' : (POSES[e.kind] ? e.kind : 'hook'), v.x[a] + v.fc[a] * 22);
+      if (e.kind !== 'gnp') v.sk3 = { a, kind: POSES[e.kind] ? e.kind : 'hook', land: true, crit: true, ko: true };
       if (e.kind !== 'gnp') v.tx[a] = v.x[d] - v.fc[a] * 44;
       return [[150, () => { setPose(v, d, 'ko', v.x[d] + v.fc[a] * 30); spark(v, d, 'head', true, a, e.kind, true); v.shake = 18; }], [900, () => setPose(v, a, 'win')]];
     case 'end': if (e.winner >= 0) { setPose(v, e.winner, 'win'); if (v.tp[1 - e.winner] !== POSES.ko) setPose(v, 1 - e.winner, 'sad'); } v.banner = { t: e.winner >= 0 ? v.F[e.winner].last.toUpperCase() + ' WINS' : 'DRAW', life: 99 }; return [];

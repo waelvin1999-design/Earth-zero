@@ -207,3 +207,70 @@ body.sheet #snav button{font-size:10.5px!important;padding:0 6px!important;gap:5
 #snav em{font-size:9px!important;min-width:14px!important;height:14px!important;line-height:14px!important;padding:0 3px!important}
 #snav .ntx{letter-spacing:-.2px}
 body:not(.home) #hub,body:not(.home) #shade,body:not(.home) #hero{display:none!important} /* gym view: no home cards over the 3D gym */
+
+/* =====================================================================================================
+   v3 DESIGN SYSTEM PASS — one density/typography scale for every sheet (roster, training, scouting, gym,
+   staff, rankings, finances, news, goals, legacy, trophies, menu). Min text size 11px. Targets 915x412 & 800x360.
+   Scale: title 20/18px cond italic · card title 13px cond caps · body 12px · meta/labels 11px.
+   Spacing: sheet padding 10/14px · card padding 10/12px · grid gap 8px · radius --ds-r (cards) / --ds-r-sm.
+   New reusable classes: .ds-fact (label+value tile, add .big/.gold)  .ds-seg (segmented tab strip; buttons .on)
+   ===================================================================================================== */
+.ds-fact{padding:4px 9px;border-radius:var(--ds-r-sm);background:rgba(0,0,0,.26);border:1px solid var(--ds-line);display:flex;flex-direction:column;min-width:0}
+.ds-fact span{font:700 11px var(--ds-cond);letter-spacing:.08em;text-transform:uppercase;color:var(--ds-mut);white-space:nowrap}
+.ds-fact b{font:800 14px/1.15 var(--ds-cond);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-fact.big b{font:900 italic 18px/1.1 var(--ds-cond)}.ds-fact.gold b{color:var(--ds-gold)}
+.ds-seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--ds-line);overflow-x:auto;scrollbar-width:none}
+.ds-seg button{flex:1 0 auto;min-height:28px;border:0;background:transparent;font:800 12px var(--ds-cond);text-transform:uppercase;color:var(--ds-mut)}
+.ds-seg button.on{background:var(--ds-grad);color:#fff}
+
+/* ---- sheet chrome: compact header so content gets the height ---- */
+#shead{min-height:50px!important;padding:6px 14px!important;gap:10px!important}
+#shead:after{left:14px!important}
+.shic{width:34px!important;height:34px!important;border-radius:11px!important}.shic svg{width:18px!important;height:18px!important}
+.stt{min-width:0}.stt b{font-size:20px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stt small{font-size:11px!important;margin-top:2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.06em!important}
+#shead .x{width:34px!important;height:34px!important;min-height:34px!important;flex:none}
+#sbody{padding:10px 14px 14px!important}
+@media (max-height:380px){#shead{min-height:44px!important;padding:5px 12px!important}.shic{width:30px!important;height:30px!important}.stt b{font-size:18px!important}#shead .x{width:30px!important;height:30px!important;min-height:30px!important}#sbody{padding:8px 12px 12px!important}}
+
+/* ---- cards / grids / type ---- */
+#sbody .card{padding:10px 12px!important;margin-bottom:0}
+#sbody .card h3{font-size:13px!important;margin:0 0 5px!important}
+#sbody .grid{gap:8px!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))!important}
+#sbody .grid+h3,#sbody .grid+p,#sbody .card+h3{margin-top:12px!important}
+#sbody>h3{font-size:12px!important;margin:12px 0 6px!important}#sbody>h3:first-child{margin-top:2px!important}
+#sbody p{font-size:12px}#sbody .card p{margin:3px 0}
+#sbody p.mut,#sbody .mut{font-size:max(11px,1em)}
+#sbody .chip{font-size:11px!important}
+#sbody button.sm{min-height:30px;font-size:12px}
+#sbody th{font-size:11px!important;letter-spacing:.1em!important}
+#sbody td{padding:6px 8px!important;font-size:12px!important}
+#sbody .row{gap:6px}
+.form i{font-size:11px!important}.form em{font-size:11px!important}
+.mb{font-size:11px!important}.fc-pt .ovr small{font-size:11px!important;line-height:1}
+.fc-ch .chip{font-size:11px!important}
+.ds-eyebrow,.otag{font-size:11px!important}.jcards span{font-size:11px!important}
+.fh-strip span{font-size:11px!important}
+
+/* dense grids: short cards get 3 columns instead of 2 tall ones */
+#sheet[data-k=goals] #sbody .grid,#sheet[data-k=staff] #sbody .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))!important}
+#sheet[data-k=goals] #sbody .card{padding:8px 10px!important}
+#sheet[data-k=goals] #sbody .card h3,#sheet[data-k=goals] #sbody .card b{font-size:12.5px!important}
+#sheet[data-k=staff] #sbody .grid>.card>h3:first-child:before,#sheet[data-k=goals] #sbody .grid>.card>h3:first-child:before{height:11px}
+#sheet[data-k=fac] #sbody .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))!important}
+#sheet[data-k=fac] #sbody .card p.mut{font-size:11px!important;line-height:1.35}
+#sheet[data-k=fac] #sbody .card button.sm{min-height:28px!important;padding:0 10px!important}
+#sheet[data-k=scout] #sbody .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))!important}
+
+/* trophies: readable achievement tiles */
+#sheet[data-k=trophies] #sbody *{font-size:max(11px,1em)}
+#sbody .ovr small,.trc .ovr small{font-size:11px!important;letter-spacing:.08em!important}
+#sbody .fatb span,#sbody .fatb{font-size:11px!important}
+#sbody .ft small{font-size:11px!important;line-height:1.2}
+
+/* ---- nav rail: labels never truncated — badge floats on the corner instead of taking label width ---- */
+body.sheet #snav button{position:relative;font-size:11.5px!important;letter-spacing:0!important;padding:0 6px!important;gap:5px!important;overflow:visible!important}
+#snav .ntx{overflow:visible!important;text-overflow:clip!important;letter-spacing:0!important}
+#snav em{position:absolute;top:-5px;right:-4px;margin:0!important;font-size:11px!important;min-width:17px!important;height:17px!important;line-height:17px!important;padding:0 4px!important;border-radius:9px!important;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:1}
+#snav{overflow:visible!important;padding-top:4px}
+@media (max-width:860px){body.sheet #snav button{font-size:11.5px!important;padding:0 6px!important}}
