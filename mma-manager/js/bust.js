@@ -8,6 +8,29 @@ const drawBust = (() => {
   const mul = (c, k) => c.map(v => v * k), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const lum = c => (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255;
 
+  // ---- photo portraits (img/faces.jpg atlas + js/faces_meta.js); fall back to the drawn bust until loaded ----
+  const FM = window.FACES_META, FIMG = FM ? new Image() : null;
+  if (FIMG) { FIMG.onload = () => { FIMG.ok = true; try { typeof drawPortraits === 'function' && drawPortraits(document); } catch (e) { } }; FIMG.src = 'img/faces.jpg'; }
+  function faceOf(f) {
+    const L = f.look || (f.look = {});
+    if (L.face != null && L.face < FM.n) return L.face;
+    const sl = lum(rgb(L.skin)), tone = sl > .66 ? 'L' : sl > .42 ? 'M' : 'D';
+    const hc = rgb(L.hair || '#222'), hcls = L.bald ? '.' : hc[0] > 180 && hc[1] > 150 ? 'b' : hc[0] > 120 && hc[0] > hc[1] * 1.6 ? 'r' : '.';
+    let cand = []; for (let i = 0; i < FM.n; i++) if (FM.tone[i] === tone && FM.hair[i] === hcls) cand.push(i);
+    if (!cand.length) for (let i = 0; i < FM.n; i++) if (FM.tone[i] === tone) cand.push(i);
+    const used = new Set(((typeof G !== 'undefined' && G && G.fighters) || []).filter(x => x !== f && x.look).map(x => x.look.face));
+    const h = hsh(f.id || f.last || 'x'), ord = cand.map(i => [hsh(h + ':' + i), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    return L.face = ord.find(i => !used.has(i)) ?? ord[0];
+  }
+  function drawFace(c, W, H, f, o) {
+    if (!FIMG || !FIMG.ok) return false;
+    const i = faceOf(f), px = FM.px, sx = (i % FM.cols) * px, sy = Math.floor(i / FM.cols) * px;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
+    if (o.flip) { c.translate(W, 0); c.scale(-1, 1); }
+    const sz = Math.max(W, H); c.imageSmoothingQuality = 'high'; c.drawImage(FIMG, sx, sy, px, px, (W - sz) / 2, (H - sz) / 2, sz, sz);
+    c.restore(); return true;
+  }
+
   function traits(f) {
     const L = f.look || {}, q = rng(hsh(f.id || f.last || 'x')), dk = 1 - lum(rgb(L.skin));
     const hs = L.hs != null ? L.hs : L.bald ? 0 : Math.floor(q() * 12), bs = L.bs != null ? L.bs : L.beard ? 1 + Math.floor(q() * 5) : q() < .3 ? 1 : 0;
@@ -21,6 +44,7 @@ const drawBust = (() => {
   }
 
   return function drawBust(c, W, H, f, o = {}) {
+    if (drawFace(c, W, H, f, o)) return;
     const t = traits(f), s = Math.min(W, H) / 100;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     if (o.flip) { c.translate(W, 0); c.scale(-1, 1); }

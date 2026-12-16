@@ -163,3 +163,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - js/bust.js: illustrated head-and-shoulders portraits (hair/beard/eyes from look, photo finish pass).
 - Fight = commentary feed + live stats panel (#cst) + analyst lines; corner: choose plan/pace then "Next round".
 - Realistic portraits: 3D render route rejected (tiny, broken heads). Photoreal needs user-supplied generated face pack.
+
+## v4.8
+- Photo portraits: 360 user-supplied AI faces cut into img/faces.jpg (20x18 @112px); js/faces_meta.js tone (L/M/D) + hair (b/r) labels; bust.js faceOf() matches skin tone + hair, avoids dupes in own gym, stores look.face. Drawn bust = fallback.
+- gradle copyGame now includes img/**.
