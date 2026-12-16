@@ -177,3 +177,4 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Commentary: ~60 more analyst lines; history-aware facts (streaks, debut, KO/sub record, rematch, rivalry, nickname, nations, age gap) via histLines(); stall boos; final-minute urgency (late/lateF); towel lines.
 - Corner: scouting weakness hint, Focus head/body/legs (fight.js tgt[] weights), Sprawl & brawl (tdd[]: -35% opp TD, fewer own TD), cutman quick/full (cutw), throw in the towel (m.towel, double-tap). Corner dlg scrolls with sticky nav.
 - Home backdrop: drawBackdrop() arena atmosphere replaces blurred 2D gym (gym view unchanged).
+- v4.12: +420 faces (img/faces2.jpg), 780 total (L282 M311 D187, blond 43, red 35); FACES_META.files multi-atlas.

@@ -9,8 +9,8 @@ const drawBust = (() => {
   const lum = c => (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255;
 
   // ---- photo portraits (img/faces.jpg atlas + js/faces_meta.js); fall back to the drawn bust until loaded ----
-  const FM = window.FACES_META, FIMG = FM ? new Image() : null;
-  if (FIMG) { FIMG.onload = () => { FIMG.ok = true; try { typeof drawPortraits === 'function' && drawPortraits(document); } catch (e) { } }; FIMG.src = 'img/faces.jpg'; }
+  const FM = window.FACES_META, FILES = FM ? (FM.files || [['img/faces.jpg', FM.n]]) : [];
+  const FIMGS = FILES.map(([src]) => { const im = new Image(); im.onload = () => { im.ok = true; try { typeof drawPortraits === 'function' && drawPortraits(document); } catch (e) { } }; im.src = src; return im; });
   function faceOf(f) {
     const L = f.look || (f.look = {});
     if (L.face != null && L.face < FM.n) return L.face;
@@ -23,8 +23,10 @@ const drawBust = (() => {
     return L.face = ord.find(i => !used.has(i)) ?? ord[0];
   }
   function drawFace(c, W, H, f, o) {
-    if (!FIMG || !FIMG.ok) return false;
-    const i = faceOf(f), px = FM.px, sx = (i % FM.cols) * px, sy = Math.floor(i / FM.cols) * px;
+    if (!FM) return false;
+    let i = faceOf(f), k = 0; while (k < FILES.length - 1 && i >= FILES[k][1]) i -= FILES[k++][1];
+    const FIMG = FIMGS[k]; if (!FIMG || !FIMG.ok) return false;
+    const px = FM.px, sx = (i % FM.cols) * px, sy = Math.floor(i / FM.cols) * px;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     if (o.flip) { c.translate(W, 0); c.scale(-1, 1); }
     const sz = Math.max(W, H); c.imageSmoothingQuality = 'high'; c.drawImage(FIMG, sx, sy, px, px, (W - sz) / 2, (H - sz) / 2, sz, sz);
