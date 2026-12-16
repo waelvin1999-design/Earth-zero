@@ -136,3 +136,14 @@
 @media (prefers-reduced-motion:reduce){.pf,.pf-pane.on,.pf-stage canvas[data-fig]{animation:none!important}}
 .pf-life{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px;display:grid;gap:4px}
 .pf-amb{display:flex;align-items:center;gap:8px;font-size:11px}.pf-amb>span:first-child{opacity:.6;min-width:80px}.pf-amb b{font-size:12px}
+.sgrep{margin:6px 0;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.sgrep .sgh{font-size:10px;letter-spacing:.14em;color:var(--gold,#e8c547);font-weight:700;margin-bottom:4px}.sgrep .sgp{font-size:12px;margin-top:4px;opacity:.9}
+.sgrep.c{margin:4px 0 8px}
+.sg-chip{margin-left:10px;padding:2px 9px;border-radius:999px;font-size:10.5px;letter-spacing:.08em;font-weight:700;background:linear-gradient(90deg,rgba(232,197,71,.18),rgba(232,197,71,.06));border:1px solid rgba(232,197,71,.45);color:#f3dc8a;cursor:pointer;white-space:nowrap}
+.sg-chip b{color:#fff;margin-left:4px}.sg-chip.done{border-color:#e8c547;color:#fff}
+.sg-card{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(30,10,6,.88),rgba(0,0,0,.96));opacity:0;transition:opacity .45s}
+.sg-card.on{opacity:1}.sg-in{max-width:560px;width:88%;text-align:center;transform:translateY(14px);transition:transform .6s cubic-bezier(.2,.8,.2,1)}.sg-card.on .sg-in{transform:none}
+.sg-k{font-size:11px;letter-spacing:.42em;color:#e8c547;font-weight:800}.sg-in h1{font-size:44px;margin:4px 0 6px;font-style:italic;letter-spacing:.02em;text-transform:uppercase;background:linear-gradient(180deg,#fff,#f6b38a);-webkit-background-clip:text;color:transparent}
+.sg-in p{font-size:13px;opacity:.85;margin:0 auto 12px;max-width:470px;line-height:1.45}.sg-in ul{list-style:none;padding:0;margin:0 auto 14px;max-width:380px;text-align:left}
+.sg-in li{display:flex;gap:9px;align-items:center;padding:6px 10px;margin:4px 0;border-radius:9px;background:rgba(255,255,255,.05);font-size:12.5px}.sg-in li i{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;font-style:normal;font-size:11px}
+.sg-in li.ok i{background:#3fae6b;border-color:#3fae6b}.sg-in li.ok{opacity:.75}.sg-card.done h1{background:linear-gradient(180deg,#fff3c4,#e8c547);-webkit-background-clip:text}

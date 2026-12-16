@@ -89,3 +89,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - v3.0 (M4 part 1): fighterlife.js (ambitions, gym bond, training partners, rival-gym poach event, bond-adjusted renewals; profile Overview life card). Name pools expanded (data.js) + no duplicate surnames in gym (engine genName). 10-yr sim (scratchpad sim_dec.js): weekly running costs ~break even at start, bankruptcy only when the bot fills the roster to cap; bond spread 50-99. NEXT M4 part 2 (org.js): finances/coaches/scouting depth.
 - v3.1 (M4 part 2): org.js - coaches gain xp from fight results (ceiling q+25), star-ups trigger pay review, rival gyms try to poach 4-5 star coaches (STORY.coachRaise); merch (fans) + seminar (belt holders) income, shown as 'Merch & seminars' in Finances. 10-yr sim: coaches spread 2-5 stars. M4 DONE. NEXT: M5 IK/Jolt extras or remodel gloves; M7 perf.
 - v3.2: fight memory leak mostly fixed (r3d trackR strips renderer 'dispose' listeners from shared objects; POST.release) ~36MB->~11MB/fight, remaining growth TBD; tale-of-tape portraits framed on head bone; opponent OVR spread when a fighter outgrows a circuit (engine), offer cards show specific OVR with scouting fog (ui oppOvrTxt). User feedback: game feels repetitive/shallow -> ENGAGEMENT PASS is top priority.
+
+### v3.3 — Engagement/depth pass (saga.js)
+- Scouting reports + game plans (exploit weaknesses, ★/⚠ hints in pre-fight), plan outcome logged.
+- Fight-week drama choices: pullout replacement, weigh-in trouble, injury scare, trash talk.
+- Press conferences only for big fights (title/rival/pro) or 30%.
+- Career chapters (Garage Gym → Dynasty) with objectives, rewards, intro/complete cards, HQ chip.
+- Opponent OVR spread varied; portrait framed on head.
+- Next: more event variety, leak remainder (~11MB/fight), gloves, graphics.

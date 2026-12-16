@@ -169,7 +169,7 @@
     // calendar
     const cal = calendar(8);
     const calH = `<div class="hq-cal">${cal.map((c, i) => `<div class="hq-c ${i === 0 ? 'now' : ''} ${c.camp ? 'camp' : ''} ${c.ev.some(e => e.k === 'fight' || e.k === 'title') ? 'fn' : ''}"><span class="cw">${i === 0 ? 'NOW' : 'W' + wkOf(c.t)}</span><span class="ce">${c.ev.slice(0, 2).map(e => `<i class="k-${e.k}" title="${E(e.l)}">${IC[e.k === 'title' ? 'belt' : e.k === 'fight' ? 'glove' : e.k] || ''}</i>`).join('')}</span><span class="cl">${E((c.ev.find(e => e.k === 'fight' || e.k === 'title') || c.ev[0] || {}).l || (c.camp ? 'Camp' : ''))}</span></div>`).join('')}</div>`;
-    const html = `<div class="hq-head"><span class="hq-tier">${E(tierName(G))}</span><span class="hq-date">Week ${wkOf(G.t)} · Year ${yrOf(G.t)}</span></div>${fightH}${finH}${urgH}${rosH}${qaH}${calH}`;
+    const html = `<div class="hq-head"><span class="hq-tier">${E(tierName(G))}</span><span class="hq-date">Week ${wkOf(G.t)} · Year ${yrOf(G.t)}</span>${typeof sagaChip === 'function' ? sagaChip() : ''}</div>${fightH}${finH}${urgH}${rosH}${qaH}${calH}`;
     if (html === lastSig && el.isConnected) { fitLists(el); return; }
     const fresh = !el.firstChild;
     lastSig = html; el.innerHTML = html;

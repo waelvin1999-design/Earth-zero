@@ -286,7 +286,7 @@ function vMoney() {
 function campCard(f) {
   if (!f.fight || f.fight.type === 'tourney') return `<div class="card"><h3>Fight camp</h3><p class="mut">Book a fight to set camp intensity, bring in sparring partners, scout the opponent and handle the media.</p></div>`;
   const c = f.fight.camp || {}, op = getF(f.fight.opp);
-  return `<div class="card"><h3>Fight camp · vs ${esc(op ? op.last : '?')} · ${Math.max(0, f.fight.wk - G.t)}w</h3>
+  return `<div class="card"><h3>Fight camp · vs ${esc(op ? op.last : '?')} · ${Math.max(0, f.fight.wk - G.t)}w</h3>${op && typeof sagaReport === 'function' ? sagaReport(f, op, 1) : ''}
   <label class="mut">Intensity</label><select data-camp="int">${Object.entries(CAMP.int).map(([k, v]) => `<option value="${k}" ${(c.int || 'normal') === k ? 'selected' : ''}>${v.n} — ${v.d}</option>`).join('')}</select>
   <label class="mut">Weight cut</label><select data-camp="cut">${Object.entries(CAMP.cut).map(([k, v]) => `<option value="${k}" ${(c.cut || 'normal') === k ? 'selected' : ''}>${v.n} — ${v.d}</option>`).join('')}</select>
   <label class="mut">Camp location</label><select data-camp="loc" ${c.loc && c.loc !== 'home' ? 'disabled' : ''}>${Object.entries(CAMP_LOC).map(([k, v]) => `<option value="${k}" ${(c.loc || 'home') === k ? 'selected' : ''}>${v.n}${v.c ? ' · ' + money(locCost(f, k)) : ''} — ${v.d}</option>`).join('')}</select>
@@ -490,7 +490,8 @@ function runQueue() {
   <div class="mid"><h2 style="text-align:center;color:var(--gold)">${f.fight.defense ? '🏆 TITLE DEFENSE · ' : f.fight.title ? '🏆 TITLE FIGHT · ' : ''}${f.rival === opp.id ? '🔥 ' : ''}${esc(p.n)}</h2>
   <div class="tt">${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h), cmp(f.h, opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"', cmp(f.reach, opp.reach))}${rowT('Overall', ovr(f), '~' + oo, cmp(ovr(f), oo))}${rowT('Striking', Math.round(f.a.str), '~' + ap(opp.a.str), cmp(f.a.str, opp.a.str))}${rowT('Power', Math.round(f.a.pow), '~' + ap(opp.a.pow), cmp(f.a.pow, opp.a.pow))}${rowT('Wrestling', Math.round(f.a.wre), '~' + ap(opp.a.wre), cmp(f.a.wre, opp.a.wre))}${rowT('BJJ', Math.round(f.a.grp), '~' + ap(opp.a.grp), cmp(f.a.grp, opp.a.grp))}${rowT('Stance', f.stance, opp.stance)}</div>
   <p class="mut" style="text-align:center;margin:6px 0">Cut ${ci.over.toFixed(1)}% ${ci.pen > 0 ? `<span class="chip b">−${Math.round(ci.pen)} cardio</span>` : '<span class="chip g">made weight easily</span>'} · Fatigue ${Math.round(f.fatigue)} · ${f.fight.rounds} rounds${ci.miss ? ' <span class="chip b">MISSED WEIGHT</span>' : ''}</p>
-  <select id="gp">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${f.plan === k ? 'selected' : ''}>Gameplan: ${v}</option>`).join('')}</select>
+  ${typeof sagaReport === 'function' ? sagaReport(f, opp) : ''}
+  <select id="gp">${Object.entries(PLANS).map(([k, v]) => { const ft = typeof sgFit === 'function' ? sgFit(k, opp) : 0; return `<option value="${k}" ${f.plan === k ? 'selected' : ''}>Gameplan: ${v}${ft > 0 && f.fight.camp && f.fight.camp.scout ? ' ★ exploits him' : ft < 0 ? ' ⚠ risky' : ''}</option>`; }).join('')}</select>
   <div class="row" style="margin-top:8px"><button id="quick">Quick result</button><span class="sp"></span><button class="pri" id="watch">WATCH FIGHT ▶</button></div></div>
   <div class="side">${fig(opp, 200).replace('<canvas', '<canvas data-flip="1"')}<div class="fname">${esc(fname(opp))}</div><div class="mut">${opp.nick ? '"' + esc(opp.nick) + '" · ' : ''}${opp.c} · ${rec(opp.rec.pro.w + opp.rec.pro.l ? opp.rec.pro : allRec(opp))}</div></div>
   </div></div>`, true);

@@ -76,7 +76,8 @@ const MISS = ['swings and misses', 'is just short', 'gets blocked', 'misses wild
 
 function makeFight(A, B, opt) {
   const F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)];
-  if (opt.fire) for (const k of ['str', 'pow', 'wre', 'grp']) S[1][k] += opt.fire * 1.5; // opponent fired up (+) or rattled (−) by the press conference
+  if (opt.fire) for (const k of ['str', 'pow', 'wre', 'grp']) S[1][k] += opt.fire * 1.5;
+  if (opt.edge) for (let i = 0; i < 2; i++) for (const k in opt.edge[i] || {}) if (k in S[i]) S[i][k] += opt.edge[i][k]; // game-plan matchup (saga.js) // opponent fired up (+) or rattled (−) by the press conference
   for (let i = 0; i < 2; i++) { // form on the night, experience, size
     const fm = gauss() * 4, rc = F[i].rec ? allRec(F[i]) : { w: 0, l: 0 }, ex = Math.min(1, (rc.w + rc.l) / 22);
     for (const [k] of ATTRS) S[i][k] += fm + gauss() * 1.4;
