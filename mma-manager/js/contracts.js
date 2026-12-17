@@ -165,3 +165,16 @@ function ensureRanks() {
   }
 }
 if (!advanceWeek._pp) { const _aw2 = advanceWeek; advanceWeek = function () { try { ensureRanks(); } catch (e) { } const o = _aw2.apply(this, arguments); try { ppvMark(); } catch (e) { console.error(e); } return o; }; advanceWeek._pp = 1; }
+
+// "Are you sure?" before turning semi-pro / pro (capture phase, before ui.js handler)
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-promote]'); if (!b || b.dataset.ok) return;
+  e.stopPropagation(); e.preventDefault();
+  const f = G.fighters.find(x => String(x.id) === b.dataset.promote), c = f && canPromote(f); if (!c || !c.to) return;
+  let el = document.getElementById('negm'); if (!el) { negDraw(); el = document.getElementById('negm'); }
+  const pro = c.to === 'pro';
+  el.className = 'on';
+  el.innerHTML = `<div class="ngb"><h3>Turn ${UIH.esc(f.last)} ${pro ? 'PRO' : 'SEMI-PRO'}?</h3><p class="mut">This can't be undone. ${pro ? 'Pro fights pay real purses but the opposition is much tougher' : 'Semi-pro fights pay small purses and the field is tougher'}. He'll start at the bottom of the ${pro ? 'pro' : 'semi-pro'} rankings and will want a paid contract.</p><p>Current: <b>${UIH.esc(divRankLong(f))}</b> · OVR ${ovr(f)}</p><div class="row"><button class="sm" data-pcx="no">Not yet</button><button class="sm pri" data-pcx="yes">Yes, turn ${pro ? 'pro' : 'semi-pro'}</button></div></div>`;
+  el.querySelector('[data-pcx=no]').onclick = ev => { ev.stopPropagation(); el.className = ''; el.innerHTML = ''; };
+  el.querySelector('[data-pcx=yes]').onclick = ev => { ev.stopPropagation(); el.className = ''; el.innerHTML = ''; promote(f); toastG(`⬆ ${f.last} is now ${f.level === 'pro' ? 'PRO' : 'SEMI-PRO'}!`); rer(); };
+}, true);

@@ -17,17 +17,34 @@ function divRank(f) {
   return { r: drkOf(f), of: d.S, lbl: `${d.n} ${wn}` };
 }
 // every fighter holds a numbered spot in his level's division
+// unique ladder: one fighter per number in each level/weight class (G.occ)
+const okey = (lv, wc) => lv + '|' + wc;
+function occM(lv, wc) { G.occ = G.occ || {}; return G.occ[okey(lv, wc)] = G.occ[okey(lv, wc)] || {}; }
+function occFree(m, r) { const id = m[r]; if (id == null) return true; const o = getF(id); if (!o || o.drk !== r || o.drkL == null) { delete m[r]; return true; } return false; }
+function unplace(f) { if (f.drkL && f._dwc) { const m = occM(f.drkL, f._dwc); if (m[f.drk] === f.id) delete m[f.drk]; } }
+function placeAt(f, want) {
+  const d = DIV[f.level] || DIV.amateur, m = occM(f.level, f.wc); want = clamp(Math.round(want), 1, d.S);
+  for (let k = 0; k < d.S; k++) for (const r of [want - k, want + k]) if (r >= 1 && r <= d.S && occFree(m, r)) { f.drk = r; f.drkL = f.level; f._dwc = f.wc; m[r] = f.id; return r; }
+  f.drk = want; f.drkL = f.level; f._dwc = f.wc; return want;
+}
+function moveTo(f, r) {
+  const d = DIV[f.level] || DIV.amateur, m = occM(f.level, f.wc), old = drkOf(f); r = clamp(r, 1, d.S); if (r === old) return;
+  delete m[old];
+  if (r < old) { for (let k = old - 1; k >= r; k--) if (!occFree(m, k)) { const o = getF(m[k]); delete m[k]; o.drk = k + 1; m[k + 1] = o.id; } }
+  else { for (let k = old + 1; k <= r; k++) if (!occFree(m, k)) { const o = getF(m[k]); delete m[k]; o.drk = k - 1; m[k - 1] = o.id; } }
+  f.drk = r; m[r] = f.id;
+}
 function drkOf(f) {
   const d = DIV[f.level] || DIV.amateur;
-  if (f.drk && f.drkL === f.level) return f.drk;
-  f.drkL = f.level;
-  f.drk = mineF(f) ? (f.rp ? clamp(Math.round(d.S * Math.exp(-f.rp / d.k)), 1, d.S) : d.S) : clamp(Math.round(d.S * Math.exp(-estRp(f) / d.k)), 1, d.S);
-  return f.drk;
+  if (f.drk && f.drkL === f.level && f._dwc === f.wc) { const m = occM(f.level, f.wc); if (m[f.drk] === f.id) return f.drk; if (occFree(m, f.drk)) { m[f.drk] = f.id; return f.drk; } return placeAt(f, f.drk); }
+  const keep = f.drk && f.drkL === f.level ? f.drk : null; unplace(f);
+  const want = keep || (mineF(f) ? (f.rp ? d.S * Math.exp(-f.rp / d.k) : d.S) : d.S * Math.exp(-estRp(f) / d.k));
+  return placeAt(f, want);
 }
 function seedOpp(f, op) { // place a booked opponent near your fighter, by skill gap
-  if (!op || (op.drk && op.drkL === f.level)) return;
-  const d = DIV[f.level] || DIV.amateur, me = drkOf(f);
-  op.drkL = f.level; op.drk = clamp(Math.round(me - (ovr(op) - ovr(f)) * 5 + gauss() * Math.max(4, me * .12)), 1, d.S);
+  if (!op || (op.drk && op.drkL === f.level && op._dwc === op.wc)) return;
+  const me = drkOf(f); op.level = f.level; unplace(op);
+  placeAt(op, me - (ovr(op) - ovr(f)) * 5 + gauss() * Math.max(4, me * .12));
 }
 function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : '#' + x.r; }
 function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }
@@ -44,9 +61,9 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
         const inRoster = before && f.level === 'pro' && f.promo && (G.ranks[f.promo.id] || {})[f.wc] && G.ranks[f.promo.id][f.wc].includes(f.id);
         if (!inRoster && !draw && (promoById(fi.pid) || {}).lvl !== 'bk') {
           const me = drkOf(f); if (op) { op.level = op.level || f.level; if (op.drkL !== f.level) seedOpp(f, op); }
-          const them = op && op.drk ? op.drk : me;
-          if (win) { if (them < me) { f.drk = them; op.drk = Math.min(d.S, them + 1); } else f.drk = Math.max(1, me - 1); }
-          else { const drop = them < me ? (me - them > 20 ? 1 : 2) : clamp(3 + Math.round((them - me) / 8), 3, 8); f.drk = Math.min(d.S, me + drop); if (op && them > me) op.drk = Math.max(1, them - drop); }
+          const them = op && op.drk ? drkOf(op) : me;
+          if (win) moveTo(f, them < me ? them : me - 1);
+          else { const drop = them < me ? (me - them > 20 ? 1 : 2) : clamp(3 + Math.round((them - me) / 8), 3, 8); if (op && them > me) moveTo(op, Math.max(1, them - drop)); moveTo(f, drkOf(f) + drop); }
         }
         const after = divRank(f);
         if (before && after && after.r > 0 && before.r > 0 && after.r > before.r) log(`📉 ${fname(f)} drops to #${after.r} (was #${before.r}).`, 'bad');
@@ -86,7 +103,8 @@ function divTable(lvl, wc) {
   if (!G.ladder[lvl][wc]) G.ladder[lvl][wc] = Array.from({ length: 15 }, () => { const n = genName(); return `${n.first} ${n.last}`; });
   const names = G.ladder[lvl][wc], esc = UIH.esc;
   const mine = G.fighters.filter(f => f.level === lvl && f.wc === wc).map(f => ({ f, x: divRank(f) })).filter(o => o.x);
-  const rows = names.map((n, i) => ({ r: i + 1, n })).concat(mine.map(o => ({ r: o.x.r, n: fname(o.f), me: 1 })));
+  const m = occM(lvl, wc), occN = r => { if (occFree(m, r)) return null; const o = getF(m[r]); return o ? fname(o) : null; };
+  const rows = names.map((n, i) => ({ r: i + 1, n: occN(i + 1) || n, me: mineF(getF(m[i + 1]) || {}) ? 1 : 0 })).concat(mine.filter(o => o.x.r > 15 || o.x.r === 0).map(o => ({ r: o.x.r, n: fname(o.f), me: 1 })));
   rows.sort((a, b) => a.r - b.r || (b.me || 0) - (a.me || 0));
   let last = 0; const out = [];
   for (const row of rows) { if (row.r > last + 1 && last >= 15) out.push(`<tr><td colspan="2" class="mut">…</td></tr>`); out.push(`<tr class="${row.me ? 'me' : ''}"><td>${row.r === 0 ? '👑' : '#' + row.r}</td><td>${esc(row.n)}${row.me ? ' ★' : ''}</td></tr>`); last = Math.max(last, row.r); }
