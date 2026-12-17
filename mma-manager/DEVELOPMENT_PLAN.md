@@ -209,3 +209,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.19 — public image, fight stats, profile layout
 - f.pop -100..100 (Hated/Disliked/Neutral/Liked/Loved). Finishes/media +, trash-talk replies/press war/bare knuckle −. Hated: +hype per fight, sponsors avoid unless fame 4+. Loved: +6% fans per fight, sponsor pay bonus.
 - Profile career tab: Fight stats (fastest win/KO/sub, KOs, subs, decs, best streak, KO losses). Bottom contract row wraps (no overlap).
+
+## v4.20 — equipment upgrades + coach perks
+- engine.js: G.eq per facility (mats,bags,cage,weights,cardio,ice,sauna,medical,kitchen) 0..15, +1% each (training aff / recovery / injury / diet). Cap = ceil(15*facLvl/max). Cost 0.4*cost[1]*1.22^n.
+- Coach perks by stars: head +1%/star all training; striking +1%/star dmg; bjj +3%/star sub; wrestling +2%/star TD; S&C +2%/star recovery, +1.5 stamina/star between rounds (fight.js s.ck).
+- UI: equipment row + bar on Gym cards; perk line on Staff + coach market.

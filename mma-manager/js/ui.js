@@ -275,19 +275,26 @@ function vScout() {
   <div class="attr"><span>Grappling</span><div class="bar"><i style="width:${(f.a.grp + f.a.wre) / 2}%;background:${col((f.a.grp + f.a.wre) / 2)}"></i></div><b>${Math.round((f.a.grp + f.a.wre) / 2)}</b></div>
   <div class="row"><span class="mut sp">Fee ${money(c.fee)} · ${money(c.stip)}/wk</span><button class="sm pri" data-sign="${f.id}">Sign</button></div></div>`; }).join('')}</div>`;
 }
+function eqRow(fc) {
+  if (!EQ_FACS.includes(fc.id)) return '';
+  const n = eqLvl(fc.id), cap = eqCap(fc.id), c = eqCost(fc.id);
+  const what = fc.aff ? Object.keys(fc.aff).map(k => (ATTRS.find(a => a[0] === k) || [k, k])[1]).join('/') + ' training' : fc.id === 'medical' ? 'fewer injuries' : fc.id === 'kitchen' ? 'diet gains' : 'recovery';
+  return `<div class="eqr"><div class="row"><span class="sp"><b>Equipment ${n}/15</b> <span class="mut">+${n}% ${what}</span></span>${n >= 15 ? '<span class="chip y">FULL</span>' : n >= cap ? `<span class="mut" style="font-size:11px">${cap ? 'Upgrade facility for more' : 'Build first'}</span>` : `<button class="sm ${G.money >= c ? 'pri' : ''}" data-eq="${fc.id}">+1% · ${short(c)}</button>`}</div><div class="eqb"><i style="width:${n / 15 * 100}%"></i><i class="cap" style="left:${cap / 15 * 100}%"></i></div></div>`;
+}
 function vFac() {
   return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
     const l = facLvl(fc.id), max = fc.max || 5, c = fc.cost[l + 1];
-    return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div></div>`;
+    return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
   }).join('')}</div>`;
 }
+function coachPerkTxt(id, n) { return { head: `+${n}% all training`, striking: `+${n}% strike damage`, bjj: `+${n * 3}% submission chance`, wrestling: `+${n * 2}% takedown success`, sc: `+${n * 2}% recovery, +stamina between rounds` }[id] || ''; }
 function vStaff() {
   const cst = c => `<span style="color:var(--gold)">${'★'.repeat(c.st || starsOf(c.q))}<span style="opacity:.25">${'★'.repeat(5 - (c.st || starsOf(c.q)))}</span></span>`;
-  return `<div class="grid">${COACH_ROLES.map(r => { const c = G.coaches[r.id]; return `<div class="card"><h3>${r.n}</h3>${c ? `<div class="row"><span class="sp">${esc(c.name)} ${cst(c)}<br><span class="mut">${esc(c.style || 'General')}</span></span><span class="mut">${money(c.wage)}/wk</span><button class="sm" data-fire="${r.id}">Fire</button></div>` : '<p class="mut">Vacant</p>'}</div>`; }).join('')}</div>
+  return `<div class="grid">${COACH_ROLES.map(r => { const c = G.coaches[r.id]; return `<div class="card"><h3>${r.n}</h3>${c ? `<div class="row"><span class="sp">${esc(c.name)} ${cst(c)}<br><span class="mut">${esc(c.style || 'General')}</span><br><span class="perk">${coachPerkTxt(r.id, c.st || starsOf(c.q))}</span></span><span class="mut">${money(c.wage)}/wk</span><button class="sm" data-fire="${r.id}">Fire</button></div>` : '<p class="mut">Vacant</p>'}</div>`; }).join('')}</div>
   <h3 style="margin-top:8px">Scouts (${G.scouts.length}/${maxScouts()})</h3><p class="mut">Scouts tour gyms and shows and bring you prospects — find their reports under Scouting. Better scouts find better talent and judge potential more accurately. Upgrade the Scouting Office to employ more.</p>
   <div class="grid">${G.scouts.map(s => `<div class="card"><div class="row"><b class="sp">${esc(s.name)} ${cst(s)}</b><span class="mut">${money(s.wage)}/wk</span><button class="sm" data-fscout="${s.id}">Fire</button></div><p class="mut" style="margin:2px 0 0">${SCOUT_TYPES[s.type].n} — ${SCOUT_TYPES[s.type].d}</p></div>`).join('')}
   ${G.scoutPool.map(s => `<div class="card"><div class="row"><b class="sp">${esc(s.name)} ${cst(s)}</b><span class="chip">For hire</span></div><p class="mut" style="margin:2px 0 4px">${SCOUT_TYPES[s.type].n} — ${SCOUT_TYPES[s.type].d}</p><div class="row"><span class="mut sp">Hire ${money(s.hire)} · ${money(s.wage)}/wk</span><button class="sm pri" data-hscout="${s.id}">Hire</button></div></div>`).join('')}</div>
-  <h3 style="margin-top:8px">Available coaches</h3><p class="mut">Market refreshes every 8 weeks. Higher gym rep attracts better coaches.</p><div class="grid">${G.coachPool.map(c => `<div class="card"><h3 style="margin:0">${esc(c.name)}</h3><div class="row" style="margin:2px 0 4px;gap:8px">${cst(c)}<span class="mut">${COACH_ROLES.find(r => r.id === c.role).n}</span></div><p class="mut" style="margin:0 0 4px">Specialty: <b style="color:#ddd">${esc(c.style || 'General')}</b> (${Object.entries(c.sty || {}).map(([k, v]) => ATTRS.find(a => a[0] === k)[1]).join(', ') || '—'})</p><div class="row"><span class="mut sp">Hire ${money(c.hire)} · ${money(c.wage)}/wk</span><button class="sm pri" data-hire="${c.id}">Hire</button></div></div>`).join('')}</div>`;
+  <h3 style="margin-top:8px">Available coaches</h3><p class="mut">Market refreshes every 8 weeks. Higher gym rep attracts better coaches.</p><div class="grid">${G.coachPool.map(c => `<div class="card"><h3 style="margin:0">${esc(c.name)}</h3><div class="row" style="margin:2px 0 4px;gap:8px">${cst(c)}<span class="mut">${COACH_ROLES.find(r => r.id === c.role).n}</span></div><div class="perk" style="margin:-2px 0 4px">${coachPerkTxt(c.role, c.st || starsOf(c.q))}</div><p class="mut" style="margin:0 0 4px">Specialty: <b style="color:#ddd">${esc(c.style || 'General')}</b> (${Object.entries(c.sty || {}).map(([k, v]) => ATTRS.find(a => a[0] === k)[1]).join(', ') || '—'})</p><div class="row"><span class="mut sp">Hire ${money(c.hire)} · ${money(c.wage)}/wk</span><button class="sm pri" data-hire="${c.id}">Hire</button></div></div>`).join('')}</div>`;
 }
 function vLeagues() {
   const p = promoById(selPromo);
@@ -378,6 +385,7 @@ document.addEventListener('click', e => {
   if (d.perk || d.cap || d.campbuy) { const f = G.fighters.find(x => x.id === selF); if (!f) return; const err = d.perk ? buyPerk(f, d.perk) : d.cap ? raiseCap(f, d.cap) : setCamp(f, d.campbuy); if (err) toast(err); render(); return; }
   if (d.host) { toast(hostShow()); render(); return; }
   if (d.sign) { const err = signRecruit(d.sign); if (err) toast(err); render(); return; }
+  if (d.eq) { const err = upgradeEq(d.eq); if (err) toast(err); render(); return; }
   if (d.up) { const err = upgradeFac(d.up); if (err) toast(err); render(); return; }
   if (d.hire) { const err = hireCoach(d.hire); if (err) toast(err); render(); return; }
   if (d.fire) { fireCoach(d.fire); render(); return; }

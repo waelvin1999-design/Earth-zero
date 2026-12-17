@@ -179,9 +179,25 @@ function genCoach(roleId) {
 function refreshCoaches() { G.coachPool = COACH_ROLES.flatMap(r => [genCoach(r.id), genCoach(r.id)]); }
 
 // ---------- Training ----------
+// ---------- Equipment upgrades (15 per facility, +1% each) & coach perks ----------
+const EQ_FACS = ['mats', 'bags', 'cage', 'weights', 'cardio', 'ice', 'sauna', 'medical', 'kitchen'];
+const eqLvl = id => (G.eq && G.eq[id]) || 0;
+const eqCap = id => { const fc = FACS.find(x => x.id === id); return Math.ceil(15 * facLvl(id) / (fc.max || 5)); };
+const eqCost = id => { const fc = FACS.find(x => x.id === id); return Math.round(Math.max(800, fc.cost[1]) * .4 * Math.pow(1.22, eqLvl(id)) / 100) * 100; };
+function upgradeEq(id) {
+  if (!EQ_FACS.includes(id)) return 'No equipment for this';
+  const n = eqLvl(id); if (n >= 15) return 'Fully equipped';
+  if (n >= eqCap(id)) return 'Upgrade the facility first to fit more equipment';
+  const c = eqCost(id); if (G.money < c) return 'Not enough money';
+  G.money -= c; G.eq = G.eq || {}; G.eq[id] = n + 1;
+  log(`🛠️ New equipment for ${FACS.find(x => x.id === id).n} (${n + 1}/15) — ${money(c)}.`, 'good'); save(); return null;
+}
+const coachSt = id => { const c = G.coaches && G.coaches[id]; return c ? (c.st || starsOf(c.q)) : 0; };
+// fight-day perks from coaches (1 star = 1 step)
+function coachPerks() { return { dmg: coachSt('striking') * .01, td: coachSt('wrestling') * .02, sub: coachSt('bjj') * .03, rec: coachSt('sc') * 1.5 }; }
 function facMul(k) {
-  let m = 1;
-  for (const fc of FACS) if (fc.aff && fc.aff[k]) m += facLvl(fc.id) * 0.09 * fc.aff[k];
+  let m = 1 + coachSt('head') * .01;
+  for (const fc of FACS) if (fc.aff && fc.aff[k]) m += facLvl(fc.id) * 0.09 * fc.aff[k] + eqLvl(fc.id) * .01 * fc.aff[k];
   for (const r of COACH_ROLES) { const c = G.coaches[r.id]; if (c && r.aff[k]) m += (c.q / 100) * 0.45 * r.aff[k]; if (c && c.sty && c.sty[k]) m += (c.q / 100) * .45 * c.sty[k]; }
   return m;
 }
@@ -197,7 +213,7 @@ function trainWeek(f) {
   const fo = FOCUS[f.focus] || FOCUS.balanced;
   const diet = DIETS.find(d => d.id === f.diet);
   const cp = f.fight && f.fight.camp ? f.fight.camp.int : 'normal';
-  let mul = (cp === 'hard' ? 1.1 : 1) * (typeof persTrain === 'function' ? persTrain(f) : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
+  let mul = (cp === 'hard' ? 1.1 : 1) * (typeof persTrain === 'function' ? persTrain(f) : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02 + eqLvl('kitchen') * .01) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
   if (has(f, 'hardWorker')) mul *= 1.15; if (has(f, 'lazy')) mul *= .85;
   const wtrait = { wrestler: 'wre', bjj: 'grp' };
   for (const [k] of ATTRS) {
@@ -210,12 +226,12 @@ function trainWeek(f) {
     f.a[k] = Math.min(f.pot[k], f.a[k] + g * rf(.6, 1.4));
   }
   // fatigue
-  const recov = 12 + facLvl('ice') * 3 + facLvl('sauna') * 2 + diet.rec * .6;
+  const recov = (12 + facLvl('ice') * 3 + facLvl('sauna') * 2 + diet.rec * .6) * (1 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .02);
   f.fatigue = clamp(f.fatigue + fo.fat * (1 - .1 * ttT(f, 'recovery')) - recov + ({ hard: 6, light: -6 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
   if (has(f, 'injuryProne')) ir *= 1.7; if (has(f, 'durable')) ir *= .55;
-  ir *= 1 - facLvl('medical') * .1;
+  ir *= (1 - facLvl('medical') * .1) * (1 - eqLvl('medical') * .01);
   if (ag < 16) ir *= .5;
   ir *= { hard: 1.4, light: .6 }[cp] || 1;
   if (R() < ir) injure(f, fo.inj > 1.5 ? 1.3 : 1);

@@ -7,8 +7,8 @@ android {
         applicationId "com.mmamanager.game"
         minSdk 24
         targetSdk 34
-        versionCode 53
-        versionName "4.19"
+        versionCode 54
+        versionName "4.20"
     }
     signingConfigs {
         game { storeFile file('mma.keystore'); storePassword 'mmamanager'; keyAlias 'mma'; keyPassword 'mmamanager' }
