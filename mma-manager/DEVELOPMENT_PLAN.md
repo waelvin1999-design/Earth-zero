@@ -302,3 +302,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.39 — Backup & transfer (js/savexfer.js)
 - Menu tile "Backup & transfer": export save code (gzip+base64, IW1: prefix, ~100KB), import code (replaces current slot), 2 rolling auto-backups every 4 weeks (iwBak_<slot>_1/2). Ironman: export only.
+
+## v4.40 — Guided start (js/guide.js)
+- 7 tips (train, advance, accept fight, fight night, rankings, semi-pro, gym/coach) in a bar under the header; auto-advance on completion, ✕ hides. G.tut (99 = done; saves past week 4 skip it).
