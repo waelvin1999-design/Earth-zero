@@ -229,3 +229,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - memberTarget x0.8–1.15 by club wins in last 12 weeks. Investor tale only from wk 40 & rep 10.
 - Founding fighter (G.founder): +6 pot, +talent, milestone logs/hype, Founder chip.
 - Nemesis needs week 52+ and 4+ fights vs that gym. Sound already wired in commentary mode (sfx.js animEvent).
+
+## v4.24 — store mockup + fame chip fix
+- store_listing/: listing.html + listing_preview.png + 7 screenshots (scratchpad store.js regenerates).
+- Home card fame/image/founder chips stack and shrink (no overlap with stat labels).
