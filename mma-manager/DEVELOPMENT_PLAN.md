@@ -217,3 +217,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.21 — quick training focus
 - Home card "🎯 Focus ▾" chip opens focus picker (data-qtf); optional apply to whole squad (non-youth).
+
+## v4.22 — economy check + champion poaching (scheduled run)
+- Sim with bot buying equipment/shows: cash stays ~£60-80k late game (was £300-500k). No NaN.
+- rivals.js: 2%/wk a rival gym (nemesis first) offers 2.2x fair pay to one of your belt holders (poach story event).
