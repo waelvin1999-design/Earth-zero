@@ -294,3 +294,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.37 — Money display
 - short()/SM(): £1.5m / £12.5m above £1m (was 1500k).
+
+## v4.38 — Play Store prep
+- Package com.oelvo.ironwill (developer oelvo). compileSdk/targetSdk 36, build-tools 36. Predictive back via OnBackInvokedCallback (API 33+).
+- Old committed keystore removed. Upload key: android/upload/ironwill-upload.jks + android/keystore.properties (gitignored, given to user — must be backed up; container is ephemeral). Without keystore.properties, release builds are unsigned.
+- Build: gradle assembleRelease bundleRelease -> IronWill-MMA-Gym-Tycoon.apk / .aab

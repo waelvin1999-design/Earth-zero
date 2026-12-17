@@ -1,4 +1,4 @@
-package com.mmamanager.game;
+package com.oelvo.ironwill;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         setContentView(web);
         immersive();
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/www/index.html");
     }
@@ -50,7 +51,9 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     @Override
-    public void onBackPressed() {
+    public void onBackPressed() { goBack(); }
+
+    private void goBack() {
         web.evaluateJavascript("(window.androidBack && window.androidBack()) ? 'y' : 'n'", r -> {
             if (r == null || !r.contains("y")) finish();
         });

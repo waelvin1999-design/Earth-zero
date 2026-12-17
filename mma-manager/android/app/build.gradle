@@ -1,21 +1,22 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'com.mmamanager.game'
-    compileSdk 34
-    buildToolsVersion "34.0.0"
+    namespace 'com.oelvo.ironwill'
+    compileSdk 36
+    buildToolsVersion "36.0.0"
     defaultConfig {
-        applicationId "com.mmamanager.game"
+        applicationId "com.oelvo.ironwill"
         minSdk 24
-        targetSdk 34
-        versionCode 71
-        versionName "4.37"
+        targetSdk 36
+        versionCode 72
+        versionName "4.38"
     }
+    // upload key lives OUTSIDE git: android/keystore.properties + the .jks it points to (both gitignored)
+    def kp = new Properties(); def kf = rootProject.file('keystore.properties'); if (kf.exists()) kf.withInputStream { kp.load(it) }
     signingConfigs {
-        game { storeFile file('mma.keystore'); storePassword 'mmamanager'; keyAlias 'mma'; keyPassword 'mmamanager' }
+        game { if (kf.exists()) { storeFile rootProject.file(kp['storeFile']); storePassword kp['storePassword']; keyAlias kp['keyAlias']; keyPassword kp['keyPassword'] } }
     }
     buildTypes {
-        release { signingConfig signingConfigs.game; minifyEnabled false }
-        debug { signingConfig signingConfigs.game }
+        release { if (kf.exists()) signingConfig signingConfigs.game; minifyEnabled false }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
