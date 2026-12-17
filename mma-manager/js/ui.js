@@ -356,6 +356,7 @@ function vMenu() {
   <button class="mtile" data-tquit><b>Save & exit</b><span>Back to the main menu</span></button>
   ${G.iron ? '<button class="mtile" disabled><b>Ironman</b><span>Autosave only, no reloading</span></button>' : `<button class="mtile" data-msave><b>Save now</b><span>Slot ${G.slot || 1} · autosaves weekly</span></button>
   <button class="mtile" data-tquit="load"><b>Load career</b><span>Switch save slot</span></button>`}
+  <button class="mtile" data-bkup><b>Backup & transfer</b><span>Export / import save, restore auto-backup</span></button>
   <button class="mtile" data-tquit="set"><b>Settings</b><span>Sound & graphics</span></button>
   <button class="mtile" data-tquit="new"><b>New career</b><span>Pick an empty or used slot</span></button>
   <button class="mtile" data-tquit="help"><b>How to play</b><span>The basics</span></button></div>

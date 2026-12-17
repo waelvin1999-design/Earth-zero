@@ -299,3 +299,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Package com.oelvo.ironwill (developer oelvo). compileSdk/targetSdk 36, build-tools 36. Predictive back via OnBackInvokedCallback (API 33+).
 - Old committed keystore removed. Upload key: android/upload/ironwill-upload.jks + android/keystore.properties (gitignored, given to user — must be backed up; container is ephemeral). Without keystore.properties, release builds are unsigned.
 - Build: gradle assembleRelease bundleRelease -> IronWill-MMA-Gym-Tycoon.apk / .aab
+
+## v4.39 — Backup & transfer (js/savexfer.js)
+- Menu tile "Backup & transfer": export save code (gzip+base64, IW1: prefix, ~100KB), import code (replaces current slot), 2 rolling auto-backups every 4 weeks (iwBak_<slot>_1/2). Ironman: export only.
