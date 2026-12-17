@@ -309,7 +309,7 @@ function vLeagues() {
 }
 function vMoney() {
   const lw = G.lastWeek || {};
-  const rows = [['Memberships', lw.members], ['Purse cuts', lw.purses], ['Sponsorship cuts', lw.sponsors], ...(lw.merch ? [['Merch & seminars', lw.merch]] : []), ['Rent', lw.rent], ['Facility upkeep', lw.upkeep], ['Staff wages', lw.staff], ['Fighter stipends', lw.stipends], ['Diet plans', lw.diets], ['Medical bills', lw.medical], ['Fight camps', lw.fights], ['Loan', lw.loan]].filter(r => r[1]);
+  const rows = [['Memberships', lw.members], ['Purse cuts', lw.purses], ['Sponsorship cuts', lw.sponsors], ...(lw.merch ? [['Merch & seminars', lw.merch]] : []), ['Rent', lw.rent], ['Facility upkeep', lw.upkeep], ['Staff wages', lw.staff], ['Fighter stipends', lw.stipends], ['Diet plans', lw.diets], ['Medical bills', lw.medical], ['Fight camps', lw.fights], ['Loan', lw.loan], ['Utilities & bills', lw.bills], ['Business tax', lw.tax]].filter(r => r[1]);
   const mx = Math.max(1, ...G.fin.map(x => Math.abs(x.money)));
   return `<div class="grid"><div class="card"><h3>Last week</h3><table>${rows.map(([n, v]) => `<tr><td>${n}</td><td style="text-align:right" class="${v < 0 ? 'neg' : 'pos'}">${money(v)}</td></tr>`).join('') || '<tr><td class="mut">Advance a week to see your books.</td></tr>'}</table></div>
   <div class="card"><h3>Membership</h3><p>${G.members} members paying <b>${money(G.fee)}/wk</b>. Capacity ${memberCap()}, trending to ${memberTarget()}.</p><div class="row"><button class="sm" data-fee="-2">−£2</button><b>${money(G.fee)}</b><button class="sm" data-fee="2">+£2</button></div><p class="mut">Higher price = more per head, fewer members. Rep, facilities and the Members Lounge grow the base.</p></div>
@@ -371,7 +371,7 @@ document.addEventListener('click', e => {
   if (d.mode) { mode = d.mode; sheet = null; render(); return; }
   if ('train' in d) { openSheet('train'); return; }
   if ('hist' in d) { const f = heroF(); if (f) { selF = f.id; openSheet('fighter'); } else openSheet('scout'); return; }
-  if (d.sheet) { sheet === d.sheet ? closeSheet() : openSheet(d.sheet); return; }
+  if (d.sheet) { if (d.sheet === 'leagues' && sheet !== 'leagues') { const mf = G.fighters.find(f => f.level !== 'youth'); if (mf) { selWc = mf.wc; selPromo = mf.promo ? mf.promo.id : mf.level === 'semipro' ? 'icc' : 'ram'; } } sheet === d.sheet ? closeSheet() : openSheet(d.sheet); return; }
   if (d.open) { selF = d.open; const hi = G.fighters.findIndex(x => x.id === d.open); if (hi >= 0) heroIdx = hi; openSheet('fighter'); return; }
   if (d.accept) { acceptOffer(d.accept); render(); return; }
   if (d.decline) { declineOffer(d.decline); render(); return; }
@@ -390,7 +390,7 @@ document.addEventListener('click', e => {
   if (d.up) { const err = upgradeFac(d.up); if (err) toast(err); render(); return; }
   if (d.hire) { const err = hireCoach(d.hire); if (err) toast(err); render(); return; }
   if (d.fire) { fireCoach(d.fire); render(); return; }
-  if (d.promo) { selPromo = d.promo; render(); return; }
+  if (d.promo) { selPromo = d.promo; const mf = G.fighters.find(f => f.level === promoById(d.promo).lvl) || G.fighters[0]; if (mf) selWc = mf.wc; render(); return; }
   if (d.wc) { selWc = d.wc; render(); return; }
   if (d.fee) { G.fee = clamp(G.fee + +d.fee, 4, 40); save(); render(); return; }
   if ('loan' in d) { const err = takeLoan(); if (err) toast(err); render(); return; }
@@ -428,7 +428,7 @@ function nextWeek(force, noAg) {
   if (u.length && !force) { modal(`<h2>Skip training?</h2><p>${u.map(f => esc(f.last)).join(', ')} ${u.length > 1 ? "haven't" : "hasn't"} trained this week. Untrained fighters only rest — no skill gains, and they lose a little sharpness.</p><div class="row"><button id="cno">Go to training</button><span class="sp"></span><button id="tall">Train all & advance</button><button class="pri" id="cyes">Advance anyway</button></div>`);
     $('#cno').onclick = () => { closeModal(); openSheet('train'); }; $('#cyes').onclick = () => { closeModal(); nextWeek(true); };
     $('#tall').onclick = () => { for (const f of u) trainNow(f); closeModal(); nextWeek(true); }; return; }
-  if (!noAg && window.LOOP && G._agT !== G.t && G.t - (G._agL || -9) >= 3) { G._agT = G.t; G._agL = G.t; return LOOP.agendaModal(() => nextWeek(true, true)); }
+  if (!noAg && window.LOOP && G._agT !== G.t && G.t - (G._agL || -9) >= 6) { G._agT = G.t; G._agL = G.t; return LOOP.agendaModal(() => nextWeek(true, true)); }
   const due = advanceWeek();
   fightQueue = due.slice();
   render();

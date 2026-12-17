@@ -273,6 +273,7 @@ function memberTarget() {
   return Math.min(memberCap(), Math.round((18 + G.rep * 2.5 + facQ * 4.5 + facLvl('amen') * 10) * 1.6 * priceMul));
 }
 const rent = () => gymSize().rent;
+const facLvlSum = () => Object.keys(G.fac || {}).filter(k => k !== 'size').reduce((s, k) => s + (G.fac[k] || 0), 0);
 
 function advanceWeek() {
   if (G.over) return [];
@@ -336,6 +337,9 @@ function advanceWeek() {
   else G.debtWeeks = 0;
   // collect fights due
   const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);
+  // running bills scale with members/facilities; profit is taxed (keeps cash meaningful)
+  F.bills = -Math.round(G.members * 2.2 + facLvlSum() * 15); G.money += F.bills;
+  { const pre = Object.values(F).reduce((s, v) => s + (v || 0), 0); F.tax = pre > 150 ? -Math.round((pre - 150) * .35 + Math.max(0, pre - 1500) * .2) : 0; G.money += F.tax; }
   const net = Object.values(F).reduce((s, v) => s + v, 0);
   G.fin.push({ t: G.t, net, money: G.money }); if (G.fin.length > 104) G.fin.shift();
   G.lastWeek = F;

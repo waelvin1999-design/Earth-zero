@@ -245,3 +245,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Rankings screen shows amateur/semi-pro ladders with your fighters inserted.
 - Promotion: glowing TURN SEMI-PRO/PRO button + progress line on home card, Decisions item, one-time popup (promoReady).
 - Potential is now a soft cap: past it training gives ~0.01/wk per stat (up to 99). Wider talent/potential/current rating spread for all generated fighters.
+
+## v4.27 — Economy + pacing
+- Founding fighter normalised to amateur-field level (~40-46 OVR, potential ≥ stats+14).
+- Week-plan agenda every 6 weeks (was 3).
+- New costs: Utilities & bills (members×£2.2 + facility levels×£15/wk), Business tax 35% of weekly profit over £150 (+20% over £1.5k). Sims: yr1 ~£15k→£21k, late game ~£17–40k instead of £60–80k.
+- Rankings screen opens on your fighter's division/weight class.
