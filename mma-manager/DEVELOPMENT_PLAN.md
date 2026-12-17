@@ -233,3 +233,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.24 — store mockup + fame chip fix
 - store_listing/: listing.html + listing_preview.png + 7 screenshots (scratchpad store.js regenerates).
 - Home card fame/image/founder chips stack and shrink (no overlap with stat labels).
+
+## v4.25 — rename: Iron Will: MMA Gym Tycoon
+- App label "Iron Will", title logo, octagon/LED textures, user icon (mipmap 192 + store_listing/icon_512.png). APK now IronWill-MMA-Gym-Tycoon.apk.

@@ -20,7 +20,7 @@ const MENU3D = (() => {
     const fg = new T.CircleGeometry(30, 48); S.own.push(fg); const fl = new T.Mesh(fg, M('#0b0a0e', .32, { metalness: .35, envMapIntensity: .6 })); fl.rotation.x = -PI / 2; fl.receiveShadow = true; root.add(fl);
     // cage (shared octagon builder from r3d when given)
     const R = 4.2;
-    if (ctx.octagon) { const o = ctx.octagon(root, R, 'MMA MANAGER', 'MMA'); S.oct = o; }
+    if (ctx.octagon) { const o = ctx.octagon(root, R, 'IRON WILL', 'IRON WILL'); S.oct = o; }
     else { B.put(M('#d8d4cc', .9), K.UC8, [0, .12, 0], [R, .25, R], [0, PI / 8, 0]); }
     // seating bowl: instanced crowd silhouettes on rising tiers
     const tiers = low ? 5 : 8, perRow = low ? 34 : 56, nC = tiers * perRow;
@@ -43,10 +43,10 @@ const MENU3D = (() => {
     const truss = M('#1c1c20', .5, { metalness: .6 }), lampM = M('#fff', .3, { emissive: '#fff4e0', emissiveIntensity: 4 });
     for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2, a2 = a + PI / 8, rr = 5.6, x = Math.sin(a2) * rr, z = Math.cos(a2) * rr; B.put(truss, K.UB, [x, 7.5, z], [2 * rr * Math.sin(PI / 8), .3, .3], [0, a2, 0]); BN.put(lampM, K.UC, [Math.sin(a) * rr, 7.25, Math.cos(a) * rr], [.16, .1, .16]); }
     // LED ring board around the bowl + big screens
-    const ledT = K.nameTex('MMA MANAGER', 2); S.ltex = ledT; ledT.wrapS = T.RepeatWrapping; ledT.repeat.set(6, 1);
+    const ledT = K.nameTex('IRON WILL', 2); S.ltex = ledT; ledT.wrapS = T.RepeatWrapping; ledT.repeat.set(6, 1);
     const ledM = new T.MeshBasicMaterial({ map: ledT, color: '#ffffff', side: T.BackSide, fog: false }); S.mats.push(ledM); S.ledM = ledM;
     const rg = new T.CylinderGeometry(8.7, 8.7, .55, 64, 1, true); S.own.push(rg); { const u = rg.attributes.uv; for (let k = 0; k < u.count; k++) u.setX(k, 1 - u.getX(k)); } const ring = new T.Mesh(rg, ledM); ring.position.y = .5; root.add(ring);
-    const scrT = K.nameTex('MMA MANAGER', 2); S.stex = scrT; const scrM = new T.MeshBasicMaterial({ map: scrT, color: '#bbb', fog: false }); S.mats.push(scrM);
+    const scrT = K.nameTex('IRON WILL', 2); S.stex = scrT; const scrM = new T.MeshBasicMaterial({ map: scrT, color: '#bbb', fog: false }); S.mats.push(scrM);
     for (const a of [PI * .85, PI * 1.25]) { const s = new T.Mesh(K.UP, scrM); s.scale.set(6, 1.5, 1); s.position.set(Math.sin(a) * 15, 7.5, Math.cos(a) * 15); s.lookAt(0, 6.5, 0); root.add(s); }
     // lights
     root.add(new T.AmbientLight(0xffffff, .06));

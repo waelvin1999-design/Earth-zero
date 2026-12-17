@@ -1641,7 +1641,7 @@ const R3D = (() => {
       const rimA = new T.DirectionalLight(0xff3a2a, 1.6); rimA.position.set(-4, 2.5, -3); sc.add(rimA);
       const rimB = new T.DirectionalLight(0x3a7bff, 1.2); rimB.position.set(4, 2, -3); sc.add(rimB);
       const fl = new T.Mesh(new T.CircleGeometry(14, 48), mat('#0c0b0f', .35, { metalness: .4 })); fl.rotation.x = -PI / 2; fl.receiveShadow = true; sc.add(fl);
-      octagon(sc, 4.4, 'MMA MANAGER', 'MMA');
+      octagon(sc, 4.4, 'IRON WILL', 'IRON WILL');
       // volumetric cone
       const cone = new T.Mesh(new T.ConeGeometry(2.6, 9, 32, 1, true), new T.MeshBasicMaterial({ color: '#ffe6c0', transparent: true, opacity: .05, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); cone.position.set(0, 4.5, .7); sc.add(cone);
       // dust motes
