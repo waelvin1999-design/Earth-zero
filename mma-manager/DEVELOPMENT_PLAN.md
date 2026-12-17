@@ -198,3 +198,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.16 — weekly agenda harder
 - "Plan the week" popup only every 3 advanced weeks (G._agL); Media day only when a semi-pro/pro fighter exists.
+
+## v4.17 — agenda 1 pick, level-scaled
+- Plan the week: 1 pick. Rewards scale by best squad level (amateur x0.6, semi x1, pro x1.5): media, sponsor cash, tryout members; sparring hits half the squad for amateurs, pros +2 with 20% injury.
