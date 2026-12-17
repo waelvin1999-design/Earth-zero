@@ -43,18 +43,18 @@
 .pf-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
 /* overview */
 .pf-ov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}
-.pf-biz{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+.pf-biz{grid-column:1/-1;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .pf-cond{display:grid;gap:6px}.pf-cond .mb{grid-template-columns:52px 1fr 24px;font-size:11px}
 .pf-pers b{display:block;font:900 italic 16px var(--ds-cond);color:var(--ds-or);text-transform:uppercase}.pf-pers span{font-size:11.5px;color:#cfc9cc;line-height:1.35}
 .pf-tt{margin-top:6px;font-size:11px}.pf-tt .ttrow{margin:2px 0}
-.pf-kv{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.pf-kv{flex:1 1 380px;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px 8px}
 .pf-kv div{display:flex;flex-direction:column;min-width:0}
 .pf-phys{display:flex;gap:7px;margin-top:6px;font:700 12px var(--ds-cond);color:#cfc9cc;white-space:nowrap;overflow:hidden}
 .pf-phys span+span:before{content:'·';margin-right:7px;color:var(--ds-mut)}
-.pf-kv span{font:700 11px var(--ds-cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-mut)}
+.pf-kv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 10px var(--ds-cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-mut)}
 .pf-kv b{font:800 13px var(--ds-cond);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-act{display:flex;align-items:center;gap:6px;margin-top:7px}.pf-act .sp{flex:1}
-.pf-biz .pf-act{margin:0;flex:none;max-width:42%}.pf-biz .pf-act .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pf-biz .pf-act{margin:0;flex:1 1 220px;justify-content:flex-end;min-width:0}.pf-biz .pf-act .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* attributes */
 .pf-at-h,.pf-at{display:grid;grid-template-columns:66px minmax(0,1fr) 22px 26px;align-items:center;gap:6px}
 .pf-at small{display:none}
@@ -155,3 +155,5 @@
 .skipah{display:block;width:100%;margin-top:6px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;font:700 12px var(--cond,inherit);letter-spacing:.08em;text-transform:uppercase}
 #advbox{overflow:visible}
 #advbox .skipah{position:absolute;right:0;bottom:calc(100% + 6px);width:auto;margin:0;padding:6px 12px;background:rgba(20,18,20,.85);backdrop-filter:blur(6px)}
+
+.pf-recs.pf-fst{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));margin-bottom:8px}

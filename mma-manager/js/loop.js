@@ -8,7 +8,7 @@
   const pickF = (arr, k) => arr.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0))[0];
   const AG = [
     { k: 'media', ic: '🎙️', n: 'Media day', when: () => proF().length, d: () => `${proF().sort((a, b) => ovr(b) - ovr(a))[0]?.last || 'Your best'}: +${Math.round(5 * LV())} hype, +fans · +8 fatigue`,
-      go() { const f = proF().sort((a, b) => ovr(b) - ovr(a))[0]; f.hype = (f.hype || 0) + Math.round(5 * LV()) * (typeof hypeMul === 'function' ? hypeMul(f) : 1); f.fans = Math.round((f.fans || 0) * (1 + .05 * LV()) + 30 * LV()); f.fatigue = clamp(f.fatigue + 8, 0, 100); return `${f.last} charms the cameras.`; } },
+      go() { const f = proF().sort((a, b) => ovr(b) - ovr(a))[0]; f.hype = (f.hype || 0) + Math.round(5 * LV()) * (typeof hypeMul === 'function' ? hypeMul(f) : 1); f.fans = Math.round((f.fans || 0) * (1 + .05 * LV()) + 30 * LV()); f.fatigue = clamp(f.fatigue + 8, 0, 100); if (typeof popAdj === 'function') popAdj(f, 4); return `${f.last} charms the cameras.`; } },
     { k: 'spar', ic: '🥊', n: 'Hard sparring vs rival gym', when: () => adult().length, d: () => LV() < 1 ? 'Half the squad +1 to a skill · 15% someone gets hurt' : LV() > 1 ? 'Everyone +1 to a skill (pros +2) · 20% someone gets hurt' : 'Everyone +1 to a skill · 15% someone gets hurt',
       go() { const ks = ['str', 'grp', 'wre', 'def', 'iq', 'pow']; for (const f of adult()) { if (LV() < 1 && R() < .5) continue; const k = pick(ks); f.a[k] = Math.min((f.pot[k] || 99) + 3, f.a[k] + (f.level === 'pro' ? 2 : 1)); f.fatigue = clamp(f.fatigue + 6, 0, 100); }
         if (R() < (LV() > 1 ? .2 : .15)) { const f = pick(adult()); f.inj = { n: 'Sparring knock', wk: 2 }; return `War in the gym. ${f.last} is out 2 weeks.`; } return 'Hard rounds, everyone sharper.'; } },

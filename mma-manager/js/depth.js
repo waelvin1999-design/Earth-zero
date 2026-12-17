@@ -66,17 +66,22 @@ const FAME = [['Unknown', '#777'], ['Local', '#9fb4c8'], ['Regional', '#4aa3ff']
 const FAME_AT = [0, 10, 25, 45, 75, 115];
 function fameScore(f) { const r = typeof allRec === 'function' ? allRec(f) : { w: 0 }; return (f.hype || 0) + Math.sqrt(f.fans || 0) / 3 + r.w * 1.5 + (f.belts || []).length * 12; }
 function fameLv(f) { const s = fameScore(f); let k = 0; FAME_AT.forEach((t, i) => { if (s >= t) k = i; }); return k; }
-function fameTag(f) { const k = fameLv(f); return `<span class="fame" style="color:${FAME[k][1]};border-color:${FAME[k][1]}55">${'★'.repeat(k) || '·'} ${FAME[k][0]}</span>`; }
+// public image: -100 (hated) .. +100 (loved)
+const POP = [[-60, '😈', 'Hated', '#d2453a'], [-20, '👎', 'Disliked', '#e8a53a'], [20, '😐', 'Neutral', '#9a9aa5'], [60, '👍', 'Liked', '#7fd18b'], [101, '😇', 'Loved', '#3fae6b']];
+function popOf(f) { const v = f.pop || 0; return POP.find(p => v < p[0]) || POP[4]; }
+function popAdj(f, d) { if (f) f.pop = clamp((f.pop || 0) + d, -100, 100); }
+function fameTag(f) { const k = fameLv(f), p = popOf(f); return `<span class="fame" style="color:${FAME[k][1]};border-color:${FAME[k][1]}55">${'★'.repeat(k) || '·'} ${FAME[k][0]}</span> <span class="fame" style="color:${p[3]};border-color:${p[3]}55" title="Public image">${p[1]} ${p[2]}</span>`; }
 // sponsors only chase success: 3+ win streak with a real shot at semi-pro (or already semi/pro), or a proven name
 function sponsorable(f) {
   if (!f || f.level === 'youth') return false;
   const fl = fameLv(f);
+  if ((f.pop || 0) <= -60 && fl < 4) return false; // brands avoid hated fighters unless they're huge
   if (fl >= 3) return true;
   if (f.streak < 3 || fl < 1) return false;
   return f.level !== 'amateur' || amW(f) >= 2;
 }
 function fameWeek() {
-  for (const f of G.fighters) { const k = fameLv(f); if (f.fameLv == null) { f.fameLv = k; continue; } if (k > f.fameLv) log(`⭐ ${fname(f)}'s fame rises: ${FAME[k][0]}!`, 'good'); f.fameLv = k; }
+  for (const f of G.fighters) { if (f.pop) f.pop *= .995; const k = fameLv(f); if (f.fameLv == null) { f.fameLv = k; continue; } if (k > f.fameLv) log(`⭐ ${fname(f)}'s fame rises: ${FAME[k][0]}!`, 'good'); f.fameLv = k; }
 }
 function sponsorOffers() {
   try { fameWeek(); } catch (e) { }
@@ -86,7 +91,7 @@ function sponsorOffers() {
     const pull = f.hype + Math.sqrt(f.fans || 0) / 8;
     if (pull < 6 || R() > .05 + pull / 500) continue;
     const tierM = f.promo ? .6 + promoById(f.promo.id).tier * .2 : f.level === 'pro' ? .7 : .35;
-    const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM * (1 + fameLv(f) * .12) / 5) * 5;
+    const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM * (1 + fameLv(f) * .12) * (1 + Math.max(0, f.pop || 0) / 250) / 5) * 5;
     const used = (f.spons || []).map(s => s.b);
     const b = pick(BRANDS.filter(x => !used.includes(x)));
     const cl = pick(['loss', 'active', 'none']);

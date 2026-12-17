@@ -12,6 +12,13 @@ if (typeof legacyResult === 'function' && !legacyResult._rv) {
   const _lr = legacyResult;
   legacyResult = function (f, res, fi, opp) {
     _lr.apply(this, arguments);
+    try { // public image + fan reaction
+      const sec = typeof secs === 'function' ? secs(res) : 900, fin = res.winner === 0 && res.method !== 'Decision';
+      if (res.winner === 0) popAdj(f, fin ? (sec < 120 ? 6 : 3) : 1);
+      if (fi && fi.pid === 'bkb') popAdj(f, -4);
+      if ((f.pop || 0) <= -60) f.hype += 2; // people pay to see the villain lose
+      if ((f.pop || 0) >= 60) f.fans = Math.round((f.fans || 0) * 1.06);
+    } catch (e) { }
     rvInit(); const g = gymOf(opp); if (!g) return;
     const nem = g === nemesis();
     if (res.winner === 0) { g.hw++; g.heat += 1; if (nem) { G.rep += .8; f.hype += 4; f.morale = clamp(f.morale + 6, 0, 100); log(`⚔️ ${fname(f)} beat ${g.n}'s ${opp.last} — nemesis gym humbled! (+rep, +hype)`, 'good'); } }
@@ -69,13 +76,13 @@ if (typeof STORY === 'object') {
     icon: '🔥', title: () => 'A nemesis is born', when: () => false,
     text: (f, e) => `${e.gym} has had enough of ${G.gymName}. Their head coach told the press your gym is "a fluke with a nice logo". From now on, fights against their fighters carry extra weight: wins boost rep and hype, losses hurt morale.`,
     choices: () => [{ t: 'Fire back in the press', d: '+2 hype to everyone, heat rises' }, { t: 'Let results talk', d: '+3 morale to everyone' }],
-    pick(f, i, e) { const N = nemesis(); if (i) { for (const x of G.fighters) x.morale = clamp(x.morale + 3, 0, 100); return 'Heads down. Work speaks louder.'; } for (const x of G.fighters) x.hype += 2; if (N) N.heat += 2; return `"Tell ${e.gym} to bring their best." The feud is on.`; },
+    pick(f, i, e) { const N = nemesis(); if (!i) for (const x of G.fighters) popAdj(x, -4); if (i) { for (const x of G.fighters) x.morale = clamp(x.morale + 3, 0, 100); return 'Heads down. Work speaks louder.'; } for (const x of G.fighters) x.hype += 2; if (N) N.heat += 2; return `"Tell ${e.gym} to bring their best." The feud is on.`; },
   };
   STORY.trash = {
     icon: '🗯️', title: () => 'Trash talk', when: () => false,
     text: (f, e) => `${e.gym} posted a video mocking ${fname(f)}'s last performance. The comments are brutal.`,
-    choices: f => [{ t: `${f.last} responds`, d: '+4 hype, small morale risk' }, { t: 'Ignore it', d: '−2 morale' }],
-    pick(f, i) { if (i) { f.morale = clamp(f.morale - 2, 0, 100); return `${f.last} stews in silence.`; } f.hype += 4; if (R() < .3) { f.morale = clamp(f.morale - 4, 0, 100); return `The clapback went viral… but it got under ${f.last}'s skin.`; } return `${f.last}'s reply went viral. +4 hype.`; },
+    choices: f => [{ t: `${f.last} responds`, d: '+4 hype, fans start to hate him' }, { t: 'Ignore it', d: '−2 morale, public respects it' }],
+    pick(f, i) { if (i) { f.morale = clamp(f.morale - 2, 0, 100); popAdj(f, 2); return `${f.last} stews in silence.`; } f.hype += 4; popAdj(f, -8); if (R() < .3) { f.morale = clamp(f.morale - 4, 0, 100); return `The clapback went viral… but it got under ${f.last}'s skin.`; } return `${f.last}'s reply went viral. +4 hype.`; },
   };
 }
 

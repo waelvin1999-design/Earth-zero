@@ -205,3 +205,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.18 — fame levels, sponsors gated
 - depth.js: FAME (Unknown/Local/Regional/National/Star/Superstar) from hype, fans, wins, belts; fame-up log; fameTag on home card, stars on profile.
 - sponsorable(f): fame>=3, or streak>=3 + fame>=1 + (semi/pro or amateur with 2+ wins). Gates fighter sponsor offers, energy-drink tale, and week-plan Sponsor meeting. Pay +12% per fame level.
+
+## v4.19 — public image, fight stats, profile layout
+- f.pop -100..100 (Hated/Disliked/Neutral/Liked/Loved). Finishes/media +, trash-talk replies/press war/bare knuckle −. Hated: +hype per fight, sponsors avoid unless fame 4+. Loved: +6% fans per fight, sponsor pay bonus.
+- Profile career tab: Fight stats (fastest win/KO/sub, KOs, subs, decs, best streak, KO losses). Bottom contract row wraps (no overlap).
