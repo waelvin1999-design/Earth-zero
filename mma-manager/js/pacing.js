@@ -12,7 +12,7 @@
   }
 
   // ---- 2) popup cooldowns + max 1 optional story popup per week ----
-  const KEEP = { press: 1, nemesis: 1, poach: 1, callout: 1, coachRaise: 1 };
+  const KEEP = { press: 1, nemesis: 1, poach: 1, callout: 1, coachRaise: 1, promoReady: 1 };
   const CD = { bid: 26, trouble: 20, trash: 14, energy: 30 };
   function thinEvents() {
     if (!G.events || !G.events.length) return;

@@ -51,7 +51,7 @@ function genFighter(opts = {}) {
   const ag = opts.age ?? ri(18, 30);
   const q = opts.quality ?? 0.4;
   // talent: hidden natural ability, skewed low; quality shifts it
-  const talent = clamp(0.15 + q * 0.5 + Math.abs(gauss()) * 0.18 * (R() < .5 ? 1 : -.4), 0.05, 1);
+  const talent = clamp(0.12 + q * 0.5 + Math.abs(gauss()) * 0.26 * (R() < .5 ? 1 : -.5) + (R() < .06 ? .25 : 0), 0.03, 1);
   const wc = opts.wc || pick(WCS.slice(0, 7).concat(WCS)).id;
   const W = wcById(wc);
   const adultH = Math.round((W.h + gauss() * 2.2) * 2) / 2;
@@ -67,7 +67,7 @@ function genFighter(opts = {}) {
   }
   const pot = {}, a = {};
   for (const [k] of ATTRS) {
-    let cap = 38 + talent * 52 + gauss() * 7;
+    let cap = 36 + talent * 56 + gauss() * 12;
     pot[k] = cap;
   }
   const tb = { ironChin: ['chn', 14], glassJaw: ['chn', -18], koPower: ['pow', 12], wrestler: ['wre', 12], bjj: ['grp', 12], gasTank: ['car', 12], quick: ['spd', 12], cerebral: ['iq', 12] };
@@ -77,11 +77,11 @@ function genFighter(opts = {}) {
   for (const [k] of ATTRS) pot[k] = Math.round(clamp(pot[k], 25, 99));
   // current development based on age
   const dev = ag <= 12 ? .28 : ag < 18 ? .28 + (ag - 12) * .045 : ag < 26 ? .55 + (ag - 18) * .04 : .82;
-  for (const [k] of ATTRS) a[k] = clamp(Math.round(pot[k] * clamp(dev + gauss() * .07, .2, .97)), 8, pot[k]);
+  for (const [k] of ATTRS) a[k] = clamp(Math.round(pot[k] * clamp(dev + gauss() * .13, .18, .98)), 8, pot[k]);
   if (opts.target) { // npc: scale to target ovr
     const cur = ovr({ a });
     const fct = opts.target / Math.max(cur, 1);
-    for (const [k] of ATTRS) { a[k] = Math.round(clamp(a[k] * fct + gauss() * 3, 10, 99)); pot[k] = Math.max(pot[k], a[k]); }
+    for (const [k] of ATTRS) { a[k] = Math.round(clamp(a[k] * fct + gauss() * 7, 10, 99)); pot[k] = Math.max(pot[k], a[k]); }
   }
   const id = 'f' + (G.nextId++);
   const f = {
@@ -221,9 +221,9 @@ function trainWeek(f) {
     let g = 0.44 * w * mul * facMul(k) * ttTrainMul(f, k);
     if (wtrait.wrestler === k && has(f, 'wrestler') || wtrait.bjj === k && has(f, 'bjj')) g *= 1.2;
     const room = (f.pot[k] - f.a[k]);
-    g *= clamp(room / 11, 0, 1);
+    g *= room > 0 ? clamp(room / 11, .12, 1) : .15 / (1 - room * .12); // past potential: tiny gains, never zero
     if (ag < 16 && (k === 'pow' || k === 'chn')) g *= .4; // kids don't build power fast
-    f.a[k] = Math.min(f.pot[k], f.a[k] + g * rf(.6, 1.4));
+    f.a[k] = Math.min(99, f.a[k] + g * rf(.6, 1.4));
   }
   // fatigue
   const recov = (12 + facLvl('ice') * 3 + facLvl('sauna') * 2 + diet.rec * .6) * (1 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .02);
@@ -534,7 +534,7 @@ function applyResult(f, res) {
     G.rep += [0, .8, .4, .2, 0][place] || 0;
     f.morale = clamp(f.morale + [0, 15, 8, 2, -5][place], 0, 100);
     f.hype += place === 1 ? 2 : 0;
-    for (const k of ['grp', 'wre', 'iq']) f.a[k] = Math.min(f.pot[k], f.a[k] + .5);
+    for (const k of ['grp', 'wre', 'iq']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < f.pot[k] ? .5 : .02));
     f.hist.unshift({ t: G.t, res: ['', 'GOLD', 'SILVER', 'BRONZE', 'OUT'][place], opp: 'Tournament', how: p.n, pro: false });
     log(`🏅 ${fname(f)} took ${['', 'GOLD 🥇', 'SILVER 🥈', 'BRONZE 🥉', 'an early exit'][place]} at the ${p.n}.`, place <= 2 ? 'good' : 'info');
     f.fight = null; f.lastFight = G.t; return;
@@ -584,7 +584,7 @@ function applyResult(f, res) {
   if (p.lvl === 'bk' && R() < .35) injure(f, 1, { n: pick(['Deep cut over the eye', 'Broken hand', 'Fractured orbital', 'Split lip & cuts']), w: [2, 6] });
   else if (R() < dmg / 220 + .05) injure(f, 1);
   // experience bonus
-  for (const k of ['iq', 'def']) f.a[k] = Math.min(f.pot[k], f.a[k] + .6 + (win ? .2 : .4));
+  for (const k of ['iq', 'def']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < f.pot[k] ? .6 + (win ? .2 : .4) : .03));
   if (win && age(f) < 32) { // breakthrough: wins raise the ceiling (more for finishes)
     const ks = ATTRS.map(x => x[0]).sort(() => R() - .5).slice(0, res.method === 'Decision' ? 2 : 3);
     for (const k of ks) f.pot[k] = Math.min(99, f.pot[k] + 1 + (res.method !== 'Decision' && R() < .5 ? 1 : 0));

@@ -239,3 +239,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## Ad
 - store_listing/iron_will_ad.mp4: 24s 1080x1920 vertical ad (scratchpad ad/adcap.js captures, ad/make2.py composes + synth beat).
+
+## v4.26 — Division rankings, visible promotion, soft potential cap
+- js/ranks.js: full ladders per level/weight ("#298 of 420 · Amateur Lightweight"); amateur 420, semi-pro 260, pro uses promotion rosters. UR = youth/unranked. Points: +10 win, +5 finish, +40 title, −6 loss, weekly decay, reset on level-up.
+- Rankings screen shows amateur/semi-pro ladders with your fighters inserted.
+- Promotion: glowing TURN SEMI-PRO/PRO button + progress line on home card, Decisions item, one-time popup (promoReady).
+- Potential is now a soft cap: past it training gives ~0.01/wk per stat (up to 99). Wider talent/potential/current rating spread for all generated fighters.

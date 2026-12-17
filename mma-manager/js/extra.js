@@ -197,7 +197,7 @@ function createFighter(o) {
   f.first = o.first || f.first; f.last = o.last || f.last; f.c = o.c || f.c; if (typeof skinFor === 'function') f.skin = skinFor(f.c);
   if (o.nick) f.nick = o.nick;
   const st = STYLES[o.style] || STYLES.allround;
-  for (const [k, v] of Object.entries(st[1])) { f.pot[k] = Math.min(99, f.pot[k] + v); f.a[k] = Math.min(f.pot[k], f.a[k] + v * .6); }
+  for (const [k, v] of Object.entries(st[1])) { f.pot[k] = Math.min(99, f.pot[k] + v); f.a[k] = Math.min(99, f.a[k] + v * .6); }
   capOvr(f, 44); f.created = 1; f.wc = o.wc || f.wc; f.wcLocked = true;
   return f;
 }

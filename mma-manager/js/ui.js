@@ -62,7 +62,7 @@ function oppOvrTxt(op) { // scouting fog: a stable per-opponent error of up to �
 }
 function potShown(v) { const s = facLvl('scout') + (G.coaches.head ? 1 : 0); const step = s >= 3 ? 1 : s >= 1 ? 5 : 10; return Math.round(v / step) * step; }
 const short = n => Math.abs(n) >= 10000 ? (n < 0 ? '-' : '') + cur() + (Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100000 ? 0 : 1) + 'k' : money(n);
-const rankTxt = f => { if (!f || !f.promo) return 'NR'; const r = rankOf(f.id, f.promo.id, f.wc); return r === 0 ? 'Champion' : r > 0 ? '#' + r : 'NR'; };
+const rankTxt = f => { if (typeof divRankTxt === 'function') return divRankTxt(f); if (!f || !f.promo) return 'UR'; const r = rankOf(f.id, f.promo.id, f.wc); return r === 0 ? 'Champion' : r > 0 ? '#' + r : 'UR'; };
 const HCV = document.getElementById('heroc');
 const lowG = () => { try { return window.LOWGFX === true || localStorage.getItem('mmaGfx') === 'lo'; } catch (e) { return false; } };
 
@@ -108,15 +108,15 @@ function hud() {
         const form = (f.hist || []).filter(h => /^[WLD]$/.test(h.res)).slice(0, 5).reverse();
         const op = f.fight && f.fight.opp != null ? getF(f.fight.opp) : null, wk = f.fight && f.fight.wk != null ? f.fight.wk - G.t : null;
         const cb = (n, v, col) => `<div class="hc2"><span>${n}</span><i><u style="width:${Math.max(0, Math.min(100, v))}%;background:${col}"></u></i></div>`;
-        hc.innerHTML = `<div class="hin"><div class="hl"><div class="hp">${fig(f, 120)}<em class="hov">${ovr(f)}<small>OVR</small></em>${rk !== 'NR' ? `<em class="hrk${rk === 'Champion' ? ' ch' : ''}">${rk === 'Champion' ? '👑 CHAMP' : rk}</em>` : ''}${belts ? `<em class="hbt">🏆${belts > 1 ? '×' + belts : ''}</em>` : ''}</div>
-          ${typeof fameTag === 'function' ? `<div class="hfame">${fameTag(f)}</div>` : ''}<button class="hfoc" data-qtf="${f.id}">🎯 ${(FOCUS[f.focus] || FOCUS.balanced).n} ▾</button><div class="hfm">${form.length ? form.map(h => `<b class="${h.res}">${h.res}</b>`).join('') : '<small>No fights yet</small>'}</div>
+        hc.innerHTML = `<div class="hin"><div class="hl"><div class="hp">${fig(f, 120)}<em class="hov">${ovr(f)}<small>OVR</small></em>${rk !== 'UR' ? `<em class="hrk${rk === 'Champion' ? ' ch' : ''}">${rk === 'Champion' ? '👑 CHAMP' : rk}</em>` : ''}${belts ? `<em class="hbt">🏆${belts > 1 ? '×' + belts : ''}</em>` : ''}</div>
+          ${typeof fameTag === 'function' ? `<div class="hfame">${fameTag(f)}</div>` : ''}<button class="hfoc" data-qtf="${f.id}">🎯 ${(FOCUS[f.focus] || FOCUS.balanced).n} ▾</button>${(() => { const c = canPromote(f); return c.to ? `<button class="hpro" data-promote="${f.id}">⬆ TURN ${c.to === 'pro' ? 'PRO' : 'SEMI-PRO'}</button>` : f.level === 'amateur' || f.level === 'semipro' ? `<div class="hprg">${f.level === 'amateur' ? `Semi-pro: ${Math.min(2, f.rec.am.w)}/2 am. wins${age(f) < 18 ? ' · age 18' : ''}` : `Pro: ${Math.min(1, f.rec.semi.w)}/1 semi-pro win`}</div>` : ''; })()}${typeof divRankLong === 'function' ? `<div class="hdr">${divRankLong(f)}</div>` : ''}<div class="hfm">${form.length ? form.map(h => `<b class="${h.res}">${h.res}</b>`).join('') : '<small>No fights yet</small>'}</div>
           ${cb('Morale', f.morale, f.morale < 40 ? '#d2453a' : '#3fae6b')}${cb('Fatigue', f.fatigue, f.fatigue > 60 ? '#d2453a' : '#e8a53a')}${f.inj ? `<div class="hinj">🩹 Injured${f.inj.wk ? ' · ' + f.inj.wk + 'w' : ''}</div>` : ''}</div>
           <div class="hs">${op ? `<div class="hvs">${fig(op, 26)}<span>vs <b>${esc(op.last)}</b> ${rec(op.level === 'pro' ? op.rec.pro : allRec(op))}${wk != null && wk >= 0 ? ` · ${wk ? wk + 'w' : 'this week'}` : ''}</span></div>` : ''}
           <div class="hr">${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} <span>· ${age(f)}y</span></div>
           ${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0), d = Math.round((f.a[k] || 0) - (base[k] || 0)); return `<div class="ha"><span>${n}</span><i><u style="width:${Math.min(100, v)}%;${v >= 75 ? 'background:linear-gradient(90deg,#3fae6b,#7be08f)' : v < 40 ? 'background:#7a3b34' : ''}"></u></i><b>${v}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' + d : d < 0 ? '▼' + -d : ''}</em></div>`; }).join('')}</div></div>`;
         drawPortraits(hc); fitHC();
       }
-      hc.onclick = () => { if (hc._sw) { hc._sw = 0; return; } if (!sheet && f) { selF = f.id; openSheet('fighter'); } };
+      hc.onclick = e => { if (e && e.target.closest('button')) return; if (hc._sw) { hc._sw = 0; return; } if (!sheet && f) { selF = f.id; openSheet('fighter'); } };
       if (!hc._t) { hc._t = 1; let x0 = null; hc.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); hc.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40 && G.fighters.length > 1) { hc._sw = 1; heroIdx += dx < 0 ? 1 : -1; render(); setTimeout(() => hc._sw = 0, 400); } }); }
     }
     $('#hprev').style.display = $('#hnext').style.display = G.fighters.length > 1 ? '' : 'none';
@@ -304,6 +304,7 @@ function vLeagues() {
     body += `<div class="tabs">${WCS.map(w => `<button class="sm ${w.id === selWc ? 'pri' : ''}" data-wc="${w.id}">${w.id}</button>`).join('')}</div>
     <div class="card"><table><tr><th>#</th><th>Fighter</th><th>Record</th><th>Age</th><th>OVR</th></tr>${L.map((id, i) => { const f = getF(id); if (!f) return ''; return `<tr class="${isMine(id) ? 'me' : ''}"><td>${i === 0 ? '👑' : i}</td><td>${esc(fname(f))}${isMine(id) ? ' ★' : ''}</td><td>${rec(f.rec.pro)}</td><td>${age(f)}</td><td>${isMine(f.id) ? ovr(f) : oppOvrTxt(f)}</td></tr>`; }).join('')}</table></div>`;
   }
+  else if ((p.lvl === 'amateur' || p.lvl === 'semipro') && typeof divTable === 'function') body += `<div class="tabs">${WCS.map(w => `<button class="sm ${w.id === selWc ? 'pri' : ''}" data-wc="${w.id}">${w.id}</button>`).join('')}</div>${divTable(p.lvl, selWc)}`;
   return `<div class="tabs">${PROMOS.map(x => `<button class="sm ${x.id === selPromo ? 'pri' : ''}" data-promo="${x.id}">${esc(x.n)}</button>`).join('')}</div>${body}`;
 }
 function vMoney() {
@@ -393,7 +394,7 @@ document.addEventListener('click', e => {
   if (d.wc) { selWc = d.wc; render(); return; }
   if (d.fee) { G.fee = clamp(G.fee + +d.fee, 4, 40); save(); render(); return; }
   if ('loan' in d) { const err = takeLoan(); if (err) toast(err); render(); return; }
-  if (d.promote) { promote(G.fighters.find(f => f.id === d.promote)); render(); return; }
+  if (d.promote) { const f = G.fighters.find(f => String(f.id) === d.promote); if (f && canPromote(f).to) { promote(f); toast(`⬆ ${f.last} is now ${f.level === 'pro' ? 'PRO' : 'SEMI-PRO'}!`); } render(); return; }
   if (d.release) { const f = G.fighters.find(x => x.id === d.release); confirmBox(`Release ${fname(f)}? He leaves for good.`, () => { releaseFighter(f); save(); openSheet('roster'); }); return; }
   if ('export' in d) { $('#savebox').value = exportSave(); return; }
   if ('copy' in d) { navigator.clipboard?.writeText($('#savebox').value).then(() => toast('Copied'), () => { $('#savebox').select(); toast('Select and copy manually'); }); return; }

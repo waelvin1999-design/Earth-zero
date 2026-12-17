@@ -58,6 +58,7 @@
     for (const o of offs) if (o.type === 'renew') { const f = fs.find(x => x.id === o.fid); if (f) add(88, 'crit', 'doc', `${offTxt(f)} contract`, `Renewal on the table · ${f.contract ? f.contract.weeks : '?'} wks left`, 'data-sheet="offers"', 'Renew'); }
     const fo = offs.filter(o => o.type !== 'renew');
     if (fo.length) { const exp = fo.filter(o => o.exp <= 1).length; add(exp ? 80 : 60, exp ? 'warn' : 'info', 'mail', `${fo.length} offer${fo.length > 1 ? 's' : ''}`, exp ? `${exp} expire${exp > 1 ? '' : 's'} this week` : 'Waiting for a reply', 'data-sheet="offers"', 'Open'); }
+    for (const f of fs) { const pc = typeof canPromote === 'function' ? canPromote(f) : {}; if (pc.to) add(80, 'info', 'trophy', `${offTxt(f)} can turn ${pc.to === 'pro' ? 'Pro' : 'Semi-Pro'}`, 'Promotion unlocked — bigger purses, tougher fights', `data-promote="${f.id}"`, pc.to === 'pro' ? 'Turn Pro' : 'Go Semi-Pro'); }
     for (const f of fs) {
       if (f.inj) add(75, 'warn', 'med', `${offTxt(f)} injured`, `${E(f.inj.n || f.inj.type || 'Out')} · back in ${f.inj.wk} wk${f.inj.wk === 1 ? '' : 's'}`, `data-open="${f.id}"`, 'View');
       else if (f.fatigue >= 70) add(66, 'warn', 'bolt', `${offTxt(f)} exhausted`, `Fatigue ${Math.round(f.fatigue)} · injury risk up, set Rest`, `data-open="${f.id}"`, 'Rest');
