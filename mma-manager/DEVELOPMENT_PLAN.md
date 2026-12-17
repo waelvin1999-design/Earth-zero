@@ -214,3 +214,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - engine.js: G.eq per facility (mats,bags,cage,weights,cardio,ice,sauna,medical,kitchen) 0..15, +1% each (training aff / recovery / injury / diet). Cap = ceil(15*facLvl/max). Cost 0.4*cost[1]*1.22^n.
 - Coach perks by stars: head +1%/star all training; striking +1%/star dmg; bjj +3%/star sub; wrestling +2%/star TD; S&C +2%/star recovery, +1.5 stamina/star between rounds (fight.js s.ck).
 - UI: equipment row + bar on Gym cards; perk line on Staff + coach market.
+
+## v4.21 — quick training focus
+- Home card "🎯 Focus ▾" chip opens focus picker (data-qtf); optional apply to whole squad (non-youth).
