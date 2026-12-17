@@ -236,3 +236,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.25 — rename: Iron Will: MMA Gym Tycoon
 - App label "Iron Will", title logo, octagon/LED textures, user icon (mipmap 192 + store_listing/icon_512.png). APK now IronWill-MMA-Gym-Tycoon.apk.
+
+## Ad
+- store_listing/iron_will_ad.mp4: 24s 1080x1920 vertical ad (scratchpad ad/adcap.js captures, ad/make2.py composes + synth beat).
