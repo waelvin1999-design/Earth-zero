@@ -22,7 +22,7 @@
     },
     energy: {
       icon: '🥤', title: () => 'Energy-drink sponsorship',
-      when: f => adult(f) && (f.fans || 0) > 300 && !(G.arcs || []).some(a => a.key === 'energyEnd'),
+      when: f => adult(f) && (f.fans || 0) > 300 && (typeof sponsorable !== 'function' || sponsorable(f)) && !(G.arcs || []).some(a => a.key === 'energyEnd'),
       amt: f => Math.round((120 + (f.fans || 0) * .04) / 10) * 10,
       text: (f, e) => `A neon energy-drink brand wants ${f.last} as their face: ${money(e.amt)}/week for 8 weeks — plus appearances.`,
       choices: (f, e) => [{ t: 'Sign it', d: `+${money(e.amt)}/wk for 8 wks, +6 fatigue/wk` }, { t: 'Negotiate fewer appearances', d: '50%: same money, no fatigue · 50%: they walk' }, { t: 'Decline', d: '+3 morale (he hates the taste)' }],

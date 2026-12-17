@@ -136,7 +136,7 @@ const PF = (() => {
       <div class="pf-plate">${belts.length ? `<span class="pf-gold">🏆 Champion</span>` : rk !== 'NR' ? `<span class="pf-rk">${rk}</span>` : ''}${belts.length ? '' : `<span>${esc(U.lvlName(f.level))}</span>`}</div>
     </div><button class="sm pf-back" data-sheet="roster">‹ All fighters</button></div>
     <div class="pf-main">
-      <div class="pf-facts">${fact('Record', rec(r), 'big')}${fact('Rank', rk)}${fact('Belts', belts.length ? `🏆 ${belts.length}` : '—', belts.length ? 'gold' : '')}${fact('Age', age(f))}${fact('Style', style(f), 'st')}<div class="pf-f"><span>Form</span>${U.formG(f)}</div></div>
+      <div class="pf-facts">${fact('Record', rec(r), 'big')}${fact('Rank', rk)}${fact('Belts', belts.length ? `🏆 ${belts.length}` : '—', belts.length ? 'gold' : '')}${typeof fameTag === 'function' ? fact('Fame', `<span title="${FAME[fameLv(f)][0]}" style="color:${FAME[fameLv(f)][1]};font-size:12px;letter-spacing:-1px">${'★'.repeat(fameLv(f)) || '–'}</span>`) : ''}${fact('Age', age(f))}${fact('Style', style(f), 'st')}<div class="pf-f"><span>Form</span>${U.formG(f)}</div></div>
       <div class="pf-tabs">${TABS.map(([k, n]) => `<button data-pft="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="pf-panes">${TABS.map(([k]) => `<div class="pf-pane ${tab === k ? 'on' : ''}" data-p="${k}">${panes[k](f)}</div>`).join('')}</div>
     </div></div>`;

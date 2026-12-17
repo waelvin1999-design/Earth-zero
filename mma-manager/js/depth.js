@@ -61,14 +61,32 @@ function sponsorWeek(F) {
     if (G.gymSp.wk <= 0 || G.rep < G.gymSp.min) { log(`📄 Gym sponsor ${G.gymSp.b} ${G.gymSp.wk <= 0 ? 'deal ended' : 'pulled out — rep too low'}.`, G.gymSp.wk <= 0 ? 'info' : 'bad'); G.gymSp = null; }
   }
 }
+// ----- Fame levels -----
+const FAME = [['Unknown', '#777'], ['Local', '#9fb4c8'], ['Regional', '#4aa3ff'], ['National', '#3fae6b'], ['Star', '#e8c547'], ['Superstar', '#ff6a3c']];
+const FAME_AT = [0, 10, 25, 45, 75, 115];
+function fameScore(f) { const r = typeof allRec === 'function' ? allRec(f) : { w: 0 }; return (f.hype || 0) + Math.sqrt(f.fans || 0) / 3 + r.w * 1.5 + (f.belts || []).length * 12; }
+function fameLv(f) { const s = fameScore(f); let k = 0; FAME_AT.forEach((t, i) => { if (s >= t) k = i; }); return k; }
+function fameTag(f) { const k = fameLv(f); return `<span class="fame" style="color:${FAME[k][1]};border-color:${FAME[k][1]}55">${'★'.repeat(k) || '·'} ${FAME[k][0]}</span>`; }
+// sponsors only chase success: 3+ win streak with a real shot at semi-pro (or already semi/pro), or a proven name
+function sponsorable(f) {
+  if (!f || f.level === 'youth') return false;
+  const fl = fameLv(f);
+  if (fl >= 3) return true;
+  if (f.streak < 3 || fl < 1) return false;
+  return f.level !== 'amateur' || amW(f) >= 2;
+}
+function fameWeek() {
+  for (const f of G.fighters) { const k = fameLv(f); if (f.fameLv == null) { f.fameLv = k; continue; } if (k > f.fameLv) log(`⭐ ${fname(f)}'s fame rises: ${FAME[k][0]}!`, 'good'); f.fameLv = k; }
+}
 function sponsorOffers() {
+  try { fameWeek(); } catch (e) { }
   for (const f of G.fighters) {
-    if (f.level === 'youth' || (f.spons || []).length >= 3) continue;
+    if (!sponsorable(f) || (f.spons || []).length >= 3) continue;
     if (G.offers.some(o => o.type === 'spons' && o.fid === f.id)) continue;
     const pull = f.hype + Math.sqrt(f.fans || 0) / 8;
     if (pull < 6 || R() > .05 + pull / 500) continue;
     const tierM = f.promo ? .6 + promoById(f.promo.id).tier * .2 : f.level === 'pro' ? .7 : .35;
-    const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM / 5) * 5;
+    const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM * (1 + fameLv(f) * .12) / 5) * 5;
     const used = (f.spons || []).map(s => s.b);
     const b = pick(BRANDS.filter(x => !used.includes(x)));
     const cl = pick(['loss', 'active', 'none']);

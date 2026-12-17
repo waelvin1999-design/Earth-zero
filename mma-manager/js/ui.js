@@ -109,7 +109,7 @@ function hud() {
         const op = f.fight && f.fight.opp != null ? getF(f.fight.opp) : null, wk = f.fight && f.fight.wk != null ? f.fight.wk - G.t : null;
         const cb = (n, v, col) => `<div class="hc2"><span>${n}</span><i><u style="width:${Math.max(0, Math.min(100, v))}%;background:${col}"></u></i></div>`;
         hc.innerHTML = `<div class="hin"><div class="hl"><div class="hp">${fig(f, 120)}<em class="hov">${ovr(f)}<small>OVR</small></em>${rk !== 'NR' ? `<em class="hrk${rk === 'Champion' ? ' ch' : ''}">${rk === 'Champion' ? '👑 CHAMP' : rk}</em>` : ''}${belts ? `<em class="hbt">🏆${belts > 1 ? '×' + belts : ''}</em>` : ''}</div>
-          <div class="hfm">${form.length ? form.map(h => `<b class="${h.res}">${h.res}</b>`).join('') : '<small>No fights yet</small>'}</div>
+          ${typeof fameTag === 'function' ? `<div class="hfame">${fameTag(f)}</div>` : ''}<div class="hfm">${form.length ? form.map(h => `<b class="${h.res}">${h.res}</b>`).join('') : '<small>No fights yet</small>'}</div>
           ${cb('Morale', f.morale, f.morale < 40 ? '#d2453a' : '#3fae6b')}${cb('Fatigue', f.fatigue, f.fatigue > 60 ? '#d2453a' : '#e8a53a')}${f.inj ? `<div class="hinj">🩹 Injured${f.inj.wk ? ' · ' + f.inj.wk + 'w' : ''}</div>` : ''}</div>
           <div class="hs">${op ? `<div class="hvs">${fig(op, 26)}<span>vs <b>${esc(op.last)}</b> ${rec(op.level === 'pro' ? op.rec.pro : allRec(op))}${wk != null && wk >= 0 ? ` · ${wk ? wk + 'w' : 'this week'}` : ''}</span></div>` : ''}
           <div class="hr">${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} <span>· ${age(f)}y</span></div>

@@ -201,3 +201,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.17 — agenda 1 pick, level-scaled
 - Plan the week: 1 pick. Rewards scale by best squad level (amateur x0.6, semi x1, pro x1.5): media, sponsor cash, tryout members; sparring hits half the squad for amateurs, pros +2 with 20% injury.
+
+## v4.18 — fame levels, sponsors gated
+- depth.js: FAME (Unknown/Local/Regional/National/Star/Superstar) from hype, fans, wins, belts; fame-up log; fameTag on home card, stars on profile.
+- sponsorable(f): fame>=3, or streak>=3 + fame>=1 + (semi/pro or amateur with 2+ wins). Gates fighter sponsor offers, energy-drink tale, and week-plan Sponsor meeting. Pay +12% per fame level.
