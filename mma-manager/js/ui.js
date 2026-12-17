@@ -61,7 +61,7 @@ function oppOvrTxt(op) { // scouting fog: a stable per-opponent error of up to Â
   const e = lv >= 1 ? (h % 3) - 1 : (h % 7) - 3; return '~' + Math.max(1, o + e);
 }
 function potShown(v) { const s = facLvl('scout') + (G.coaches.head ? 1 : 0); const step = s >= 3 ? 1 : s >= 1 ? 5 : 10; return Math.round(v / step) * step; }
-const short = n => Math.abs(n) >= 10000 ? (n < 0 ? '-' : '') + cur() + (Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100000 ? 0 : 1) + 'k' : money(n);
+const short = n => { const a = Math.abs(n), s = n < 0 ? '-' : ''; return a >= 999500 ? s + cur() + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'm' : a >= 10000 ? s + cur() + (a / 1000).toFixed(a >= 100000 ? 0 : 1) + 'k' : money(n); };
 const rankTxt = f => { if (typeof divRankTxt === 'function') return divRankTxt(f); if (!f || !f.promo) return 'UR'; const r = rankOf(f.id, f.promo.id, f.wc); return r === 0 ? 'Champion' : r > 0 ? '#' + r : 'UR'; };
 const HCV = document.getElementById('heroc');
 const lowG = () => { try { return window.LOWGFX === true || localStorage.getItem('mmaGfx') === 'lo'; } catch (e) { return false; } };

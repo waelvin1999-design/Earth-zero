@@ -291,3 +291,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.36 — Gym-vs-gym cards (scheduled run)
 - rivals.js gymCardWeek: from week 20, every 10+ wks (35%/wk) a rival (nemesis 60%) challenges 1-3 unbooked adult non-roster fighters; opponents tagged gymI (gymOf respects it). Win bonus £150/£600/£2500 by level (x2 vs nemesis), +rep/hype/heat; loss −rep. Offer tag "⚔️ vs Gym".
+
+## v4.37 — Money display
+- short()/SM(): £1.5m / £12.5m above £1m (was 1500k).

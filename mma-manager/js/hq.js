@@ -13,7 +13,7 @@
   const HMAX = 26;
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const M = n => { try { return money(n); } catch (e) { return '£' + Math.round(n); } };
-  const SM = n => { const a = Math.abs(n); if (a < 10000) return M(n); try { return (n < 0 ? '-' : '') + cur() + (a / 1000).toFixed(a >= 100000 ? 0 : 1) + 'k'; } catch (e) { return M(n); } };
+  const SM = n => { const a = Math.abs(n); if (a < 10000) return M(n); try { if (a >= 999500) return (n < 0 ? '-' : '') + cur() + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'm'; return (n < 0 ? '-' : '') + cur() + (a / 1000).toFixed(a >= 100000 ? 0 : 1) + 'k'; } catch (e) { return M(n); } };
   const wkOf = t => ((t - 1) % 52) + 1, yrOf = t => Math.floor((t - 1) / 52) + 1;
   const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const IC = {
