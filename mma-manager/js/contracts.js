@@ -153,7 +153,7 @@ function ppvMark() {
   }
 }
 const _acc = acceptOffer;
-acceptOffer = function (oid) { const o = G.offers.find(x => x.id === oid), f = o && G.fighters.find(x => x.id === o.fid); const r = _acc.apply(this, arguments); if (o && o.ppv && f && f.fight && !f.fight.ppv) f.fight.ppv = 1; return r; };
+acceptOffer = function (oid) { const o = G.offers.find(x => x.id === oid), f = o && G.fighters.find(x => x.id === o.fid); const r = _acc.apply(this, arguments); if (o && f && f.fight && f.fight.opp === o.opp) { if (o.ppv) f.fight.ppv = 1; if (o.card != null) { f.fight.card = o.card; f.fight.cardB = o.cardB; } } return r; };
 function ensureRanks() {
   for (const p of PROMOS.filter(p => p.roster)) {
     G.ranks[p.id] = G.ranks[p.id] || {};

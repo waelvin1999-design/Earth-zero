@@ -14,7 +14,7 @@ function legacyInit() {
 }
 function tierIdx() { let k = 0; GYM_TIERS.forEach((t, i) => { if (G.rep >= t.rep && (G.titles || 0) >= t.t) k = i; }); return k; }
 // every NPC belongs to a rival gym (stable by id)
-function gymOf(f) { if (!f || G.fighters.includes(f)) return null; legacyInit(); let h = 0; for (const ch of String(f.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return G.gyms[h % G.gyms.length]; }
+function gymOf(f) { if (!f || G.fighters.includes(f)) return null; legacyInit(); if (f.gymI != null && G.gyms[f.gymI]) return G.gyms[f.gymI]; let h = 0; for (const ch of String(f.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return G.gyms[h % G.gyms.length]; }
 const secs = res => { const [m, s] = String(res.time || '5:00').split(':').map(Number); return (res.round - 1) * 300 + (m * 60 + s); };
 const rec1 = (k, val, name, txt, better) => { const r = G.recs[k]; if (!r || better(val, r.v)) { G.recs[k] = { v: val, name, txt, t: G.t }; return true; } return false; };
 

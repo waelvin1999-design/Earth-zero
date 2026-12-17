@@ -104,3 +104,34 @@ function rivalsCard() {
     <h3 style="margin-top:10px">Host a Fight Night</h3><p class="mut">Rep, members, hype for the roster; dents your nemesis. Every 12 weeks.</p>
     <button class="pri" data-host="1" ${wait > 0 ? 'disabled' : ''}>${wait > 0 ? `Ready in ${wait} wk` : `Host for ${money(showCost())}`}</button></div>`;
 }
+
+// ===== Gym-vs-gym fight cards: a rival gym challenges your squad every ~10 weeks =====
+const CARD_P = { amateur: 'ccc', semipro: 'icc', pro: 'vcl' };
+function gymCardWeek() {
+  rvInit(); if (G.t < 20 || G.t - (G._gcT || 0) < 10 || R() > .35) return;
+  const fs = G.fighters.filter(f => f.level !== 'youth' && !f.fight && !f.inj && age(f) >= 18 && !(f.promo && f.level === 'pro'));
+  if (!fs.length) return;
+  const hot = [...G.gyms].sort((a, b) => b.heat - a.heat), g = nemesis() && R() < .6 ? nemesis() : (hot[0].heat > 1 && R() < .5 ? hot[0] : pick(G.gyms)), gi = G.gyms.indexOf(g);
+  G._gcT = G.t; const n = Math.min(fs.length, ri(1, 3)), picks = fs.sort(() => R() - .5).slice(0, n), wk = ri(3, 5);
+  for (const f of picks) {
+    const p = promoById(CARD_P[f.level]) || promoById('smk'); if (!p) continue;
+    const opp = genFighter({ age: ri(Math.max(18, age(f) - 3), age(f) + 5), target: Math.round(ovr(f) + gauss() * 4 + 1), wc: f.wc });
+    opp.level = f.level; opp.gymI = gi; opp.temp = true; const nw = ri(1, 6); opp.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } };
+    opp.rec[f.level === 'pro' ? 'pro' : f.level === 'semipro' ? 'semi' : 'am'] = { w: nw, l: ri(0, 3), d: 0 }; G.npc[opp.id] = opp;
+    const bonus = { amateur: 150, semipro: 600, pro: 2500 }[f.level] * (g === nemesis() ? 2 : 1);
+    G.offers.push({ id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: wk, show: p.show || 0, win: p.win || 0, title: false, defense: false, rounds: 3, exp: 3, card: gi, cardB: bonus });
+  }
+  log(`⚔️ ${g.n} has challenged ${G.gymName} to a gym-vs-gym card: ${picks.map(f => f.last).join(', ')} vs their fighters in ${wk} weeks. Winner's bonus ${money({ amateur: 150, semipro: 600, pro: 2500 }[picks[0].level])}+ per win — check Offers.`, 'info');
+}
+if (!advanceWeek._gc) { const _aw = advanceWeek; advanceWeek = function () { const o = _aw.apply(this, arguments); try { gymCardWeek(); } catch (e) { console.error(e); } return o; }; advanceWeek._gc = 1; }
+if (!applyResult._gc) {
+  const _arc = applyResult;
+  applyResult = function (f, res) {
+    const fi = f.fight ? { ...f.fight } : null; const out = _arc.apply(this, arguments);
+    try { if (fi && fi.card != null && G.gyms[fi.card]) { const g = G.gyms[fi.card];
+      if (res.winner === 0) { G.money += fi.cardB || 0; if (G.weekFin) G.weekFin.purses = (G.weekFin.purses || 0) + (fi.cardB || 0); G.rep += .6; f.hype += 3; g.heat += 1; log(`⚔️ Gym-vs-gym: ${fname(f)} wins for ${G.gymName}! +${money(fi.cardB || 0)} bonus, +rep.`, 'good'); }
+      else if (res.winner === 1) { G.rep = Math.max(0, G.rep - .3); g.heat += .5; log(`⚔️ Gym-vs-gym: ${g.n} take one off ${G.gymName} as ${fname(f)} loses.`, 'bad'); } } } catch (e) { console.error(e); }
+    return out;
+  };
+  applyResult._gc = 1;
+}

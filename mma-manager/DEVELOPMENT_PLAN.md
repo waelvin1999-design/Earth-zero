@@ -288,3 +288,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.35 — Tale of the tape fix
 - Portrait canvases absolutely positioned inside the circle (were overflowing at 165px in a 95px circle).
 - Tape rank badge uses the division ladder (#420 etc) when not on a pro roster.
+
+## v4.36 — Gym-vs-gym cards (scheduled run)
+- rivals.js gymCardWeek: from week 20, every 10+ wks (35%/wk) a rival (nemesis 60%) challenges 1-3 unbooked adult non-roster fighters; opponents tagged gymI (gymOf respects it). Win bonus £150/£600/£2500 by level (x2 vs nemesis), +rep/hype/heat; loss −rep. Offer tag "⚔️ vs Gym".
