@@ -1,0 +1,114 @@
+// ===== Contracts: amateurs unpaid (only bare-knuckle purses are split), negotiation table for semi-pro/pro =====
+const isAmLvl = f => f.level === 'amateur' || f.level === 'youth';
+const amDeal = () => ({ am: 1, weeks: 999, cut: 15, stip: 0 });
+function amateurize(f) { if (f && isAmLvl(f) && !(f.contract && f.contract.am)) f.contract = amDeal(); }
+
+// what a fighter wants (stipend/wk, max gym cut %, preferred length)
+function demand(f) {
+  const o = ovr(f), h = f.hype || 0, pro = f.level === 'pro';
+  const stip = Math.round(((pro ? 60 : 25) + Math.max(o - 38, 0) * (pro ? 7 : 3.5) + h * (pro ? 8 : 3)) / 5) * 5;
+  const cut = clamp(Math.round((pro ? 22 : 25) - h / 8 - (o - 50) / 8 + ((f.bond || 50) - 50) / 12), 8, 30);
+  const wk = f.amb === 'money' || f.pers === 'greedy' ? 52 : f.pers === 'loyal' ? 156 : 104;
+  return { stip, cut, wk };
+}
+// 0..1 chance he signs this offer
+function signOdds(f, d, s, c, w) {
+  let sc = s / Math.max(1, d.stip) - Math.max(0, c - d.cut) * .045 + Math.max(0, d.cut - c) * .02 - Math.abs(w - d.wk) / 52 * .05;
+  sc += ((f.morale || 60) - 60) / 300 + ((f.bond || 50) - 50) / 400 - (f._negF || 0) * .06;
+  return clamp((sc - .72) / .3, 0, 1);
+}
+
+// --- negotiation modal (own overlay) ---
+let NG = null;
+function negOpen(f, kind, extra) {
+  const d = demand(f), cur = f.contract && !f.contract.am && kind !== 'promo' && kind !== 'sign' ? f.contract : null;
+  NG = { f, kind, extra: extra || {}, d, s: cur ? cur.stip : d.stip, c: cur ? cur.cut : d.cut, w: d.wk, pat: f.pers === 'volatile' ? 2 : 3 };
+  negDraw();
+}
+function negDraw() {
+  let el = document.getElementById('negm');
+  if (!el) { el = document.createElement('div'); el.id = 'negm'; document.body.appendChild(el); el.addEventListener('click', negClick, true); el.addEventListener('input', negInput, true); }
+  if (!NG) { el.className = ''; el.innerHTML = ''; return; }
+  const { f, d, s, c, w } = NG, p = signOdds(f, d, s, c, w), esc = UIH.esc;
+  const ttl = NG.kind === 'sign' ? `Sign ${esc(fname(f))}` : NG.kind === 'promo' ? `${esc(f.last)}'s first ${f.level === 'pro' ? 'PRO' : 'semi-pro'} contract` : NG.kind === 'reneg' ? `Renegotiate — ${esc(fname(f))}` : `Contract renewal — ${esc(fname(f))}`;
+  const lbl = p > .75 ? ['Very likely', '#3fae6b'] : p > .45 ? ['Possible', '#e8c25a'] : p > .15 ? ['Unlikely', '#e8873a'] : ['No chance', '#d2453a'];
+  const net = Math.round(s * 52 / 1000 * 10) / 10;
+  el.className = 'on';
+  el.innerHTML = `<div class="ngb"><h3>${ttl}</h3>
+    <p class="mut">${esc(f.last)} wants about <b>${money(d.stip)}/wk</b>, a gym cut no higher than <b>${d.cut}%</b>, ${d.wk / 52} year${d.wk > 52 ? 's' : ''}. OVR ${ovr(f)} · morale ${Math.round(f.morale)}${NG.extra.fee ? ` · signing fee ${money(NG.extra.fee)}` : ''}</p>
+    <label>Stipend <b>${money(s)}/wk</b> <small class="mut">(~£${net}k/yr)</small><input type="range" data-ng="s" min="0" max="${Math.max(50, d.stip * 2)}" step="5" value="${s}"></label>
+    <label>Gym cut of purses & sponsors <b>${c}%</b><input type="range" data-ng="c" min="5" max="40" step="1" value="${c}"></label>
+    <label>Length <b>${w / 52} year${w > 52 ? 's' : ''}</b><input type="range" data-ng="w" min="52" max="156" step="52" value="${w}"></label>
+    <div class="ngp">Chance he signs: <b style="color:${lbl[1]}">${lbl[0]} (${Math.round(p * 100)}%)</b> · patience ${'●'.repeat(NG.pat)}${'○'.repeat(Math.max(0, 3 - NG.pat))}</div>
+    <div class="row"><button class="sm" data-ngx="match">Meet his demands</button><button class="sm pri" data-ngx="offer">Make offer</button><button class="sm" data-ngx="close">${NG.kind === 'sign' || NG.kind === 'reneg' ? 'Walk away' : 'Later'}</button></div></div>`;
+}
+function negInput(e) { const k = e.target.dataset && e.target.dataset.ng; if (!k || !NG) return; NG[k] = +e.target.value; negDraw(); }
+function negClick(e) {
+  const b = e.target.closest('[data-ngx]'); if (e.target.id === 'negm') { NG = null; negDraw(); return; } if (!b || !NG) return;
+  e.stopPropagation(); const a = b.dataset.ngx, { f, d } = NG;
+  if (a === 'close') { NG = null; negDraw(); return; }
+  if (a === 'match') { NG.s = d.stip; NG.c = d.cut; NG.w = d.wk; negDraw(); return; }
+  if (R() < signOdds(f, d, NG.s, NG.c, NG.w)) return negDone(true);
+  NG.pat--; f.morale = clamp(f.morale - 3, 0, 100); f._negF = (f._negF || 0) + 1;
+  if (NG.pat <= 0) {
+    const k = NG.kind; NG = null; negDraw();
+    if (k === 'reneg') { f._rn = G.t; toastG(`${f.last} has heard enough — current deal stays.`); }
+    else if (k === 'sign') toastG(`${f.last} walked away from the table.`);
+    else toastG(`${f.last} is fed up. His original demands are on the table — take it or lose him.`);
+    rer(); return;
+  }
+  toastG(pick([`${f.last}: "That's an insult."`, `${f.last} shakes his head. "Come back with something real."`, `${f.last}'s agent: "We're not there yet."`]));
+  negDraw();
+}
+function negDone() {
+  const { f, kind, s, c, w, extra } = NG; NG = null; negDraw(); f._negF = 0;
+  if (kind === 'sign') { const err = _signR(extra.rid); if (err) { toastG(err); return rer(); } }
+  f.contract = { weeks: w, cut: c, stip: s }; f._rn = G.t; f.morale = clamp(f.morale + 6, 0, 100);
+  G.offers = G.offers.filter(o => !(o.type === 'renew' && o.fid === f.id));
+  log(`✍️ ${fname(f)} signs: ${money(s)}/wk, ${c}% gym cut, ${w / 52} yr.`, 'good'); toastG(`✍️ Deal done with ${f.last}!`);
+  save(); rer();
+}
+const toastG = t => { const b = document.createElement('div'); b.className = 'ngt'; b.textContent = t; document.body.appendChild(b); setTimeout(() => b.remove(), 2400); };
+const rer = () => { try { UIH.render(); } catch (e) { } };
+
+// --- hooks ---
+const _signR = signRecruit;
+signRecruit = function (id) {
+  const f = G.recruits.find(r => r.id === id); if (!f) return 'Gone';
+  if (isAmLvl(f)) { const e = _signR(id); if (!e) amateurize(f); return e; }
+  if (G.fighters.length >= rosterCap()) return 'Roster full — upgrade Gym Size';
+  const fee = signCost(f).fee; if (G.money < fee) return 'Not enough money';
+  negOpen(f, 'sign', { rid: id, fee }); return 'Negotiate his terms';
+};
+if (typeof addFighter === 'function') { const _af = addFighter; addFighter = function (f, st) { _af(f, st); amateurize(f); }; }
+const _promote = promote;
+promote = function (f) {
+  const was = f && f.level; _promote(f);
+  if (f && f.level !== was && !isAmLvl(f)) {
+    if (f.contract && f.contract.am) f.contract = { weeks: 6, cut: 15, stip: 0 };
+    G.offers = G.offers.filter(o => !(o.type === 'renew' && o.fid === f.id));
+    const d = demand(f); G.offers.push({ id: 'o' + G.nextId++, type: 'renew', fid: f.id, stip: d.stip, cut: d.cut, weeks: d.wk, exp: 6 });
+    log(`📝 ${fname(f)} now wants a proper ${f.level === 'pro' ? 'pro' : 'semi-pro'} contract — negotiate it in Offers within 6 weeks or he leaves.`, 'info');
+    setTimeout(() => negOpen(f, 'promo'), 300);
+  }
+};
+renewalOffer = function (f) {
+  if (f.contract && f.contract.am || G.offers.some(o => o.type === 'renew' && o.fid === f.id)) return;
+  const d = demand(f); G.offers.push({ id: 'o' + G.nextId++, type: 'renew', fid: f.id, stip: d.stip, cut: d.cut, weeks: d.wk, exp: 4 });
+  log(`📝 ${fname(f)}'s contract is expiring. He wants ${money(d.stip)}/wk and at most a ${d.cut}% gym cut — negotiate in Offers.`, 'info');
+};
+const _neg = negotiate;
+negotiate = function (oid) {
+  const o = G.offers.find(x => x.id === oid || x.id === +oid);
+  if (o && o.type === 'renew') { const f = G.fighters.find(x => x.id === o.fid); if (f) { negOpen(f, 'renew'); return 'Make your offer'; } }
+  return _neg(oid);
+};
+function contractsWeek() { for (const f of G.fighters) { amateurize(f); if (f.contract.am) f.contract.weeks = 999; } }
+if (!advanceWeek._ct) { const _aw = advanceWeek; advanceWeek = function () { try { contractsWeek(); } catch (e) { } const o = _aw.apply(this, arguments); try { contractsWeek(); } catch (e) { } return o; }; advanceWeek._ct = 1; }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-reneg]'); if (!b) return; e.stopPropagation();
+  const f = G.fighters.find(x => String(x.id) === b.dataset.reneg); if (!f) return;
+  if (G.t - (f._rn || -99) < 26) return toastG(`${f.last} won't reopen talks until week ${(f._rn || 0) + 26}.`);
+  negOpen(f, 'reneg');
+}, true);
+function contractTxt(f) { amateurize(f); return f.contract.am ? (f.level === 'youth' ? 'Youth member — no contract' : 'Amateur — unpaid, no contract (15% of bare-knuckle purses)') : `${f.contract.weeks}w left · ${money(f.contract.stip)}/wk · gym takes ${f.contract.cut}%`; }

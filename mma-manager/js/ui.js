@@ -183,7 +183,7 @@ function drawPortraits(root) { root.querySelectorAll('canvas[data-fig]').forEach
 function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); drawBust(c, cv.width, cv.height, f); return; const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
 const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="${s * 2}" style="width:${s}px;height:${s}px"></canvas>`;
 // shared helpers for other modules (profile.js etc.) — ui.js consts are block-scoped, so expose them here
-window.UIH = { busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
+window.UIH = { render: () => render(), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
 
 function statusChips(f) {
   let h = `<span class="chip">${lvlName(f.level)}</span>`;
@@ -228,7 +228,7 @@ function vFighterOld() {
   <div class="fh-cond">${mbar('Morale', f.morale)}${mbar('Fatigue', 100 - f.fatigue).replace(/<b>\d+<\/b>/, `<b>${Math.round(f.fatigue)}</b>`)}${mbar('Fresh', 100 - f.wear).replace('Fresh', 'Body')}</div></div>
   <div class="cols3 fcols"><div class="card"><h3>Profile</h3>
   <div class="kv"><div><span>Age</span>${age(f)}</div><div><span>Nation</span>${f.c}</div><div><span>Height</span>${ft(f.h)}</div><div><span>Reach</span>${f.reach}" (${f.ape >= 0 ? '+' : ''}${f.ape})</div><div><span>Walks at</span>${f.wt} lb</div><div><span>Body</span>${bodyType(f)}</div>${f.rec.bk && (f.rec.bk.w + f.rec.bk.l) ? `<div><span>Bare knuckle</span>${rec(f.rec.bk)}</div>` : ''}<div><span>Stance</span>${f.stance}</div><div><span>Potential</span><span style="color:var(--gold);display:inline">${stars(potStars(potOvr(f)))}</span></div><div><span>Amateur</span>${rec(f.rec.am)}</div><div><span>Semi-pro</span>${rec(f.rec.semi)}</div><div><span>Pro</span>${rec(f.rec.pro)}</div><div><span>Hype</span>${Math.round(f.hype)}</div><div><span>Fans</span>${fansTxt(f.fans)}</div><div><span>Evo pts</span>${f.ep || 0}</div>${f.defs ? `<div><span>Defenses</span>${f.defs}</div>` : ''}${f.rival && getF(f.rival) ? `<div><span>Rival</span>${esc(getF(f.rival).last)}</div>` : ''}<div><span>Morale</span>${Math.round(f.morale)}</div><div><span>Fatigue</span>${Math.round(f.fatigue)}</div><div><span>Career wear</span>${Math.round(f.wear)}%</div></div>
-  <p class="mut">Contract: ${f.contract.weeks}w left · ${money(f.contract.stip)}/wk · gym takes ${f.contract.cut}%</p>
+  <p class="mut">Contract: ${typeof contractTxt === 'function' ? contractTxt(f) : f.contract.weeks + 'w'}</p>
   <div>${f.traits.map(t => `<span class="chip ${TRAITS[t].good ? 'g' : 'b'}">${TRAITS[t].n}</span>`).join('') || '<span class="mut">No notable traits</span>'}</div>
   ${f.traits.length ? `<p class="mut">${f.traits.map(t => `<b>${TRAITS[t].n}:</b> ${TRAITS[t].d}`).join(' ')}</p>` : ''}${(f.tt || []).length ? `<h3 style="margin-top:8px">Signature traits</h3>${ttList(f)}` : ''}</div>
   <div class="card"><h3>Attributes</h3>${attrRows(f, true)}<p class="mut">Faint bar = estimated ceiling (sharper with a Head Coach and Scouting Office).</p></div>
@@ -250,7 +250,7 @@ function vOffers() {
     if (o.type === 'spons') body = `<h3 style="color:var(--gold)">🤝 ${esc(o.b)} — sponsorship</h3><p>${esc(fname(f))}: <b>${money(o.pay)}/wk</b> for ${o.weeks} weeks + ${money(o.wins)} per win. <span class="mut">${CLAUSE[o.cl]}. Gym takes ${f.contract.cut}%.</span></p>`;
     else if (o.type === 'gymsp') body = `<h3 style="color:var(--gold)">🏢 ${esc(o.b)} — gym sponsor</h3><p><b>${money(o.pay)}/wk</b> straight to the gym for ${o.weeks} weeks. <span class="mut">Pulls out if rep drops below ${o.min}.</span></p>`;
     else if (o.type === 'surgery') body = `<h3 style="color:var(--red)">🏥 Surgery option — ${esc(fname(f))}</h3><p>${esc(f.inj ? f.inj.n : 'Injury')}: surgery costs <b>${money(o.cost)}</b> and gets him back <b>${o.save} weeks</b> sooner. Decline to rehab naturally (30% chance it lingers for 6 months).</p>`;
-    else if (o.type === 'renew') body = `<h3>Contract renewal — ${esc(fname(f))}</h3><p>Wants <b>${money(o.stip)}/wk</b> (now ${money(f.contract.stip)}) and a <b>${o.cut}%</b> gym cut for 2 years. Refuse and he walks.</p>`;
+    else if (o.type === 'renew') body = `<h3>Contract renewal — ${esc(fname(f))}</h3><p>Wants <b>${money(o.stip)}/wk</b> (now ${money(f.contract.stip)}) and at most a <b>${o.cut}%</b> gym cut for ${(o.weeks || 104) / 52} yr. Tap <b>Negotiate</b> to haggle — refuse and he walks.</p>`;
     else if (o.type === 'contract') body = `<h3 style="color:${p.col}">${esc(p.n)} — contract</h3><p>${esc(fname(f))}: <b>${o.fights} fights</b>, ${money(o.show)} to show + ${money(o.win)} to win. Exclusive.</p>`;
     else {
       const op = getF(o.opp);
@@ -273,7 +273,7 @@ function vScout() {
   <div>${(f.tt || []).map(ttChip).join("")}${showT.map(t => `<span class="chip ${TRAITS[t].good ? 'g' : 'b'}">${TRAITS[t].n}</span>`).join('')}${f.traits.length > showT.length ? '<span class="chip">? hidden</span>' : ''}</div>
   <div class="attr"><span>Striking</span><div class="bar"><i style="width:${f.a.str}%;background:${col(f.a.str)}"></i></div><b>${Math.round(f.a.str)}</b></div>
   <div class="attr"><span>Grappling</span><div class="bar"><i style="width:${(f.a.grp + f.a.wre) / 2}%;background:${col((f.a.grp + f.a.wre) / 2)}"></i></div><b>${Math.round((f.a.grp + f.a.wre) / 2)}</b></div>
-  <div class="row"><span class="mut sp">Fee ${money(c.fee)} · ${money(c.stip)}/wk</span><button class="sm pri" data-sign="${f.id}">Sign</button></div></div>`; }).join('')}</div>`;
+  <div class="row"><span class="mut sp">Fee ${money(c.fee)} · ${f.level === 'amateur' || f.level === 'youth' ? 'unpaid amateur' : 'wage negotiable'}</span><button class="sm pri" data-sign="${f.id}">Sign</button></div></div>`; }).join('')}</div>`;
 }
 function eqRow(fc) {
   if (!EQ_FACS.includes(fc.id)) return '';

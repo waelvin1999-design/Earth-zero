@@ -251,3 +251,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Week-plan agenda every 6 weeks (was 3).
 - New costs: Utilities & bills (members×£2.2 + facility levels×£15/wk), Business tax 35% of weekly profit over £150 (+20% over £1.5k). Sims: yr1 ~£15k→£21k, late game ~£17–40k instead of £60–80k.
 - Rankings screen opens on your fighter's division/weight class.
+
+## v4.28 — Contracts & negotiation (js/contracts.js)
+- Amateurs/youth: no contract, no wage, never expire; gym keeps 15% of bare-knuckle purses only.
+- Turning semi-pro/pro opens a first-contract negotiation (6 weeks to agree or he leaves).
+- Negotiation table: sliders for stipend, gym cut (5-40%), length (1-3 yrs); live sign chance from demands, morale, bond, personality; patience (3, volatile 2); lowballing costs morale.
+- Used for renewals (Offers → Negotiate), signing semi-pro/pro recruits, and Renegotiate on profile (every 26 wks).
