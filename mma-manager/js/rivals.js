@@ -34,7 +34,7 @@ function rivalsWeek() {
   for (const g of G.gyms) g.heat = Math.max(0, g.heat - .02);
   // crown a nemesis
   const hot = [...G.gyms].sort((a, b) => b.heat - a.heat)[0], ni = G.gyms.indexOf(hot);
-  if (hot.heat >= 5 && G.nem !== ni && (G.nem == null || hot.heat > nemesis().heat + 2)) {
+  if (hot.heat >= 5 && G.t >= 52 && hot.hw + hot.hl >= 4 && G.nem !== ni && (G.nem == null || hot.heat > nemesis().heat + 2)) {
     G.nem = ni; G.events.push({ type: 'story', key: 'nemesis', fid: (G.fighters[0] || {}).id, gym: hot.n });
     log(`🔥 ${hot.n} is now your NEMESIS gym. Every fight against them counts double.`, 'info');
   }

@@ -221,3 +221,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.22 — economy check + champion poaching (scheduled run)
 - Sim with bot buying equipment/shows: cash stays ~£60-80k late game (was £300-500k). No NaN.
 - rivals.js: 2%/wk a rival gym (nemesis first) offers 2.2x fair pay to one of your belt holders (poach story event).
+
+## v4.23 — pacing fixes (js/pacing.js)
+- Guaranteed amateur/semi offer every week for first 12 weeks + day-one offer; amateur/semi offer chance .3→.42.
+- Story popup cooldowns (default 16w, bid 26, trouble 20) + max 1 optional story/week; KEEP press/nemesis/poach/callout/coachRaise. Year-1 popups ~50→~30.
+- Post-win "edge" log (coach perks, equipment) + monthly report log.
+- memberTarget x0.8–1.15 by club wins in last 12 weeks. Investor tale only from wk 40 & rep 10.
+- Founding fighter (G.founder): +6 pot, +talent, milestone logs/hype, Founder chip.
+- Nemesis needs week 52+ and 4+ fights vs that gym. Sound already wired in commentary mode (sfx.js animEvent).

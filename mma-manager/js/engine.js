@@ -425,7 +425,7 @@ function genOffers() {
         if (p.tier === 3 && R() < .2) fightOffer(f, p); // one-off regional bouts allowed
         continue;
       }
-      const chance = p.lvl === 'youth' ? .22 : p.lvl === 'bk' ? .05 : .3 + G.rep / 400 + f.hype / 300;
+      const chance = p.lvl === 'youth' ? .22 : p.lvl === 'bk' ? .05 : (p.lvl === 'amateur' || p.lvl === 'semipro' ? .42 : .3) + G.rep / 400 + f.hype / 300;
       if (R() < chance) fightOffer(f, p);
     }
   }
