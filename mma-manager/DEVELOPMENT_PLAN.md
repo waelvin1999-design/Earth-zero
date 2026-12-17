@@ -267,3 +267,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - New orgs: City Cage Amateur Cup (am, no belt), National Amateur MMA Federation (am belt, 4+ wins), Steel Coast Semi-Pro (belt, 2+ semi wins), Vanguard Combat League (pro tier 3 roster, 2+ pro wins), Global Warrior Series (pro tier 4 roster, 7+ wins hype 30). ensureRanks() builds rosters for old saves.
 - Division champion check now covers any belt at the fighter's level.
 - Note: simrun.js 520-week sim intermittently crashes/hangs the headless page in old builds too (harness issue, not game).
+
+## v4.31 — Positional rankings
+- Every fighter (yours + NPC opponents) holds a numbered spot (f.drk, per level). New level = start at bottom (#420 am / #260 semi / #600 pro off-roster).
+- Win vs higher-ranked: take their spot (they drop 1). Win vs lower: +1. Loss to lower-ranked: swap spots. Loss to higher: −2. Draws/bare knuckle: no change. Pro roster promotions keep their own list.
+- Opponents seeded near you by OVR gap when offered; offer card shows "Opp #x · you #y".

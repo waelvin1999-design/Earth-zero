@@ -14,8 +14,20 @@ function divRank(f) {
   }
   const d = DIV[f.level] || DIV.amateur;
   if ((f.belts || []).some(b => b.includes(wn) && PROMOS.some(p => p.lvl === f.level && b.startsWith(p.n)))) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
-  const r = clamp(Math.round(d.S * Math.exp(-estRp(f) / d.k)) + (estRp(f) > 0 ? jit(f) : 0), 1, d.S);
-  return { r, of: d.S, lbl: `${d.n} ${wn}` };
+  return { r: drkOf(f), of: d.S, lbl: `${d.n} ${wn}` };
+}
+// every fighter holds a numbered spot in his level's division
+function drkOf(f) {
+  const d = DIV[f.level] || DIV.amateur;
+  if (f.drk && f.drkL === f.level) return f.drk;
+  f.drkL = f.level;
+  f.drk = mineF(f) ? (f.rp ? clamp(Math.round(d.S * Math.exp(-f.rp / d.k)), 1, d.S) : d.S) : clamp(Math.round(d.S * Math.exp(-estRp(f) / d.k)), 1, d.S);
+  return f.drk;
+}
+function seedOpp(f, op) { // place a booked opponent near your fighter, by skill gap
+  if (!op || (op.drk && op.drkL === f.level)) return;
+  const d = DIV[f.level] || DIV.amateur, me = drkOf(f);
+  op.drkL = f.level; op.drk = clamp(Math.round(me - (ovr(op) - ovr(f)) * 5 + gauss() * Math.max(4, me * .12)), 1, d.S);
 }
 function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : '#' + x.r; }
 function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }
@@ -28,10 +40,17 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
     const out = _ar.apply(this, arguments);
     try {
       if (fi && fi.type !== 'tourney' && f.level === lv) {
-        const win = res.winner === 0, fin = win && res.method !== 'Decision';
-        f.rp = Math.max(0, (f.rp || 0) + (win ? 10 + (fin ? 5 : 0) + (fi.title ? 40 : 0) : res.winner === -1 ? 2 : -6));
+        const win = res.winner === 0, draw = res.winner === -1, op = fi.opp != null ? getF(fi.opp) : null, d = DIV[f.level] || DIV.amateur;
+        const inRoster = before && f.level === 'pro' && f.promo && (G.ranks[f.promo.id] || {})[f.wc] && G.ranks[f.promo.id][f.wc].includes(f.id);
+        if (!inRoster && !draw && (promoById(fi.pid) || {}).lvl !== 'bk') {
+          const me = drkOf(f); if (op) { op.level = op.level || f.level; if (op.drkL !== f.level) seedOpp(f, op); }
+          const them = op && op.drk ? op.drk : me;
+          if (win) { if (them < me) { f.drk = them; op.drk = Math.min(d.S, them + 1); } else f.drk = Math.max(1, me - 1); }
+          else { if (them > me) { f.drk = them; op.drk = me; } else f.drk = Math.min(d.S, me + 2); }
+        }
         const after = divRank(f);
-        if (before && after && after.r > 0 && before.r - after.r >= 5) log(`📈 ${fname(f)} climbs to ${divRankLong(f)} (was #${before.r}).`, 'good');
+        if (before && after && after.r > 0 && before.r > 0 && after.r > before.r) log(`📉 ${fname(f)} drops to #${after.r} (was #${before.r}).`, 'bad');
+        if (before && after && after.r > 0 && before.r > after.r) log(`📈 ${fname(f)} moves up to ${divRankLong(f)} (was #${before.r}).`, 'good');
       }
     } catch (e) { console.error(e); }
     return out;
@@ -41,6 +60,7 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
 
 // weekly: decay, reset on level change, promotion prompt
 function ranksWeek() {
+  for (const o of G.offers || []) if (o.opp != null && !o._sd) { o._sd = 1; const f = G.fighters.find(x => x.id === o.fid), op = getF(o.opp); if (f && op && f.level !== 'youth') seedOpp(f, op); }
   for (const f of G.fighters) {
     if (f._rl !== f.level) { if (f._rl) f.rp = 0; f._rl = f.level; }
     if (f.rp) f.rp *= .996;
