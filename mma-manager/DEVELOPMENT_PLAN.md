@@ -272,3 +272,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Every fighter (yours + NPC opponents) holds a numbered spot (f.drk, per level). New level = start at bottom (#420 am / #260 semi / #600 pro off-roster).
 - Win vs higher-ranked: take their spot (they drop 1). Win vs lower: +1. Loss to lower-ranked: swap spots. Loss to higher: −2. Draws/bare knuckle: no change. Pro roster promotions keep their own list.
 - Opponents seeded near you by OVR gap when offered; offer card shows "Opp #x · you #y".
+
+## v4.32 — Gentler losses
+- Loss drops 1-8 places: to higher-ranked 1-2; to lower-ranked 3 + gap/8 (max 8). Winner from below climbs the same amount.

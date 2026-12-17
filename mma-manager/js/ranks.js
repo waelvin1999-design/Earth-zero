@@ -46,7 +46,7 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
           const me = drkOf(f); if (op) { op.level = op.level || f.level; if (op.drkL !== f.level) seedOpp(f, op); }
           const them = op && op.drk ? op.drk : me;
           if (win) { if (them < me) { f.drk = them; op.drk = Math.min(d.S, them + 1); } else f.drk = Math.max(1, me - 1); }
-          else { if (them > me) { f.drk = them; op.drk = me; } else f.drk = Math.min(d.S, me + 2); }
+          else { const drop = them < me ? (me - them > 20 ? 1 : 2) : clamp(3 + Math.round((them - me) / 8), 3, 8); f.drk = Math.min(d.S, me + drop); if (op && them > me) op.drk = Math.max(1, them - drop); }
         }
         const after = divRank(f);
         if (before && after && after.r > 0 && before.r > 0 && after.r > before.r) log(`📉 ${fname(f)} drops to #${after.r} (was #${before.r}).`, 'bad');
