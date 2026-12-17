@@ -129,7 +129,7 @@ if (!applyResult._ppv) {
     const out = _ar2.apply(this, arguments);
     try {
       const p = fi && promoById(fi.pid);
-      if (fi && p && champ && fi.type !== 'tourney' && !(fi.title && p.tier >= 4)) {
+      if (fi && p && fi.ppv && fi.type !== 'tourney' && !(fi.title && p.tier >= 4)) {
         const win = res.winner === 0, tot = Math.round(ppvEst(f, fi) * (win ? 1 : .6) * rf(.85, 1.15) / 50) * 50;
         const cut = Math.round(tot * f.contract.cut / 100);
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
@@ -141,3 +141,27 @@ if (!applyResult._ppv) {
   };
   applyResult._ppv = 1;
 }
+
+// PPV only for some events: champions & top-10 fighters on tier 1+ shows
+function ppvMark() {
+  for (const o of G.offers || []) {
+    if (o._pc || o.type === 'renew' || o.type === 'tourney' || !o.pid) continue; o._pc = 1;
+    const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid); if (!f || !p || p.tier < 1 || p.lvl === 'bk') continue;
+    const r = divRank(f), top = r && r.r > 0 && r.r <= 10, ch = isChamp(f);
+    const odds = (o.title || o.defense) && (ch || top) ? .9 : ch ? .45 : top ? .2 : 0;
+    if (R() < odds) o.ppv = 1;
+  }
+}
+const _acc = acceptOffer;
+acceptOffer = function (oid) { const o = G.offers.find(x => x.id === oid), f = o && G.fighters.find(x => x.id === o.fid); const r = _acc.apply(this, arguments); if (o && o.ppv && f && f.fight && !f.fight.ppv) f.fight.ppv = 1; return r; };
+function ensureRanks() {
+  for (const p of PROMOS.filter(p => p.roster)) {
+    G.ranks[p.id] = G.ranks[p.id] || {};
+    for (const w of WCS) if (!G.ranks[p.id][w.id]) {
+      const list = [];
+      for (let i = 0; i < 14; i++) { const n = genFighter({ age: ri(22, 35), target: Math.round(p.opp[1] - (p.opp[1] - p.opp[0]) * (i / 13) + gauss() * 2), wc: w.id }); n.level = 'pro'; G.npc[n.id] = n; list.push(n.id); }
+      G.ranks[p.id][w.id] = list;
+    }
+  }
+}
+if (!advanceWeek._pp) { const _aw2 = advanceWeek; advanceWeek = function () { try { ensureRanks(); } catch (e) { } const o = _aw2.apply(this, arguments); try { ppvMark(); } catch (e) { console.error(e); } return o; }; advanceWeek._pp = 1; }

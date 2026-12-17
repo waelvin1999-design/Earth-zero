@@ -261,3 +261,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.29 — PPV for champions
 - Any belt holder's fights are PPV headliners (contracts.js applyResult wrapper); gym takes contract cut. Est: amateur ~£500-2k buys, semi ~£2-10k, pro ~£9-36k (×2.5 tier 4, ×6 tier 5); loss pays 60%. Tier 4/5 title fights keep the original PPV points system.
 - Amateurs: only income is bare knuckle or PPV as champion (15% gym cut). Offer cards show "📺 PPV ~£x"; Finances row "PPV share".
+
+## v4.30 — Selective PPV + more organisations
+- PPV only on marked offers (ppvMark after each week): title/defense with champ/top-10 90%, champion 45%, top-10 20%; tier 1+ only. Offer shows "📺 PPV ~£x"; flag copied to f.fight in acceptOffer wrapper.
+- New orgs: City Cage Amateur Cup (am, no belt), National Amateur MMA Federation (am belt, 4+ wins), Steel Coast Semi-Pro (belt, 2+ semi wins), Vanguard Combat League (pro tier 3 roster, 2+ pro wins), Global Warrior Series (pro tier 4 roster, 7+ wins hype 30). ensureRanks() builds rosters for old saves.
+- Division champion check now covers any belt at the fighter's level.
+- Note: simrun.js 520-week sim intermittently crashes/hangs the headless page in old builds too (harness issue, not game).

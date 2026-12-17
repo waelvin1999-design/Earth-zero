@@ -13,7 +13,7 @@ function divRank(f) {
     if (r >= 0) return { r, of: L.length, lbl: `${p.n} ${wn}` };
   }
   const d = DIV[f.level] || DIV.amateur;
-  if (d.pid && (f.belts || []).some(b => b.startsWith(promoById(d.pid).n) && b.includes(wn))) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
+  if ((f.belts || []).some(b => b.includes(wn) && PROMOS.some(p => p.lvl === f.level && b.startsWith(p.n)))) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
   const r = clamp(Math.round(d.S * Math.exp(-estRp(f) / d.k)) + (estRp(f) > 0 ? jit(f) : 0), 1, d.S);
   return { r, of: d.S, lbl: `${d.n} ${wn}` };
 }
