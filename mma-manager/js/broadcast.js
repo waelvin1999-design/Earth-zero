@@ -89,6 +89,28 @@
     towel: [c => `The towel comes in! ${c.d}'s corner has seen enough — the right call to protect their fighter.`, c => `That's a tough decision from ${c.d}'s corner, but you have to respect it. ${c.a} gets the win.`],
     finish: [c => `GOOD NIGHT! ${c.a} finishes it in style and the place goes absolutely wild!`, c => `That's how you end a fight! ${c.a} is the winner!`, c => `IT'S ALL OVER! ${c.a} with a statement finish!`, c => `Unbelievable! ${c.a} gets it done!`],
   };
+  { const M = {
+    open: [c => `The ref brings them together. ${c.A} won't touch gloves — interesting.`, c => `Walkouts done, nerves gone. Time to fight.`, c => `${c.A} bouncing on his toes, ${c.B} stone-faced. Very different energy in there.`],
+    rnd: [c => `Round ${c.r}. Water's in, Vaseline's on, coaches have said their piece.`, c => `Round ${c.r} underway — ${c.tired} is breathing through his mouth already.`],
+    kd: [c => `DOWN GOES ${String(c.d).toUpperCase()}! Where did that come from?!`, c => `${c.a} with the drop! ${c.d}'s legs have gone to jelly!`, c => `Flash knockdown! ${c.d} pops right back up but he felt that.`],
+    crit: [c => `Big ${c.k.toLowerCase()} lands! ${c.d}'s mouthpiece nearly came out.`, c => `${c.d}'s head snapped back on that one.`, c => `Thudding ${c.k.toLowerCase()} from ${c.a}. Heavy, heavy hands.`],
+    body: [c => `${c.d} drops his elbows — that body shot hurt more than he's showing.`, c => `${c.a} goes downstairs again. Smart fighting.`],
+    leg: [c => `${c.a} chopping that lead leg like he's felling a tree.`, c => `Checked! ${c.d} sees the kick coming and lifts the shin.`, c => `${c.d} wobbles on the landing — that leg is getting heavy.`],
+    land: [c => `Double jab, right hand — textbook from ${c.a}.`, c => `${c.a} slips one and comes back with interest.`, c => `${c.a} is landing the cleaner work in these exchanges.`, c => `Nice feint, nice shot — ${c.a} is thinking in there.`, c => `${c.d} is a step behind right now.`],
+    clinchK: [c => `Thai plum from ${c.a} — knees coming up the middle!`, c => `Elbow on the break! ${c.a} sneaks it in.`],
+    tdok: [c => `Blast double from ${c.a}! Clean as you like.`, c => `${c.a} catches the kick and puts him down!`, c => `Body lock, trip, and ${c.d} is on his back.`],
+    tdno: [c => `${c.d} sprawls hard and makes ${c.a} pay for that shot.`, c => `Great underhook from ${c.d} — that takedown is going nowhere.`, c => `${c.a} gets in deep but ${c.d} balances on one leg and fights it off.`],
+    gnp: [c => `${c.a} is raining down short punches — the ref is taking a long look.`, c => `Hammerfists from ${c.a}! ${c.d} has to move!`, c => `${c.a} postures and drops a big right hand.`],
+    sub: [c => `${c.a} isolating the arm — this is dangerous for ${c.d}!`, c => `${c.a} climbs to a high guard, looking for the ${c.sub}.`, c => `${c.d} defends the ${c.sub} with both hands — smart, patient defence.`],
+    ctrl: [c => `${c.a} kills the space and settles into ${GPN[c.gp] || 'top position'}.`, c => `Shoulder pressure from ${c.a} — ${c.d} can barely breathe under that.`, c => `${c.d} is framing, trying to rebuild guard, but ${c.a} keeps passing.`],
+    clinch: [c => `Collar tie, wrist control — they're fighting for every inch on the fence.`, c => `${c.a} switches to an underhook and turns him into the cage.`],
+    up: [c => `${c.d} can't hold him — ${c.a} wall-walks back to his feet.`, c => `Technical stand-up from ${c.a}. Textbook.`],
+    hurt: [c => `${c.d} is covering up — he's in real danger here!`, c => `${c.d} is wobbled and backing to the fence!`],
+    gas: [c => `${c.d}'s mouth is wide open. The tank is running low.`, c => `${c.d} is slowing down — his punches have no snap left.`],
+    fill: [c => `Neither man wants to make the first mistake.`, c => `Ring generalship from ${c.lead} — he's cutting the cage off nicely.`, c => `Corners shouting instructions. Too much respect in there right now.`, c => `Lots of feints, not much landing. Chess match.`],
+    bell: [c => `Bell goes. ${c.lead ? c.lead + ' edges that, for me.' : "Coin flip of a round."}`, c => `End of the round. ${c.lead ? c.lead + ' did the cleaner work.' : 'Hard to split them.'}`],
+    finish: [c => `OVER! ${c.a} gets the stoppage and climbs the cage!`, c => `What a finish! ${c.a} just made a lot of people sit up and take notice!`, c => `${c.a} gets it done! Pure class.`],
+  }; for (const k in M) if (T[k]) T[k].push(...M[k]); }
   function histLines(A, B) {
     const out = [], fn = F => F.first + ' ' + F.last, H = F => (F.hist || []).filter(h => /^[WLD]$/.test(h.res));
     const strk = (h, r) => { let n = 0; for (const x of h) { if (x.res === r) n++; else break; } return n; };
@@ -103,6 +125,9 @@
       if (F.rival === O.id) out.push(`There is real bad blood here. ${F.last} has been calling ${O.last} out for months.`);
       if (F.nick) out.push(`They call him "${F.nick}" — let's see if he lives up to it.`);
     }
+    try { if (typeof divRankTxt === 'function') { const ra = divRankTxt(A), rb = divRankTxt(B); if (ra !== 'UR' && rb !== 'UR') out.push(`In the rankings, ${A.last} comes in ${ra === 'Champion' ? 'as champion' : 'at ' + ra} and ${B.last} ${rb === 'Champion' ? 'is the champion' : 'at ' + rb}. A win here moves the ladder.`); } } catch (e) { }
+    try { if (A.fight && A.fight.ppv) out.push(`This one's on pay-per-view tonight — a lot of people paid to see ${A.last}.`); } catch (e) { }
+    for (const F of [A, B]) { if ((F.belts || []).length) out.push(`${F.last} carries ${F.belts.length > 1 ? F.belts.length + ' belts' : 'a belt'} into this cage — everyone wants a piece of him.`); if (F.traits && F.traits.includes && F.traits.includes('glassJaw')) out.push(`Questions about ${F.last}'s chin — he's been hurt before.`); if (F.traits && F.traits.includes && F.traits.includes('gasTank')) out.push(`${F.last} has a famous gas tank. If this goes long, it favours him.`); }
     if (A.c && B.c && A.c !== B.c) out.push(`${A.c} versus ${B.c} — both sets of fans making themselves heard.`);
     const ag = (typeof age === 'function' ? age(A) - age(B) : 0); if (Math.abs(ag) >= 7) out.push(`Big age gap tonight — ${ag > 0 ? A.last : B.last} is the veteran, ${ag > 0 ? B.last : A.last} the young gun.`);
     return out.sort(() => R() - .5);

@@ -275,3 +275,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.32 — Gentler losses
 - Loss drops 1-8 places: to higher-ranked 1-2; to lower-ranked 3 + gap/8 (max 8). Winner from below climbs the same amount.
+
+## v4.33 — Commentary variety (scheduled run)
+- ~55 new analyst lines across open/round/KD/strikes/legs/body/clinch/takedowns/GnP/subs/control/scrambles/fill/bell/finish.
+- Pre-fight intro lines: rankings matchup, PPV, belt holders, glass jaw / gas tank traits.
+- Economy check: late game now ~£17-75k (taxes v4.27), no further tuning needed this run.
