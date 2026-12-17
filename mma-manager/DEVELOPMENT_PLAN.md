@@ -257,3 +257,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Turning semi-pro/pro opens a first-contract negotiation (6 weeks to agree or he leaves).
 - Negotiation table: sliders for stipend, gym cut (5-40%), length (1-3 yrs); live sign chance from demands, morale, bond, personality; patience (3, volatile 2); lowballing costs morale.
 - Used for renewals (Offers → Negotiate), signing semi-pro/pro recruits, and Renegotiate on profile (every 26 wks).
+
+## v4.29 — PPV for champions
+- Any belt holder's fights are PPV headliners (contracts.js applyResult wrapper); gym takes contract cut. Est: amateur ~£500-2k buys, semi ~£2-10k, pro ~£9-36k (×2.5 tier 4, ×6 tier 5); loss pays 60%. Tier 4/5 title fights keep the original PPV points system.
+- Amateurs: only income is bare knuckle or PPV as champion (15% gym cut). Offer cards show "📺 PPV ~£x"; Finances row "PPV share".

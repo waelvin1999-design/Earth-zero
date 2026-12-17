@@ -111,4 +111,33 @@ document.addEventListener('click', e => {
   if (G.t - (f._rn || -99) < 26) return toastG(`${f.last} won't reopen talks until week ${(f._rn || 0) + 26}.`);
   negOpen(f, 'reneg');
 }, true);
-function contractTxt(f) { amateurize(f); return f.contract.am ? (f.level === 'youth' ? 'Youth member — no contract' : 'Amateur — unpaid, no contract (15% of bare-knuckle purses)') : `${f.contract.weeks}w left · ${money(f.contract.stip)}/wk · gym takes ${f.contract.cut}%`; }
+function contractTxt(f) { amateurize(f); return f.contract.am ? (f.level === 'youth' ? 'Youth member — no contract' : 'Amateur — unpaid, no contract. Only earns from bare knuckle or PPV once a champion (gym takes 15%)') : `${f.contract.weeks}w left · ${money(f.contract.stip)}/wk · gym takes ${f.contract.cut}%`; }
+
+// ===== PPV: champions headline pay-per-view cards (amateur streams pay pennies, pros pay big) =====
+const PPV_BASE = { amateur: 500, semipro: 2400, pro: 9000 };
+function isChamp(f) { return (f.belts || []).length > 0; }
+function ppvEst(f, fi) {
+  const p = fi && promoById(fi.pid), lv = p ? p.lvl : f.level, base = PPV_BASE[lv] || 0; if (!base) return 0;
+  const tier = p && p.tier >= 4 ? (p.tier === 5 ? 6 : 2.5) : 1;
+  const draw = Math.min(4, 1 + (f.fans || 0) / ({ amateur: 3000, semipro: 8000, pro: 25000 }[lv] || 8000)) * (.8 + Math.min(80, f.hype || 0) / 100);
+  return Math.round(base * tier * draw / 50) * 50;
+}
+if (!applyResult._ppv) {
+  const _ar2 = applyResult;
+  applyResult = function (f, res) {
+    const fi = f.fight ? { ...f.fight } : null, champ = isChamp(f);
+    const out = _ar2.apply(this, arguments);
+    try {
+      const p = fi && promoById(fi.pid);
+      if (fi && p && champ && fi.type !== 'tourney' && !(fi.title && p.tier >= 4)) {
+        const win = res.winner === 0, tot = Math.round(ppvEst(f, fi) * (win ? 1 : .6) * rf(.85, 1.15) / 50) * 50;
+        const cut = Math.round(tot * f.contract.cut / 100);
+        G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
+        f.morale = clamp(f.morale + 4, 0, 100);
+        log(`📺 PPV: ${fname(f)} headlined ${p.n} — ${money(tot)} in buys, gym takes ${money(cut)} (${f.contract.cut}%).`, 'good');
+      }
+    } catch (e) { console.error(e); }
+    return out;
+  };
+  applyResult._ppv = 1;
+}
