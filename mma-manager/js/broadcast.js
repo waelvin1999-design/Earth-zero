@@ -36,7 +36,7 @@
   // ---------- helpers ----------
   const rec2 = F => { try { return rec(F.level === 'pro' || (F.rec.pro.w + F.rec.pro.l) ? F.rec.pro : allRec(F)); } catch (e) { return '—'; } };
   const wcN = F => { try { return wcById(F.wc).name; } catch (e) { return ''; } };
-  const rankTxt = (F, pid) => { try { const k = rankOf(F.id, pid, F.wc); return k === 0 ? 'CHAMPION' : k > 0 ? '#' + k : 'UNRANKED'; } catch (e) { return '—'; } };
+  const rankTxt = (F, pid) => { try { const k = rankOf(F.id, pid, F.wc); if (k < 0 && typeof divRankTxt === 'function') { const t = divRankTxt(F); return t === 'Champion' ? 'CHAMPION' : t === 'UR' ? 'UNRANKED' : t; } return k === 0 ? 'CHAMPION' : k > 0 ? '#' + k : 'UNRANKED'; } catch (e) { return '—'; } };
   const odds = (A, B) => { const d = ovr(A) - ovr(B), pa = Math.min(.96, Math.max(.04, 1 / (1 + Math.exp(-d / 7)))); const am = x => x >= .5 ? '-' + Math.round(x / (1 - x) * 100) : '+' + Math.round((1 - x) / x * 100); return [am(pa), am(1 - pa), pa]; };
   const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
   const left2el = tm => { const [a, b] = String(tm || '5:00').split(':').map(Number); return mmss(Math.max(0, 300 - (a * 60 + b))); };

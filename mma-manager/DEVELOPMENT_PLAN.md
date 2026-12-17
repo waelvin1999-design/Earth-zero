@@ -284,3 +284,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.34 — Unique ladder + promote confirm
 - G.occ[level|wc] maps rank->fighter id: one fighter per number. placeAt finds nearest free slot; moveTo shifts everyone between (proper ladder). Rankings table shows real occupants in top 15.
 - "Are you sure?" dialog on every Turn Semi-Pro/Pro button (capture listener in contracts.js).
+
+## v4.35 — Tale of the tape fix
+- Portrait canvases absolutely positioned inside the circle (were overflowing at 165px in a 95px circle).
+- Tape rank badge uses the division ladder (#420 etc) when not on a pro roster.
