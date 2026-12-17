@@ -73,7 +73,7 @@ const STRIKES = {
   sbf: { w: 0, d: 10, acc: -.12, txt: ['spinning back fist cracks him!', 'lands a SPINNING BACK FIST!'] },
   knee: { w: 4, d: 10, acc: -.08, txt: ['drives a knee up the middle', 'flying knee connects!'] },
 };
-const MISS = ['swings and misses', 'is just short', 'gets blocked', 'misses wild', 'is slipped'];
+const MISS = ['swings and misses', 'is just short', 'has it blocked', 'misses wild', 'gets slipped by his opponent'];
 
 function makeFight(A, B, opt) {
   const F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)];
@@ -177,7 +177,7 @@ function makeFight(A, B, opt) {
               if (hp[d] <= 0 || R() < koP) { winner = a; method = crit && R() < .6 ? 'KO' : 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind, txt: `${ln[a]} ${pick(K.txt)} — ${ln[d]} IS DOWN! The referee waves it off!`, dmg }, r, tick); break; }
               if (crit) { kd = true; sc[a] += 10; tot[a].kd++; }
             }
-            push({ k: 'strike', a, kind, land: true, crit, kd, dmg, txt: kd ? `${ln[a]} ${pick(K.txt)} — ${ln[d]} drops! He's hurt!` : `${ln[a]} ${pick(K.txt)}.` }, r, tick);
+            push({ k: 'strike', a, kind, land: true, crit, kd, dmg, txt: kd ? `${ln[a]} ${pick(K.txt)} — ${ln[d]} drops! He's hurt!` : `${ln[a]} ${pick(K.txt)}`.replace(/([^.!?])$/, '$1.') }, r, tick);
             if (kd) { pos = 'ground'; top = a; push({ k: 'pounce', a, txt: `${ln[a]} jumps on top looking to finish!` }, r, tick); }
           } else {
             push({ k: 'strike', a, kind, land: false, txt: `${ln[a]} ${pick(MISS)}.` }, r, tick);

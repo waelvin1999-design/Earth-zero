@@ -44,7 +44,8 @@ function drkOf(f) {
 function seedOpp(f, op) { // place a booked opponent near your fighter, by skill gap
   if (!op || (op.drk && op.drkL === f.level && op._dwc === op.wc)) return;
   const me = drkOf(f); op.level = f.level; unplace(op);
-  placeAt(op, me - (ovr(op) - ovr(f)) * 5 + gauss() * Math.max(4, me * .12));
+  const d = DIV[f.level] || DIV.amateur, own = d.S * Math.exp(-estRp(op) / d.k); // opponent's own standing by skill, pulled toward yours
+  placeAt(op, own * .65 + me * .35 + gauss() * Math.max(4, me * .08));
 }
 function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : '#' + x.r; }
 function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }

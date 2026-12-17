@@ -305,3 +305,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.40 — Guided start (js/guide.js)
 - 7 tips (train, advance, accept fight, fight night, rankings, semi-pro, gym/coach) in a bar under the header; auto-advance on completion, ✕ hides. G.tut (99 = done; saves past week 4 skip it).
+
+## v4.41 — Playtest fixes
+- Ranking bug: opponents were seeded relative to your rank, so a 3-1 amateur stayed ~#420. Now seeded by their own skill (65%) pulled toward you (35%): 5 wins ≈ #420 → #60.
+- Commentary: "is slipped"/"gets blocked" grammar, double punctuation, "Ten seconds... no wait, sixty" line.
