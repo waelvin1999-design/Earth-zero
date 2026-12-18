@@ -118,8 +118,8 @@ const PPV_BASE = { amateur: 500, semipro: 2400, pro: 9000 };
 function isChamp(f) { return (f.belts || []).length > 0; }
 function ppvEst(f, fi) {
   const p = fi && promoById(fi.pid), lv = p ? p.lvl : f.level, base = PPV_BASE[lv] || 0; if (!base) return 0;
-  const tier = p && p.tier >= 4 ? (p.tier === 5 ? 6 : 2.5) : 1;
-  const draw = Math.min(4, 1 + (f.fans || 0) / ({ amateur: 3000, semipro: 8000, pro: 25000 }[lv] || 8000)) * (.8 + Math.min(80, f.hype || 0) / 100);
+  const tier = p && p.tier >= 4 ? (p.tier === 5 ? 3.5 : 2) : 1;
+  const draw = Math.min(3, 1 + (f.fans || 0) / ({ amateur: 3000, semipro: 8000, pro: 25000 }[lv] || 8000)) * (.8 + Math.min(80, f.hype || 0) / 100);
   return Math.round(base * tier * draw / 50) * 50;
 }
 if (!applyResult._ppv) {

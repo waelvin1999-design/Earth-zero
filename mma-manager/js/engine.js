@@ -162,7 +162,8 @@ function refreshRecruits() {
   for (let i = 0; i < n; i++) {
     const youth = yl > 0 && R() < .25 + yl * .12;
     const q = clamp(.15 + G.rep / 160 + sc * .06 + gauss() * .12, 0, 1);
-    const f = genFighter({ age: youth ? ri(12, 17) : ri(18, 31), quality: q, local: !(typeof worldScout === 'function' && worldScout()) });
+    let f, tries = 0; const cap = 52 + G.rep * .33 + sc * 2; // a small, unknown gym can't attract ready-made stars
+    do f = genFighter({ age: youth ? ri(12, 17) : ri(18, 31), quality: q, local: !(typeof worldScout === 'function' && worldScout()) }); while (ovr(f) > cap && ++tries < 8);
     // scouting estimate of potential (noisy)
     const noise = [18, 12, 8, 5, 3][sc];
     f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), 20, 99);
