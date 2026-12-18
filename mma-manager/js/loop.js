@@ -37,7 +37,7 @@
       <div class="ag-g">${opts.map(a => `<button class="ag" data-ag="${a.k}"><span class="ag-i">${a.ic}</span><b>${a.n}</b><small>${UIH.esc(a.d())}</small></button>`).join('')}</div>
       <div class="row" style="margin-top:10px"><button id="agskip">Nothing special</button><span class="sp"></span><button class="pri" id="aggo">Advance week ›</button></div>`);
     document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const k = b.dataset.ag; if (sel.has(k)) sel.delete(k); else { sel.clear(); sel.add(k); } document.querySelectorAll('[data-ag]').forEach(x => x.classList.toggle('on', sel.has(x.dataset.ag))); });
-    const run = () => { const msgs = []; for (const k of sel) { const a = AG.find(x => x.k === k); try { msgs.push(a.ic + ' ' + a.go()); } catch (e) { console.warn('agenda', e); } } closeModal(); if (msgs.length && typeof toast === 'function') toast(msgs.join('<br>')); else if (msgs.length) log(msgs.join(' '), 'good'); go(); };
+    const run = () => { const msgs = []; for (const k of sel) { const a = AG.find(x => x.k === k); try { msgs.push(a.ic + ' ' + a.go()); } catch (e) { console.warn('agenda', e); } } closeModal(); if (msgs.length && typeof toast === 'function') toast(msgs.join(' · ')); else if (msgs.length) log(msgs.join(' '), 'good'); go(); };
     document.querySelector('#aggo').onclick = run; document.querySelector('#agskip').onclick = () => { sel.clear(); run(); };
   }
 

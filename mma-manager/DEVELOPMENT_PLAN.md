@@ -340,3 +340,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Recruits: current OVR capped at 52 + rep*0.33 + scout*2 (no ready-made stars at a tiny gym).
 - PPV: tier-5 multiplier 6 -> 3.5, tier-4 2.5 -> 2, fan draw cap 4 -> 3 (fixed £490k/yr late spike).
 - 4-yr sim: best OVR 73 at yr4, #1 pro at yr4, first major title ~yr5.
+
+## v4.48
+- Plan the week: selected tile visible again (popups.css had hidden .ag.on). Agenda toast joins with · instead of <br>.
