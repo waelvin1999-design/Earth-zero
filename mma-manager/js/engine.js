@@ -490,7 +490,7 @@ function acceptOffer(oid) {
     f.promo = { id: p.id, fightsLeft: o.fights, show: o.show, win: o.win };
     removeFromRanks(f.id);
     const L = G.ranks[p.id][f.wc], me = ovr(f); // seed by skill instead of the bottom; never straight into the top 3
-    let at = L.findIndex((id, k) => k >= 3 && ovr(getF(id) || { a: {} }) < me); if (at < 0) at = L.length; L.splice(at, 0, f.id);
+    const floor = (f.rec.pro ? f.rec.pro.w : 0) >= 8 ? 5 : Math.floor(L.length * .55); let at = L.findIndex((id, k) => k >= floor && ovr(getF(id) || { a: {} }) < me); if (at < 0) at = L.length; L.splice(at, 0, f.id);
     G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'contract' || x.type === 'fight')));
     log(`✍️ ${fname(f)} signed a ${o.fights}-fight deal with ${p.n} (${money(o.show)} + ${money(o.win)}).`, 'good');
     f.hype += 3;
@@ -515,8 +515,8 @@ function declineOffer(oid) {
 // level progression
 function canPromote(f) {
   const ag = age(f);
-  if (f.level === 'amateur') return ag >= 18 && f.rec.am.w >= 2 ? { to: 'semipro' } : { no: ag < 18 ? 'Must be 18' : 'Need 2 amateur wins' };
-  if (f.level === 'semipro') return ag >= 18 && (f.rec.semi.w >= 1 || amW(f) >= 5) ? { to: 'pro' } : { no: 'Need 1 semi-pro win' };
+  if (f.level === 'amateur') return ag >= 18 && f.rec.am.w >= 3 ? { to: 'semipro' } : { no: ag < 18 ? 'Must be 18' : 'Need 3 amateur wins' };
+  if (f.level === 'semipro') return ag >= 19 && f.rec.semi.w >= 3 ? { to: 'pro' } : { no: ag < 19 ? 'Must be 19' : 'Need 3 semi-pro wins' };
   return { no: f.level === 'youth' ? 'Youth (under 16)' : 'Already pro' };
 }
 function promote(f) {
@@ -571,7 +571,7 @@ function applyResult(f, res) {
     const mi = L.indexOf(f.id), oi = L.indexOf(opp.id);
     if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(oi, 0, f.id); }
     else if (!win && !draw && mi >= 0) { L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + 2), 0, f.id); }
-    else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - Math.max(3 + Math.min(4, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0), Math.round(mi * .15))), 0, f.id); } // streaks and finishes climb faster
+    else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - Math.max(2 + Math.min(3, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0), Math.round(mi * .08))), 0, f.id); } // streaks and finishes climb faster
     if (fi.title && !win && !draw && fi.defense) { const oi2 = L.indexOf(opp.id); if (oi2 > 0) { L.splice(oi2, 1); L.unshift(opp.id); } }
     if (fi.title && win && L[0] !== f.id || fi.title && win && !fi.defense) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
     f.promo.fightsLeft--;
@@ -608,7 +608,7 @@ function applyResult(f, res) {
   if (f.promo) {
     const L = G.ranks[f.promo.id][f.wc];
     const r = L.indexOf(f.id);
-    if (r === 1 || (r === 2 && f.streak >= 1) || (r >= 3 && r <= 5 && f.streak >= 3)) f.titleShot = f.promo.id;
+    if ((r === 1 && f.streak >= 2) || (r === 2 && f.streak >= 3) || (r >= 3 && r <= 4 && f.streak >= 5)) f.titleShot = f.promo.id;
   }
   save();
 }

@@ -5,7 +5,7 @@ const TUT = [
   { t: '✉️ Open <b>OFFERS</b> and accept a fight', done: () => G.fighters.some(f => f.fight) || G.fighters.some(f => (f.hist || []).length) },
   { t: '🥊 Keep advancing to fight night. In the fight, pick a game plan between rounds', done: () => G.fighters.some(f => (f.hist || []).some(h => /^[WLD]$/.test(h.res))) },
   { t: '📈 Wins move you up the rankings. Check <b>MORE → Rankings</b> to see your spot', done: () => G.t >= 14 || G.fighters.some(f => (f.rec.am.w + f.rec.semi.w) >= 2) },
-  { t: '⬆ 2 amateur wins (age 18+) unlock <b>Semi-Pro</b> — paid fights. Watch for the glowing button', done: () => G.fighters.some(f => f.level !== 'amateur' && f.level !== 'youth') || G.t >= 30 },
+  { t: '⬆ 3 amateur wins (age 18+) unlock <b>Semi-Pro</b> — paid fights. Watch for the glowing button', done: () => G.fighters.some(f => f.level !== 'amateur' && f.level !== 'youth') || G.t >= 30 },
   { t: '🏗️ Grow the gym: upgrade in <b>GYM</b>, hire a coach in <b>STAFF</b> — better gym, faster gains', done: () => Object.keys(G.coaches || {}).length > 0 || G.t >= 40 },
 ];
 function tutTick() {
