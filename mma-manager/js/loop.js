@@ -29,7 +29,7 @@
 
   function weekOpts() { // stable per week
     const s = (G.t + 1) * 7919, ok = AG.filter(a => { try { return a.when(); } catch (e) { return false; } });
-    return ok.map((a, i) => [a, ((s * (i + 3)) % 101) / 101]).sort((x, y) => x[1] - y[1]).slice(0, 4).map(x => x[0]);
+    return ok.map((a, i) => [a, ((s * (i + 3)) % 101) / 101]).sort((x, y) => x[1] - y[1]).slice(0, LV() > 1 ? 4 : LV() === 1 ? 3 : 2).map(x => x[0]);
   }
   function agendaModal(go) {
     const opts = weekOpts(), sel = new Set();

@@ -357,3 +357,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.52
 - Plan the week: skipped when every fighter is injured; options only use fit fighters (sparring, media, night out, sponsor meeting).
+
+## v4.53
+- Plan the week by gym level: amateur-only every 12 wks / 2 options, semi-pro every 9 / 3, pro every 6 / 4.

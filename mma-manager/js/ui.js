@@ -438,7 +438,7 @@ function nextWeek(force, noAg) {
   if (u.length && !force) { modal(`<h2>Skip training?</h2><p>${u.map(f => esc(f.last)).join(', ')} ${u.length > 1 ? "haven't" : "hasn't"} trained this week. Untrained fighters only rest — no skill gains, and they lose a little sharpness.</p><div class="row"><button id="cno">Go to training</button><span class="sp"></span><button id="tall">Train all & advance</button><button class="pri" id="cyes">Advance anyway</button></div>`);
     $('#cno').onclick = () => { closeModal(); openSheet('train'); }; $('#cyes').onclick = () => { closeModal(); nextWeek(true); };
     $('#tall').onclick = () => { for (const f of u) trainNow(f); closeModal(); nextWeek(true); }; return; }
-  if (!noAg && window.LOOP && G.fighters.some(f => !f.inj) && G._agT !== G.t && G.t - (G._agL || -9) >= 6) { G._agT = G.t; G._agL = G.t; return LOOP.agendaModal(() => nextWeek(true, true)); }
+  if (!noAg && window.LOOP && G.fighters.some(f => !f.inj) && G._agT !== G.t && G.t - (G._agL || -9) >= (G.fighters.some(f => f.level === 'pro') ? 6 : G.fighters.some(f => f.level === 'semipro') ? 9 : 12)) { G._agT = G.t; G._agL = G.t; return LOOP.agendaModal(() => nextWeek(true, true)); }
   const due = advanceWeek();
   fightQueue = due.slice();
   render();
