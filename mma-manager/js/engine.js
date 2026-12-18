@@ -406,7 +406,7 @@ function churnRankings() {
 function eligibleLevel(f, p) {
   const ag = age(f);
   if (p.lvl === 'youth') return ag >= 12 && ag <= 17;
-  if (p.lvl === 'amateur') return ag >= 16 && (f.level === 'amateur' || f.level === 'semipro');
+  if (p.lvl === 'amateur') return ag >= 16 && f.level === 'amateur';
   if (p.lvl === 'semipro') return ag >= 18 && f.level === 'semipro';
   if (p.lvl === 'pro') return ag >= 18 && f.level === 'pro';
   if (p.lvl === 'bk') return ag >= 18 && (f.level === 'amateur' || f.level === 'semipro');
