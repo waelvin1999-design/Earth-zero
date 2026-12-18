@@ -166,7 +166,8 @@
       [`data-mode="gym"`, IC.eye, 'View', '', ''],
       [`data-sheet="menu"`, IC.menu, 'More', '', ''],
     ];
-    const qaH = `<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${a === 'data-trainall' && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div>`;
+    const fcs = (un.length ? un : fs).slice(0, 3), fcH = fcs.length ? `<div class="hq-foc"><span class="hq-fl">🎯 Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${(un.length || fs.length) > 3 ? `<button data-sheet="train">+${(un.length || fs.length) - 3} more ›</button>` : ''}</div>` : '';
+    const qaH = `<div class="hq-qaw">${fcH}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${a === 'data-trainall' && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div></div>`;
     // calendar
     const cal = calendar(8);
     const calH = `<div class="hq-cal">${cal.map((c, i) => `<div class="hq-c ${i === 0 ? 'now' : ''} ${c.camp ? 'camp' : ''} ${c.ev.some(e => e.k === 'fight' || e.k === 'title') ? 'fn' : ''}"><span class="cw">${i === 0 ? 'NOW' : 'W' + wkOf(c.t)}</span><span class="ce">${c.ev.slice(0, 2).map(e => `<i class="k-${e.k}" title="${E(e.l)}">${IC[e.k === 'title' ? 'belt' : e.k === 'fight' ? 'glove' : e.k] || ''}</i>`).join('')}</span><span class="cl">${E((c.ev.find(e => e.k === 'fight' || e.k === 'title') || c.ev[0] || {}).l || (c.camp ? 'Camp' : ''))}</span></div>`).join('')}</div>`;
