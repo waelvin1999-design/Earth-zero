@@ -333,3 +333,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Pro roster: new contracts seed by skill (never top 3) instead of bottom (fixed champion #2→#140 crash). Wins climb max(3+streak+finish, 15% of rank). Title shots: #2 with 1-win streak, #3-5 with 3-win streak.
 - js/prestige.js: 20 weeks at rep 99+ = Prestige level (cash, members, hype; rep resets to 80). Shown as P# next to Rep.
 - 10-yr sim: 0 errors, 666 fights, 21 titles, prestige 10, cash £10k-£82k.
+
+## v4.47 (slower, harder progression)
+- Promotion: 3 amateur wins (18+) for semi-pro; 3 semi-pro wins (19+) for pro. Semi-pros no longer get amateur fights.
+- Pro roster: new pros seeded in bottom ~45% (top-5 floor only after 8 pro wins); wins climb max(2+streak+finish, 8%); title shots: #1 streak 2, #2 streak 3, #3-4 streak 5.
+- Recruits: current OVR capped at 52 + rep*0.33 + scout*2 (no ready-made stars at a tiny gym).
+- PPV: tier-5 multiplier 6 -> 3.5, tier-4 2.5 -> 2, fan draw cap 4 -> 3 (fixed £490k/yr late spike).
+- 4-yr sim: best OVR 73 at yr4, #1 pro at yr4, first major title ~yr5.
