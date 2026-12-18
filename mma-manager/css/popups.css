@@ -1,0 +1,45 @@
+/* popups.css — one sleek style for every pop-up, matching the HQ / menu look */
+:root{--pp-bg:#111216;--pp-bg2:#16181d;--pp-hair:rgba(255,255,255,.09);--pp-red:#ff3b2b;--pp-amb:#ffb02e;--pp-ink:#f4f1ea;--pp-mut:#9d958f}
+@keyframes ppIn{from{opacity:0;transform:translate(-50%,-48%) scale(.985)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes ppIn2{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+/* backdrop */
+#modal,#negm.on,#htp{background:rgba(6,6,8,.78)!important;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+/* panel */
+#modal .dlg,#negm .ngb,#htp .hpb{background:linear-gradient(180deg,var(--pp-bg2),var(--pp-bg))!important;border:1px solid var(--pp-hair)!important;border-left:3px solid var(--pp-red)!important;border-radius:6px!important;box-shadow:0 24px 60px rgba(0,0,0,.65)!important;color:var(--pp-ink)}
+#modal .dlg{animation:ppIn .22s ease-out both;padding:16px 18px!important}
+#negm .ngb,#htp .hpb{animation:ppIn2 .22s ease-out both}
+#modal .dlg::before{display:none!important}
+/* headings: small spaced kicker feel like the HQ section labels */
+#modal .dlg h2,#modal .dlg h3,#negm h3,#htp h3{font:900 italic 20px var(--cond)!important;text-transform:uppercase;letter-spacing:.03em;color:#fff!important;margin:0 0 4px!important;padding-bottom:8px;border-bottom:1px solid var(--pp-hair)}
+#modal .dlg p,#negm p,#htp p{color:#d9d4ce;font-size:13px;line-height:1.45}
+#modal .mut,#negm .mut{color:var(--pp-mut)!important}
+/* choice tiles (events, plan the week) */
+#modal .evo,#modal .dlg .card{background:rgba(255,255,255,.035)!important;border:1px solid var(--pp-hair)!important;border-left:3px solid rgba(255,255,255,.14)!important;border-radius:4px!important;box-shadow:none!important;transition:border-color .15s,background .15s}
+#modal .evo:hover,#modal .evo:active,#modal .evo.on,#modal .evo.sel{border-color:rgba(255,59,43,.55)!important;border-left-color:var(--pp-red)!important;background:rgba(255,59,43,.08)!important}
+#modal .evo b{font:900 italic 14px var(--cond)!important;letter-spacing:.02em}
+#modal .evo small{color:var(--pp-mut)!important}
+/* buttons */
+#modal button,#negm button,#htp button{border-radius:4px!important;font:800 12px var(--cond)!important;text-transform:uppercase;letter-spacing:.1em;border:1px solid rgba(255,255,255,.14)!important;background:rgba(255,255,255,.05)!important;box-shadow:none!important;color:#eee}
+#modal button.pri,#negm button.pri,#htp button.pri{background:linear-gradient(90deg,var(--pp-red),#ff6a2b)!important;border:0!important;color:#fff!important;box-shadow:0 6px 16px rgba(255,59,43,.28)!important}
+#modal .evo{text-transform:none!important;letter-spacing:0!important;font:inherit!important}
+/* chips */
+#modal .chip{border-radius:3px!important;font:800 10px var(--cond)!important;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.06)!important;border:1px solid var(--pp-hair)!important}
+/* celebration popups keep the centred layout, but sleeker */
+#modal .celeb h2{border-bottom:0!important;font-size:24px!important}
+#modal .celeb .cb{font-size:38px!important}
+/* how-to-play */
+#htp .hpb{text-align:left!important;padding:16px 20px!important}#htp .hpi{font-size:26px!important}#htp h3{color:#fff!important}
+#htp .hpd i{border-radius:1px!important;width:14px!important;height:3px!important}#htp .hpr{justify-content:flex-end!important}
+/* chapter cards: centre panel instead of floating text */
+.sg-card{background:rgba(6,6,8,.82)!important;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.sg-in{background:linear-gradient(180deg,var(--pp-bg2),var(--pp-bg));border:1px solid var(--pp-hair);border-left:3px solid var(--pp-red);border-radius:6px;padding:18px 22px;box-shadow:0 24px 60px rgba(0,0,0,.65);text-align:left!important}
+.sg-in h1{font-size:clamp(26px,5vw,40px)!important;text-align:left;background:none!important;-webkit-text-fill-color:#fff!important;color:#fff!important;margin:2px 0 6px!important}
+.sg-in .sg-k{letter-spacing:.3em}.sg-in p{text-align:left;color:#d9d4ce}
+.sg-in li{border-radius:3px!important;border-left:3px solid rgba(255,255,255,.14)}
+.sg-in button{border-radius:4px!important;letter-spacing:.1em;display:block;margin-left:auto}
+/* toasts: compact dark bar with coloured edge, like the HQ status pill */
+.toast{background:rgba(14,15,19,.96)!important;border:1px solid var(--pp-hair)!important;border-left:3px solid var(--pp-amb)!important;border-radius:4px!important;box-shadow:0 10px 26px rgba(0,0,0,.55)!important;font:700 12.5px var(--ui,system-ui)!important;letter-spacing:.01em;padding:8px 14px!important;color:var(--pp-ink)!important}
+.toast.t-ok{border-left-color:#46d17f!important}.toast.t-bad{border-left-color:var(--pp-red)!important}.toast.t-ach{border-left-color:var(--pp-amb)!important}
+/* tips bar */
+#tutc{border:1px solid var(--pp-hair)!important;border-left:3px solid var(--pp-amb)!important;border-radius:4px!important;background:rgba(14,15,19,.96)!important}
+.sg-in ul{margin:8px 0 12px!important;padding:0!important;max-width:none!important}.sg-in li{max-width:none!important;margin-left:0!important}

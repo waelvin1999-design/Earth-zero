@@ -323,3 +323,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## Next: Fighter Career mode (v5.0)
 - Design in FIGHTER_CAREER_DESIGN.md. Build after closed testing / launch. 4 milestones.
+
+## v4.45
+- css/popups.css: unified sleek pop-up style matching HQ (flat dark panel, 3px red left edge, 4-6px radius, condensed caps). Covers #modal, negotiation, how-to-play, chapter cards, toasts, tips bar.
+- Tips bar hides behind chapter cards; how-to-play waits until chapter intro seen. Poach text bond NaN guard.

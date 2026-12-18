@@ -60,7 +60,7 @@ function lifeWeek() {
 if (typeof STORY !== 'undefined') STORY.poach = {
   icon: '🕵️', title: () => 'Rival gym approach',
   when: () => false, // only queued by lifeWeek
-  text: (f, e) => `${e && e.gym || 'A rival gym'} has been in ${f.last}'s ear, offering ${money((e && e.amt) || 200)}/wk to switch camps. His bond with the gym is low (${Math.round(f.bond)}). Ambition: ${AMBS[f.amb] ? AMBS[f.amb].n : '—'}.`,
+  text: (f, e) => `${e && e.gym || 'A rival gym'} has been in ${f.last}'s ear, offering ${money((e && e.amt) || 200)}/wk to switch camps. His bond with the gym is low (${Math.round(f.bond || 0)}). Ambition: ${AMBS[f.amb] ? AMBS[f.amb].n : '—'}.`,
   choices: (f, e) => [
     { t: `Match it: stipend to ${money((e && e.amt) || 200)}/wk`, d: 'He stays; bond +25, morale +10' },
     { t: 'Sit down and talk him round', d: `Free. Works more often if he's loyal or the gym is serving his ambition` },
