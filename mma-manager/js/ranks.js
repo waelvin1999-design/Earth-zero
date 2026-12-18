@@ -42,10 +42,18 @@ function drkOf(f) {
   return placeAt(f, want);
 }
 function seedOpp(f, op) { // place a booked opponent near your fighter, by skill gap
-  if (!op || (op.drk && op.drkL === f.level && op._dwc === op.wc)) return;
+  if (!op) return;
+  if (op.drk && op.drkL === f.level && op._dwc === op.wc) { const t = ovrAt(f.level, op.drk); if (Math.abs(ovr(op) - t) > 4) fitOvr(op, t + gauss() * 1.5); return; }
   const me = drkOf(f); op.level = f.level; unplace(op);
-  const d = DIV[f.level] || DIV.amateur, own = d.S * Math.exp(-estRp(op) / d.k); // opponent's own standing by skill, pulled toward yours
-  placeAt(op, own * .65 + me * .35 + gauss() * Math.max(4, me * .08));
+  // opponents sit near your rank, and their rating matches their rank (higher rank = better fighter)
+  const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3)), 1, d.S);
+  const r = placeAt(op, want); fitOvr(op, ovrAt(f.level, r) + gauss());
+}
+const RCURVE = { amateur: [66, 34], semipro: [76, 46], pro: [90, 55] };
+function ovrAt(lv, r) { const d = DIV[lv] || DIV.amateur, c = RCURVE[lv] || RCURVE.amateur; return c[0] - (c[0] - c[1]) * Math.log(Math.max(1, r)) / Math.log(d.S); }
+function fitOvr(op, target) { // shift every attribute equally so the opponent's overall matches the target
+  if (!op || !op.a || mineF(op)) return; const dl = target - ovr(op); if (Math.abs(dl) < .5) return;
+  for (const [k] of ATTRS) { op.a[k] = clamp(op.a[k] + dl, 5, 99); if (op.pot) op.pot[k] = Math.max(op.pot[k] || 0, op.a[k]); }
 }
 function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : '#' + x.r; }
 function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }

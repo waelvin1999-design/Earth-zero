@@ -360,3 +360,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.53
 - Plan the week by gym level: amateur-only every 12 wks / 2 options, semi-pro every 9 / 3, pro every 6 / 4.
+
+## v4.54
+- Rank-rating correlation: RCURVE amateur #1 66 -> #420 34, semi #1 76 -> #260 46, pro #1 90 -> #600 55 (log scale). Offer opponents placed near your rank, OVR fitted to their rank (fitOvr shifts all attrs); already-ranked NPCs refit if >4 off.
