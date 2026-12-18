@@ -320,3 +320,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.44
 - Tale of the tape portraits: frame class renamed .pf → .bcpf (profile.css .pf grid was leaking in on phones, zooming/shifting faces).
+
+## Next: Fighter Career mode (v5.0)
+- Design in FIGHTER_CAREER_DESIGN.md. Build after closed testing / launch. 4 milestones.
