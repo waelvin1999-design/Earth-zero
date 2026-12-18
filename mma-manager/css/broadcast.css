@@ -146,3 +146,5 @@
 #corner .dlg.crn{z-index:30}
 .crn-b button{flex:1 1 0;min-width:110px;white-space:nowrap}
 .bcside .pf{position:relative}.bcside .pf .bcpt{position:absolute;left:0;top:0;width:100%!important;height:100%!important}
+
+.bcside .pf{border-radius:12px!important;width:min(112px,22vh);height:min(136px,27vh)}.bcside .pf .bcpt{object-fit:cover}

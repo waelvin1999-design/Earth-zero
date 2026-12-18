@@ -309,3 +309,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.41 — Playtest fixes
 - Ranking bug: opponents were seeded relative to your rank, so a 3-1 amateur stayed ~#420. Now seeded by their own skill (65%) pulled toward you (35%): 5 wins ≈ #420 → #60.
 - Commentary: "is slipped"/"gets blocked" grammar, double punctuation, "Ten seconds... no wait, sixty" line.
+
+## v4.42
+- Accepting a fight now explains why it can't go ahead (injured / booked / suspended / resting) instead of doing nothing.
+- Tale of the tape: rounded-rectangle portraits, redrawn once face images load (fixes blank/half-head circles).
+- How to play: 7-slide walkthrough on new games (after the chapter card), replayable from More → How to play.

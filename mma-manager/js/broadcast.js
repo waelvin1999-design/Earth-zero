@@ -45,6 +45,7 @@
   const portrait = (F, flip) => {
     const c = document.createElement('canvas'); c.width = c.height = 160; c.className = 'bcpt';
     try { if (typeof R3D !== 'undefined' && R3D.ok && R3D.portrait) { const s = R3D.portrait(F); const x = c.getContext('2d'); if (flip) { x.translate(160, 0); x.scale(-1, 1); } x.drawImage(s, 0, 0, 160, 160); } else if (typeof drawBust === 'function') drawBust(c.getContext('2d'), 160, 160, F, { flip }); } catch (e) { }
+    let n = 0; const iv = setInterval(() => { try { if (++n > 25 || !c.isConnected && n > 3) return clearInterval(iv); if (typeof drawBust === 'function' && !(typeof R3D !== 'undefined' && R3D.ok)) drawBust(c.getContext('2d'), 160, 160, F, { flip }); } catch (e) { clearInterval(iv); } }, 200);
     return c;
   };
   const layer = () => { let b = q('#fs #bc'); if (!b && q('#fs')) { q('#fs').insertAdjacentHTML('beforeend', '<div id="bc"></div>'); b = q('#fs #bc'); } return b; };

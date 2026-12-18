@@ -356,6 +356,7 @@ function vMenu() {
   <button class="mtile" data-tquit><b>Save & exit</b><span>Back to the main menu</span></button>
   ${G.iron ? '<button class="mtile" disabled><b>Ironman</b><span>Autosave only, no reloading</span></button>' : `<button class="mtile" data-msave><b>Save now</b><span>Slot ${G.slot || 1} · autosaves weekly</span></button>
   <button class="mtile" data-tquit="load"><b>Load career</b><span>Switch save slot</span></button>`}
+  <button class="mtile" data-htp><b>How to play</b><span>Quick guide to the game</span></button>
   <button class="mtile" data-bkup><b>Backup & transfer</b><span>Export / import save, restore auto-backup</span></button>
   <button class="mtile" data-tquit="set"><b>Settings</b><span>Sound & graphics</span></button>
   <button class="mtile" data-tquit="new"><b>New career</b><span>Pick an empty or used slot</span></button>
@@ -374,7 +375,14 @@ document.addEventListener('click', e => {
   if ('hist' in d) { const f = heroF(); if (f) { selF = f.id; openSheet('fighter'); } else openSheet('scout'); return; }
   if (d.sheet) { if (d.sheet === 'leagues' && sheet !== 'leagues') { const mf = G.fighters.find(f => f.level !== 'youth'); if (mf) { selWc = mf.wc; selPromo = mf.promo ? mf.promo.id : mf.level === 'semipro' ? 'icc' : 'ram'; } } sheet === d.sheet ? closeSheet() : openSheet(d.sheet); return; }
   if (d.open) { selF = d.open; const hi = G.fighters.findIndex(x => x.id === d.open); if (hi >= 0) heroIdx = hi; openSheet('fighter'); return; }
-  if (d.accept) { acceptOffer(d.accept); render(); return; }
+  if (d.accept) {
+    const o = G.offers.find(x => x.id === d.accept), f = o && G.fighters.find(x => x.id === o.fid);
+    if (o && f && !['renew', 'contract', 'spons', 'gymsp', 'surgery'].includes(o.type) && !available(f)) {
+      const n = fname(f), r = f.inj ? `${n} is injured (${f.inj.wk || '?'} wk${f.inj.wk === 1 ? '' : 's'} left) and can't take this fight` : f.fight ? `${n} is already booked for a fight` : f.susp > 0 ? `${n} is suspended for ${f.susp} more week${f.susp === 1 ? '' : 's'}` : `${n} needs rest: ${Math.max(1, 3 - (G.t - f.lastFight))} more week${3 - (G.t - f.lastFight) === 1 ? '' : 's'} before fighting again`;
+      toast('⚠️ ' + r); render(); return;
+    }
+    acceptOffer(d.accept); if (G.offers.some(x => x.id === d.accept)) toast("⚠️ Couldn't accept this offer right now"); render(); return;
+  }
   if (d.decline) { declineOffer(d.decline); render(); return; }
   if (d.trainf) { const f = G.fighters.find(x => x.id === d.trainf); const err = f && trainNow(f); if (err) toast(err); render(); return; }
   if ('trainall' in d) { for (const f of G.fighters) if (!f.inj && f.trained !== G.t) trainNow(f); render(); return; }
