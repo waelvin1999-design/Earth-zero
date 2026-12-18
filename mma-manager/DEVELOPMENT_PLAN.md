@@ -314,3 +314,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Accepting a fight now explains why it can't go ahead (injured / booked / suspended / resting) instead of doing nothing.
 - Tale of the tape: rounded-rectangle portraits, redrawn once face images load (fixes blank/half-head circles).
 - How to play: 7-slide walkthrough on new games (after the chapter card), replayable from More → How to play.
+
+## v4.43
+- Ranking climb: every win moves you up ~12% of your rank (min 3), +4% for finishes, + streak bonus; beating a higher-ranked opponent still takes their spot. Test: #420 → top 15 in ~12 wins.

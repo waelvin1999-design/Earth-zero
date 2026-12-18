@@ -63,7 +63,11 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
         if (!inRoster && !draw && (promoById(fi.pid) || {}).lvl !== 'bk') {
           const me = drkOf(f); if (op) { op.level = op.level || f.level; if (op.drkL !== f.level) seedOpp(f, op); }
           const them = op && op.drk ? drkOf(op) : me;
-          if (win) moveTo(f, them < me ? them : me - 1);
+          if (win) { // every win is a real climb: bigger jumps lower down, finishes and streaks add more
+            const fin = res.method && res.method !== 'Decision', gain = Math.max(3, Math.round(me * (.12 + (fin ? .04 : 0) + Math.min(4, f.streak || 0) * .015)));
+            const qual = them > me ? Math.max(.4, 1 - (them - me) / (me + 40)) : 1; // a much weaker opponent is worth a bit less
+            moveTo(f, Math.min(them < me ? them : me, me - Math.max(2, Math.round(gain * qual))));
+          }
           else { const drop = them < me ? (me - them > 20 ? 1 : 2) : clamp(3 + Math.round((them - me) / 8), 3, 8); if (op && them > me) moveTo(op, Math.max(1, them - drop)); moveTo(f, drkOf(f) + drop); }
         }
         const after = divRank(f);
