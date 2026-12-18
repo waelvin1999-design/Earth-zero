@@ -127,7 +127,7 @@ function bodyWeek(f, trained) {
 
 // ---- Manual training ----
 function trainNow(f) {
-  if (f.trained === G.t) return 'Already trained this week';
+  if (f.trained === G.t) return f.restWk === G.t ? 'Resting this week' : 'Already trained this week';
   if (f.inj) return 'Injured — rehab only';
   const before = { ...f.a };
   trainWeek(f); bodyWeek(f, true); f.trained = G.t;

@@ -65,7 +65,10 @@ function sponsorWeek(F) {
 const FAME = [['Unknown', '#777'], ['Local', '#9fb4c8'], ['Regional', '#4aa3ff'], ['National', '#3fae6b'], ['Star', '#e8c547'], ['Superstar', '#ff6a3c']];
 const FAME_AT = [0, 10, 25, 45, 75, 115];
 function fameScore(f) { const r = typeof allRec === 'function' ? allRec(f) : { w: 0 }; return (f.hype || 0) + Math.sqrt(f.fans || 0) / 3 + r.w * 1.5 + (f.belts || []).length * 12; }
-function fameLv(f) { const s = fameScore(f); let k = 0; FAME_AT.forEach((t, i) => { if (s >= t) k = i; }); return k; }
+function fameLv(f) { const s = fameScore(f); let k = 0; FAME_AT.forEach((t, i) => { if (s >= t) k = i; });
+  // fame is capped by career level: amateurs are at most Regional, semi-pros National; Superstar needs a pro belt or 10+ pro wins
+  const pw = (f.rec && f.rec.pro ? f.rec.pro.w : 0), cap = f.level === 'pro' ? ((f.belts || []).length || pw >= 10 ? 5 : 4) : f.level === 'semipro' ? 3 : 2;
+  return Math.min(k, cap); }
 // public image: -100 (hated) .. +100 (loved)
 const POP = [[-60, '😈', 'Hated', '#d2453a'], [-20, '👎', 'Disliked', '#e8a53a'], [20, '😐', 'Neutral', '#9a9aa5'], [60, '👍', 'Liked', '#7fd18b'], [101, '😇', 'Loved', '#3fae6b']];
 function popOf(f) { const v = f.pop || 0; return POP.find(p => v < p[0]) || POP[4]; }

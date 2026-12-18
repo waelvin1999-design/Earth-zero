@@ -159,15 +159,15 @@
     const nOff = (G.offers || []).length;
     const qa = [
       [`data-trainall`, IC.train, un.length ? 'Train' : 'Trained', `<em class="tp"><i style="width:${fs.length ? Math.round(tr / fs.length * 100) : 0}%"></i></em><sup>${tr}/${fs.length}</sup>`, un.length ? 'hot' : 'done'],
+      [`data-restall`, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>', un.length ? 'Rest' : 'Rested', '', un.length ? 'rest' : 'done'],
       [`data-sheet="offers"`, IC.mail, 'Offers', nOff ? `<sup class="n">${nOff}</sup>` : '', ''],
       [`data-sheet="roster"`, IC.users, 'Squad', '', ''],
       [`data-sheet="scout"`, IC.scout, 'Scout', (G.recruits || []).length ? `<sup>${G.recruits.length}</sup>` : '', ''],
       [`data-sheet="fac"`, IC.gym, 'Gym', '', ''],
-      [`data-mode="gym"`, IC.eye, 'View', '', ''],
-      [`data-sheet="menu"`, IC.menu, 'More', '', ''],
+            [`data-sheet="menu"`, IC.menu, 'More', '', ''],
     ];
     const fcs = (un.length ? un : fs).slice(0, 3), fcH = fcs.length ? `<div class="hq-foc"><span class="hq-fl">🎯 Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${(un.length || fs.length) > 3 ? `<button data-sheet="train">+${(un.length || fs.length) - 3} more ›</button>` : ''}</div>` : '';
-    const qaH = `<div class="hq-qaw">${fcH}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${a === 'data-trainall' && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div></div>`;
+    const qaH = `<div class="hq-qaw">${fcH}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${(a === 'data-trainall' || a === 'data-restall') && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div></div>`;
     // calendar
     const cal = calendar(8);
     const calH = `<div class="hq-cal">${cal.map((c, i) => `<div class="hq-c ${i === 0 ? 'now' : ''} ${c.camp ? 'camp' : ''} ${c.ev.some(e => e.k === 'fight' || e.k === 'title') ? 'fn' : ''}"><span class="cw">${i === 0 ? 'NOW' : 'W' + wkOf(c.t)}</span><span class="ce">${c.ev.slice(0, 2).map(e => `<i class="k-${e.k}" title="${E(e.l)}">${IC[e.k === 'title' ? 'belt' : e.k === 'fight' ? 'glove' : e.k] || ''}</i>`).join('')}</span><span class="cl">${E((c.ev.find(e => e.k === 'fight' || e.k === 'title') || c.ev[0] || {}).l || (c.camp ? 'Camp' : ''))}</span></div>`).join('')}</div>`;

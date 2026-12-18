@@ -385,6 +385,7 @@ document.addEventListener('click', e => {
   }
   if (d.decline) { declineOffer(d.decline); render(); return; }
   if (d.trainf) { const f = G.fighters.find(x => x.id === d.trainf); const err = f && trainNow(f); if (err) toast(err); render(); return; }
+  if ('restall' in d) { let n = 0; for (const f of G.fighters) if (f.trained !== G.t && !f.inj) { restWeek(f); f.fatigue = Math.max(0, f.fatigue - 8); f.morale = clamp(f.morale + 2, 0, 100); f.trained = G.t; f.restWk = G.t; n++; } if (n) toast(`😴 ${n} fighter${n > 1 ? 's' : ''} resting this week: fatigue down`); save(); render(); return; }
   if ('trainall' in d) { for (const f of G.fighters) if (!f.inj && f.trained !== G.t) trainNow(f); render(); return; }
   if (d.lead) { toast(approachLead(d.lead, +d.m)); render(); return; }
   if (d.hscout) { const err = hireScout(d.hscout); if (err) toast(err); render(); return; }

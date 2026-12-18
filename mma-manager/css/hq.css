@@ -209,3 +209,5 @@ body.hqon.home #next .tri{width:38px!important;height:38px!important;border-radi
 .hq-foc .hq-fl{flex:none;font:800 10px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--hq-mut)}
 .hq-foc button{all:unset;box-sizing:border-box;cursor:pointer;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:24px;line-height:22px;padding:0 9px;border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--hq-red);border-radius:3px;background:rgba(14,12,15,.85);font:700 11px var(--cond);letter-spacing:.04em;text-transform:uppercase;color:#ddd}
 .hq-foc button b{color:#fff;font-weight:900;margin-right:3px}.hq-foc button:active{background:rgba(255,59,43,.3)}
+.hq-qa button.rest{background:linear-gradient(90deg,#0891b2,#06b6d4);color:#fff}
+.hq-qa button.rest svg{color:#fff;opacity:1}

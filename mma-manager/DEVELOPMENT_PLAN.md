@@ -350,3 +350,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.50
 - Home: training focus picker moved from hero panel to a bar above the TRAIN button (up to 3 fighters, +N more opens Training).
+
+## v4.51
+- Home bar: View replaced by cyan REST button next to TRAIN (rests all untrained fighters now: rest + extra -8 fatigue, +2 morale; counts as this week's session).
+- Fame capped by level: amateur max Regional, semi-pro max National, pro Star; Superstar needs a pro belt or 10+ pro wins.
