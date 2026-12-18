@@ -317,3 +317,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.43
 - Ranking climb: every win moves you up ~12% of your rank (min 3), +4% for finishes, + streak bonus; beating a higher-ranked opponent still takes their spot. Test: #420 → top 15 in ~12 wins.
+
+## v4.44
+- Tale of the tape portraits: frame class renamed .pf → .bcpf (profile.css .pf grid was leaking in on phones, zooming/shifting faces).

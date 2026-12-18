@@ -225,11 +225,11 @@
     const row = (l, a, b, hi) => `<tr><td class="${hi === 0 ? 'hi' : ''}">${a}</td><th>${l}</th><td class="${hi === 1 ? 'hi' : ''}">${b}</td></tr>`;
     const cm = (a, b) => a > b ? 0 : b > a ? 1 : -1;
     const head = S.title ? `<div class="bctitle">${BELT}<div><small>${E(S.p.n)}</small><b>${E(wcN(A))} ${S.def ? 'Title Defence' : 'Championship'}</b></div>${BELT}</div>` : `<div class="bchead"><small>${E(S.p.n)}</small><b>${E(wcN(A))} bout · ${S.opt.rounds || 3} rounds</b></div>`;
-    const c = card('bctape', `${head}<div class="bcgrid"><div class="bcside a"><div class="pf"></div><div class="nm"><small>${E(A.first)}</small>${E(A.last)}</div><div class="rk">${rankTxt(A, pid)}</div></div>
+    const c = card('bctape', `${head}<div class="bcgrid"><div class="bcside a"><div class="bcpf"></div><div class="nm"><small>${E(A.first)}</small>${E(A.last)}</div><div class="rk">${rankTxt(A, pid)}</div></div>
       <table>${row('Record', rec2(A), rec2(B))}${row('Age', age(A), age(B), cm(age(B), age(A)))}${row('Height', ft(A.h), ft(B.h), cm(A.h, B.h))}${row('Reach', A.reach + '"', B.reach + '"', cm(A.reach, B.reach))}${row('Style', E(PLN[pl[0]] || '—'), E(PLN[pl[1]] || '—'))}${row('Stance', E(A.stance || '—'), E(B.stance || '—'))}${row('Odds', o[0], o[1], o[2] >= .5 ? 0 : 1)}</table>
-      <div class="bcside b"><div class="pf"></div><div class="nm"><small>${E(B.first)}</small>${E(B.last)}</div><div class="rk">${rankTxt(B, pid)}</div></div></div><div class="bcfoot">${NET} · TALE OF THE TAPE<span>Tap to continue ›</span></div>`, 11000, () => { if (!S) return; S.hold = false; if (S.v && !q('#intro')) S.v.banner = { t: 'FIGHT!', life: 1.2 }; });
+      <div class="bcside b"><div class="bcpf"></div><div class="nm"><small>${E(B.first)}</small>${E(B.last)}</div><div class="rk">${rankTxt(B, pid)}</div></div></div><div class="bcfoot">${NET} · TALE OF THE TAPE<span>Tap to continue ›</span></div>`, 11000, () => { if (!S) return; S.hold = false; if (S.v && !q('#intro')) S.v.banner = { t: 'FIGHT!', life: 1.2 }; });
     if (!c) { S.hold = false; return; }
-    q('.bcside.a .pf', c.d).appendChild(portrait(A)); q('.bcside.b .pf', c.d).appendChild(portrait(B, 1));
+    q('.bcside.a .bcpf', c.d).appendChild(portrait(A)); q('.bcside.b .bcpf', c.d).appendChild(portrait(B, 1));
   }
 
   function roundCard(e) {
