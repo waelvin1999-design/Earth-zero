@@ -327,3 +327,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.45
 - css/popups.css: unified sleek pop-up style matching HQ (flat dark panel, 3px red left edge, 4-6px radius, condensed caps). Covers #modal, negotiation, how-to-play, chapter cards, toasts, tips bar.
 - Tips bar hides behind chapter cards; how-to-play waits until chapter intro seen. Poach text bond NaN guard.
+
+## v4.46 (10-year playtest fixes)
+- Press conferences only for title/rival/PPV fights + small random chance, max 1 per 8 weeks (321 → 108 per 10 yrs). Drama odds: pull-out 7%→1.5%/wk, injury scare 6%→2.5%, trash talk 8%→3%, weigh-in 60%→30%.
+- Pro roster: new contracts seed by skill (never top 3) instead of bottom (fixed champion #2→#140 crash). Wins climb max(3+streak+finish, 15% of rank). Title shots: #2 with 1-win streak, #3-5 with 3-win streak.
+- js/prestige.js: 20 weeks at rep 99+ = Prestige level (cash, members, hype; rep resets to 80). Shown as P# next to Rep.
+- 10-yr sim: 0 errors, 666 fights, 21 titles, prestige 10, cash £10k-£82k.
