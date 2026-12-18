@@ -354,3 +354,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.51
 - Home bar: View replaced by cyan REST button next to TRAIN (rests all untrained fighters now: rest + extra -8 fatigue, +2 morale; counts as this week's session).
 - Fame capped by level: amateur max Regional, semi-pro max National, pro Star; Superstar needs a pro belt or 10+ pro wins.
+
+## v4.52
+- Plan the week: skipped when every fighter is injured; options only use fit fighters (sparring, media, night out, sponsor meeting).

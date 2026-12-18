@@ -2,7 +2,7 @@
 // 1) weekly agenda: 2 slots, pick from 4 rotating options with real trade-offs (asked every 3rd advanced week; media day only for semi-pro/pro)
 // 2) "Skip to next event": fast-forwards quiet weeks (auto-training) and stops when something needs you
 (() => {
-  const adult = () => G.fighters.filter(f => f.level !== 'youth'), proF = () => G.fighters.filter(f => f.level === 'pro' || f.level === 'semipro');
+  const fit = () => G.fighters.filter(f => !f.inj), adult = () => fit().filter(f => f.level !== 'youth'), proF = () => fit().filter(f => f.level === 'pro' || f.level === 'semipro');
   const booked = () => G.fighters.filter(f => f.fight && f.fight.wk > G.t);
   const LV = () => { const L = G.fighters.map(f => f.level); return L.includes('pro') ? 1.5 : L.includes('semipro') ? 1 : .6; };
   const pickF = (arr, k) => arr.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0))[0];
@@ -12,7 +12,7 @@
     { k: 'spar', ic: '🥊', n: 'Hard sparring vs rival gym', when: () => adult().length, d: () => LV() < 1 ? 'Half the squad +1 to a skill · 15% someone gets hurt' : LV() > 1 ? 'Everyone +1 to a skill (pros +2) · 20% someone gets hurt' : 'Everyone +1 to a skill · 15% someone gets hurt',
       go() { const ks = ['str', 'grp', 'wre', 'def', 'iq', 'pow']; for (const f of adult()) { if (LV() < 1 && R() < .5) continue; const k = pick(ks); f.a[k] = Math.min((f.pot[k] || 99) + 3, f.a[k] + (f.level === 'pro' ? 2 : 1)); f.fatigue = clamp(f.fatigue + 6, 0, 100); }
         if (R() < (LV() > 1 ? .2 : .15)) { const f = pick(adult()); f.inj = { n: 'Sparring knock', wk: 2 }; return `War in the gym. ${f.last} is out 2 weeks.`; } return 'Hard rounds, everyone sharper.'; } },
-    { k: 'spons', ic: '🤝', n: 'Sponsor meeting', when: () => G.fighters.some(f => typeof sponsorable === 'function' && sponsorable(f)), d: () => `${money(Math.round((150 + G.rep * 120) * LV()))} likely · 20% chance of a big deal`,
+    { k: 'spons', ic: '🤝', n: 'Sponsor meeting', when: () => fit().some(f => typeof sponsorable === 'function' && sponsorable(f)), d: () => `${money(Math.round((150 + G.rep * 120) * LV()))} likely · 20% chance of a big deal`,
       go() { const base = Math.round((150 + G.rep * 120) * LV() * rf(.6, 1.3) / 10) * 10; if (R() < .2) { G.money += base * 3; return `Big deal signed: ${money(base * 3)}!`; } if (R() < .25) return 'They pass. Not this time.'; G.money += base; return `Local sponsor signs on: ${money(base)}.`; } },
     { k: 'rest', ic: '🛌', n: 'Recovery day', when: () => G.fighters.some(f => f.fatigue > 20), d: () => 'All fighters −15 fatigue, +3 morale',
       go() { for (const f of G.fighters) { f.fatigue = clamp(f.fatigue - 15, 0, 100); f.morale = clamp(f.morale + 3, 0, 100); } return 'Ice baths and stretching.'; } },
@@ -23,8 +23,8 @@
     { k: 'commun', ic: '🏘️', n: 'Community event', when: () => G.money > 400, d: () => `−${money(300)} · +0.2 rep, +6 members`, go() { G.money -= 300; G.rep += .2; G.members += 6; return 'The neighbourhood loves you.'; } },
     { k: 'clinic', ic: '🧠', n: 'Coaches\' clinic', when: () => Object.keys(G.coaches || {}).length, d: () => 'Coaches gain experience · −1 morale for fighters (boring day)',
       go() { for (const c of Object.values(G.coaches)) c.xp = (c.xp || 0) + 6; for (const f of G.fighters) f.morale = clamp(f.morale - 1, 0, 100); return 'Your staff learn new drills.'; } },
-    { k: 'party', ic: '🎉', n: 'Team night out', when: () => G.fighters.length > 1, d: () => '+8 morale, +bond · 10% someone ends up in the news',
-      go() { for (const f of G.fighters) { f.morale = clamp(f.morale + 8, 0, 100); f.bond = clamp((f.bond || 50) + 3, 0, 100); } if (R() < .1) { const f = pick(adult()); if (f && STORY.trouble) G.events.push({ type: 'story', key: 'trouble', fid: f.id }); return 'Great night… mostly.'; } return 'Great night. The team is tight.'; } },
+    { k: 'party', ic: '🎉', n: 'Team night out', when: () => fit().length > 1, d: () => '+8 morale, +bond · 10% someone ends up in the news',
+      go() { for (const f of fit()) { f.morale = clamp(f.morale + 8, 0, 100); f.bond = clamp((f.bond || 50) + 3, 0, 100); } if (R() < .1) { const f = pick(adult()); if (f && STORY.trouble) G.events.push({ type: 'story', key: 'trouble', fid: f.id }); return 'Great night… mostly.'; } return 'Great night. The team is tight.'; } },
   ];
 
   function weekOpts() { // stable per week
