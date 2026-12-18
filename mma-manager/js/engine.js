@@ -227,8 +227,10 @@ function trainWeek(f) {
     f.a[k] = Math.min(99, f.a[k] + g * rf(.6, 1.4));
   }
   // fatigue
-  const recov = (12 + facLvl('ice') * 3 + facLvl('sauna') * 2 + diet.rec * .6) * (1 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .02);
-  f.fatigue = clamp(f.fatigue + fo.fat * (1 - .1 * ttT(f, 'recovery')) - recov + ({ hard: 6, light: -6 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
+  // training builds fatigue; ice baths / sauna / S&C coach / recovery trait cut how much each session adds, plus a small weekly bounce-back
+  const cut = Math.min(.55, facLvl('ice') * .10 + facLvl('sauna') * .05 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .03 + .1 * ttT(f, 'recovery'));
+  const recov = 5 + facLvl('ice') + facLvl('sauna') * .5 + diet.rec * .3;
+  f.fatigue = clamp(f.fatigue + fo.fat * (1 - cut) - recov + ({ hard: 7, light: -5 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
   if (has(f, 'injuryProne')) ir *= 1.7; if (has(f, 'durable')) ir *= .55;

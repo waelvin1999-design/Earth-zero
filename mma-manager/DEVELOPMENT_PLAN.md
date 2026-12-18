@@ -343,3 +343,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.48
 - Plan the week: selected tile visible again (popups.css had hidden .ag.on). Agenda toast joins with · instead of <br>.
+
+## v4.49 Fatigue rework
+- Training adds focus fatigue x (1 - cut); cut = ice 10%/lvl + sauna 5%/lvl + equipment 1% + S&C coach 3%/star + recovery trait, max 55%. Weekly bounce-back 5 + ice + sauna*.5 + diet. Hard +7, light -5.
+- 8 weeks balanced: no ice 19->82, ice1 ->63, ice3 ->24. Sparring no ice hits 100 by week 6.
