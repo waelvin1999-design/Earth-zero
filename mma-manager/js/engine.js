@@ -489,7 +489,8 @@ function acceptOffer(oid) {
   } else if (o.type === 'contract') {
     f.promo = { id: p.id, fightsLeft: o.fights, show: o.show, win: o.win };
     removeFromRanks(f.id);
-    const L = G.ranks[p.id][f.wc]; L.push(f.id);
+    const L = G.ranks[p.id][f.wc], me = ovr(f); // seed by skill instead of the bottom; never straight into the top 3
+    let at = L.findIndex((id, k) => k >= 3 && ovr(getF(id) || { a: {} }) < me); if (at < 0) at = L.length; L.splice(at, 0, f.id);
     G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'contract' || x.type === 'fight')));
     log(`✍️ ${fname(f)} signed a ${o.fights}-fight deal with ${p.n} (${money(o.show)} + ${money(o.win)}).`, 'good');
     f.hype += 3;
@@ -570,7 +571,7 @@ function applyResult(f, res) {
     const mi = L.indexOf(f.id), oi = L.indexOf(opp.id);
     if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(oi, 0, f.id); }
     else if (!win && !draw && mi >= 0) { L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + 2), 0, f.id); }
-    else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - (2 + Math.min(4, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0))), 0, f.id); } // streaks and finishes climb faster
+    else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - Math.max(3 + Math.min(4, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0), Math.round(mi * .15))), 0, f.id); } // streaks and finishes climb faster
     if (fi.title && !win && !draw && fi.defense) { const oi2 = L.indexOf(opp.id); if (oi2 > 0) { L.splice(oi2, 1); L.unshift(opp.id); } }
     if (fi.title && win && L[0] !== f.id || fi.title && win && !fi.defense) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
     f.promo.fightsLeft--;
@@ -607,7 +608,7 @@ function applyResult(f, res) {
   if (f.promo) {
     const L = G.ranks[f.promo.id][f.wc];
     const r = L.indexOf(f.id);
-    if (r === 1 || (r === 2 && f.streak >= 2) || (r >= 3 && r <= 4 && f.streak >= 4)) f.titleShot = f.promo.id;
+    if (r === 1 || (r === 2 && f.streak >= 1) || (r >= 3 && r <= 5 && f.streak >= 3)) f.titleShot = f.promo.id;
   }
   save();
 }

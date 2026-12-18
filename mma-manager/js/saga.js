@@ -73,7 +73,7 @@ const sgPick = a => a[Math.floor(Math.random() * a.length)];
 function sgMod(f, k, v) { f.fight.mod = f.fight.mod || {}; f.fight.mod[k] = (f.fight.mod[k] || 0) + v; }
 const SG_DRAMA = {
   pullout: {
-    when: (f, wl) => wl >= 1 && wl <= 3 && f.fight.type === 'fight' && Math.random() < .07,
+    when: (f, wl) => wl >= 1 && wl <= 3 && f.fight.type === 'fight' && Math.random() < .015,
     title: () => 'Opponent pulls out',
     text: (f) => `${sgPick(['Bad news from the promoter', 'The phone rings at 11pm', 'Fight week chaos'])}: ${getF(f.fight.opp)?.last || 'his opponent'} is out — ${sgPick(['a torn hamstring in sparring', 'a failed medical', 'visa problems', 'a staph infection', 'he simply walked away'])}. They have a short-notice replacement ready, ${sgPick(['a heavy-handed late sub', 'an unknown with a crazy record', 'a tough journeyman'])}, and will pay extra.`,
     choices: (f) => [{ t: 'Take the replacement', d: `+30% purse; your scouting is wasted, the new guy is a mystery` }, { t: 'Pull out and rebook', d: 'Fight cancelled, −6 morale; camp costs lost' }],
@@ -86,7 +86,7 @@ const SG_DRAMA = {
     },
   },
   weighin: {
-    when: (f, wl) => wl === 0 && typeof cutInfo === 'function' && cutInfo(f).over > cutInfo(f).allow - 3 && Math.random() < .6,
+    when: (f, wl) => wl === 0 && typeof cutInfo === 'function' && cutInfo(f).over > cutInfo(f).allow - 3 && Math.random() < .3,
     title: () => 'Weigh-in trouble',
     text: (f) => { const c = cutInfo(f); return `Day before the fight. ${f.last} is ${Math.max(.4, (c.over - c.allow + 3) * .9).toFixed(1)} lb heavy at the hotel scales, ${sgPick(['pale and snapping at everyone', 'wrapped in plastic in the sauna', 'barely able to talk'])}. What's the call?`; },
     choices: () => [{ t: 'Push the cut', d: 'Make weight (usually) but drained: −cardio, −chin on the night' }, { t: 'Take the fine', d: '−20% purse to the opponent, but he fights strong (+power)' }, { t: 'Hot bath + sweat suit, carefully', d: 'Coach-dependent: may lose it cleanly' }],
@@ -97,14 +97,14 @@ const SG_DRAMA = {
     },
   },
   scare: {
-    when: (f, wl) => wl >= 1 && wl <= 2 && Math.random() < .06,
+    when: (f, wl) => wl >= 1 && wl <= 2 && Math.random() < .025,
     title: () => 'Injury scare in camp',
     text: (f) => `${f.last} ${sgPick(['rolled an ankle on the last day of hard sparring', 'tweaked his back deadlifting', 'took a knee to the ribs in sparring', 'hurt his hand on the heavy bag'])}. The physio thinks he can go, but he won't be 100%.`,
     choices: () => [{ t: 'Fight through it', d: 'He fights, slightly compromised (−speed / −defence)' }, { t: 'Pull him out', d: 'Fight cancelled; −4 morale, he heals properly' }],
     pick(f, i) { if (i) { f.fight = null; f.morale = Math.max(0, f.morale - 4); return 'Safety first. He\'s furious, but it was the right call.'; } sgMod(f, 'spd', -4); sgMod(f, 'def', -3); return 'Taped up and keeping it quiet. Nobody outside the gym knows.'; },
   },
   trash: {
-    when: (f, wl) => wl >= 1 && wl <= 3 && Math.random() < .08,
+    when: (f, wl) => wl >= 1 && wl <= 3 && Math.random() < .03,
     title: () => 'Trash talk',
     text: (f) => { const o = getF(f.fight.opp); return `${o ? fname(o) : 'His opponent'} on a podcast: "${sgPick([`${f.first}? I've sparred harder people at my cousin's gym.`, `He's a protected prospect. I'm going to expose him.`, `Tell ${f.last} to bring his own stretcher.`, `Nobody's scared of that gym.`])}"`; },
     choices: () => [{ t: 'Fire back on social media', d: '+hype; your fighter gets fired up (+power, −defence)' }, { t: 'Stay calm, stay focused', d: '+fight IQ on the night' }, { t: 'Show the clip in the gym', d: '+morale; the whole team rallies' }],
