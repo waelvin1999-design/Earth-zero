@@ -130,11 +130,14 @@ if (!applyResult._ppv) {
     try {
       const p = fi && promoById(fi.pid);
       if (fi && p && fi.ppv && fi.type !== 'tourney' && !(fi.title && p.tier >= 4)) {
-        const win = res.winner === 0, tot = Math.round(ppvEst(f, fi) * (win ? 1 : .6) * rf(.85, 1.15) / 50) * 50;
+        const win = res.winner === 0, op = getF(fi.opp), grudge = f.rival === fi.opp || (op && op.rival === f.id), fin = res.method && res.method !== 'Decision';
+        // buys swing with both fighters' hype, grudges, titles, how it ends, and luck
+        const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * rf(.6, 1.45);
+        const tot = Math.round(ppvEst(f, fi) * mult / 50) * 50;
         const cut = Math.round(tot * f.contract.cut / 100);
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
         f.morale = clamp(f.morale + 4, 0, 100);
-        log(`📺 PPV: ${fname(f)} headlined ${p.n} — ${money(tot)} in buys, gym takes ${money(cut)} (${f.contract.cut}%).`, 'good');
+        log(`📺 PPV: ${fname(f)} headlined ${p.n} — ${money(tot)} in buys${grudge ? ' (the grudge match sold big)' : fi.title ? ' (title fight boost)' : ''}, gym takes ${money(cut)} (${f.contract.cut}%).`, 'good');
       }
     } catch (e) { console.error(e); }
     return out;

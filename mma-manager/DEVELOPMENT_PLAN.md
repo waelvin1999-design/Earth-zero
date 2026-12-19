@@ -369,3 +369,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.56
 - New fight call "Look for the KO" (ko): +30 aggression, power shots x2.2, crit x3.2, KO chance +0.16; stamina drain +1.15/tick; opponent crit x1.7, KO chance +0.17, accuracy +6%. AI power punchers use it sometimes. 700-fight test: KO 13%->19%, KOd 22%->25-28%, end stamina 58->35.
+
+## v4.57
+- Title fights (non-roster belts) are vs the reigning champion: crownOpp() sets op.champ / G.champs[lvl|wc], places at #1, OVR = top of curve +2. Champion shown as gold C in offer chips and tape (C · CHAMPION). Beating him clears the flag.
+- ranksSeed() runs right after genOffers/titleShots so opponents are seeded before you see them.
+- PPV: offer chip just says PPV (no estimate). Payout = base x win(1/.6) x opp hype x grudge 1.5 x title 1.35 x gym-card 1.2 x finish 1.15 x luck .6-1.45.

@@ -13,6 +13,7 @@ function divRank(f) {
     if (r >= 0) return { r, of: L.length, lbl: `${p.n} ${wn}` };
   }
   const d = DIV[f.level] || DIV.amateur;
+  if (!mineF(f) && f.champ && f.champ === okey(f.level, f.wc) && (G.champs || {})[f.champ] === f.id) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
   if ((f.belts || []).some(b => b.includes(wn) && PROMOS.some(p => p.lvl === f.level && b.startsWith(p.n)))) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
   return { r: drkOf(f), of: d.S, lbl: `${d.n} ${wn}` };
 }
@@ -64,6 +65,7 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
   applyResult = function (f, res) {
     const fi = f.fight ? { ...f.fight } : null, lv = f.level, before = divRank(f);
     const out = _ar.apply(this, arguments);
+    try { if (fi && fi.title && res.winner === 0) { const op0 = getF(fi.opp); if (op0 && op0.champ) { delete (G.champs || {})[op0.champ]; delete op0.champ; } } } catch (e) { }
     try {
       if (fi && fi.type !== 'tourney' && f.level === lv) {
         const win = res.winner === 0, draw = res.winner === -1, op = fi.opp != null ? getF(fi.opp) : null, d = DIV[f.level] || DIV.amateur;
@@ -89,7 +91,20 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
 }
 
 // weekly: decay, reset on level change, promotion prompt
+// title fights are against the reigning champion of that division
+function crownOpp(f, op) {
+  const k = okey(f.level, f.wc); G.champs = G.champs || {};
+  const old = getF(G.champs[k]); if (old && old !== op) delete old.champ;
+  op.level = f.level; op.wc = f.wc; unplace(op); placeAt(op, 1); op.champ = k; G.champs[k] = op.id;
+  fitOvr(op, ovrAt(f.level, 1) + 2 + gauss());
+}
+function ranksSeed() {
+  for (const o of G.offers || []) if (o.opp != null && !o._sd) { const f = G.fighters.find(x => x.id === o.fid), op = getF(o.opp); if (!f || !op || f.level === 'youth') continue; o._sd = 1;
+    if (o.title && !(promoById(o.pid) || {}).roster) crownOpp(f, op); else seedOpp(f, op); }
+}
+['titleShots', 'genOffers'].forEach(n => { const fn = window[n]; if (typeof fn === 'function' && !fn._rs) { window[n] = function () { const r = fn.apply(this, arguments); try { ranksSeed(); } catch (e) { console.error(e); } return r; }; window[n]._rs = 1; } });
 function ranksWeek() {
+  ranksSeed();
   for (const o of G.offers || []) if (o.opp != null && !o._sd) { o._sd = 1; const f = G.fighters.find(x => x.id === o.fid), op = getF(o.opp); if (f && op && f.level !== 'youth') seedOpp(f, op); }
   for (const f of G.fighters) {
     if (f._rl !== f.level) { if (f._rl) f.rp = 0; f._rl = f.level; }
