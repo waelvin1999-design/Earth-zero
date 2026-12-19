@@ -49,7 +49,7 @@
   function founderWeek() {
     if (G.founder == null && G.fighters.length && G.t <= 4) {
       const f = G.fighters[0]; G.founder = f.id;
-      for (const [k] of ATTRS) f.pot[k] = Math.min(92, f.pot[k] + 6);
+      for (const [k] of ATTRS) f.pot[k] = Math.max(f.pot[k], Math.min(92, f.pot[k] + 6));
       f.talent = Math.min(1, (f.talent || .5) + .1);
       if (f.level !== 'youth') { // start level with the amateur field (~40-46 OVR)
         const tgt = 40 + Math.floor(Math.random() * 7), fct = tgt / Math.max(1, ovr(f));

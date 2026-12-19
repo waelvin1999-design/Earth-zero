@@ -198,7 +198,10 @@ function createFighter(o) {
   if (o.nick) f.nick = o.nick;
   const st = STYLES[o.style] || STYLES.allround;
   for (const [k, v] of Object.entries(st[1])) { f.pot[k] = Math.min(99, f.pot[k] + v); f.a[k] = Math.min(99, f.a[k] + v * .6); }
-  capOvr(f, 44); f.created = 1; f.wc = o.wc || f.wc; f.wcLocked = true;
+  capOvr(f, 44);
+  // created fighters: every stat's potential randomised 70-95 (style adds a little), never below current
+  for (const [k] of ATTRS) f.pot[k] = clamp(Math.round(70 + Math.random() * 25 + (st[1][k] || 0) * .5), Math.max(70, Math.ceil(f.a[k])), 99);
+  f.created = 1; f.wc = o.wc || f.wc; f.wcLocked = true;
   return f;
 }
 function showCreator() {

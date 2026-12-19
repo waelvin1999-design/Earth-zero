@@ -363,3 +363,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.54
 - Rank-rating correlation: RCURVE amateur #1 66 -> #420 34, semi #1 76 -> #260 46, pro #1 90 -> #600 55 (log scale). Offer opponents placed near your rank, OVR fitted to their rank (fitOvr shifts all attrs); already-ranked NPCs refit if >4 off.
+
+## v4.55
+- Created fighters: every stat potential random 70-95 (+half style bonus), min 70. Founder pot bonus no longer lowers pots above 92.
