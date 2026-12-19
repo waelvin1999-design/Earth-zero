@@ -48,3 +48,4 @@
 #modal .ag b{font:900 italic 14px var(--cond)!important;text-transform:uppercase;letter-spacing:.02em}
 #modal .ag.on{background:rgba(255,59,43,.16)!important;border-color:rgba(255,59,43,.7)!important;border-left:3px solid var(--pp-red)!important;box-shadow:0 0 0 1px rgba(255,59,43,.5) inset!important}
 #modal .ag{position:relative}
+.chip.ppvc,#sbody .chip.ppvc{background:linear-gradient(135deg,#f5c04a,#e0a82e)!important;color:#111!important;border-color:#f5c04a!important;font-weight:900!important;letter-spacing:.06em}
