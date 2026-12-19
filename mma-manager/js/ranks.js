@@ -43,11 +43,11 @@ function drkOf(f) {
   return placeAt(f, want);
 }
 function seedOpp(f, op) { // place a booked opponent near your fighter, by skill gap
-  if (!op) return;
+  if (!op || op.ex) return;
   if (op.drk && op.drkL === f.level && op._dwc === op.wc) { const t = ovrAt(f.level, op.drk); if (Math.abs(ovr(op) - t) > 4) fitOvr(op, t + gauss() * 1.5); return; }
   const me = drkOf(f); op.level = f.level; unplace(op);
   // opponents sit near your rank, and their rating matches their rank (higher rank = better fighter)
-  const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3)), 1, d.S);
+  const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3) * ((f.streak || 0) >= 2 ? Math.max(.6, 1 - .07 * f.streak) : 1)), 1, d.S); // win streaks draw higher-ranked names
   const r = placeAt(op, want); fitOvr(op, ovrAt(f.level, r) + gauss());
 }
 const RCURVE = { amateur: [66, 34], semipro: [76, 46], pro: [90, 55] };

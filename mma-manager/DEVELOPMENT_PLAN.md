@@ -377,3 +377,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.58
 - PPV offer chip: gold background, black text (.chip.ppvc).
+
+## v4.59 (vc93)
+- js/exfighters.js: released/poached/walked fighters (not retirees) join a rival gym, keep a ladder spot, keep developing, and after 10+ weeks may call out a same-level/weight fighter: grudge offer tagged "Former fighter", rivalry set both ways.
+- Win streaks (2+): purse +10%/win (max +50%, "Streak bonus" tag) and higher-ranked opponents (seedOpp).
