@@ -561,7 +561,7 @@ function watchFight(f, opp, p, m) {
   <div class="r"><div class="nm"><span class="cutb" id="c1"></span>${esc(opp.last.toUpperCase())}</div><div class="bar"><i id="h1" style="width:100%;background:var(--grn);left:auto;right:0"></i></div><div class="bar" style="height:5px"><i id="s1" style="width:100%;background:var(--blu);left:auto;right:0"></i></div></div></div>
   <div class="lower" id="pbp"><div>${esc(p.n)} — ${esc(fname(f))} vs ${esc(fname(opp))}</div></div>
   <div class="fctl"><button class="sm" id="vtog"></button><button class="sm" data-sp="1">1×</button><button class="sm pri" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">Skip ⏭</button></div>
-  <div id="cmt"><div id="cmtl"></div><div id="cst"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
+  <div id="cmt"><div id="cmtl"></div><div id="cst"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["ko","Look for the KO"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
   const cv = $('#fightc'); sizeFight(cv);
   const v = makeFightView(f, opp, ['#b3261e', '#1d4fa3']); v.promo = p.n.toUpperCase(); v.bk = p.lvl === 'bk';
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
@@ -675,7 +675,7 @@ function watchFight(f, opp, p, m) {
   };
   requestAnimationFrame(loop);
   let cdUntil = 0;
-  const CALLTXT = { pressure: 'Walk him down! Pressure!', takedown: 'Change levels — take him down!', body: 'Go to the body!', counter: "Make him miss, make him pay!", survive: 'Tie up, recover, survive!', finish: "He's hurt — FINISH HIM!" };
+  const CALLTXT = { pressure: 'Walk him down! Pressure!', takedown: 'Change levels — take him down!', body: 'Go to the body!', counter: "Make him miss, make him pay!", survive: 'Tie up, recover, survive!', ko: 'Sit down on your shots — look for the KO!', finish: "He's hurt — FINISH HIM!" };
   document.querySelectorAll('[data-call]').forEach(b => b.onclick = e => { e.stopPropagation(); const now = performance.now(); if (now < cdUntil || done || paused || !m.live) return;
     m.call(0, b.dataset.call); cdUntil = now + 9000 / speed; lines.unshift('📣 Corner: "' + CALLTXT[b.dataset.call] + '"'); lines.length = 2; cmtAdd(lines[0], 'rd'); $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
     document.querySelectorAll('[data-call]').forEach(x => x.classList.toggle('on', x === b)); });

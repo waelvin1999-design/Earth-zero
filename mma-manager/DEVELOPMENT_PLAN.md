@@ -366,3 +366,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.55
 - Created fighters: every stat potential random 70-95 (+half style bonus), min 70. Founder pot bonus no longer lowers pots above 92.
+
+## v4.56
+- New fight call "Look for the KO" (ko): +30 aggression, power shots x2.2, crit x3.2, KO chance +0.16; stamina drain +1.15/tick; opponent crit x1.7, KO chance +0.17, accuracy +6%. AI power punchers use it sometimes. 700-fight test: KO 13%->19%, KOd 22%->25-28%, end stamina 58->35.
