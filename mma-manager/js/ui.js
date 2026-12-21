@@ -78,7 +78,7 @@ function hud() {
     const bk = nf.fight.bk ?? nf.fight.wk - 5, tot = clamp(nf.fight.wk - bk, 1, 10), cur = clamp(G.t - bk, 0, tot);
     lab = `<span>Fight camp · ${esc(nf.last)}</span><span>${nf.fight.wk - G.t <= 0 ? 'Fight week!' : 'Week ' + (cur + 1) + ' of ' + tot}</span>`;
     segs = [...Array(tot)].map((_, i) => `<i class="${i < cur ? 'on' : i === cur ? 'cur' : ''}"></i>`).join('') + FIST;
-  } else { lab = `<span>No fight booked</span><span>Week ${((G.t - 1) % 52) + 1}</span>`; segs = '<i></i><i></i><i></i><i></i><i></i>' + FIST.replace('#fff', '#555'); }
+  } else { const wk = ((G.t - 1) % 52) + 1; lab = `<span>No fight booked</span><span>Week ${wk} <small style="opacity:.55">/ 52</small></span>`; segs = `<i class="smooth" style="--p:${Math.round(wk / 52 * 100)}%"></i><svg class="shld" viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#e8b23a" stroke="#7a5510" stroke-width="1"/><path d="M12 7l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#fff6d6"/></svg>`; }
   const opp = nf && getF(nf.fight.opp);
   $('#advbox').innerHTML = `<button id="next" data-next ${G.over ? 'disabled' : ''}><span class="tri">▶</span>Advance week</button>`;
   const gw = esc(G.gymName || 'My Gym').split(' ');

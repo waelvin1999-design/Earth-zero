@@ -413,3 +413,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Press conferences only for main events; routine fights reuse last answer.
 - titleShots() now runs before genOffers() so title shots are not crowded out.
 - Bankruptcy still game over (bailout removed) - planned rewarded-ad rescue.
+
+## v4.67 (vc101)
+- Home matches user mockup more closely: navy/slate theme on home, slanted left panel, smooth season bar with gold shield, compact skip button.
