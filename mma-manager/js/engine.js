@@ -338,7 +338,7 @@ function advanceWeek() {
   F.staff -= G.scouts.reduce((s, x) => s + x.wage, 0);
   G.money -= G.scouts.reduce((s, x) => s + x.wage, 0);
   // bankruptcy
-  if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log('⚠️ You are in the red. After 8 weeks in debt the bank forces a sale.', 'bad'); if (G.debtWeeks >= 8) { if (typeof bailout === 'function' && bailout()) G.debtWeeks = 0; else { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } } }
+  if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log('⚠️ You are in the red. 8 weeks in debt and the bank closes the gym.', 'bad'); if (G.debtWeeks >= 8) { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } }
   else G.debtWeeks = 0;
   // collect fights due
   const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);
