@@ -431,3 +431,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.71 (versionCode 105)
 - Extra gyms (js/branches.js): Finance → "Your gyms". 5 branches at £1m/£3m/£6m/£10m/£15m (Northside 600 cap ×1 fee, City Centre 1200 ×1.5, Riverside 2000 ×2, Downtown 3000 ×2.5, Flagship 4000 ×3). Members ramp toward cap × rep factor; running costs cap×feeMul×3.5/wk. Income/rent added to weekly books.
+
+## v4.72 (versionCode 106)
+- Negotiate a fight: pending offers no longer disable every "Offer fight" button; the exact reason (resting N weeks, injured, booked, suspended, cooldown) is shown. Dialog opens without the entrance animation (user saw a blank blurred screen), compact on short screens, tap outside closes.
