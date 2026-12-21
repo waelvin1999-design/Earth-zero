@@ -332,7 +332,7 @@ function advanceWeek() {
   if (G.rep > 10) G.rep -= .03;
   // offers
   G.offers = G.offers.filter(o => { o.exp--; return o.exp > 0; });
-  genOffers(); titleShots(); depthWeek(F); careerWeek();
+  titleShots(); genOffers(); depthWeek(F); careerWeek();
   if (G.t % 4 === 0) refreshRecruits();
   if (G.t % 8 === 0) refreshCoaches();
   F.staff -= G.scouts.reduce((s, x) => s + x.wage, 0);
