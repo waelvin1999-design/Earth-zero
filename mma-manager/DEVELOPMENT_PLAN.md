@@ -419,3 +419,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.68 (vc102)
 - Navy/slate theme applied game-wide (vars, sheets, modals, cards) in css/home2.css. Fight broadcast keeps its TV style.
+
+## v4.69 (versionCode 103)
+- Negotiate a fight works without an organisation: unsigned amateurs/semi-pros/pro free agents call out fighters within 40 ranks on the open division ladder (champion at top 15); empty ladder slots fill with rank-matched pool fighters.
+- All pro fights are 5 rounds (offers, rival offers, existing bookings).
+- "Meet his demands" now submits the offer (previously only moved sliders — felt like a frozen pop-up).
+- UI watchdog clears empty pop-ups / orphaned fight lock. 4-year real-tap bot (freeze2.js) runs clean.

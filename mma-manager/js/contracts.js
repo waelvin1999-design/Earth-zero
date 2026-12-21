@@ -47,7 +47,7 @@ function negClick(e) {
   const b = e.target.closest('[data-ngx]'); if (e.target.id === 'negm') { NG = null; negDraw(); return; } if (!b || !NG) return;
   e.stopPropagation(); const a = b.dataset.ngx, { f, d } = NG;
   if (a === 'close') { NG = null; negDraw(); return; }
-  if (a === 'match') { NG.s = d.stip; NG.c = d.cut; NG.w = d.wk; negDraw(); return; }
+  if (a === 'match') { NG.s = d.stip; NG.c = d.cut; NG.w = d.wk; if (R() < Math.max(.85, signOdds(f, d, NG.s, NG.c, NG.w))) return negDone(true); }
   if (R() < signOdds(f, d, NG.s, NG.c, NG.w)) return negDone(true);
   NG.pat--; f.morale = clamp(f.morale - 3, 0, 100); f._negF = (f._negF || 0) + 1;
   if (NG.pat <= 0) {

@@ -119,7 +119,7 @@ function gymCardWeek() {
     opp.level = f.level; opp.gymI = gi; opp.temp = true; const nw = ri(1, 6); opp.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } };
     opp.rec[f.level === 'pro' ? 'pro' : f.level === 'semipro' ? 'semi' : 'am'] = { w: nw, l: ri(0, 3), d: 0 }; G.npc[opp.id] = opp;
     const bonus = { amateur: 150, semipro: 600, pro: 2500 }[f.level] * (g === nemesis() ? 2 : 1);
-    G.offers.push({ id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: wk, show: p.show || 0, win: p.win || 0, title: false, defense: false, rounds: 3, exp: 3, card: gi, cardB: bonus });
+    G.offers.push({ id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: wk, show: p.show || 0, win: p.win || 0, title: false, defense: false, rounds: p.lvl === 'pro' ? 5 : 3, exp: 3, card: gi, cardB: bonus });
   }
   log(`⚔️ ${g.n} has challenged ${G.gymName} to a gym-vs-gym card: ${picks.map(f => f.last).join(', ')} vs their fighters in ${wk} weeks. Winner's bonus ${money({ amateur: 150, semipro: 600, pro: 2500 }[picks[0].level])}+ per win — check Offers.`, 'info');
 }

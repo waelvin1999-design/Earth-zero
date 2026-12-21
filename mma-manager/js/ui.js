@@ -183,6 +183,10 @@ function drawPortraits(root) { root.querySelectorAll('canvas[data-fig]').forEach
 function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); drawBust(c, cv.width, cv.height, f); return; const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
 const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="${s * 2}" style="width:${s}px;height:${s}px"></canvas>`;
 // shared helpers for other modules (profile.js etc.) — ui.js consts are block-scoped, so expose them here
+// watchdog: never leave the player stuck behind an empty pop-up or a fight lock with no fight on screen
+{ let bad = 0; setInterval(() => { try { const m = $('#modal'), on = m && m.classList.contains('on');
+  const dead = (on && !m.querySelector('button, [data-evi], .bccard, canvas, input, select, [onclick]')) || (!on && fightOn && !fightQueue.length);
+  bad = dead ? bad + 1 : 0; if (bad >= 3) { bad = 0; console.warn('watchdog: unstuck'); closeModal(); fightQueue = []; fightOn = false; render(); } } catch (e) { } }, 1500); }
 window.UIH = { render: () => render(), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
 
 function statusChips(f) {
@@ -547,7 +551,7 @@ function runQueue() {
   </div></div>`, true);
   const go = watch => {
     if (f.fight.camp && f.fight.camp.cut === 'hard' && !ci.miss && R() < .12) { f.fight.show = Math.round(f.fight.show * .8); f.morale -= 8; log(`⚖️ ${fname(f)} pushed the cut too far and MISSED WEIGHT (−20% purse).`, 'bad'); }
-    const opt = { rounds: f.fight.rounds, plans: [$('#gp').value, autoPlan(opp)], mine: [true, false], title: f.fight.title, bk: p.lvl === 'bk', fire: f.fight.fire || 0 };
+    const opt = { rounds: p.lvl === 'pro' ? 5 : f.fight.rounds, plans: [$('#gp').value, autoPlan(opp)], mine: [true, false], title: f.fight.title, bk: p.lvl === 'bk', fire: f.fight.fire || 0 };
     if (watch) { const m = makeFight(f, opp, opt); m.tick(); watchFight(f, opp, p, m); }
     else finish(f, opp, p, simFight(f, opp, opt));
   };

@@ -479,7 +479,7 @@ function fightOffer(f, p, title) {
   const show = f.promo ? f.promo.show : Math.round((p.show || 0) * hm / 50) * 50;
   const win = f.promo ? f.promo.win : Math.round((p.win || 0) * hm / 50) * 50;
   const mult = title ? 2 : 1;
-  const rounds = title ? 5 : p.lvl === 'amateur' || p.lvl === 'youth' ? 3 : 3;
+  const rounds = title || p.lvl === 'pro' ? 5 : 3;
   G.offers.push({ id: 'o' + G.nextId++, type: p.lvl === 'youth' ? 'tourney' : 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: ri(3, 7), show: show * mult, win: win * mult, title: !!title, defense: !!title && champOf(f), rematch: f.rival === opp.id, rounds, exp: 2 });
   { const o = G.offers[G.offers.length - 1]; if (o && f.rival && o.opp === f.rival) { o.show = Math.round(o.show * 1.25); o.grudge = 1; } }
 }
@@ -502,7 +502,7 @@ function acceptOffer(oid) {
     f.hype += 3;
   } else {
     if (!available(f)) return;
-    f.fight = { opp: o.opp, pid: o.pid, bk: G.t, wk: G.t + o.wkIn, show: o.show, win: o.win, title: o.title, defense: o.defense, rounds: o.rounds, type: o.type, camp: { int: 'normal', media: '' } };
+    f.fight = { opp: o.opp, pid: o.pid, bk: G.t, wk: G.t + o.wkIn, show: o.show, win: o.win, title: o.title, defense: o.defense, rounds: p && p.lvl === 'pro' ? 5 : o.rounds, type: o.type, camp: { int: 'normal', media: '' } };
     G.money -= p.fee; G.weekFin && (G.weekFin.fights = (G.weekFin.fights || 0) - p.fee);
     log(`🥊 ${fname(f)} vs ${fname(getF(o.opp))} booked — ${p.n}, in ${o.wkIn} weeks. (Camp/medicals ${money(p.fee)})`, 'good');
     G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'fight' || x.type === 'tourney')));
