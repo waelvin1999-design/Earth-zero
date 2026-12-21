@@ -118,7 +118,7 @@ const PF = (() => {
       <div class="card pf-biz"><div class="pf-kv">
         ${f.contract.am || (typeof amateurize === 'function' && (amateurize(f), f.contract.am)) ? `<div><span>Contract</span><b>Amateur</b></div><div><span>Wage</span><b>Unpaid</b></div><div><span>PPV/BK cut</span><b>${f.contract.cut}%</b></div>` : `<div><span>Contract</span><b>${f.contract.weeks}w</b></div><div><span>Stipend</span><b>${money(f.contract.stip)}</b></div><div><span>Gym cut</span><b>${f.contract.cut}%</b></div>`}
         <div><span>Hype</span><b>${Math.round(f.hype)}</b></div><div><span>Fans</span><b>${fansTxt(f.fans)}</b></div><div><span>Evo pts</span><b>${f.ep || 0}</b></div></div>
-        <div class="pf-act">${pr.to ? `<button class="gold sm" data-promote="${f.id}">Turn ${pr.to === 'pro' ? 'Pro' : 'Semi-Pro'}</button>` : `<span class="mut" title="${esc(pr.no)}">Next level: ${esc(pr.no)}</span>`}${f.contract.am ? '' : `<button class="sm" data-reneg="${f.id}">Renegotiate</button>`}${typeof dropBtn === 'function' ? dropBtn(f) : ''}<button class="sm" data-release="${f.id}">Release</button></div></div>
+        <div class="pf-act">${pr.to ? `<button class="gold sm" data-promote="${f.id}">Turn ${pr.to === 'pro' ? 'Pro' : 'Semi-Pro'}</button>` : `<span class="mut" title="${esc(pr.no)}">Next level: ${esc(pr.no)}</span>`}${f.contract.am ? '' : `<button class="sm" data-reneg="${f.id}">Renegotiate</button>`}${typeof dropBtn === 'function' ? dropBtn(f) : ''}${typeof agentBtn === 'function' ? agentBtn(f) : ''}<button class="sm" data-release="${f.id}">Release</button></div></div>
     </div>`;
   }
 

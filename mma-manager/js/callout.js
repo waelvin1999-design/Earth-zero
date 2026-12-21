@@ -40,7 +40,7 @@
   function doCO(fid, oid) {
     const f = G.fighters.find(x => String(x.id) === fid), c = coList(f); if (!c) return; const x = c.out.find(y => String(y.id) === oid); if (!x) return;
     f._co = G.t; const up = c.me - x.r; // positive = calling out someone above you
-    const odds = x.champ ? .45 + (f.hype || 0) / 160 : up <= 0 ? .9 : clamp(.8 - up * .012 + (f.hype || 0) / 200, .25, .9);
+    const odds = x.champ ? .45 + (f.hype || 0) / 160 + (window.agOdds ? agOdds(f) : 0) : up <= 0 ? .9 : clamp(.8 - up * .012 + (f.hype || 0) / 200 + (window.agOdds ? agOdds(f) : 0), .25, .97);
     if (Math.random() > odds) { log(`🙅 ${fname(x.o)} turns down a fight with ${fname(f)}.`, 'info'); closeModal(); toast(`${x.o.last} turned it down`); save(); return; }
     const n0 = G.offers.length; fightOffer(f, c.p, x.champ); const o = G.offers[n0]; if (!o) { closeModal(); return; }
     const tmp = G.npc[o.opp]; if (tmp && tmp.temp && o.opp !== x.id) delete G.npc[o.opp];

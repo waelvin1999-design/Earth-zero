@@ -425,3 +425,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - All pro fights are 5 rounds (offers, rival offers, existing bookings).
 - "Meet his demands" now submits the offer (previously only moved sliders — felt like a frozen pop-up).
 - UI watchdog clears empty pop-ups / orphaned fight lock. 4-year real-tap bot (freeze2.js) runs clean.
+
+## v4.70 (versionCode 104)
+- Agents (js/agents.js): hire per fighter from the profile (🤵). 4 tiers (Kole / Voss / Laine / Moreau) with requirements; weekly retainer + % cut of fight money; boosts purses and org contracts, finds extra fight offers, improves Negotiate-a-fight acceptance. Offers show "🤵 Agent deal".
