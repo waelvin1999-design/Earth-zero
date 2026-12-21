@@ -361,7 +361,7 @@ function vMenu() {
   <button class="mtile" data-bkup><b>Backup & transfer</b><span>Export / import save, restore auto-backup</span></button>
   <button class="mtile" data-tquit="set"><b>Settings</b><span>Sound & graphics</span></button>
   <button class="mtile" data-tquit="new"><b>New career</b><span>Pick an empty or used slot</span></button>
-  <button class="mtile" data-tquit="help"><b>How to play</b><span>The basics</span></button></div>
+</div>
   ${G.iron ? '' : `<div class="card" style="margin-top:10px"><h3>Backup code</h3><p class="mut">Copy your career to another phone.</p><button class="sm" data-export>Show save code</button><textarea id="savebox" rows="3" style="margin-top:6px" placeholder="Paste a save code to load it"></textarea><div class="row" style="margin-top:6px"><button class="sm" data-copy>Copy</button><button class="sm" data-import>Load code</button></div></div>`}`;
 }
 
