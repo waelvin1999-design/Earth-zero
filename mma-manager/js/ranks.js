@@ -45,7 +45,9 @@ function drkOf(f) {
 function seedOpp(f, op) { // place a booked opponent near your fighter, by skill gap
   if (!op || op.ex) return;
   if (op.drk && op.drkL === f.level && op._dwc === op.wc) { const t = ovrAt(f.level, op.drk); if (Math.abs(ovr(op) - t) > 4) fitOvr(op, t + gauss() * 1.5); return; }
-  const me = drkOf(f); op.level = f.level; unplace(op);
+  const dr = divRank(f), isCh = !!dr && dr.r === 0; op.level = f.level; unplace(op);
+  if (isCh) { const r = placeAt(op, 1 + Math.floor(Math.random() * 5)); fitOvr(op, ovrAt(f.level, r) + gauss()); return; } // champions only face top-5 contenders
+  const me = (dr && dr.r) || drkOf(f);
   // opponents sit near your rank, and their rating matches their rank (higher rank = better fighter)
   const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3) * ((f.streak || 0) >= 2 ? Math.max(.6, 1 - .07 * f.streak) : 1)), 1, d.S); // win streaks draw higher-ranked names
   const r = placeAt(op, want); fitOvr(op, ovrAt(f.level, r) + gauss());
@@ -100,7 +102,7 @@ function crownOpp(f, op) {
 }
 function ranksSeed() {
   for (const o of G.offers || []) if (o.opp != null && !o._sd) { const f = G.fighters.find(x => x.id === o.fid), op = getF(o.opp); if (!f || !op || f.level === 'youth') continue; o._sd = 1;
-    if (o.title && !(promoById(o.pid) || {}).roster) crownOpp(f, op); else seedOpp(f, op); }
+    if (o.title && !o.defense) crownOpp(f, op); else seedOpp(f, op); }
 }
 ['titleShots', 'genOffers'].forEach(n => { const fn = window[n]; if (typeof fn === 'function' && !fn._rs) { window[n] = function () { const r = fn.apply(this, arguments); try { ranksSeed(); } catch (e) { console.error(e); } return r; }; window[n]._rs = 1; } });
 function ranksWeek() {
@@ -138,4 +140,34 @@ function divTable(lvl, wc) {
   for (const row of rows) { if (row.r > last + 1 && last >= 15) out.push(`<tr><td colspan="2" class="mut">…</td></tr>`); out.push(`<tr class="${row.me ? 'me' : ''}"><td>${row.r === 0 ? '👑' : '#' + row.r}</td><td>${esc(row.n)}${row.me ? ' ★' : ''}</td></tr>`); last = Math.max(last, row.r); }
   if (last < d.S) out.push(`<tr><td colspan="2" class="mut">… ${d.S} ranked fighters in this division</td></tr>`);
   return `<div class="card"><h3>${d.n} ${wcById(wc).name} rankings</h3><table><tr><th>Rank</th><th>Fighter</th></tr>${out.join('')}</table><p class="mut" style="margin-top:6px">Wins climb the ladder (finishes faster). Losses drop you. Ranking resets when a fighter moves up a level.</p></div>`;
+}
+
+// ---- belts belong to one promotion + weight class: champions defend them in every fight there, and lose them on a loss ----
+function beltOf(f, p) { if (!f || !p) return null; const wn = wcById(f.wc).name; return (f.belts || []).find(b => b.startsWith(p.n) && b.includes(wn)) || (p.roster && typeof champOf === 'function' && champOf(f) && f.promo.id === p.id ? `${p.n} ${wn} Champion` : null); }
+if (typeof fightOffer === 'function' && !fightOffer._belt) {
+  const _fo = fightOffer;
+  fightOffer = function (f, p, title) {
+    const n0 = G.offers.length, out = _fo.apply(this, arguments), o = G.offers[n0];
+    if (o && f && p && beltOf(f, p)) { if (!o.title) { o.show *= 2; o.win *= 2; } o.title = true; o.defense = true; o.rounds = 5; if (o.rematch) o.rematch = false; }
+    return out;
+  };
+  fightOffer._belt = 1;
+}
+if (typeof applyResult === 'function' && !applyResult._belt) {
+  const _ar2 = applyResult;
+  applyResult = function (f, res) {
+    const fi = f && f.fight ? { ...f.fight } : null, p = fi ? promoById(fi.pid) : null, held = fi && fi.type !== 'tourney' ? beltOf(f, p) : null, op = fi && fi.opp != null ? getF(fi.opp) : null;
+    if (held && res.winner === 1 && op) op.temp = false; // the new champion stays in the world
+    const out = _ar2.apply(this, arguments);
+    try {
+      if (held && res.winner === 1) {
+        const wn = wcById(f.wc).name; f.belts = (f.belts || []).filter(b => !(b.startsWith(p.n) && b.includes(wn))); f.defs = 0;
+        if (op && !G.fighters.includes(op)) { const k = okey(f.level, f.wc); G.champs = G.champs || {}; const old = getF(G.champs[k]); if (old && old !== op) delete old.champ; op.level = f.level; op.wc = f.wc; G.npc[op.id] = op;
+          if (!p.roster) { unplace(op); placeAt(op, 1); op.champ = k; G.champs[k] = op.id; } }
+        log(`💔 ${fname(f)} loses the ${p.n} ${wn} title${op ? ' to ' + fname(op) : ''}.`, 'bad');
+      }
+    } catch (e) { console.error(e); }
+    return out;
+  };
+  applyResult._belt = 1;
 }

@@ -381,3 +381,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.59 (vc93)
 - js/exfighters.js: released/poached/walked fighters (not retirees) join a rival gym, keep a ladder spot, keep developing, and after 10+ weeks may call out a same-level/weight fighter: grudge offer tagged "Former fighter", rivalry set both ways.
 - Win streaks (2+): purse +10%/win (max +50%, "Streak bonus" tag) and higher-ranked opponents (seedOpp).
+
+## v4.60 (vc94)
+- Titles: champions only face top-5 contenders; every fight in the belt promotion is a 5-round title defense; losing it removes the belt and the winner becomes champion (C); challengers always face the reigning champion (roster promos too).
