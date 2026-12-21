@@ -26,8 +26,8 @@
   }
   window.branchCard = () => { const L = list(), nx = BR[L.length];
     const rows = L.map(b => { const B = BR[b.i], net = b.m * fee(b) - run(b); return `<tr><td><b>${G.gymName ? UIH.esc(G.gymName) + ' ' : ''}${B.loc}</b><br><small class="mut">${b.m}/${B.cap} members · ${money(fee(b))}/wk each</small></td><td style="text-align:right" class="${net < 0 ? 'neg' : 'pos'}">${money(net)}/wk</td></tr>`; }).join('');
-    return `<div class="card"><h3>🏢 Your gyms</h3><table><tr><td><b>Main gym</b><br><small class="mut">${G.members} members</small></td><td></td></tr>${rows}</table>
-      ${nx ? `<p class="mut" style="margin:8px 0 4px">Next: <b>${nx.loc}</b> — up to ${nx.cap} members at ${money(Math.round(G.fee * nx.fm))}/wk each. Running costs ${money(Math.round(nx.cap * nx.fm * 3.5))}/wk. Fills up faster with a strong reputation.</p><button class="gold sm" data-branch="1" ${G.money < nx.cost ? 'disabled' : ''}>Open gym · ${money(nx.cost)}</button>` : '<p class="mut">All 6 gyms open — a true empire.</p>'}</div>`; };
+    return `<div class="card"><h3>🏢 Expand franchise — purchase more gyms</h3><table><tr><td><b>Main gym</b><br><small class="mut">${G.members} members</small></td><td></td></tr>${rows}</table>
+      ${nx ? `<p class="mut" style="margin:8px 0 4px">Next: <b>${nx.loc}</b> — up to ${nx.cap} members at ${money(Math.round(G.fee * nx.fm))}/wk each. Running costs ${money(Math.round(nx.cap * nx.fm * 3.5))}/wk. Fills up faster with a strong reputation.</p>${G.money < nx.cost ? `<span class="chip" style="opacity:.9">🔒 Need ${money(nx.cost)} to buy</span>` : `<button class="gold sm" data-branch="1">Buy gym · ${money(nx.cost)}</button>`}` : '<p class="mut">All 6 gyms open — a true empire.</p>'}</div>`; };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-branch]'); if (!b) return; e.stopPropagation(); e.preventDefault();
     const L = list(), nx = BR[L.length]; if (!nx || G.money < nx.cost) return;
     confirmBox(`Open ${nx.loc} for ${money(nx.cost)}? Running costs ${money(Math.round(nx.cap * nx.fm * 3.5))}/wk start straight away; members build up over the next few months.`, () => {

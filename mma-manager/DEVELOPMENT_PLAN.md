@@ -434,3 +434,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.72 (versionCode 106)
 - Negotiate a fight: pending offers no longer disable every "Offer fight" button; the exact reason (resting N weeks, injured, booked, suspended, cooldown) is shown. Dialog opens without the entrance animation (user saw a blank blurred screen), compact on short screens, tap outside closes.
+
+## v4.73 (versionCode 107)
+- Extra gyms moved to Gym Upgrades as "Expand franchise — purchase more gyms"; locked state shows the price needed.

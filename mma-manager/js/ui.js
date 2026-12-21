@@ -290,7 +290,7 @@ function vFac() {
   return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
     const l = facLvl(fc.id), max = fc.max || 5, c = fc.cost[l + 1];
     return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
-  }).join('')}</div>`;
+  }).join('')}</div>${typeof branchCard === 'function' ? `<div style="margin-top:12px">${branchCard()}</div>` : ''}`;
 }
 function coachPerkTxt(id, n) { return { head: `+${n}% all training`, striking: `+${n}% strike damage`, bjj: `+${n * 3}% submission chance`, wrestling: `+${n * 2}% takedown success`, sc: `+${n * 2}% recovery, +stamina between rounds` }[id] || ''; }
 function vStaff() {
@@ -318,7 +318,7 @@ function vMoney() {
   const mx = Math.max(1, ...G.fin.map(x => Math.abs(x.money)));
   return `<div class="grid"><div class="card"><h3>Last week</h3><table>${rows.map(([n, v]) => `<tr><td>${n}</td><td style="text-align:right" class="${v < 0 ? 'neg' : 'pos'}">${money(v)}</td></tr>`).join('') || '<tr><td class="mut">Advance a week to see your books.</td></tr>'}</table></div>
   <div class="card"><h3>Membership</h3><p>${G.members} members paying <b>${money(G.fee)}/wk</b>. Capacity ${memberCap()}, trending to ${memberTarget()}.</p><div class="row"><button class="sm" data-fee="-2">−£2</button><b>${money(G.fee)}</b><button class="sm" data-fee="2">+£2</button></div><p class="mut">Higher price = more per head, fewer members. Rep, facilities and the Members Lounge grow the base.</p></div>
-  ${typeof branchCard === 'function' ? branchCard() : ''}<div class="card"><h3>Bank</h3>${G.loan ? `<p>Loan: ${money(G.loan.pay)}/wk, ${G.loan.left} weeks left.</p>` : `<p class="mut">Borrow ${money(10000 + Math.round(G.rep) * 300)}, repay 118% over 52 weeks.</p><button data-loan>Take loan</button>`}${G.debtWeeks ? `<p class="chip b">In debt ${G.debtWeeks}/8 weeks!</p>` : ''}</div>
+  <div class="card"><h3>Bank</h3>${G.loan ? `<p>Loan: ${money(G.loan.pay)}/wk, ${G.loan.left} weeks left.</p>` : `<p class="mut">Borrow ${money(10000 + Math.round(G.rep) * 300)}, repay 118% over 52 weeks.</p><button data-loan>Take loan</button>`}${G.debtWeeks ? `<p class="chip b">In debt ${G.debtWeeks}/8 weeks!</p>` : ''}</div>
   <div class="card"><h3>Cash, last year</h3><div style="display:flex;align-items:flex-end;gap:2px;height:90px">${G.fin.slice(-52).map(x => `<i style="flex:1;height:${Math.max(2, Math.abs(x.money) / mx * 100)}%;background:${x.money < 0 ? 'var(--red)' : 'var(--grn)'}"></i>`).join('')}</div></div></div>`;
 }
 function campCard(f) {
