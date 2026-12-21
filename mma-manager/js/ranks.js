@@ -52,7 +52,7 @@ function seedOpp(f, op) { // place a booked opponent near your fighter, by skill
   const me = (dr && dr.r) || drkOf(f);
   // opponents sit near your rank, and their rating matches their rank (higher rank = better fighter)
   const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3) * ((f.streak || 0) >= 2 ? Math.max(.6, 1 - .07 * f.streak) : 1)), 1, d.S); // win streaks draw higher-ranked names
-  const r = placeAt(op, want); fitOvr(op, ovrAt(f.level, r) + gauss());
+  const r = placeAt(op, want); fitOvr(op, ovrAt(f.level, r) + gauss()); recFit(op, f.level, r);
 }
 const RCURVE = { amateur: [66, 34], semipro: [76, 46], pro: [90, 55] };
 function ovrAt(lv, r) { const d = DIV[lv] || DIV.amateur, c = RCURVE[lv] || RCURVE.amateur; return c[0] - (c[0] - c[1]) * Math.log(Math.max(1, r)) / Math.log(d.S); }
@@ -60,8 +60,9 @@ function fitOvr(op, target) { // shift every attribute equally so the opponent's
   if (!op || !op.a || mineF(op)) return; const dl = target - ovr(op); if (Math.abs(dl) < .5) return;
   for (const [k] of ATTRS) { op.a[k] = clamp(op.a[k] + dl, 5, 99); if (op.pot) op.pot[k] = Math.max(op.pot[k] || 0, op.a[k]); }
 }
-function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : '#' + x.r; }
-function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }
+const unrk = x => x && x.r >= (DIV[(x.lbl || '').startsWith('Semi') ? 'semipro' : (x.lbl || '').startsWith('Amateur') ? 'amateur' : 'pro'] || {}).S && x.of > 40;
+function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : unrk(x) ? 'Unranked' : '#' + x.r; }
+function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : unrk(x) ? `Unranked · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }
 
 // ranking points from results
 if (typeof applyResult === 'function' && !applyResult._rk) {
@@ -100,7 +101,15 @@ function crownOpp(f, op) {
   const k = okey(f.level, f.wc); G.champs = G.champs || {};
   const old = getF(G.champs[k]); if (old && old !== op) delete old.champ;
   op.level = f.level; op.wc = f.wc; unplace(op); placeAt(op, 1); op.champ = k; G.champs[k] = op.id;
-  fitOvr(op, ovrAt(f.level, 1) + 2 + gauss());
+  fitOvr(op, ovrAt(f.level, 1) + 2 + gauss()); recFit(op, f.level, 1, 1);
+}
+// a ranked fighter's record matches where he sits: higher = more fights and a better win rate (with some luck)
+function recFit(op, lv, r, champ) {
+  if (!op || !op.rec || (op._rf === lv && !champ) || mineF(op)) return; op._rf = lv;
+  const d = DIV[lv] || DIV.amateur, q = 1 - Math.log(Math.max(1, r)) / Math.log(d.S), b = lv === 'pro' ? 'pro' : lv === 'semipro' ? 'semi' : 'am';
+  const n = Math.max(1, Math.round(q * (lv === 'amateur' ? 14 : lv === 'semipro' ? 11 : 18) + 1 + Math.random() * 4));
+  const wr = clamp(.32 + q * .55 + gauss() * .08 + (champ ? .08 : 0), .2, .97), w = Math.round(n * wr), dr = Math.random() < .12 ? 1 : 0;
+  op.rec[b] = { w, l: Math.max(0, n - w - dr), d: dr };
 }
 function ranksSeed() {
   for (const o of G.offers || []) if (o.opp != null && !o._sd) { const f = G.fighters.find(x => x.id === o.fid), op = getF(o.opp); if (!f || !op || f.level === 'youth') continue; o._sd = 1;

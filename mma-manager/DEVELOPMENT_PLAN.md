@@ -402,3 +402,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.64 (vc98)
 - css/home2.css: home polish to match mockup (card panels, gradient stat bars blue/orange, boxed tab bar, glowing Advance Week, orange trait/fame pills, orange sm buttons). Skip-to-next-event now compact button left of Advance (loop.js).
 - js/pools.js: persistent opponent pools per level/weight (24); offers reuse familiar names; ~12%/yr turnover. NOTE: ui.js is a block — globals inside it (fig, vOffers) are not reassignable; use window.UIH.
+
+## v4.65 (vc99)
+- Rank<->record: recFit() gives placed opponents records matching rank (randomised). Unranked label for bottom of ladder.
+- Polish from 10y playtest: Losing money warning from 26 weeks runway; Gym full decision when members capped; not-ready confirm when promoting below OVR 62 pro / 48 semi; press conf only semi/pro (or amateur title/grudge); weigh-in drama 0.3->0.1; duplicate How to play tile removed.

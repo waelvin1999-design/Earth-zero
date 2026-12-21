@@ -53,7 +53,8 @@
     const add = (pri, sev, ic, head, txt, act, lab) => U.push({ pri, sev, ic, head, txt, act, lab });
     if (G.over) add(100, 'crit', 'warn', 'Gym closed', 'The bank foreclosed on the gym', 'data-sheet="menu"', 'Menu');
     if (G.money < 0) add(95, 'crit', 'cash', 'In the red', `${8 - (G.debtWeeks || 0)} weeks before the bank closes the gym`, 'data-sheet="money"', 'Fix');
-    else if (net < 0 && G.money / -net < 8) add(70, 'warn', 'cash', 'Cash running low', `About ${Math.max(1, Math.floor(G.money / -net))} weeks of runway at ${SM(net)}/wk`, 'data-sheet="money"', 'Review');
+    else if (net < 0 && G.money / -net < 26) add(G.money / -net < 8 ? 70 : 62, 'warn', 'cash', 'Losing money', `About ${Math.max(1, Math.floor(G.money / -net))} weeks of runway at ${SM(net)}/wk`, 'data-sheet="money"', 'Review');
+    try { if (memberTarget() > memberCap() && G.members >= memberCap() - 3) add(57, 'warn', 'warn', 'Gym full', `Members capped at ${memberCap()} — upgrade Gym Size or amenities to grow`, 'data-sheet="fac"', 'Upgrade'); } catch (e) { }
     const offs = G.offers || [];
     for (const o of offs) if (o.type === 'renew') { const f = fs.find(x => x.id === o.fid); if (f) add(88, 'crit', 'doc', `${offTxt(f)} contract`, `Renewal on the table · ${f.contract ? f.contract.weeks : '?'} wks left`, 'data-sheet="offers"', 'Renew'); }
     const fo = offs.filter(o => o.type !== 'renew');

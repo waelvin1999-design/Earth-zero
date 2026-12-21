@@ -86,7 +86,7 @@ const SG_DRAMA = {
     },
   },
   weighin: {
-    when: (f, wl) => wl === 0 && typeof cutInfo === 'function' && cutInfo(f).over > cutInfo(f).allow - 3 && Math.random() < .3,
+    when: (f, wl) => wl === 0 && typeof cutInfo === 'function' && cutInfo(f).over > cutInfo(f).allow - 3 && Math.random() < .1,
     title: () => 'Weigh-in trouble',
     text: (f) => { const c = cutInfo(f); return `Day before the fight. ${f.last} is ${Math.max(.4, (c.over - c.allow + 3) * .9).toFixed(1)} lb heavy at the hotel scales, ${sgPick(['pale and snapping at everyone', 'wrapped in plastic in the sauna', 'barely able to talk'])}. What's the call?`; },
     choices: () => [{ t: 'Push the cut', d: 'Make weight (usually) but drained: −cardio, −chin on the night' }, { t: 'Take the fine', d: '−20% purse to the opponent, but he fights strong (+power)' }, { t: 'Hot bath + sweat suit, carefully', d: 'Coach-dependent: may lose it cleanly' }],

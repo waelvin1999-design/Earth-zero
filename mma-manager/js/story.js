@@ -25,7 +25,7 @@ function storyWeek() {
     if (p === 'laidback') f.morale += (65 - f.morale) * .04;
     if (p === 'volatile') f.morale = clamp(f.morale + rf(-2, 2), 0, 100);
     // press conference the week before a fight
-    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !G.events.some(e => e.key === 'press' && e.fid === f.id)) G.events.unshift({ type: 'story', key: 'press', fid: f.id });
+    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && (f.level !== 'amateur' || f.fight.title || f.rival === f.fight.opp) && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !G.events.some(e => e.key === 'press' && e.fid === f.id)) G.events.unshift({ type: 'story', key: 'press', fid: f.id });
   }
   if (G.events.some(e => e.type === 'story' && e.key !== 'press') || !G.fighters.length || R() > .24) return;
   const pool = [];
