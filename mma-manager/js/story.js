@@ -25,7 +25,8 @@ function storyWeek() {
     if (p === 'laidback') f.morale += (65 - f.morale) * .04;
     if (p === 'volatile') f.morale = clamp(f.morale + rf(-2, 2), 0, 100);
     // press conference the week before a fight
-    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && (f.level !== 'amateur' || f.fight.title || f.rival === f.fight.opp) && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !G.events.some(e => e.key === 'press' && e.fid === f.id)) G.events.unshift({ type: 'story', key: 'press', fid: f.id });
+    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && (f.level !== 'amateur' || f.fight.title || f.rival === f.fight.opp) && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !G.events.some(e => e.key === 'press' && e.fid === f.id)) { const main = f.fight.title || f.rival === f.fight.opp || f.fight.ppv || f.fight.callout || f._pressLast == null;
+      if (main) G.events.unshift({ type: 'story', key: 'press', fid: f.id }); else { const msg = STORY.press.pick(f, f._pressLast); log(`🎤 ${fname(f)} at the press conference: ${msg}`, 'info'); } }
   }
   if (G.events.some(e => e.type === 'story' && e.key !== 'press') || !G.fighters.length || R() > .24) return;
   const pool = [];
@@ -51,7 +52,7 @@ const STORY = {
       { t: 'Skip it', d: `Fine ${money(pressFine(f))}, −3 hype, −1 rep`, skip: 1 },
     ],
     pick(f, i) {
-      const F = f.fight; if (!F) return 'The fight already happened.'; F.press = i + 1; const hm = hypeMul(f), grudge = f.rival === F.opp ? 1.5 : 1;
+      const F = f.fight; if (!F) return 'The fight already happened.'; F.press = i + 1; if (!this.choices(f)[i]?.skip) f._pressLast = Math.min(i, 2); const hm = hypeMul(f), grudge = f.rival === F.opp ? 1.5 : 1;
       if (this.choices(f)[i].skip) { const fn = pressFine(f); G.money -= fn; f.hype = Math.max(0, (f.hype || 0) - 3); G.rep = Math.max(0, G.rep - 1); log(`💸 ${fname(f)} skipped the press conference: ${money(fn)} fine.`, 'bad'); return `No-show. The promotion fines the gym ${money(fn)} and the fans aren't impressed.`; }
       if (i === 0) { f.morale = clamp(f.morale + 5, 0, 100); f.hype += 1 * hm; return `${f.last} keeps it classy. The fans respect it.`; }
       if (i === 1) { f.hype += 3 * hm; return `"I'm levels above him." Confident words from ${f.last}.`; }

@@ -269,7 +269,7 @@ function ageing(f, npc) {
 function weeklyUpkeep() { return FACS.reduce((s, fc) => s + facLvl(fc.id) * fc.up, 0); }
 const SIZE = [null, { n: 'Lock-up unit', spots: 6, roster: 3, rent: 250 }, { n: 'Small unit', spots: 12, roster: 5, rent: 420 }, { n: 'Warehouse', spots: 20, roster: 8, rent: 700 }, { n: 'Training centre', spots: 32, roster: 12, rent: 1100 }, { n: 'Performance institute', spots: 50, roster: 16, rent: 1800 }];
 const gymSize = () => SIZE[facLvl('size') || 1];
-function memberCap() { return Math.round(gymSize().spots * 8 * (1 + facLvl('amen') * .12 + facLvl('cardio') * .04 + facLvl('bags') * .04)); }
+function memberCap() { return Math.round(gymSize().spots * 8 * (1 + facLvl('amen') * .12 + facLvl('cardio') * .04 + facLvl('bags') * .04) * (1 + (G.rep || 0) / 160)); } // a famous gym packs more people in (classes, waiting lists)
 function memberTarget() {
   const facQ = FACS.reduce((s, fc) => s + facLvl(fc.id), 0);
   const priceMul = Math.pow(12 / G.fee, 1.1);
@@ -338,7 +338,7 @@ function advanceWeek() {
   F.staff -= G.scouts.reduce((s, x) => s + x.wage, 0);
   G.money -= G.scouts.reduce((s, x) => s + x.wage, 0);
   // bankruptcy
-  if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log('⚠️ You are in the red. 8 weeks in debt and the bank closes the gym.', 'bad'); if (G.debtWeeks >= 8) { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } }
+  if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log('⚠️ You are in the red. After 8 weeks in debt the bank forces a sale.', 'bad'); if (G.debtWeeks >= 8) { if (typeof bailout === 'function' && bailout()) G.debtWeeks = 0; else { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } } }
   else G.debtWeeks = 0;
   // collect fights due
   const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);

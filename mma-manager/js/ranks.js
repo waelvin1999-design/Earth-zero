@@ -51,7 +51,7 @@ function seedOpp(f, op) { // place a booked opponent near your fighter, by skill
   if (isCh) { const r = placeAt(op, 1 + Math.floor(Math.random() * 10)); fitOvr(op, ovrAt(f.level, r) + gauss()); return; } // champions only face top-10 contenders
   const me = (dr && dr.r) || drkOf(f);
   // opponents sit near your rank, and their rating matches their rank (higher rank = better fighter)
-  const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3) * ((f.streak || 0) >= 2 ? Math.max(.6, 1 - .07 * f.streak) : 1)), 1, d.S); // win streaks draw higher-ranked names
+  const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3) * ((f.streak || 0) >= 2 ? Math.max(.6, 1 - .07 * f.streak) : (f.streak || 0) <= -2 ? Math.min(1.8, 1 - .15 * f.streak) : 1)), 1, d.S); // win streaks draw higher-ranked names
   const r = placeAt(op, want); fitOvr(op, ovrAt(f.level, r) + gauss()); recFit(op, f.level, r);
 }
 const RCURVE = { amateur: [66, 34], semipro: [76, 46], pro: [90, 55] };
