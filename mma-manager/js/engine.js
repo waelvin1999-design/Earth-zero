@@ -344,7 +344,7 @@ function advanceWeek() {
   const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);
   // running bills scale with members/facilities; profit is taxed (keeps cash meaningful)
   F.bills = -Math.round(G.members * 2.2 + facLvlSum() * 15); G.money += F.bills;
-  { const pre = Object.values(F).reduce((s, v) => s + (v || 0), 0); F.tax = pre > 150 ? -Math.round((pre - 150) * .35 + Math.max(0, pre - 1500) * .2) : 0; G.money += F.tax; }
+  { const pre = Object.values(F).reduce((s, v) => s + (v || 0), 0); if (pre < 0) { G.lossC = (G.lossC || 0) - pre; F.tax = 0; } else { const off = Math.min(pre, G.lossC || 0); G.lossC = (G.lossC || 0) - off; const tx = pre - off; F.tax = tx > 150 ? -Math.round((tx - 150) * .25) : 0; } G.money += F.tax; } // 25% tax on profit; losing weeks carry forward and offset later profits
   const net = Object.values(F).reduce((s, v) => s + v, 0);
   G.fin.push({ t: G.t, net, money: G.money }); if (G.fin.length > 104) G.fin.shift();
   G.lastWeek = F;
