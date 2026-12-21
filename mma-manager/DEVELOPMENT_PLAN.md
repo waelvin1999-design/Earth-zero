@@ -406,3 +406,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.65 (vc99)
 - Rank<->record: recFit() gives placed opponents records matching rank (randomised). Unranked label for bottom of ladder.
 - Polish from 10y playtest: Losing money warning from 26 weeks runway; Gym full decision when members capped; not-ready confirm when promoting below OVR 62 pro / 48 semi; press conf only semi/pro (or amateur title/grudge); weigh-in drama 0.3->0.1; duplicate How to play tile removed.
+
+## v4.66 (vc100)
+- Tax: 25% of profit with loss carry-forward (was 35-55% weekly, no offset).
+- js/balance.js: repCap() from titles/pro wins/top-10/awards/prestige; member cap x(1+rep/160); Back-to-semi-pro button for losing pros; pros leaving an org placed on ladder by OVR; losing streak -> easier opponents.
+- Press conferences only for main events; routine fights reuse last answer.
+- titleShots() now runs before genOffers() so title shots are not crowded out.
+- Bankruptcy still game over (bailout removed) - planned rewarded-ad rescue.
