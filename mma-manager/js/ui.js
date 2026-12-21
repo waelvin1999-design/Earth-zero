@@ -243,8 +243,9 @@ function vFighterOld() {
   <div class="card"><h3>Fight history</h3>${f.hist.length ? `<table>${f.hist.slice(0, 25).map(h => `<tr><td><b class="hres ${h.res === 'W' || h.res === 'GOLD' ? 'w' : h.res === 'L' ? 'l' : 'd'}">${h.res}</b></td><td>${esc(h.opp)}</td><td>${esc(h.how)}</td><td class="mut">${esc(h.promo || '')}</td></tr>`).join('')}</table>` : emptyB('offers', 'No fights yet', 'Accept a fight offer to start building a record.')}</div>`;
 }
 function vOffers() {
-  if (!G.offers.length) return emptyB('offers', 'No offers right now', 'Offers arrive weekly for healthy fighters without a booked fight. Gym rep and fighter hype make promoters call more.');
-  return `<div class="grid ogrid">` + G.offers.map(o => {
+  const nb = typeof negBar === 'function' ? negBar() : '';
+  if (!G.offers.length) return nb + emptyB('offers', 'No offers right now', 'Offers arrive weekly for healthy fighters without a booked fight. Gym rep and fighter hype make promoters call more.');
+  return nb + `<div class="grid ogrid">` + G.offers.map(o => {
     const f = G.fighters.find(x => x.id === o.fid); if (!f && o.type !== 'gymsp') return '';
     const p = promoById(o.pid); let body = '';
     if (o.type === 'spons') body = `<h3 style="color:var(--gold)">🤝 ${esc(o.b)} — sponsorship</h3><p>${esc(fname(f))}: <b>${money(o.pay)}/wk</b> for ${o.weeks} weeks + ${money(o.wins)} per win. <span class="mut">${CLAUSE[o.cl]}. Gym takes ${f.contract.cut}%.</span></p>`;

@@ -394,3 +394,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - js/callout.js: Call out button on profile (roster orgs): anyone within 40 ranks; champion if ranked <=15; higher ranks may decline; 4-week cooldown.
 - Events: each kind max once per 40-70 weeks, picked by kind not per fighter; family/leak rarer; js/tales2.js adds 10 new events.
 - Press conference before every fight (not junior tourneys) with Skip option = fine, -3 hype, -1 rep.
+
+## v4.63 (vc97)
+- Call-outs renamed "Negotiate a fight"; button at top of Offers screen -> choose fighter -> roster. Removed from profile.
+- NEXT: home screen redesign to match user mockup (fighter card w/ stat bars, next-fight card, bank chart, decisions, squad, focus dropdowns, tab bar, week timeline).
