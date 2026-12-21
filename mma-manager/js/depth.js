@@ -30,14 +30,14 @@ const GOALS = [
   { id: 'fac5', n: 'Max out a facility', c: () => FACS.some(fc => facLvl(fc.id) >= (fc.max || 5)), cash: 5000, rep: 2 },
   { id: 'r25', n: 'Gym reputation 25', c: () => G.rep >= 25, cash: 6000, rep: 0 },
   { id: 'fans10', n: 'A fighter with 10K fans', c: () => G.fighters.some(f => (f.fans || 0) >= 10000), cash: 5000, rep: 2 },
-  { id: 'ckr', n: 'Cage Kings champion', c: () => G.fighters.some(f => f.belts.some(b => b.startsWith('Cage Kings'))), cash: 10000, rep: 3 },
-  { id: 'tfa', n: 'Sign with the Titan Fighting Alliance', c: () => G.fighters.some(f => f.promo && f.promo.id === 'tfa'), cash: 8000, rep: 3 },
+  { id: 'ckr', get n() { return promoById('ckr').n + ' champion'; }, c: () => G.fighters.some(f => f.belts.some(b => b.startsWith(promoById('ckr').n))), cash: 10000, rep: 3 },
+  { id: 'tfa', get n() { return 'Sign with the ' + promoById('tfa').n; }, c: () => G.fighters.some(f => f.promo && f.promo.id === 'tfa'), cash: 8000, rep: 3 },
   { id: 'bank', n: 'Bank £100,000', c: () => G.money >= 100000, cash: 0, rep: 4 },
   { id: 'r50', n: 'Gym reputation 50', c: () => G.rep >= 50, cash: 20000, rep: 0 },
-  { id: 'afc', n: 'Sign with the Apex Fighting Championship', c: () => G.fighters.some(f => f.promo && f.promo.id === 'afc'), cash: 20000, rep: 5 },
+  { id: 'afc', get n() { return 'Sign with the ' + promoById('afc').n; }, c: () => G.fighters.some(f => f.promo && f.promo.id === 'afc'), cash: 20000, rep: 5 },
   { id: 'def3', n: 'Defend a title 3 times', c: () => G.fighters.some(f => (f.defs || 0) >= 3), cash: 25000, rep: 5 },
   { id: 'fans100', n: 'A fighter with 100K fans', c: () => G.fighters.some(f => (f.fans || 0) >= 100000), cash: 25000, rep: 4 },
-  { id: 'afcc', n: 'APEX WORLD CHAMPION', c: () => G.fighters.some(f => f.belts.some(b => b.startsWith('Apex'))), cash: 100000, rep: 10 },
+  { id: 'afcc', get n() { return promoById('afc').n.toUpperCase() + ' WORLD CHAMPION'; }, c: () => G.fighters.some(f => f.belts.some(b => b.startsWith(promoById('afc').n))), cash: 100000, rep: 10 },
   { id: 'r90', n: 'Legendary gym (rep 90)', c: () => G.rep >= 90, cash: 50000, rep: 0 },
 ];
 const fansTxt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(Math.round(n || 0));

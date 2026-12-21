@@ -1,0 +1,97 @@
+// tour.js — in-depth guided tutorial from the main menu. Runs in a practice gym (never saved), opens every
+// screen in turn and spotlights the part being explained. Your real careers are restored when it ends.
+(function () {
+  const S = (sheet, sel, title, html) => ({ sheet, sel, title, html });
+  const STEPS = [
+    S(null, null, 'Welcome to Iron Will', `This tour walks you through <b>every part of the game</b> in a practice gym. Nothing here is saved, so tap anything you like.<br><br>Use <b>Next</b> and <b>Back</b>, or <b>Exit</b> at any time.`),
+    S(null, '#top .stats, .stats', 'Your gym at a glance', `<b>Week</b>, <b>cash</b>, <b>weekly profit</b>, your fighters' combined <b>record</b>, gym <b>reputation</b> and <b>members</b>.<br><br>Reputation is everything: it brings members, sponsors, better prospects and bigger fights.`),
+    S(null, '.hq-qa', 'Quick actions', `<b>Train</b> all fighters or let them <b>Rest</b>, then jump to <b>Offers</b>, your <b>Squad</b>, <b>Scouting</b>, the <b>Gym</b> and <b>More</b> (every other screen).`),
+    S(null, '.hq-foc', 'Training focus', `Pick what each fighter works on this week: striking, grappling, wrestling, cardio, power and more. Focus beats random training. Fighters improve fastest while young and close to their potential.`),
+    S(null, '.hq-ros', 'Squad: morale and fatigue', `<b>MOR</b> is morale: happy fighters train harder and fight better.<br><b>FAT</b> is fatigue: push too hard and injuries happen. Rest, ice baths and lighter weeks bring it down.`),
+    S(null, '.hq-fin', 'Money', `Weekly income (members, purses, sponsors) against costs (rent, upkeep, staff, fighter stipends). Tap it for the full books.<br><br><b>8 weeks in debt and the bank closes the gym.</b>`),
+    S(null, '#next', 'Advance the week', `When everyone has trained, tap <b>Advance Week</b>. Fights happen on their booked week. ⏩ skips ahead to the next event.<br><br>Some weeks you'll be asked to <b>plan the week</b>: one special focus such as film study, a community event or a team night out.`),
+    S('train', '#sheet', 'Training', `Set each fighter's <b>focus</b> and <b>intensity</b>. Hard weeks give bigger gains but more fatigue and injury risk. Injured fighters can only rehab.<br><br>Coaches multiply every gain, so hire them early.`),
+    S('roster', '#sheet', 'Your fighters', `Every fighter has <b>attributes</b>, an overall rating (<b>OVR</b>) and hidden <b>potential</b> (the ceiling). <b>Traits</b> (bronze, silver, gold) are special strengths.<br><br>Tap a fighter for their profile: record, rankings, contract, belts and history.`),
+    S('roster', '#sheet', 'Careers: amateur → semi-pro → pro', `Fighters start as <b>amateurs</b> (unpaid). Win enough and the <b>Turn Semi-Pro</b> button appears, then <b>Turn Pro</b>. Pros sign with organisations for real money.<br><br>From a profile you can also hire an <b>🤵 Agent</b> (bigger purses, better contracts, more offers), <b>release</b> a fighter, or have a veteran <b>retire to coach</b> at your gym. Released fighters may join rival gyms and come back for grudge matches!`),
+    S('offers', '#sheet', 'Fight offers', `Organisations send offers with a <b>purse</b> (show money + win bonus), an opponent, rounds (pro fights are 5 rounds) and a date.<br><br>Look out for <b>title fights</b>, <b>PPV</b> main events and <b>grudge matches</b>. Offers expire, so decide quickly.`),
+    S('offers', '[data-negf]', 'Negotiate a fight', `Don't wait for offers: <b>call someone out</b>. Challenge anyone within <b>40 ranks</b> of you, or the <b>champion</b> once you're top 15. Higher-ranked fighters may say no. An agent improves your chances.`),
+    S('leagues', '#sheet', 'Rankings and organisations', `Every division has a full ranking ladder. Wins move you up, losses move you down, and beating higher-ranked fighters moves you up faster.<br><br>Pro organisations have their own rosters and <b>champions</b>. Each new career has its own organisation names. Win the belt, then <b>defend it</b>; lose a defence and the belt goes with it.`),
+    S('scout', '#sheet', 'Scouting', `Hire <b>scouts</b> to find prospects. Reports show estimated ratings and potential, and better scouts are more accurate.<br><br>Young prospects (even under 16) can be developed in your youth team until they're old enough to fight.`),
+    S('staff', '#sheet', 'Coaching staff', `Coaches boost training: <b>Head Coach</b> (everything), <b>Striking</b>, <b>BJJ</b>, <b>Wrestling</b> and <b>S&C</b>. Higher stars cost more but improve fighters much faster. Coaches gain experience over time.`),
+    S('fac', '#sheet', 'Gym upgrades', `Build and upgrade facilities: training areas, recovery, a members' lounge and more. Better facilities mean faster training and <b>more members</b>.<br><br>Scroll down for <b>Expand franchise</b>: buy up to 5 more gyms (£1m to £15m) for huge extra membership income.`),
+    S('money', '#sheet', 'Finances', `Your full books. Set the <b>membership fee</b>: higher prices bring fewer members. Take a <b>bank loan</b> if you need it, but repayments are 118% over a year.<br><br>Tax is taken on profit, and losses carry forward.`),
+    S('news', '#sheet', 'Gym feed', `Everything that happens is logged here: results, signings, injuries, rivalries and story events.<br><br>Story events and <b>press conferences</b> pop up with choices. Hyping a fight brings money and fans but adds pressure; skipping the press means a fine.`),
+    S('goals', '#sheet', 'Career goals', `Chapters with objectives guide your rise from a lock-up to a dynasty. Complete each chapter for cash and reputation.`),
+    S('legacy', '#sheet', 'Legacy', `Yearly <b>awards</b>, your gym's <b>tier</b>, the <b>Hall of Fame</b>, and rival gyms competing with you for talent and titles.`),
+    S('trophies', '#sheet', 'Trophies and challenges', `Achievements with rewards: win belts, defend titles, build fanbases and grow your reputation.`),
+    S(null, null, 'Fight night', `When a fight arrives you'll see the <b>tale of the tape</b>, then pick a <b>game plan</b>. During the fight, use the <b>corner calls</b> (pressure, takedown, body work, counter, survive, look for the KO) and watch the stamina bars.<br><br>Use 1×/2×/4× speed, or <b>Skip</b> to the result.`),
+    S(null, null, 'You\'re ready', `That's everything. Start a <b>New Career</b>: pick your first fighter, train every week, take smart fights and build an empire.<br><br>You can replay this tour from the main menu any time.`),
+  ];
+  let T = null;
+  function el() {
+    let o = document.getElementById('tourv'); if (o) return o;
+    o = document.createElement('div'); o.id = 'tourv';
+    o.innerHTML = `<style>
+#tourv{position:fixed;inset:0;z-index:99990}
+#tourv .blk{position:absolute;inset:0}
+#tourv .spot{position:fixed;border:2px solid #ff7a2f;border-radius:12px;box-shadow:0 0 0 9999px rgba(4,6,10,.72),0 0 24px rgba(255,122,47,.6);transition:all .35s cubic-bezier(.2,.9,.3,1);pointer-events:none}
+#tourv .spot.none{border-color:transparent;box-shadow:0 0 0 9999px rgba(4,6,10,.78);left:50%!important;top:50%!important;width:0!important;height:0!important}
+#tourv .card{position:fixed;width:min(420px,88vw);max-height:78vh;overflow:auto;background:linear-gradient(180deg,#1a2233,#121826);border:1px solid rgba(255,255,255,.14);border-left:4px solid #ff7a2f;border-radius:14px;padding:14px 16px 12px;color:#e9e6df;box-shadow:0 20px 50px rgba(0,0,0,.6);transition:left .35s,top .35s}
+#tourv .card small{color:#ff9a3c;font:800 11px var(--cond,sans-serif);letter-spacing:.16em;text-transform:uppercase}
+#tourv .card h3{margin:2px 0 6px;font:900 italic 21px var(--cond,sans-serif);text-transform:uppercase}
+#tourv .card p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:#c9c4ba}
+#tourv .card b{color:#fff}
+#tourv .bar{height:3px;background:rgba(255,255,255,.1);border-radius:3px;margin-bottom:10px}#tourv .bar i{display:block;height:100%;background:#ff7a2f;border-radius:3px}
+#tourv .row{display:flex;gap:8px;align-items:center}#tourv .row .sp{flex:1}
+#tourv button{border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#eee;font:800 13px var(--cond,sans-serif);text-transform:uppercase;letter-spacing:.06em;padding:8px 14px}
+#tourv button.go{background:linear-gradient(135deg,#ff6a1a,#ff3d2e);border:0;color:#fff}
+</style><div class="blk"></div><div class="spot none"></div><div class="card"></div>`;
+    document.body.appendChild(o); return o;
+  }
+  const vis = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  function show(i) {
+    if (!T) return; T.i = i = Math.max(0, Math.min(STEPS.length - 1, i)); const s = STEPS[i], o = el();
+    try { if (s.sheet) openSheet(s.sheet); else if (typeof closeSheet === 'function') closeSheet(); } catch (e) { }
+    if (typeof closeModal === 'function' && document.querySelector('#modal.on')) closeModal();
+    document.querySelectorAll('.sg-card').forEach(x => x.remove()); const h = document.getElementById('htp'); h && h.classList.remove('on');
+    const card = o.querySelector('.card'), spot = o.querySelector('.spot');
+    card.innerHTML = `<div class="bar"><i style="width:${Math.round((i + 1) / STEPS.length * 100)}%"></i></div><small>Tutorial · ${i + 1} / ${STEPS.length}</small><h3>${s.title}</h3><p>${s.html}</p><div class="row"><button data-tx="1">Exit</button><span class="sp"></span>${i ? '<button data-tb="1">‹ Back</button>' : ''}<button class="go" data-tn="1">${i === STEPS.length - 1 ? 'Finish' : 'Next ›'}</button></div>`;
+    setTimeout(() => { // wait for the screen to render, then place the spotlight + card
+      if (!T || T.i !== i) return;
+      const t = s.sel && [...document.querySelectorAll(s.sel)].find(vis), vw = innerWidth, vh = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+      if (t) { if (s.sel !== '#sheet') t.scrollIntoView({ block: 'nearest' }); const r = t.getBoundingClientRect(), pad = 6;
+        spot.classList.remove('none'); Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+        let x, y; if (s.sel === '#sheet') { x = Math.max(10, r.left - cw - 14); if (x < 10 || r.left < cw + 24) x = vw - cw - 14; y = (vh - ch) / 2; }
+        else { x = Math.min(vw - cw - 10, Math.max(10, r.left + r.width / 2 - cw / 2)); y = r.bottom + 14 + ch < vh ? r.bottom + 14 : r.top - ch - 14; if (y < 8) { y = (vh - ch) / 2; x = r.right + 14 + cw < vw ? r.right + 14 : Math.max(10, r.left - cw - 14); } }
+        if (s.sel === '#sheet') { spot.style.boxShadow = '0 0 0 9999px rgba(4,6,10,.35),0 0 24px rgba(255,122,47,.5)'; } else spot.style.boxShadow = '';
+        card.style.left = x + 'px'; card.style.top = Math.max(8, Math.min(vh - ch - 8, y)) + 'px'; }
+      else { spot.classList.add('none'); spot.style.boxShadow = ''; card.style.left = (vw - cw) / 2 + 'px'; card.style.top = (vh - ch) / 2 + 'px'; }
+    }, 260);
+  }
+  function start() {
+    if (T) return;
+    T = { i: 0, stash: G, ns: NOSAVE };
+    NOSAVE = true; G = { nextId: 1, t: 1, fac: {}, coaches: {} }; newGame('Practice Gym'); G.slot = 99; G.gymName = 'Practice Gym';
+    try { if (G.picks && G.picks.length) choosePick(G.picks.slice().sort((a, b) => ovr(b) - ovr(a))[0].id); } catch (e) { }
+    G.money = Math.max(G.money, 25000); G.tut = 99; G.htp = 1; if (G.saga) G.saga.seen = 99; else G.saga = { ch: 0, done: [], seen: 99 };
+    try { hideTitle(); } catch (e) { }
+    setTimeout(() => show(0), 400);
+  }
+  function end() {
+    if (!T) return; const o = document.getElementById('tourv'); o && o.remove();
+    try { closeSheet(); } catch (e) { } try { closeModal(); } catch (e) { }
+    G = T.stash; NOSAVE = T.ns; T = null; try { if (typeof orgNamesApply === 'function') orgNamesApply(); } catch (e) { }
+    localStorage.setItem('ivTourDone', '1');
+    try { showTitle(); } catch (e) { }
+  }
+  document.addEventListener('click', e => {
+    const tm = e.target.closest && e.target.closest('[data-tm="tour"]'); if (tm) { e.stopPropagation(); e.preventDefault(); start(); return; }
+    if (!T) return; const o = document.getElementById('tourv'); if (!o || !o.contains(e.target)) return;
+    e.stopPropagation(); e.preventDefault();
+    if (e.target.closest('[data-tx]')) return end();
+    if (e.target.closest('[data-tb]')) return show(T.i - 1);
+    if (e.target.closest('[data-tn]')) return T.i >= STEPS.length - 1 ? end() : show(T.i + 1);
+  }, true);
+  addEventListener('resize', () => T && show(T.i));
+  window.TOUR = { start, end, STEPS };
+})();

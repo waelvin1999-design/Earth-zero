@@ -440,3 +440,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.74 (versionCode 108)
 - Buy gym button always bright orange (shows how much more cash is needed; tap explains). Negotiate a fight never greyed out; explains if nobody can negotiate. Roster fighters missing from org list fall back to division ladder.
+
+## v4.75 (versionCode 109)
+- Per-save organisation names (js/orgnames.js): rolled on New Career, stored in G.pnames; old saves keep originals; goals use dynamic names.
+- Main-menu Tutorial (js/tour.js): 23-step guided tour in a never-saved practice gym, spotlights every screen; restores your career on exit.
