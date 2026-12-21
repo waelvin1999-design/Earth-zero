@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iron Will: MMA Gym Tycoon</title>
-<meta name="claude:search" content="MMA Manager is a landscape fight-gym management game styled like a fighting game career hub. Run a gym, scout randomly generated prospects with natural abilities, train them from youth to amateur, semi-pro and pro, upgrade equipment, and watch animated fights in the cage. Similar to UFC career mode and Football Manager.">
 <meta name="theme-color" content="#0b0a0c">
 <style>
 :root{--ink:#f4f1ea;--mut:#a7a19a;--red:#d2453a;--gold:#f0b429;--grn:#4cc27a;--blu:#4aa3ff;--line:rgba(255,255,255,.14);--tile:rgba(22,20,24,.78);--cond:'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif}
@@ -583,7 +582,7 @@ body.sheet #snav{display:grid!important}
 <div id="title"><canvas id="titlec"></canvas><div class="tshade"></div>
   <div class="tlogo"><div class="tl1">IRON WILL</div><div class="tl2">MMA GYM TYCOON</div><div class="tl3">BUILD THE GYM · MAKE THE CHAMPION</div></div>
   <nav id="tmenu"></nav><section id="tpanel"></section>
-  <div class="tver">v4.76</div></div>
+  <div class="tver">v4.77</div></div>
 <div id="rot">Turn your phone sideways to play</div>
 <script>window.NO3D = true;</script>
 <script src="js/vendor/three.min.js"></script>
@@ -602,20 +601,8 @@ body.sheet #snav{display:grid!important}
 <script src="js/render.js"></script>
 <script src="js/faces_meta.js"></script>
 <script src="js/bust.js"></script>
-<script src="js/vendor/human.js"></script>
-<script src="js/vendor/hero_n.js"></script>
-<script src="js/vendor/skin_d.js"></script>
-<script src="js/vendor/gear.js"></script>
-<script src="js/vendor/meshopt_decoder.js"></script>
-<script src="js/assets.js"></script>
-<script src="js/hk.js"></script>
-<script src="js/vendor/rbf_data.js"></script>
-<script src="js/rbf.js"></script>
-<script src="js/hk2.js"></script>
-<script src="js/phys.js"></script>
-<script src="js/ik.js"></script>
 <script src="js/fx.js"></script>
-<script src="js/gym3d.js"></script><script src="js/menu3d.js"></script><script src="js/r3d.js"></script>
+<script>window.HK = { ready: false, onReady() {}, env() { return null; }, syncAll() {}, attach() {}, crowd() { return null; }, crowdUpdate() {} };</script><script src="js/r3d.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/rivals.js"></script>
 <script src="js/pacing.js"></script>

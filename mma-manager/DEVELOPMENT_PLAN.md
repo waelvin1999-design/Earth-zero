@@ -21,7 +21,7 @@ Script order (index.html): three.min → data → engine → fight → depth →
 - Build: `cd android && ANDROID_HOME=/opt/android-sdk gradle assembleRelease --no-daemon -q`; copy app-release.apk → mma-manager/MMA-Manager.apk. Version in android/app/build.gradle + index.html `.tver`.
 - Preserve save compatibility (add fields with defaults; never rename existing G fields).
 - No real fighters/brands/logos. Never execute MPFB plugin code (CC0 data files only).
-- Branch `claude/optimistic-heisenberg-l06mqx`.
+- Work on the project working branch (see `git branch`).
 
 ## Test harness (Playwright, swiftshader; scripts in session scratchpad — recreate if lost)
 t39 load-errors · t21/t36 screen sheets · t25/t34 fight renders · t31 new career/creator · t33 80-week monkey · t38 walkouts · node vm sims: sim.js, fd.js/fd2.js (fight distributions), big.js (60-fighter stress).
@@ -448,3 +448,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.76 (versionCode 110)
 - Full playtest pass. Fixes: weekly wrap no longer blocks on quiet weeks (taps pass through, 3.5s) + Settings toggle; "No fight booked" no longer truncated; roster losses drop further on losing streaks/stoppages, tier-3 orgs cut after 4 straight losses; fighters with no bouts at their level show Unranked.
 - Findings: economy squeeze yrs 3-5 (staff + pro stipends vs member cap), bankruptcy wipes career; progression depends on scouting high-potential prospects (not signposted).
+
+## v4.77 (versionCode 111)
+- Removed all 3D fighter figures and their pipeline (character models, body data, gear, physics, IK, gym/menu figure builders, hero textures, art sources). 3D title octagon kept (empty ring). HK replaced by a no-op stub. copyGame is now a Sync so deleted files leave the APK. Load ~2x faster, memory 72MB -> 11MB.

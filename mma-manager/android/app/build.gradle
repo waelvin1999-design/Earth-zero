@@ -7,8 +7,8 @@ android {
         applicationId "com.oelvo.ironwill"
         minSdk 24
         targetSdk 36
-        versionCode 110
-        versionName "4.76"
+        versionCode 111
+        versionName "4.77"
     }
     // upload key lives OUTSIDE git: android/keystore.properties + the .jks it points to (both gitignored)
     def kp = new Properties(); def kf = rootProject.file('keystore.properties'); if (kf.exists()) kf.withInputStream { kp.load(it) }
@@ -21,7 +21,7 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 // copy the HTML5 game into the APK's assets
-tasks.register('copyGame', Copy) {
+tasks.register('copyGame', Sync) {
     from("$rootDir/..") { include 'index.html', 'js/**', 'css/**', 'img/**' }
     into "$projectDir/src/main/assets/www"
 }
