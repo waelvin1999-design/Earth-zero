@@ -45,6 +45,7 @@ function drkOf(f) {
 }
 function seedOpp(f, op) { // place a booked opponent near your fighter, by skill gap
   if (!op || op.ex) return;
+  if (op.pool && op.drk && op.drkL === f.level) return; // circuit regulars keep their own rank and rating
   if (op.drk && op.drkL === f.level && op._dwc === op.wc) { const t = ovrAt(f.level, op.drk); if (Math.abs(ovr(op) - t) > 4) fitOvr(op, t + gauss() * 1.5); return; }
   const dr = divRank(f), isCh = !!dr && dr.r === 0; op.level = f.level; unplace(op);
   if (isCh) { const r = placeAt(op, 1 + Math.floor(Math.random() * 10)); fitOvr(op, ovrAt(f.level, r) + gauss()); return; } // champions only face top-10 contenders

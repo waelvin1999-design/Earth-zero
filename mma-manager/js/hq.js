@@ -174,7 +174,7 @@
     const html = `<div class="hq-head"><span class="hq-tier">${E(tierName(G))}</span><span class="hq-date">Week ${wkOf(G.t)} · Year ${yrOf(G.t)}</span>${typeof sagaChip === 'function' ? sagaChip() : ''}</div>${fightH}${finH}${urgH}${rosH}${qaH}${calH}`;
     if (html === lastSig && el.isConnected) { fitLists(el); return; }
     const fresh = !el.firstChild;
-    lastSig = html; el.innerHTML = html;
+    lastSig = html; el.innerHTML = html; if (typeof drawPortraits === 'function') try { drawPortraits(el); } catch (e) { }
     if (fresh) intro();
     fitLists(el);
   }

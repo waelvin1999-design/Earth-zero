@@ -398,3 +398,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.63 (vc97)
 - Call-outs renamed "Negotiate a fight"; button at top of Offers screen -> choose fighter -> roster. Removed from profile.
 - NEXT: home screen redesign to match user mockup (fighter card w/ stat bars, next-fight card, bank chart, decisions, squad, focus dropdowns, tab bar, week timeline).
+
+## v4.64 (vc98)
+- css/home2.css: home polish to match mockup (card panels, gradient stat bars blue/orange, boxed tab bar, glowing Advance Week, orange trait/fame pills, orange sm buttons). Skip-to-next-event now compact button left of Advance (loop.js).
+- js/pools.js: persistent opponent pools per level/weight (24); offers reuse familiar names; ~12%/yr turnover. NOTE: ui.js is a block — globals inside it (fig, vOffers) are not reassignable; use window.UIH.

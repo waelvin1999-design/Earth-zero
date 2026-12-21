@@ -113,7 +113,7 @@ function hud() {
           ${cb('Morale', f.morale, f.morale < 40 ? '#d2453a' : '#3fae6b')}${cb('Fatigue', f.fatigue, f.fatigue > 60 ? '#d2453a' : '#e8a53a')}${f.inj ? `<div class="hinj">🩹 Injured${f.inj.wk ? ' · ' + f.inj.wk + 'w' : ''}</div>` : ''}</div>
           <div class="hs">${op ? `<div class="hvs">${fig(op, 26)}<span>vs <b>${esc(op.last)}</b> ${rec(op.level === 'pro' ? op.rec.pro : allRec(op))}${wk != null && wk >= 0 ? ` · ${wk ? wk + 'w' : 'this week'}` : ''}</span></div>` : ''}
           <div class="hr">${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} <span>· ${age(f)}y</span></div>
-          ${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0), d = Math.round((f.a[k] || 0) - (base[k] || 0)); return `<div class="ha"><span>${n}</span><i><u style="width:${Math.min(100, v)}%;${v >= 75 ? 'background:linear-gradient(90deg,#3fae6b,#7be08f)' : v < 40 ? 'background:#7a3b34' : ''}"></u></i><b>${v}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' + d : d < 0 ? '▼' + -d : ''}</em></div>`; }).join('')}</div></div>`;
+          ${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0), d = Math.round((f.a[k] || 0) - (base[k] || 0)); return `<div class="ha"><span>${n}</span><i><u style="width:${Math.min(100, v)}%;${v >= 70 ? 'background:linear-gradient(90deg,#1f7bff,#5cd3ff)' : v < 40 ? 'background:linear-gradient(90deg,#b2321f,#ff5a3c)' : ''}"></u></i><b>${v}</b><em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' + d : d < 0 ? '▼' + -d : ''}</em></div>`; }).join('')}</div></div>`;
         drawPortraits(hc); fitHC();
       }
       hc.onclick = e => { if (e && e.target.closest('button')) return; if (hc._sw) { hc._sw = 0; return; } if (!sheet && f) { selF = f.id; openSheet('fighter'); } };
