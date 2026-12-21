@@ -384,3 +384,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.60 (vc94)
 - Titles: champions only face top-5 contenders; every fight in the belt promotion is a 5-round title defense; losing it removes the belt and the winner becomes champion (C); challengers always face the reigning champion (roster promos too).
+
+## v4.61 (vc95)
+- Roster pro orgs: opponents show their organisation rank (not the general pro ladder); the roster champion shows C. Verified belt win/defend/lose in all 5 roster orgs.

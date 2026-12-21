@@ -12,6 +12,7 @@ function divRank(f) {
     const r = L ? L.indexOf(f.id) : -1;
     if (r >= 0) return { r, of: L.length, lbl: `${p.n} ${wn}` };
   }
+  if (f.level === 'pro' && !mineF(f)) for (const p of PROMOS) if (p.roster) { const L = G.ranks[p.id] && G.ranks[p.id][f.wc], r = L ? L.indexOf(f.id) : -1; if (r >= 0) return { r, of: L.length, lbl: `${p.n} ${wn}` }; } // roster fighters use their organisation's own ranking
   const d = DIV[f.level] || DIV.amateur;
   if (!mineF(f) && f.champ && f.champ === okey(f.level, f.wc) && (G.champs || {})[f.champ] === f.id) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
   if ((f.belts || []).some(b => b.includes(wn) && PROMOS.some(p => p.lvl === f.level && b.startsWith(p.n)))) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
