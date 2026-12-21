@@ -61,8 +61,9 @@ function fitOvr(op, target) { // shift every attribute equally so the opponent's
   for (const [k] of ATTRS) { op.a[k] = clamp(op.a[k] + dl, 5, 99); if (op.pot) op.pot[k] = Math.max(op.pot[k] || 0, op.a[k]); }
 }
 const unrk = x => x && x.r >= (DIV[(x.lbl || '').startsWith('Semi') ? 'semipro' : (x.lbl || '').startsWith('Amateur') ? 'amateur' : 'pro'] || {}).S && x.of > 40;
-function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : unrk(x) ? 'Unranked' : '#' + x.r; }
-function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : unrk(x) ? `Unranked · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }
+const noBouts = f => { if (!f || !f.rec || f.promo) return false; const r = f.rec[f.level === 'pro' ? 'pro' : f.level === 'semipro' ? 'semi' : 'am']; return !!r && r.w + r.l + (r.d || 0) === 0; }; // debut pending: no number yet
+function divRankTxt(f) { const x = divRank(f); return !x ? 'UR' : x.r === 0 ? 'Champion' : unrk(x) || noBouts(f) ? 'Unranked' : '#' + x.r; }
+function divRankLong(f) { const x = divRank(f); return !x ? 'Youth — unranked' : x.r === 0 ? `Champion · ${x.lbl}` : unrk(x) || noBouts(f) ? `Unranked · ${x.lbl}` : `#${x.r} of ${x.of} · ${x.lbl}`; }
 
 // ranking points from results
 if (typeof applyResult === 'function' && !applyResult._rk) {

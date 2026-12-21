@@ -444,3 +444,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.75 (versionCode 109)
 - Per-save organisation names (js/orgnames.js): rolled on New Career, stored in G.pnames; old saves keep originals; goals use dynamic names.
 - Main-menu Tutorial (js/tour.js): 23-step guided tour in a never-saved practice gym, spotlights every screen; restores your career on exit.
+
+## v4.76 (versionCode 110)
+- Full playtest pass. Fixes: weekly wrap no longer blocks on quiet weeks (taps pass through, 3.5s) + Settings toggle; "No fight booked" no longer truncated; roster losses drop further on losing streaks/stoppages, tier-3 orgs cut after 4 straight losses; fighters with no bouts at their level show Unranked.
+- Findings: economy squeeze yrs 3-5 (staff + pro stipends vs member cap), bankruptcy wipes career; progression depends on scouting high-potential prospects (not signposted).

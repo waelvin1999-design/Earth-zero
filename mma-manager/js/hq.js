@@ -139,7 +139,7 @@
         ${more ? `<div class="hq-more">Also booked ${more}</div>` : ''}</div>`;
     } else {
       const n = (G.offers || []).filter(o => o.type !== 'renew').length;
-      fightH = `<div class="hq-fight none" data-sheet="offers"><div class="hq-k">${IC.glove}<span>Next fight</span></div><div class="hq-vs"><b>No fight</b><i></i><b class="op">booked</b></div><div class="hq-fsub">${n ? n + ' offer' + (n > 1 ? 's' : '') + ' waiting · tap to review' : 'Promoters call every week'}</div><div class="hq-cd"><b>${n}</b><span>Offers</span></div></div>`;
+      fightH = `<div class="hq-fight none" data-sheet="offers"><div class="hq-k">${IC.glove}<span>Next fight</span></div><div class="hq-vs"><b style="flex:1 1 auto;max-width:none;overflow:visible;text-overflow:clip;white-space:normal;line-height:1;font-size:.78em">No fight booked</b></div><div class="hq-fsub">${n ? n + ' offer' + (n > 1 ? 's' : '') + ' waiting · tap to review' : 'Promoters call every week'}</div><div class="hq-cd"><b>${n}</b><span>Offers</span></div></div>`;
     }
     // finances
     const net = weeklyNet(), hist = (G.hqHist || []).concat(G.hqHist && G.hqHist.length && G.hqHist[G.hqHist.length - 1].t === G.t ? [] : [{ t: G.t, m: Math.round(G.money) }]);
@@ -278,8 +278,8 @@
       </div><i class="w-tm"></i></div>`;
     box.classList.remove('out'); box.classList.add('on');
     const b = box.querySelector('.w-money b'); if (b) countUp(b, dm);
-    clearTimeout(box._t); box._t = setTimeout(hideWk, res.length ? 9000 : 6000);
-    box.querySelector('.w-tm').style.animationDuration = (res.length ? 9 : 6) + 's';
+    clearTimeout(box._t); box.style.pointerEvents = res.length ? '' : 'none'; box._t = setTimeout(hideWk, res.length ? 9000 : 3500);
+    box.querySelector('.w-tm').style.animationDuration = (res.length ? 9 : 3.5) + 's';
     try { R3D && R3D.sfx && R3D.sfx.whoosh && R3D.sfx.whoosh(); } catch (e) { }
   }
   function countUp(el, to) {

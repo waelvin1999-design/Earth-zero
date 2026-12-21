@@ -576,12 +576,12 @@ function applyResult(f, res) {
     const L = G.ranks[p.id][f.wc];
     const mi = L.indexOf(f.id), oi = L.indexOf(opp.id);
     if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(oi, 0, f.id); }
-    else if (!win && !draw && mi >= 0) { L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + 2), 0, f.id); }
+    else if (!win && !draw && mi >= 0) { const dr = 2 + Math.min(6, 2 * Math.max(0, -(f.streak || 0) - 1)) + (res.method !== 'Decision' ? 1 : 0); L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + dr), 0, f.id); } // losing streaks and stoppage losses fall further
     else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - Math.max(2 + Math.min(3, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0), Math.round(mi * .08))), 0, f.id); } // streaks and finishes climb faster
     if (fi.title && !win && !draw && fi.defense) { const oi2 = L.indexOf(opp.id); if (oi2 > 0) { L.splice(oi2, 1); L.unshift(opp.id); } }
     if (fi.title && win && L[0] !== f.id || fi.title && win && !fi.defense) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
     f.promo.fightsLeft--;
-    if (f.streak <= -3 && p.tier >= 4) { log(`✂️ ${p.n} cut ${fname(f)} after three straight losses.`, 'bad'); removeFromRanks(f.id); f.promo = null; }
+    if (f.streak <= (p.tier >= 4 ? -3 : -4)) { log(`✂️ ${p.n} cut ${fname(f)} after three straight losses.`, 'bad'); removeFromRanks(f.id); f.promo = null; }
     else if (f.promo.fightsLeft <= 0) { log(`📄 ${fname(f)}'s ${p.n} contract is complete — he is a free agent.`, 'info'); if (L.indexOf(f.id) !== 0) removeFromRanks(f.id); else removeFromRanks(f.id); f.promo = null; }
   } else if (p.belt && win) {
     if (fi.title && !f.belts.some(b => b.startsWith(p.n))) { f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 Title won!'; }
