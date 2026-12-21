@@ -387,3 +387,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.61 (vc95)
 - Roster pro orgs: opponents show their organisation rank (not the general pro ladder); the roster champion shows C. Verified belt win/defend/lose in all 5 roster orgs.
+
+## v4.62 (vc96)
+- Champions face top-10 contenders. Purses vary every offer (luck x fame x hype).
+- FIX: birthdays never fired (age compared within same week) -> scouted youths stayed youth forever; now become amateur at 16.
+- js/callout.js: Call out button on profile (roster orgs): anyone within 40 ranks; champion if ranked <=15; higher ranks may decline; 4-week cooldown.
+- Events: each kind max once per 40-70 weeks, picked by kind not per fighter; family/leak rarer; js/tales2.js adds 10 new events.
+- Press conference before every fight (not junior tourneys) with Skip option = fine, -3 hype, -1 rep.

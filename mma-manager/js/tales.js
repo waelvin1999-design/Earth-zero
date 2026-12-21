@@ -34,7 +34,7 @@
     },
     family: {
       icon: '🏠', title: () => 'Family emergency',
-      when: f => adult(f) && R() < .25,
+      when: f => adult(f) && R() < .1,
       text: f => `${f.first} ${f.last}'s mum is in hospital back home. He asks for time off${f.fight ? ' — right in the middle of camp' : ''}.`,
       choices: f => [{ t: 'Go. Take 2 weeks', d: '+15 bond, +8 morale, misses training' }, { t: `Fly the family here (${money(1200)})`, d: '+10 bond, keeps training' }, { t: 'Ask him to stay', d: '−15 morale, −10 bond' }],
       pick(f, i) {
@@ -117,7 +117,7 @@
     },
     leak: {
       icon: '🌧️', title: () => 'The roof is leaking',
-      gym: 1, when: () => (G.t || 0) > 4 && R() < .3,
+      gym: 1, when: () => (G.t || 0) > 4 && R() < .12,
       text: () => `Heavy rain and a bucket under the cage. Members are complaining.`,
       choices: () => [{ t: `Proper repair (${money(1500)})`, d: 'Done for good' }, { t: `Patch it (${money(300)})`, d: '50%: it comes back' }, { t: 'Ignore it', d: '−6 members, −0.2 rep' }],
       pick(f, i) {

@@ -25,29 +25,34 @@ function storyWeek() {
     if (p === 'laidback') f.morale += (65 - f.morale) * .04;
     if (p === 'volatile') f.morale = clamp(f.morale + rf(-2, 2), 0, 100);
     // press conference the week before a fight
-    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && f.fight.wk - G.t === 1 && getF(f.fight.opp) && (f.fight.title || f.rival === f.fight.opp || f.fight.ppv || (f.fight.pressRoll ??= R()) < (f.level === 'pro' ? .12 : .05)) && (f.fight.title || f.rival === f.fight.opp || G.t - (G._lastPress || -99) >= 8) && ((G._lastPress = G.t), true)) G.events.unshift({ type: 'story', key: 'press', fid: f.id });
+    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !G.events.some(e => e.key === 'press' && e.fid === f.id)) G.events.unshift({ type: 'story', key: 'press', fid: f.id });
   }
   if (G.events.some(e => e.type === 'story' && e.key !== 'press') || !G.fighters.length || R() > .24) return;
   const pool = [];
-  for (const [k, S] of Object.entries(STORY)) if (k !== 'press') for (const f of S.gym ? [G.fighters[0]] : G.fighters) if (S.when(f)) pool.push([k, f]);
+  G.storyCD = G.storyCD || {};
+  // each kind of event can only happen once a year, and every kind has the same chance (not one per fighter)
+  for (const [k, S] of Object.entries(STORY)) if (k !== 'press' && !(G.storyCD[k] > G.t)) { const fs = (S.gym ? [G.fighters[0]] : G.fighters).filter(f => S.when(f)); if (fs.length) pool.push([k, pick(fs)]); }
   if (!pool.length) return;
-  const [key, f] = pick(pool);
+  const [key, f] = pick(pool); G.storyCD[key] = G.t + 40 + Math.floor(R() * 30);
   G.events.push({ type: 'story', key, fid: f.id, amt: STORY[key].amt ? STORY[key].amt(f) : 0 });
 }
 
+function pressFine(f) { const F = f.fight || {}; return Math.max(f.level === 'pro' ? 1000 : f.level === 'semipro' ? 300 : 100, Math.round((F.show || 0) * .15 / 50) * 50); }
 const STORY = {
   press: {
-    icon: '🎤', title: e => 'Press conference',
-    text: (f, e) => { const o = getF(f.fight.opp); return `Fight week. The cameras are on ${f.last} and ${o ? o.last : 'his opponent'}${f.rival === f.fight.opp ? ' — and this time it\'s personal. The grudge match has the whole room buzzing.' : '.'} A reporter asks: "What happens on fight night?"`; },
+    icon: '🎤', title: e => 'Press conference — the day before the fight',
+    text: (f, e) => { if (!f.fight) return 'Fight week.'; const o = getF(f.fight.opp); return `Fight week. The cameras are on ${f.last} and ${o ? o.last : 'his opponent'}${f.rival === f.fight.opp ? ' — and this time it\'s personal. The grudge match has the whole room buzzing.' : '.'} A reporter asks: "What happens on fight night?"`; },
     when: () => false,
     choices: f => [
       { t: 'Show respect', d: '+5 morale, +1 hype' },
       { t: 'Back yourself', d: '+3 hype' },
       { t: 'Trash talk', d: '+6 hype, +10% purse — but it fires the opponent up' },
       ...(f.a.iq >= 60 || persOf(f) === 'showman' ? [{ t: 'Mind games', d: 'Get in his head: the opponent fights rattled' }] : []),
+      { t: 'Skip it', d: `Fine ${money(pressFine(f))}, −3 hype, −1 rep`, skip: 1 },
     ],
     pick(f, i) {
-      const F = f.fight; F.press = i + 1; const hm = hypeMul(f), grudge = f.rival === F.opp ? 1.5 : 1;
+      const F = f.fight; if (!F) return 'The fight already happened.'; F.press = i + 1; const hm = hypeMul(f), grudge = f.rival === F.opp ? 1.5 : 1;
+      if (this.choices(f)[i].skip) { const fn = pressFine(f); G.money -= fn; f.hype = Math.max(0, (f.hype || 0) - 3); G.rep = Math.max(0, G.rep - 1); log(`💸 ${fname(f)} skipped the press conference: ${money(fn)} fine.`, 'bad'); return `No-show. The promotion fines the gym ${money(fn)} and the fans aren't impressed.`; }
       if (i === 0) { f.morale = clamp(f.morale + 5, 0, 100); f.hype += 1 * hm; return `${f.last} keeps it classy. The fans respect it.`; }
       if (i === 1) { f.hype += 3 * hm; return `"I'm levels above him." Confident words from ${f.last}.`; }
       if (i === 2) {

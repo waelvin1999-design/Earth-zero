@@ -47,7 +47,7 @@ function seedOpp(f, op) { // place a booked opponent near your fighter, by skill
   if (!op || op.ex) return;
   if (op.drk && op.drkL === f.level && op._dwc === op.wc) { const t = ovrAt(f.level, op.drk); if (Math.abs(ovr(op) - t) > 4) fitOvr(op, t + gauss() * 1.5); return; }
   const dr = divRank(f), isCh = !!dr && dr.r === 0; op.level = f.level; unplace(op);
-  if (isCh) { const r = placeAt(op, 1 + Math.floor(Math.random() * 5)); fitOvr(op, ovrAt(f.level, r) + gauss()); return; } // champions only face top-5 contenders
+  if (isCh) { const r = placeAt(op, 1 + Math.floor(Math.random() * 10)); fitOvr(op, ovrAt(f.level, r) + gauss()); return; } // champions only face top-10 contenders
   const me = (dr && dr.r) || drkOf(f);
   // opponents sit near your rank, and their rating matches their rank (higher rank = better fighter)
   const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3) * ((f.streak || 0) >= 2 ? Math.max(.6, 1 - .07 * f.streak) : 1)), 1, d.S); // win streaks draw higher-ranked names
@@ -149,6 +149,9 @@ if (typeof fightOffer === 'function' && !fightOffer._belt) {
   const _fo = fightOffer;
   fightOffer = function (f, p, title) {
     const n0 = G.offers.length, out = _fo.apply(this, arguments), o = G.offers[n0];
+    if (o && f && o.show != null) { // purses swing fight to fight: hype, fame and luck of the negotiation
+      const fame = typeof fameLv === 'function' ? fameLv(f) : 0, m = (.78 + Math.random() * .5) * (1 + fame * .06) * (f.promo ? 1 + (f.hype || 0) / 140 : 1);
+      o.show = Math.max(0, Math.round(o.show * m / 25) * 25); o.win = Math.max(0, Math.round(o.win * (m + (Math.random() - .5) * .2) / 25) * 25); }
     if (o && f && p && beltOf(f, p)) { if (!o.title) { o.show *= 2; o.win *= 2; } o.title = true; o.defense = true; o.rounds = 5; if (o.rematch) o.rematch = false; }
     return out;
   };

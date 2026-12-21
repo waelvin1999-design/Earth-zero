@@ -309,7 +309,9 @@ function advanceWeek() {
     if (f.inj) { f.inj.wk -= 1 + (facLvl('medical') >= 3 && R() < .3 ? 1 : 0); if (f.inj.wk <= 0) { log(`✅ ${fname(f)} is cleared to train fully.`, 'good'); f.inj = null; } }
     if (f.susp > 0) f.susp--;
     ageing(f);
-    if (age(f) !== before) { growUpdate(f); onBirthday(f); }
+    if (f._ag == null) f._ag = before;
+    if (age(f) !== f._ag) { f._ag = age(f); growUpdate(f); onBirthday(f); }
+    else if (f.level === 'youth' && age(f) >= 16) onBirthday(f);
     // morale drift
     const idle = G.t - f.lastFight;
     if (idle > 14 && f.level !== 'youth') f.morale -= .6;
@@ -352,6 +354,7 @@ function advanceWeek() {
 
 function onBirthday(f) {
   const ag = age(f);
+  if (ag > 16 && f.level === 'youth') { f.level = 'amateur'; log(`${fname(f)} is old enough to compete as an amateur.`, 'good'); }
   if (ag === 16 && f.level === 'youth') { f.level = 'amateur'; log(`🎂 ${fname(f)} turned 16 and can now compete as an amateur.`, 'good'); }
   else if (ag === 18) log(`🎂 ${fname(f)} turned 18 — eligible for semi-pro and pro bouts.`, 'good');
 }
@@ -449,9 +452,9 @@ function fightOffer(f, p, title) {
   let opp;
   if (p.roster && f.promo && f.promo.id === p.id) {
     const L = G.ranks[p.id][f.wc]; const my = L.indexOf(f.id);
-    if (title) opp = getF(L[0] === f.id ? pick(L.slice(1, 4).filter(id => !isMine(id))) || L[1] : L[0]);
+    if (title) opp = getF(L[0] === f.id ? pick(L.slice(1, 11).filter(id => !isMine(id))) || L[1] : L[0]);
     else {
-      const lo = Math.max(1, my - 4), hi = Math.min(L.length - 1, my + 3);
+      const lo = Math.max(1, my - 4), hi = Math.min(L.length - 1, my === 0 ? 10 : my + 3);
       const cands = L.slice(lo, hi + 1).filter(id => id !== f.id && !isMine(id));
       if (f.rival && L.includes(f.rival) && Math.abs(L.indexOf(f.rival) - my) <= (f.callout ? 12 : 6) && R() < (f.callout ? .9 : .4)) cands.splice(0, cands.length, f.rival);
       if (!cands.length) return;
