@@ -48,3 +48,12 @@ body.home .hq-u{background:rgba(30,40,56,.6)!important;border-color:rgba(140,170
 i.smooth{flex:1 1 auto!important;position:relative;height:7px!important;border-radius:4px!important;background:rgba(255,255,255,.1)!important;overflow:visible!important}
 i.smooth::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:4px;background:linear-gradient(90deg,#9fb3c8,#ffffff);box-shadow:0 0 10px rgba(200,225,255,.7)}
 svg.shld{flex:none;margin-left:6px;filter:drop-shadow(0 0 6px rgba(232,178,58,.6))}
+/* navy/slate theme across the whole game */
+:root{--tile:rgba(24,32,46,.72);--surf:rgba(26,34,48,.82);--surf2:rgba(140,170,210,.06);--line:rgba(140,170,210,.12);--line2:rgba(140,170,210,.2);--mut:#8f9bb0;
+  --pp-bg:#121a26;--pp-bg2:#182231;--pp-hair:rgba(140,170,210,.14);--pp-mut:#93a0b5;--ds-surf:rgba(140,170,210,.06);--ds-line:rgba(140,170,210,.12);--pz-surf:rgba(140,170,210,.06);--pz-line:rgba(140,170,210,.12);--hq-mut:#93a0b5}
+html,body{background:radial-gradient(90% 80% at 72% 8%,#1c2738 0%,#111925 45%,#090d13 100%)!important}
+#top{background:linear-gradient(180deg,rgba(16,22,32,.94),rgba(12,17,25,.88))!important;border-bottom:1px solid rgba(140,170,210,.12)!important}
+#sheet{background:linear-gradient(180deg,rgba(18,25,36,.95),rgba(12,17,25,.96))!important;border-left:1px solid rgba(140,170,210,.16)!important}
+#modal .dlg,#negm .ngb,.sg-card,#htp>div{background:linear-gradient(180deg,#172131,#111925)!important;border-color:rgba(140,170,210,.16)!important}
+.card,.tile,.sbar{background:linear-gradient(180deg,rgba(28,37,52,.8),rgba(18,25,36,.8))!important;border-color:rgba(140,170,210,.13)!important}
+.chip,.pill{border-color:rgba(140,170,210,.18)}

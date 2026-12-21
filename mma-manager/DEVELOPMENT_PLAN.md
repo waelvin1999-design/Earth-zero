@@ -416,3 +416,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.67 (vc101)
 - Home matches user mockup more closely: navy/slate theme on home, slanted left panel, smooth season bar with gold shield, compact skip button.
+
+## v4.68 (vc102)
+- Navy/slate theme applied game-wide (vars, sheets, modals, cards) in css/home2.css. Fight broadcast keeps its TV style.
