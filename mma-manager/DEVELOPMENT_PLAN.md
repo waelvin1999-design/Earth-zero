@@ -437,3 +437,6 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.73 (versionCode 107)
 - Extra gyms moved to Gym Upgrades as "Expand franchise — purchase more gyms"; locked state shows the price needed.
+
+## v4.74 (versionCode 108)
+- Buy gym button always bright orange (shows how much more cash is needed; tap explains). Negotiate a fight never greyed out; explains if nobody can negotiate. Roster fighters missing from org list fall back to division ladder.

@@ -5,7 +5,7 @@
     if (!f) return null;
     if (!f.promo || !(promoById(f.promo.id) || {}).roster) return divList(f);
     const p = promoById(f.promo.id);
-    const L = (G.ranks[p.id] || {})[f.wc]; if (!L) return null; const me = L.indexOf(f.id); if (me < 0) return null;
+    const L = (G.ranks[p.id] || {})[f.wc]; if (!L) return divList(f); const me = L.indexOf(f.id); if (me < 0) return divList(f);
     const out = [];
     L.forEach((id, r) => { if (id === f.id || G.fighters.some(x => x.id === id)) return; const o = getF(id); if (!o) return;
       if (r === 0 ? me <= 15 && me > 0 : Math.abs(r - me) <= 40) out.push({ id, r, o, champ: r === 0 }); });
@@ -52,9 +52,9 @@
   // offers screen: "Negotiate a fight" -> pick a fighter (if several) -> that organisation's roster
   const elig = () => G.fighters.filter(f => { const c = coList(f); return c && c.out.length; });
   function pickF() { const fs = elig(); if (fs.length === 1) return openCO(fs[0]);
+    if (!fs.length) { const why = G.fighters.map(f => `<li><b>${esc(fname(f))}</b> — ${f.level === 'youth' ? 'youth fighters can\'t negotiate fights until 16' : 'no opponents in range right now'}</li>`).join(''); modal(`<h3>🤝 Negotiate a fight</h3><p class="mut">Nobody can negotiate right now.</p><ul style="margin:6px 0 10px 18px">${why || '<li>Sign a fighter first.</li>'}</ul><div class="row"><span class="sp"></span><button data-cox="1">Close</button></div>`); return; }
     modal(`<h3>🤝 Negotiate a fight</h3><p class="mut">Choose a fighter.</p>${fs.map(f => { const c = coList(f); return `<div class="row" style="gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #ffffff12"><span style="flex:1"><b>${esc(fname(f))}</b> <span class="mut">#${c.me} · ${c.open ? esc(divRank(f).lbl) : esc(c.p.n)}</span></span><button class="sm" data-callout="${f.id}">Choose</button></div>`; }).join('')}<div class="row" style="margin-top:8px"><span class="sp"></span><button data-cox="1">Close</button></div>`); { const d = document.querySelector('#modal .dlg'); if (d) { d.classList.add('co-dlg'); d.style.animation = 'none'; d.style.opacity = '1'; } } }
-  window.negBar = () => { const fs = elig();
-    return `<div class="row" style="margin:0 0 10px;align-items:center;gap:8px"><button data-negf="1" style="background:linear-gradient(135deg,#ff6a1a,#ff3d2e);color:#fff;border:0;font-weight:800" ${fs.length ? '' : 'disabled'}>🤝 Negotiate a fight</button><span class="mut">${fs.length ? 'Pick an opponent from the rankings' : 'No fighters free to negotiate right now'}</span></div>`; };
+  window.negBar = () => `<div class="row" style="margin:0 0 10px;align-items:center;gap:8px"><button data-negf="1" style="background:linear-gradient(135deg,#ff6a1a,#ff3d2e)!important;color:#fff!important;border:0;font-weight:800;opacity:1!important;filter:none!important">🤝 Negotiate a fight</button><span class="mut">Pick an opponent from the rankings</span></div>`;
   document.addEventListener('click', e => {
     if (e.target.id === 'modal' && document.querySelector('#modal .co-dlg')) { e.stopPropagation(); return closeModal(); } // tap outside closes
     const b = e.target.closest('[data-callout],[data-co],[data-cox],[data-negf]'); if (!b) return;
