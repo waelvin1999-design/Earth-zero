@@ -197,7 +197,7 @@ body.sheet #snav button{display:flex;align-items:center;gap:6px;min-height:34px!
 
 /* ---------- modal dialogs ---------- */
 #modal.on .dlg{animation:dlgin .26s cubic-bezier(.2,.9,.3,1.15) both}
-@keyframes dlgin{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}}
+@keyframes dlgin{from{transform:translate(-50%,-46%) scale(.96)}}
 #modal .dlg .row{row-gap:6px}
 
 @media (prefers-reduced-motion:reduce){.toast,.empty,#modal.on .dlg,.result h2,#tload i{animation:none!important}}

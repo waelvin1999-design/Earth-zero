@@ -174,7 +174,7 @@ body.hqon.home #next .tri{width:38px!important;height:38px!important;border-radi
 #hqwk.on{display:flex}
 #hqwk .w-card{position:relative;width:min(690px,90vw);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:rgba(13,11,14,.96);border-top:3px solid var(--hq-red);
   box-shadow:0 24px 60px rgba(0,0,0,.6);animation:hqCard .42s cubic-bezier(.2,.9,.25,1.05) both;overflow:hidden;font-family:var(--cond)}
-@keyframes hqCard{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes hqCard{from{transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
 #hqwk .w-top{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 0;border-bottom:1px solid var(--hq-hair)}
 #hqwk .w-tag{background:var(--hq-red);color:#fff;font:900 italic 14px var(--cond);text-transform:uppercase;padding:5px 14px 5px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 #hqwk .w-top>b{font:900 italic 22px/1 var(--cond);text-transform:uppercase;letter-spacing:.02em}

@@ -51,7 +51,7 @@
   const layer = () => { let b = q('#fs #bc'); if (!b && q('#fs')) { q('#fs').insertAdjacentHTML('beforeend', '<div id="bc"></div>'); b = q('#fs #bc'); } return b; };
   const card = (cls, html, ms, onClose) => {
     const L = layer(); if (!L) return null; L.innerHTML = ''; const d = document.createElement('div'); d.className = 'bccard ' + cls; d.innerHTML = html; L.appendChild(d);
-    let t = 0; const close = () => { if (!d.isConnected) return; clearTimeout(t); d.classList.add('out'); setTimeout(() => d.remove(), 260); onClose && onClose(); };
+    let t = 0; const close = () => { if (!d.isConnected || d._x) return; d._x = 1; clearTimeout(t); d.classList.add('out'); setTimeout(() => d.remove(), 260); onClose && onClose(); };
     d.onclick = e => { e.stopPropagation(); close(); }; if (ms) t = setTimeout(close, ms);
     return { d, close };
   };

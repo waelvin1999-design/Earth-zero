@@ -12,3 +12,8 @@
 @media (prefers-reduced-motion:reduce){#hkto u{display:none}.hk-a div{animation:none}}
 @media (max-width:700px){.hk-top>small,.hk-top .segs,.hk-top .lab span:last-child{display:none!important}}
 .hk-se .cb{font-size:30px!important;line-height:1!important;margin:0!important}.hk-se h2{margin:2px 0!important}.hk-se p{margin:3px 0!important}.hk-se .hk-r{padding:3px 9px}
+.toast,.ngt{pointer-events:none!important}body.wkon .toast{top:auto!important;bottom:calc(12px + var(--ty,0px))!important}
+#tutc.tipc{background:#12161f!important;max-width:none;transform:none;padding:5px 32px 4px 9px!important;font-size:11.5px;line-height:1.3;overflow:hidden;animation:none!important}#tutc.tipc .tn{display:none}#tutc.tipc button{padding:12px 10px!important;right:0}body:has(#modal.on,#negm.on,#htp.on,.sg-card,#hqwk.on) #tutc{display:none!important}
+/* a layer that takes taps is always visible: no fade-in from nothing, and no blur over the 3D canvas (very slow on phones) */
+#modal,#negm,#negm.on,#htp,.sg-card,#picker,#picker.on,.toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#modal:not(:has(#fs)),#negm.on,#htp{background:rgba(6,6,8,.86)!important}.sg-card{opacity:1!important;transition:none!important}#picker .pk{opacity:1!important}.bccard.out{pointer-events:none!important}

@@ -33,11 +33,13 @@ let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function fitHC() { // scale the home fighter card to the free space between the overall badge and the name plate
   const hc = document.getElementById('hcard'), hin = hc && hc.firstElementChild, hero = document.getElementById('hero'), pl = document.getElementById('plate'); if (!hin || !hero) return;
-  const top = 8, bot = (pl ? pl.offsetHeight : 90) + 18; hc.style.top = top + 'px'; hc.style.bottom = bot + 'px';
+  const top = 8, bot = (pl ? pl.offsetHeight : 90) + 22; hc.style.top = top + 'px'; hc.style.bottom = bot + 'px';
   hin.style.transform = 'none'; const w = hin.offsetWidth, h = hin.offsetHeight, aw = hc.clientWidth, ah = Math.max(60, hero.clientHeight - top - bot);
   const k = Math.min(aw / w, ah / h, 1.35); hin.style.transform = `translate(${Math.max(0, (aw - w * k) / 2)}px,${Math.max(0, (ah - h * k) / 2)}px) scale(${k})`;
 }
 window.addEventListener('resize', () => setTimeout(fitHC, 50));
+if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => requestAnimationFrame(fitHC)); const w = () => { ro.disconnect(); for (const e of [document.getElementById('hero'), document.getElementById('plate'), document.querySelector('#hcard .hin')]) if (e) ro.observe(e); }; new MutationObserver(w).observe(document.getElementById('hcard'), { childList: true }); w(); } // fonts and portraits can land after the first fit
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHC());
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
 
 function toast(t) {

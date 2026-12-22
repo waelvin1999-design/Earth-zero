@@ -496,3 +496,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Before a fight: what is at stake. After it: season place, rank, run, goals. Weekly wrap and a welcome-back card say what is coming next
 - Between careers (`mmaFounder` in localStorage): founder points, 8 perks, 8 challenge careers. Game over screen shows near misses and leads into a new career
 - Rival pace is fixed at the start of each season; perks only help a new career's start, apart from the patient bank, team spirit and fourth goal
+
+## v4.87 (121) Pop-up and home screen fixes
+- Weekly wrap can always be closed: tap Skip or anywhere. On quiet weeks a tap outside the card also reaches the button behind it
+- Pop-ups no longer fade in from invisible and no longer blur the 3D canvas; toasts never take taps. Rule: a layer that takes taps must be visible from its first frame
+- Home fighter card refits itself when fonts load late (overlapped the name plate on phones). First-career tips sit over the calendar strip

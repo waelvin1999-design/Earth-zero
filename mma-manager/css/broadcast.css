@@ -37,7 +37,7 @@
 .bccard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(660px,92vw);max-height:calc(100% - 18px);overflow:auto;pointer-events:auto;cursor:pointer;font-family:var(--cond);color:#fff;background:linear-gradient(180deg,rgba(20,14,14,.97),rgba(6,6,8,.97));border:1px solid rgba(242,193,78,.28);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06);padding:10px 16px 8px;animation:bcpop .4s cubic-bezier(.2,.9,.3,1.15)}
 .bccard:before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--bcr),var(--bcg),var(--bcb))}
 .bccard.out{animation:bcoff .25s ease forwards}
-@keyframes bcpop{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes bcpop{from{transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%)}}
 @keyframes bcoff{to{opacity:0;transform:translate(-50%,-54%)}}
 .bchead{text-align:center;margin-bottom:6px}
 .bchead small,.bctitle small,.bcstop small{display:block;font:800 9px var(--cond);letter-spacing:2.5px;color:var(--bcg);text-transform:uppercase}

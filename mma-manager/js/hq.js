@@ -278,7 +278,7 @@
       </div>${window.HOOK ? `<div class="w-tz">${E(HOOK.tease())}</div>` : ''}<i class="w-tm"></i></div>`;
     box.classList.remove('out'); box.classList.add('on');
     const b = box.querySelector('.w-money b'); if (b) countUp(b, dm);
-    clearTimeout(box._t); box.style.pointerEvents = res.length ? '' : 'none'; box._t = setTimeout(hideWk, res.length ? 9000 : 3500);
+    clearTimeout(box._t); box._q = !res.length; document.body.classList.add('wkon'); box._t = setTimeout(hideWk, res.length ? 9000 : 3500);
     box.querySelector('.w-tm').style.animationDuration = (res.length ? 9 : 3.5) + 's';
     try { R3D && R3D.sfx && R3D.sfx.whoosh && R3D.sfx.whoosh(); } catch (e) { }
   }
@@ -287,8 +287,8 @@
   }
   function hideWk(clear) { if (clear === true) pend = null;
     hideWk2(); }
-  function hideWk2() { const b = $('#hqwk'); if (!b || !b.classList.contains('on')) return; clearTimeout(b._t); b.classList.add('out'); b.classList.remove('on'); setTimeout(() => { if (!b.classList.contains('on')) b.innerHTML = ''; }, 260); }
-  document.addEventListener('click', e => { const b = $('#hqwk'); if (b && b.classList.contains('on') && e.target.closest('#hqwk')) { e.stopPropagation(); hideWk(); } }, true);
+  function hideWk2() { const b = $('#hqwk'); if (!b || !b.classList.contains('on')) return; clearTimeout(b._t); b.classList.add('out'); b.classList.remove('on'); document.body.classList.remove('wkon'); setTimeout(() => { if (!b.classList.contains('on')) b.innerHTML = ''; }, 260); }
+  document.addEventListener('click', e => { const b = $('#hqwk'); if (b && b.classList.contains('on') && e.target.closest('#hqwk')) { e.stopPropagation(); e.preventDefault(); hideWk(); if (b._q && !e.target.closest('.w-card')) { const u = document.elementFromPoint(e.clientX, e.clientY), t = u && u.closest('button,[data-sheet],[data-open]'); if (t) t.click(); } } }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hideWk(); });
 
   // ---------------- main menu: save cards + transitions ----------------
