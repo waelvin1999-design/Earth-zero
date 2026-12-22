@@ -479,3 +479,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - New file `lifemode_more.js`: fighter life, side hustles, days out, family, school days, hobbies, companies, politics, ring names, health and happiness warnings
 - New file `lifemode_events4.js`: about 48 events. Events from your last two lives are made rare (`mmaLifePast`)
 - Fixed: duplicate names, "Mum" by first name, events that ignore your history, easy exams, no suspension after bare-knuckle knockouts, standing submissions, repeated commentary
+
+## v4.84 (118) Legacy: realistic crime
+- 22 real-world crimes with realistic money, risk and sentences; crown jewels, casino, train, forged art removed. Grounded mid-job choices. Bribes rarely work. National leader removed from politics
+- User rule: Legacy crime must be realistic, no film-style heists
