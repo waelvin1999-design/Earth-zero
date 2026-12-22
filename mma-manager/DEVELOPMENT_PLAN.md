@@ -466,3 +466,8 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - New js/lifemode_menu.js (`LIFE_MENU`, reached as `DP.MN`): activities, illnesses, pets, social media, licences, moving abroad, dating picks, classmates/colleagues/boss, Looks stat. Add activities to table `M`.
 - People: about 25 more interactions, 4 per person a year. New things to buy, some need a licence.
 - No casino or betting on purpose (age rating).
+
+## v4.82 (116): Legacy realism layer
+- js/lifemode_real.js (`LIFE_REAL`, reached as `DP.RL`): housing, itemised yearly bill with tax, benefits, credit, loans, mortgages, school exams at 16 with retakes, job interviews and work experience, part-time hours, economy cycle and redundancy, relationship stages (dating, living together, engaged, wedding), divorce settlement and child support, daily habits, weight cut and weigh-in, medical suspension, three judges, purse talks.
+- js/lifemode_events3.js: 40 plain-toned events tied to the player's real state. A 7th field on an event row is a check made when a scheduled follow-up comes due.
+- Tests: scratch scripts for fight week, events, random taps and simulated lives.
