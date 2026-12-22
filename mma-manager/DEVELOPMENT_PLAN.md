@@ -460,3 +460,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - v4.79 saves load (DP.patch fills missing fields).
 - Tests: lifesim (balance), lifeui2 (random taps), lifeheir2 (inheritance).
 - Next: rewarded-ad rescue, visual direction (show first), women fighters.
+
+## v4.81 (115): Legacy rebuilt around a life feed and nested menus
+- Layout: portrait and stats left, feed centre, one bottom bar with a round Age button. Training and Rankings are tabs inside Fight. `sub` in lifemode.js = open sub-page.
+- New js/lifemode_menu.js (`LIFE_MENU`, reached as `DP.MN`): activities, illnesses, pets, social media, licences, moving abroad, dating picks, classmates/colleagues/boss, Looks stat. Add activities to table `M`.
+- People: about 25 more interactions, 4 per person a year. New things to buy, some need a licence.
+- No casino or betting on purpose (age rating).
