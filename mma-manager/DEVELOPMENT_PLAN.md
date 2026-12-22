@@ -483,3 +483,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 ## v4.84 (118) Legacy: realistic crime
 - 22 real-world crimes with realistic money, risk and sentences; crown jewels, casino, train, forged art removed. Grounded mid-job choices. Bribes rarely work. National leader removed from politics
 - User rule: Legacy crime must be realistic, no film-style heists
+
+## v4.85 (119) Legacy: reasons to keep playing
+- New file `lifemode_hook.js` (`HK`): three short goals always on screen with rewards, 22 milestones with a banner, a rival with his own career and ranking, hints about next year
+- Between lives (`mmaLifeMeta`): legacy points, 11 family perks, 14 challenges, Today's life (same for everybody, no streaks or penalties for missing a day)
+- Death screen shows near misses and points earned. Judges' scores are revealed one by one. Hits shake the portrait
+- User rule: compelling through goals and stories; no guilt timers or gambling mechanics
+- Realism: space trip and pet tiger no longer available (tiger entry kept for old saves)
