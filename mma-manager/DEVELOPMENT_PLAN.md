@@ -471,3 +471,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - js/lifemode_real.js (`LIFE_REAL`, reached as `DP.RL`): housing, itemised yearly bill with tax, benefits, credit, loans, mortgages, school exams at 16 with retakes, job interviews and work experience, part-time hours, economy cycle and redundancy, relationship stages (dating, living together, engaged, wedding), divorce settlement and child support, daily habits, weight cut and weigh-in, medical suspension, three judges, purse talks.
 - js/lifemode_events3.js: 40 plain-toned events tied to the player's real state. A 7th field on an event row is a check made when a scheduled follow-up comes due.
 - Tests: scratch scripts for fight week, events, random taps and simulated lives.
+
+## v4.83 (117) Legacy: honest odds and much more to do
+- Real win chance shown on every fight (simulated in private, `DP.chance`), coach explains why; hidden handicap now scales with the opponent (`edge`)
+- Amateur fights from 12 (junior rules, `b.jr`), tournaments with medals, underground fights; unknown fighters below #100 are weaker so a bad run can be recovered
+- Crime has no level gate: 25 crimes (`ST.CR`), approach choice, mid-job choices, run / blame / bribe when caught, lighter for under-18s
+- New file `lifemode_more.js`: fighter life, side hustles, days out, family, school days, hobbies, companies, politics, ring names, health and happiness warnings
+- New file `lifemode_events4.js`: about 48 events. Events from your last two lives are made rare (`mmaLifePast`)
+- Fixed: duplicate names, "Mum" by first name, events that ignore your history, easy exams, no suspension after bare-knuckle knockouts, standing submissions, repeated commentary
