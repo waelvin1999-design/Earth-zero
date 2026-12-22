@@ -1,0 +1,329 @@
+// lifemode.js — Legacy mode: live one fighter's whole life a year at a time, then hand the name to the next generation.
+// Self-contained: own save (mmaLife / mmaLives), never touches the gym career in G. Story events: js/lifemode_events.js.
+(function () {
+  const EV = window.LIFE_EVENTS || [], R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)], cl = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+  const gs = () => { let s = 0; for (let i = 0; i < 6; i++) s += R(); return (s - 3) * 1.41; };
+  const cash = n => (n < 0 ? '-' : '') + '£' + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + 'M' : Math.abs(Math.round(n)).toLocaleString());
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SK = ['str', 'wre', 'bjj', 'car', 'pow', 'chin'], SKN = { str: 'Striking', wre: 'Wrestling', bjj: 'Submissions', car: 'Cardio', pow: 'Power', chin: 'Chin' }, SKW = { str: .22, wre: .2, bjj: .17, car: .16, pow: .13, chin: .12 };
+  const KN = { hap: 'Happiness', hea: 'Health', sma: 'Smarts', fam: 'Fame', dis: 'Discipline', kar: 'Karma', mon: '', dmg: 'Head damage', ...SKN };
+  const F1 = ['Maria', 'Sarah', 'Grace', 'Nina', 'Ella', 'Rosa', 'Kate', 'Amara', 'Lena', 'Zoe', 'Hana', 'Ruth', 'Clara', 'Ivy', 'Tess', 'Noor'];
+  const CITY = { ENG: ['Leeds', 'Hull', 'Bristol', 'Stoke'], IRL: ['Cork', 'Dublin', 'Galway'], USA: ['Detroit', 'Tulsa', 'Fresno', 'Newark'], BRA: ['Manaus', 'Curitiba', 'Salvador'], RUS: ['Omsk', 'Kazan'], MEX: ['Tijuana', 'Puebla'], JPN: ['Osaka', 'Nagoya'], NGA: ['Lagos', 'Benin City'], AUS: ['Perth', 'Newcastle'], POL: ['Gdansk', 'Lodz'], KOR: ['Busan', 'Daegu'], NZL: ['Dunedin', 'Hamilton'], SWE: ['Malmo', 'Uppsala'], CHN: ['Harbin', 'Chengdu'] };
+  const JOBS = [['shop', 'Shop assistant', 16, 0, 13000, 0], ['door', 'Nightclub doorman', 18, 0, 17000, 1], ['site', 'Building site', 17, 0, 21000, 1], ['pt', 'Personal trainer', 18, 35, 24000, 0], ['chef', 'Chef', 18, 30, 26000, 1], ['fire', 'Firefighter', 20, 45, 34000, 1], ['off', 'Office manager', 22, 58, 42000, 1], ['law', 'Sports lawyer', 25, 80, 85000, 1]];
+  const EXJOBS = [['coachj', 'Fight coach', 0, 38000, L => L.rec.pro.w + L.rec.am.w >= 8], ['ref', 'Referee', 0, 33000, L => L.rec.pro.w + L.rec.pro.l >= 3], ['tv', 'TV fight analyst', 25, 90000, L => L.fam >= 20]];
+  const ASSETS = [['bike', '🏍️', 'Motorbike', 4000, .85, 3], ['car', '🚗', 'Sensible car', 9000, .85, 3], ['flat', '🏢', 'City flat', 95000, 1.03, 6], ['sport', '🏎️', 'Sports car', 120000, .88, 8], ['house', '🏡', 'Family house', 260000, 1.035, 10], ['gymb', '🥊', 'Your own gym', 180000, 1.03, 8], ['villa', '🏝️', 'Beach villa', 1400000, 1.04, 14]];
+  const RIB = { goat: ['🐐', 'Greatest of All Time', 'Hold a world title and defend it 6 times'], double: ['👑', 'Two-Weight King', 'Win world titles in two weight classes'], champ: ['🏆', 'World Champion', 'Win a world title'], cont: ['🥈', 'Nearly the Best', 'Reach the top 5 without a title'], undef: ['💎', 'Untouchable', 'Retire unbeaten with 10+ pro fights'], jour: ['🧳', 'Journeyman', 'Have 25 or more pro fights'], dyn: ['🧬', 'Dynasty', 'Be the third generation or later'], rich: ['💰', 'Made It', 'Die with £2 million or more'], fam: ['👨‍👩‍👧', 'Full House', 'Raise three or more children'], saint: ['😇', 'Good Soul', 'Finish life with very high karma'], cheat: ['💊', 'Asterisk', 'Fail a drug test or fix a fight'], jail: ['🚔', 'Inside Man', 'Spend time in prison'], young: ['🕯️', 'Gone Too Soon', 'Die before 40'], old: ['🐢', 'Went the Distance', 'Live to 95'], civ: ['🧑‍💼', 'Never Threw a Punch', 'Live a whole life without one fight'], ama: ['🥋', 'Local Hero', 'Fight as an amateur but never turn pro'], pro: ['🥊', 'Pro Fighter', 'Turn professional'] };
+  const TAC = { strike: ['👊', 'Strike', 'Stand and trade'], wrestle: ['🤼', 'Wrestle', 'Take him down'], sub: ['🐍', 'Submit', 'Hunt a choke'], counter: ['🛡️', 'Counter', 'Stay safe, get wind back'], allout: ['💥', 'All out', 'Big damage, both ways'] };
+  let L = null, tab = null, Q = [], card = null, B = null;
+
+  // ---------- life model ----------
+  const nm = c => (typeof NAMES !== 'undefined' && (NAMES[c] || NAMES.ENG)) || { f: ['Tom'], l: ['Hughes'] };
+  const person = (n, age, rel) => ({ n, age, rel, alive: true });
+  const adult = () => L.age >= 18, ovr = f => Math.round(SK.reduce((s, k) => s + f.sk[k] * SKW[k], 0));
+  const rankOvr = r => 86 - 6.2 * Math.log(1 + r / 2);
+  function create(o) {
+    const c = o.c || 'ENG', N = nm(c), last = o.last || pick(N.l), first = o.first || pick(N.f), P = o.parent;
+    const tal = cl(60 + gs() * 9 + (P ? (P.peak - 58) * .3 : 0), 44, 96);
+    L = { v: 1, id: 'lf' + Date.now().toString(36) + ri(100, 999), first, last, c, city: pick(CITY[c] || CITY.ENG), age: 0, yr: o.yr || 2000, hap: ri(65, 90), hea: ri(75, 98), sma: ri(25, 85), fam: 0, dis: ri(30, 65), kar: 50, dmg: 0, money: 0, tal,
+      cap: {}, sk: {}, look: o.look || { skin: typeof skinFor === 'function' ? skinFor(c) : '#c68e65', hair: pick(['#1b1410', '#3b2516', '#6b4423']) }, wc: o.wc != null ? o.wc : ri(1, 6), ppl: {}, kids: [], rec: { am: { w: 0, l: 0 }, pro: { w: 0, l: 0 } }, ko: 0, lvl: null, rank: 0, champ: false, belts: [], defs: 0, bestRank: 999, peak: 20, streak: 0,
+      gym: false, focus: 'all', inten: 1, ctier: 0, job: null, assets: [], flags: {}, seen: {}, done: {}, fights: 0, inj: false, jail: 0, ban: 0, jailed: 0, ret: false, log: [], big: [], gen: o.gen || 1, line: o.line || [], trust: o.trust || 0, score: 0 };
+    for (const k of SK) { L.cap[k] = cl(tal + gs() * 8, 38, 98); L.sk[k] = ri(4, 10); }
+    L.ppl.mum = o.mum || person(pick(F1), ri(20, 38), ri(65, 95)); L.ppl.dad = o.dad || person(pick(N.f), ri(21, 42), ri(55, 90));
+    L.log.push({ a: 0, l: [] });
+    say(`You are born in ${L.city}, ${(typeof COUNTRY_N !== 'undefined' && COUNTRY_N[c]) || c}. Your parents are ${L.ppl.mum.n} and ${L.ppl.dad.n}. They name you ${first}.`, 'big');
+    if (L.gen > 1) say(`You are generation ${L.gen} of the ${last} family. People already know the name.`, 'gold');
+    return L;
+  }
+  const say = (t, k) => { const y = L.log[L.log.length - 1]; y.l.push([fill(t), k || '']); if (k === 'gold' || k === 'big') { L.big.push([L.age, fill(t)]); if (L.big.length > 60) L.big.splice(1, 1); } };
+  function rival() { const N = nm(pick(Object.keys(typeof NAMES !== 'undefined' ? NAMES : { ENG: 1 }))); return L.ppl.rival || (L.ppl.rival = { ...person(pick(N.f) + ' ' + pick(N.l), L.age, 20), edge: ri(-3, 5) }); }
+  const friend = () => L.ppl.friend || (L.ppl.friend = person(pick(nm(L.c).f), L.age, 65));
+  let curKid = null;
+  function fill(t) {
+    const p = L.ppl, nmof = { mum: () => p.mum && L.age < 18 ? 'Mum' : 'Mum', dad: () => 'Dad', coach: () => p.coach ? p.coach.n : 'your coach', partner: () => p.partner ? p.partner.n : 'your partner', friend: () => friend().n, rival: () => rival().n, kid: () => (curKid || L.kids[0] || { n: 'your kid' }).n };
+    t = t.replace(/\{(\w+)\}/g, (m, k) => nmof[k] ? nmof[k]() : m); return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  const lab = k => k in KN ? KN[k] : k === 'kid' ? (curKid || {}).n : fill('{' + k + '}');
+  // apply an effects string; returns chips describing what changed
+  function fx(s) {
+    const out = []; if (!s) return out;
+    for (const tk of s.split(' ')) {
+      if (tk[0] === '#') { L.flags[tk.slice(1)] = 1; if (tk === '#married') { L.married = true; say('You marry {partner}.', 'gold'); } if (tk === '#doper') out.push(['Failed drug test', -1]); if (tk === '#scammed') out.push(['Savings hit', -1]); continue; }
+      if (tk[0] === '^') { delete L.flags[tk.slice(1)]; continue; }
+      if (tk[0] === '~') { const k = tk.slice(1), p = L.ppl[k]; if (!p) continue; out.push([(p.n) + ' leaves your life', -1]); delete L.ppl[k]; if (k === 'partner') { if (L.married) { const half = Math.max(0, Math.round(L.money * .3)); L.money -= half; if (half) out.push([`Divorce ${cash(-half)}`, -1]); } L.married = false; } if (k === 'coach') { newCoach(Math.max(L.ctier, 1)); out.push(['New coach: ' + L.ppl.coach.n, 1]); } continue; }
+      if (tk === 'inj') { L.inj = true; out.push(['Injured: no fights this year', -1]); continue; }
+      if (tk === 'baby') { const boy = R() < .5, k = { n: pick(boy ? nm(L.c).f : F1), age: 0, rel: 80, t: 0, alive: true, g: boy ? 0 : 1 }; L.kids.push(k); curKid = k; out.push(['Baby ' + k.n + ' is born', 1]); say(`Your child ${k.n} is born.`, 'gold'); continue; }
+      let m = tk.match(/^(ban|jail)(\d+)$/); if (m) { L[m[1]] += +m[2]; if (m[1] === 'jail') L.jailed += +m[2]; out.push([m[1] === 'ban' ? `Banned for ${m[2]} year${m[2] > 1 ? 's' : ''}` : `${m[2]} year${m[2] > 1 ? 's' : ''} in prison`, -1]); continue; }
+      m = tk.match(/^([a-z]+)([+-]\d+)$/); if (!m) continue; let k = m[1], v = +m[2];
+      if (k === 'mon') { L.money += v; out.push([(v > 0 ? '+' : '') + cash(v), v]); continue; }
+      if (k === 'monp') { const d = Math.round(Math.max(0, L.money) * v / 100); L.money += d; out.push([cash(d), d]); continue; }
+      if (k === 'kidt') { const q = curKid || L.kids[0]; if (q) q.t += v; continue; }
+      if (k === 'kid') { const q = curKid || L.kids[0]; if (q) { q.rel = cl(q.rel + v); out.push([q.n, v]); } continue; }
+      if (k === 'weak' || k === 'best') { const o = [...SK].sort((a, b) => L.sk[a] - L.sk[b]); k = k === 'weak' ? o[0] : o[5]; }
+      if (SK.includes(k)) { L.sk[k] = cl(L.sk[k] + v, 1, 99); if (v > 0) L.cap[k] = Math.max(L.cap[k], L.sk[k]); out.push([KN[k], v]); continue; }
+      if (k in L.ppl) { const p = L.ppl[k]; if (p && p.alive) { p.rel = cl(p.rel + v); out.push([lab(k), v]); } continue; }
+      if (k === 'rival' || k === 'friend') { (k === 'rival' ? rival() : friend()).rel = cl(L.ppl[k].rel + v); continue; }
+      if (typeof L[k] === 'number') { L[k] = cl(L[k] + v); if (k !== 'kar') out.push([KN[k] || k, k === 'dmg' ? -v : v, v]); }
+    }
+    return out;
+  }
+  function newCoach(t) { L.ctier = t; L.ppl.coach = person(pick(nm(pick(Object.keys(typeof NAMES !== 'undefined' ? NAMES : { ENG: 1 }))).f), ri(38, 60), 50); }
+  const canFight = () => L.gym && L.age >= 16 && !L.ret && !L.inj && !L.jail && !L.ban && L.fights < (L.lvl === 'pro' ? 3 : 4);
+  const whyNo = () => !L.gym ? 'Join a gym first.' : L.age < 16 ? 'You can fight as an amateur from 16. Keep training.' : L.ret ? 'You have retired from fighting.' : L.jail ? 'You are in prison.' : L.ban ? `You are banned for ${L.ban} more year${L.ban > 1 ? 's' : ''}.` : L.inj ? 'You are injured. Rest until next year.' : 'You have fought enough this year. Age up to fight again.';
+
+  function opponent(o, rk, title, riv) {
+    const cs = Object.keys(typeof NAMES !== 'undefined' ? NAMES : { ENG: 1 }), c = pick(cs), N = nm(c), sty = pick(['striker', 'wrestler', 'grappler', 'brawler', 'all-rounder']);
+    const B0 = { striker: { str: 9, car: 2, wre: -8, bjj: -5 }, wrestler: { wre: 10, car: 4, str: -7, bjj: -3 }, grappler: { bjj: 11, wre: 3, str: -7, pow: -4 }, brawler: { pow: 10, chin: 6, car: -9, bjj: -5 }, 'all-rounder': {} }[sty], sk = {};
+    for (const k of SK) sk[k] = cl(o + (B0[k] || 0) + gs() * 2.5, 5, 99);
+    const w = L.lvl === 'pro' ? Math.max(1, Math.round(22 - Math.log(rk + 1) * 3.4 + gs() * 2)) : ri(0, 6);
+    const f = { first: pick(N.f), last: pick(N.l), c, sty, sk, rank: rk, title: !!title, rec: `${w}-${L.lvl === 'pro' ? ri(0, Math.max(1, Math.round(w * .35))) : ri(0, 4)}`, look: { skin: typeof skinFor === 'function' ? skinFor(c) : '#c68e65', hair: '#1b1410' }, id: 'lo' + ri(1, 1e9) };
+    if (riv) { const [a, ...b] = rival().n.split(' '); f.first = a; f.last = b.join(' ') || a; f.rival = 1; f.id = 'riv' + L.id; }
+    return f;
+  }
+  function offers() {
+    if (L.off && L.off.y === L.age && L.off.n === L.fights) return L.off.l;
+    let l = [];
+    if (L.lvl !== 'pro') { const b = Math.min(60, 27 + L.rec.am.w * 2.2 + Math.max(0, L.age - 16)); l = [-6, 0, 7].map(d => opponent(b + d, 0)); }
+    else if (L.champ) l = [1, 2, 4].map(r => opponent(rankOvr(r) + L.belts.length - 1 + Math.min(4, L.defs * .5), r, true));
+    else { const r = L.rank; l = [Math.round(r * 1.35 + 3), Math.max(1, Math.round(r * .88)), Math.max(1, Math.round(r * .58))].map(x => Math.min(450, x)).map(x => opponent(rankOvr(x), x)); if (r <= 4) l[2] = opponent(rankOvr(0) + (L.belts.length ? 1.5 : 0), 0, true); }
+    if (L.ppl.rival && L.ppl.rival.alive && L.ppl.rival.rel < 45 && L.rec.am.w + L.rec.pro.w > 1 && (L.flags.callout || R() < .22) && !l[1].title) { const o = l[1]; l[1] = opponent(cl(ovr(L) + rival().edge, 20, 92), o.rank, false, true); delete L.flags.callout; }
+    L.off = { y: L.age, n: L.fights, l }; return l;
+  }
+  const purse = o => L.lvl !== 'pro' ? 0 : Math.round((1500 + 95000 / (Math.min(L.rank || 1, o.rank || 1) / 3 + 1)) * (o.title ? 3 : 1) * (1 + L.fam / 80) / 100) * 100;
+
+  // ---------- fights ----------
+  const AT = { strike: s => s.str * .6 + s.pow * .4, wrestle: s => s.wre * .7 + s.car * .3, sub: s => s.bjj * .7 + s.wre * .3, counter: s => s.str * .4 + s.car * .3 + s.chin * .3, allout: s => s.str * .35 + s.pow * .65 };
+  const DF = { strike: s => s.str * .5 + s.chin * .2 + s.car * .3, wrestle: s => s.wre * .7 + s.car * .3, sub: s => s.bjj * .65 + s.wre * .35, counter: s => s.pow * .4 + s.str * .6, allout: s => s.chin * .6 + s.str * .4 };
+  const best = (a, b) => Object.keys(AT).filter(k => k !== 'counter').sort((x, y) => (AT[y](a) - DF[y](b)) - (AT[x](a) - DF[x](b)))[0];
+  function startBout(o, camp) { return { o, camp, r: 0, n: o.title ? 5 : 3, H: [100, 100], W: [100, 100], sc: [0, 0], log: [], done: null, pr: purse(o) }; }
+  const TX = {
+    strike: ['You snap his head back with a clean right hand.', 'Your jab does not miss all round.', 'You chop at his lead leg until it goes red.'], wrestle: ['You dump him on his back and stay there.', 'He cannot get off the cage.', 'You ride him for four minutes. He hates it.'], sub: ['You nearly have his neck. He fights it off.', 'You take his back and make him panic.', 'He escapes an armbar by an inch.'], counter: ['He swings at air. You make him pay each time.', 'You let him come, then slip and hit.', 'A smart, quiet round. All yours.'], allout: ['You throw everything. Most of it lands.', 'The crowd is on its feet. So is he, just about.', 'You walk through his punches to land your own.'],
+    lose: ['He is a step ahead of you all round.', 'You eat three right hands in a row.', 'He puts you on your back twice.', 'You cannot find your range.', 'He controls the clock and you know it.'], even: ['Close round. Could go either way.', 'You trade shot for shot until the bell.'] };
+  function round(b, t) {
+    b.r++; const me = L.sk, op = b.o.sk, ot = best(op, me), camp = { hard: 3, normal: 0, easy: -4 }[b.camp] || 0, home = L.hap < 30 ? -3 : L.hap > 75 ? 1.5 : 0;
+    const e = ((AT[t](me) - DF[t](op)) - (AT[ot](op) - DF[ot](me))) * .55 + gs() * 11 + camp + home + (b.W[0] - b.W[1]) * .08 + (t === 'counter' ? 2 : 0) + (L.dis - 50) * .04;
+    const x = t === 'allout' ? 1.6 : t === 'counter' ? .6 : 1; let dOp = cl(9 + e * .95, 2, 60) * x, dMe = cl(9 - e * .95, 2, 60) * (t === 'allout' ? 1.45 : t === 'counter' ? .65 : 1);
+    dOp *= 1.25 - op.chin / 260; dMe *= 1.25 - me.chin / 260; b.H[1] -= dOp; b.H[0] -= dMe;
+    b.W[0] = cl(b.W[0] - (t === 'allout' ? 34 : t === 'wrestle' ? 22 : t === 'counter' ? -6 : 17) * (1.35 - me.car / 130)); b.W[1] = cl(b.W[1] - 18 * (1.35 - op.car / 130));
+    const w = e > 1.2 ? 0 : e < -1.2 ? 1 : R() < .5 ? 0 : 1, close = Math.abs(e) <= 1.2; b.sc[w] += 10; b.sc[1 - w] += Math.abs(e) > 20 ? 8 : 9;
+    const fin = (d, hp, tt) => hp <= 0 || R() < cl((d - 15) * .022, 0, .5) * (tt === 'counter' ? .4 : tt === 'allout' ? 1.5 : 1);
+    let txt = close ? pick(TX.even) : w === 0 ? pick(TX[t]) : pick(TX.lose);
+    if (e > 0 && fin(e, b.H[1], t)) { b.done = { w: 0, how: t === 'sub' ? 'Submission' : t === 'wrestle' ? (R() < .3 ? 'Submission' : 'TKO') : 'KO', r: b.r }; txt = t === 'sub' ? 'You lock the choke. He taps!' : t === 'wrestle' ? 'You rain down shots from the top. The referee dives in!' : 'He falls like a cut tree. It is over!'; b.H[1] = 0; }
+    else if (e < 0 && fin(-e, b.H[0], ot)) { b.done = { w: 1, how: ot === 'sub' ? 'Submission' : ot === 'wrestle' ? 'TKO' : 'KO', r: b.r }; txt = ot === 'sub' ? 'It gets tight, then dark. You tap.' : 'You do not see the punch. You see the ceiling.'; b.H[0] = 0; }
+    b.H = b.H.map(v => cl(v)); b.log.push([b.r, txt, close ? 0 : w === 0 ? 1 : -1]);
+    if (!b.done && b.r >= b.n) b.done = { w: b.sc[0] === b.sc[1] ? (R() < .5 ? 0 : 1) : b.sc[0] > b.sc[1] ? 0 : 1, how: 'Decision', r: b.r, sc: `${b.sc[0]}-${b.sc[1]}` };
+    return txt;
+  }
+  function settle(b) { // apply the result of a finished bout
+    const o = b.o, win = b.done.w === 0, A = L.rec[L.lvl], oname = `${o.first} ${o.last}`, out = []; A[win ? 'w' : 'l']++; L.fights++; if (win && b.done.how !== 'Decision') L.ko++;
+    L.streak = win ? Math.max(1, L.streak + 1) : Math.min(-1, L.streak - 1);
+    const pay = b.pr * (win ? 2 : 1), net = Math.round(pay * .75); L.money += net; if (net) out.push([`+${cash(net)} after costs`, 1]);
+    const hurt = (100 - b.H[0]) / 100; out.push(...fx(`hap${win ? '+8' : '-9'} hea-${Math.round(hurt * 5 + (b.camp === 'hard' ? 2 : 0))}`)); L.dmg = cl(L.dmg + hurt * 1.3 + (b.done.how === 'KO' && !win ? 3 : 0));
+    const inj = R() < .05 + hurt * .13 + (b.camp === 'hard' ? .05 : 0); if (inj) { L.inj = true; out.push(['Injured: no more fights this year', -1]); }
+    for (const k of SK) if (R() < .4) L.sk[k] = cl(L.sk[k] + (win ? .8 : .5), 1, Math.max(L.cap[k], L.sk[k]));
+    if (L.ppl.coach) L.ppl.coach.rel = cl(L.ppl.coach.rel + (win ? 3 : 0));
+    let head = `${win ? 'You beat' : 'You lose to'} ${oname} by ${b.done.how === 'Decision' ? 'decision' : `${b.done.how} in round ${b.done.r}`}.`, kind = win ? 'good' : 'bad';
+    if (L.lvl === 'pro') {
+      L.fam = cl(L.fam + (win ? 1 + 24 / (Math.min(o.rank || 1, 60) + 8) * (b.done.how === 'Decision' ? .7 : 1.2) + (o.title ? 7 : 0) : o.title ? 1 : -1)); const r0 = L.rank, wn = WCS[L.wc].name;
+      if (o.title && !L.champ) { if (win) { L.champ = true; L.rank = 0; L.defs = 0; L.belts.push(wn); head = `YOU ARE THE ${wn.toUpperCase()} CHAMPION OF THE WORLD! ${oname} is beaten by ${b.done.how === 'Decision' ? 'decision' : b.done.how}.`; kind = 'gold'; out.push(...fx('hap+20')); } else L.rank = Math.min(9, L.rank + 3); }
+      else if (L.champ) { if (win) { L.defs++; L.tdefs = (L.tdefs || 0) + 1; head = `You keep the ${wn} title. ${oname} joins the list. Defence number ${L.defs}.`; kind = 'gold'; } else { L.champ = false; L.rank = 2; L.defs = 0; head = `You lose the ${wn} title to ${oname}.`; } }
+      else if (win) L.rank = Math.max(1, Math.min(Math.round(L.rank * .93) - (L.rank < 12 ? 1 : 0) || 1, o.rank || 1)); else L.rank = Math.min(400, Math.round(Math.max(L.rank, Math.min(o.rank, L.rank * 1.4)) * 1.18 + 2));
+      L.bestRank = Math.min(L.bestRank, L.champ ? 0 : L.rank); if (L.rank !== r0 && !L.champ) out.push([`Rank #${r0} → #${L.rank}`, r0 - L.rank]);
+    } else { L.fam = cl(L.fam + (win ? .6 : 0)); }
+    if (o.rival) { rival().rel = cl(rival().rel + (win ? 5 : -5)); head += win ? ' That one felt personal.' : ' Of all the people to lose to.'; out.push(...fx(win ? 'hap+8' : 'hap-8')); }
+    say(head, kind); L.off = null; store(); return { win, head, out, kind, pay };
+  }
+
+  // ---------- a year passes ----------
+  const AMB = { tot: ['You sleep, eat and shout. In that order.', 'You discover the cat has a tail.', 'You refuse all vegetables.'], kid: ['You learn to ride a bike.', 'You lose a tooth and find a coin.', 'You are a tree in the school play.', 'You wear a cape for a month.', 'You learn to whistle. Everyone regrets it.'], teen: ['Your voice breaks during a class talk.', 'You buy your first proper trainers.', 'You start going to bed at 1am.', 'You discover protein shakes.'], ad: ['A quiet year. Those are rarer than you think.', 'You finally fix the kitchen tap.', 'You lose your keys eleven times.', 'You start enjoying olives.', 'You watch the sunrise after a long run.'], old: ['You make a noise when you sit down now.', 'You feed the same three pigeons every morning.', 'You tell a story you have told before.', 'You beat the doctor\'s estimate again.'] };
+  function train() {
+    if (L.jail) { L.sk.pow = cl(L.sk.pow + 1); return; }
+    const a = L.age, act = L.gym && !L.ret, q = act ? [.62, 1, 1.32][L.inten] * (1 + L.ctier * .17) * (.72 + L.dis / 180) * (L.job && L.age > 18 ? .8 : 1) * (L.inj ? .5 : 1) * (L.ppl.coach ? .9 + L.ppl.coach.rel / 500 : 1) : 0;
+    const v0 = ovr(L);
+    for (const k of SK) {
+      const f = L.focus === 'all' ? 1 : L.focus === k ? 2.1 : .72, nat = a < 18 ? (24 - L.sk[k]) * .09 : 0, cap = L.cap[k] * (a < 14 ? .5 : a < 16 ? .62 : a < 18 ? .78 : 1);
+      L.sk[k] = cl(L.sk[k] + Math.max(0, nat) + Math.max(0, cap - L.sk[k]) * .145 * q * f * (.8 + R() * .4), 1, 99);
+      const dec = { car: 1.3, pow: .9, chin: 1.1, str: .7, wre: .6, bjj: .25 }[k]; if (a > 31) L.sk[k] = cl(L.sk[k] - dec * (a - 31) * .22 * (act ? 1 : 1.3) - (k === 'chin' ? L.dmg * .02 : 0), 5);
+      else if (!act && a > 20) L.sk[k] = cl(L.sk[k] - .8, 5);
+    }
+    if (act && L.inten === 2) { L.hea = cl(L.hea - 2); L.hap = cl(L.hap - 2); L.dis = cl(L.dis + 1); if (R() < .1) { L.inj = true; say('You push too hard in training and get hurt. No fights this year.', 'bad'); } }
+    const v = ovr(L); L.peak = Math.max(L.peak, v); if (act && a >= 10 && v !== v0) say(`Training: overall ${v0} → ${v}.`, v > v0 ? 'good' : 'bad');
+  }
+  function books() {
+    if (L.age < 18) return; const j = jobOf(), inc = j ? j[2] : 0; let cost = 10500 + L.kids.filter(k => k.age < 18).length * 3200 + (L.inten === 2 && L.gym && !L.ret ? 1200 : 0) + [0, 1800, 9000, 24000][L.gym && !L.ret ? L.ctier : 0] + Math.max(0, L.money) * .035;
+    let a = 0; for (const x of L.assets) { const d = ASSETS.find(y => y[0] === x.id); x.val = Math.round(x.val * (d[4] + gs() * .02)); if (x.id === 'gymb') a += ri(4000, 22000); if (['flat', 'house', 'villa'].includes(x.id)) cost -= 4500; }
+    if (L.age > 66) a += 11000; const spons = L.lvl === 'pro' && !L.ret ? Math.round(L.fam * L.fam * 9) : L.fam > 30 ? Math.round(L.fam * 90) : 0; if (L.jail) { cost = 0; }
+    const net = Math.round((L.jail ? 0 : inc) + a + spons - Math.max(2500, cost)); L.money += net; L.fin = { inc: L.jail ? 0 : inc, a, spons, cost: Math.round(Math.max(2500, cost)), net };
+    if (L.money < 0) { L.hap = cl(L.hap - 5); if (L.money < -12000) { if (L.assets.length) { const x = L.assets.sort((p, q) => q.val - p.val).shift(); L.money += Math.round(x.val * .85); say(`You are forced to sell your ${ASSETS.find(y => y[0] === x.id)[2].toLowerCase()} to pay what you owe.`, 'bad'); } else { L.money = 0; L.hap = cl(L.hap - 15); L.fam = cl(L.fam - 3); L.broke = (L.broke || 0) + 1; say('You go bankrupt. You start again from zero.', 'bad'); } } }
+  }
+  const jobOf = () => { if (!L.job) return null; const j = JOBS.find(x => x[0] === L.job), e = EXJOBS.find(x => x[0] === L.job); return j ? [j[0], j[1], j[4], j[5]] : e ? [e[0], e[1], e[3], 0] : null; };
+  const kidRange = { kidschool: [6, 14], kidgym: [7, 16], grandkid: [23, 99] };
+  function setKid(id) { const r = kidRange[id], l = L.kids.filter(k => !r || (k.age >= r[0] && k.age <= r[1])); curKid = l.length ? pick(l) : L.kids[0] || null; }
+  function drawEvent() {
+    const need = s => { const m = s.match(/\{(mum|dad|partner)\}/g) || []; return m.every(x => { const p = L.ppl[x.slice(1, -1)]; return p && p.alive; }); };
+    const gymy = ['partytime', 'grades', 'dadgym', 'lastdance', 'schoolbout', 'nerves'], ok = EV.filter(e => L.age >= e[1] && L.age <= e[2] && (!L.seen[e[0]] || (L.age - L.seen[e[0]] > 14 && ['neighbour', 'therapy', 'lottery', 'kidschool', 'split', 'cook'].includes(e[0]))) && (!gymy.includes(e[0]) || L.gym) && need(e[4]) && (!e[3] || (() => { try { return e[3](L); } catch (x) { return false; } })()));
+    if (!ok.length) return null; const e = pick(ok.flatMap(x => x[0] === 'baby' || x[0] === 'propose' || x[0] === 'split' ? [x, x, x, x] : [x])); L.seen[e[0]] = L.age; setKid(e[0]);
+    return { t: 'ev', id: e[0], text: fill(e[4]), kid: curKid && L.kids.indexOf(curKid), ch: e[5].filter(c => need(c[0] + c[1])) };
+  }
+  function choose(e, i) { const c = e.ch[i]; curKid = e.kid >= 0 ? L.kids[e.kid] : null; let txt, f; if (c.length === 3) [, txt, f] = c; else { const luck = R() < c[1]; txt = luck ? c[2] : c[4]; f = luck ? c[3] : c[5]; } txt = fill(txt); const chips = fx(f); const lb = fill(c[0]); say(e.text, 'q'); say(`${lb}${/[.!?"]$/.test(lb) ? '' : '.'} ${txt}`); store(); return { txt, chips }; }
+  function people() {
+    for (const k of ['mum', 'dad', 'coach', 'partner', 'friend', 'rival']) { const p = L.ppl[k]; if (!p || !p.alive) continue; p.age++; if (k !== 'rival') p.rel = cl(p.rel - (k === 'partner' ? ri(1, 5) : L.age > 17 ? ri(0, 4) : 0)); if (p.age > 55 && R() < Math.pow((p.age - 52) / 46, 3) * .9) { p.alive = false; const w = { mum: 'Your mum', dad: 'Your dad', coach: `Your coach ${p.n}`, partner: p.n, friend: `Your friend ${p.n}`, rival: `Your old rival ${p.n}` }[k]; say(`${w} dies aged ${p.age}.`, 'bad'); L.hap = cl(L.hap - ({ rival: 4, coach: 12, friend: 12 }[k] || 20)); if (k === 'mum' || k === 'dad') { const g = ri(0, 14) * 1000; if (g && adult()) { L.money += g; say(`${w} leaves you ${cash(g)}.`); } } if (k === 'partner' || k === 'coach') { delete L.ppl[k]; if (k === 'partner') L.married = false; if (k === 'coach' && L.gym && !L.ret) newCoach(L.ctier); } } }
+    for (const k of L.kids) { k.age++; if (k.age === 18) say(`${k.n} turns 18 and moves out.`); }
+  }
+  function ageUp() {
+    if (!L || L.dead) return []; L.age++; L.yr++; L.log.push({ a: L.age, l: [] }); if (L.log.length > 110) L.log.shift(); L.done = {}; L.fights = 0; L.off = null; if (L.jail) { L.jail--; if (!L.jail) say('You walk out of the prison gate with a plastic bag and a plan.', 'big'); } if (L.ban) { L.ban--; if (!L.ban) say('Your ban is over. You can fight again.', 'good'); }
+    const wasInj = L.inj; L.inj = false; train(); if (wasInj && !L.inj) say('Your injury has healed.', 'good'); books(); people();
+    L.hap = cl(L.hap + (58 - L.hap) * .12 + gs() * 3); L.hea = cl(L.hea + (L.age < 30 ? (88 - L.hea) * .22 : L.age < 45 ? (78 - L.hea) * .13 : -.35 - (L.age - 45) * .028) - L.dmg * .015 + gs()); if (L.lvl !== 'pro' || L.ret) L.fam = cl(L.fam - L.fam * .05);
+    if (L.age === 5) say('You start school.'); if (L.age === 16) { say('You turn 16. You can fight as an amateur now.', 'big'); if (L.gen > 1) L.fam = cl(L.fam + 6); if (L.gym) say(L.tal > 78 ? '{coach} tells your parents he has never seen anyone like you.' : L.tal > 66 ? '{coach} says you have something special, if you work for it.' : L.tal > 55 ? '{coach} says you could make a living at this.' : '{coach} says you will have to outwork everyone.', 'big'); }
+    if (L.age === 18) { say('You turn 18.' + (L.gym ? ' You can turn professional.' : ''), 'big'); L.money += 1500 + L.trust; if (L.trust) say(`Your family trust pays out ${cash(L.trust)}.`, 'gold'); if (!L.ppl.friend) friend(); }
+    if (L.lvl && !L.ret && (L.age >= 45 || (L.hea < 18 && L.age > 25))) { retire(L.age >= 45 ? 'The commission will not renew your licence at 45.' : 'The doctors will not clear you to fight again.'); }
+    L.score = score(); const died = deathCheck(); if (died) { die(died); return []; }
+    const q = []; if (L.jail) { say(pick(['You read every book in the prison library.', 'You do press-ups until the lights go out.', 'You learn to play chess. Badly.'])); return q; }
+    const e = drawEvent(); if (e) q.push(e); if (R() < .38) { const e2 = drawEvent(); if (e2) q.push(e2); } if (!q.length || R() < .25) say(pick(AMB[L.age < 5 ? 'tot' : L.age < 12 ? 'kid' : L.age < 18 ? 'teen' : L.age < 60 ? 'ad' : 'old'])); store(); return q;
+  }
+  function deathCheck() { if (L.hea <= 0) return L.age > 60 ? 'after a long illness' : 'far too young, after years of damage'; if (L.age > 54 && R() < Math.pow((L.age - 50) / 48, 3.4) * (1.5 - L.hea / 100)) return pick(['peacefully, in your sleep', 'surrounded by family and friends'.replace('family and ', L.kids.length ? 'family and ' : ''), 'in your favourite chair, with a fight on the TV']); if (R() < .0008) return 'in a road accident'; if (L.age >= 108) return 'of very old age'; return null; }
+  function score() { const p = L.rec.pro; return Math.round(p.w * 6 + L.ko * 2 + L.belts.length * 130 + (L.tdefs || 0) * 45 + (L.bestRank < 200 ? Math.max(0, 60 - L.bestRank) : 0) + L.fam * .8 + L.rec.am.w * 1.5 + Math.max(0, L.kar - 50) + L.kids.length * 10 + Math.min(100, Math.max(0, worth()) / 30000)); }
+  const worth = () => L.money + L.assets.reduce((s, a) => s + a.val, 0);
+  function retire(why) { L.ret = true; L.retAge = L.age; if (L.champ) L.champ = false; const p = L.rec.pro, r = L.lvl === 'pro' ? p : L.rec.am; say(`${why ? why + ' ' : ''}You retire from fighting at ${L.age} with a ${L.lvl === 'pro' ? 'professional' : 'amateur'} record of ${r.w}-${r.l}.`, 'gold'); L.hap = cl(L.hap - 6); }
+  function ribbons() { const p = L.rec.pro, n = p.w + p.l, a = L.rec.am.w + L.rec.am.l, r = []; if (L.belts.length && L.tdefs >= 6) r.push('goat'); if (new Set(L.belts).size > 1) r.push('double'); if (L.belts.length) r.push('champ'); if (p.l === 0 && n >= 10) r.push('undef'); if (!L.belts.length && L.bestRank <= 5) r.push('cont'); if (L.gen >= 3) r.push('dyn'); if (worth() >= 2e6) r.push('rich'); if (L.flags.doper || L.flags.fixer) r.push('cheat'); if (n >= 25) r.push('jour'); if (L.jailed) r.push('jail'); if (L.age < 40) r.push('young'); if (L.age >= 95) r.push('old'); if (L.kids.length >= 3) r.push('fam'); if (L.kar >= 88 && !r.includes('cheat')) r.push('saint'); if (n) r.push('pro'); else if (a) r.push('ama'); else r.push('civ'); return r; }
+  function die(how) {
+    L.dead = how; L.score = score(); L.rib = ribbons(); say(`You die ${how}, aged ${L.age}.`, 'big'); const h = lives(); h.unshift({ n: `${L.first} ${L.last}`, age: L.age, rec: L.rec, b: L.belts.length, s: L.score, rib: L.rib, gen: L.gen, y: L.yr }); try { localStorage.setItem('mmaLives', JSON.stringify(h.slice(0, 40))); const rb = JSON.parse(localStorage.getItem('mmaLifeRib') || '{}'); L.rib.forEach(x => rb[x] = (rb[x] || 0) + 1); if (!NOS) localStorage.setItem('mmaLifeRib', JSON.stringify(rb)); } catch (e) { } store();
+  }
+  const playsAs = k => k.age <= 17 && !k.g; // portraits are all men for now, so a daughter's line continues through her child
+  function kinLook(P) { // same family look: a different face from the same group
+    const look = { skin: P.look.skin, hair: P.look.hair }, M = window.FACES_META; try { const f = { id: P.id, last: P.last, c: P.c, look: { ...P.look } }; drawBust(document.createElement('canvas').getContext('2d'), 8, 8, f); const o = f.look.face; if (o != null && M.eth) { const c = []; for (let j = 0; j < M.n; j++) if (j !== o && M.eth[j] === M.eth[o] && M.tone[j] === M.tone[o]) c.push(j); if (c.length) { look.face = pick(c); look.fv = 2; } } } catch (e) { } return look;
+  }
+  function heir(i) {
+    const P = L, k = P.kids[i], money = Math.max(0, worth()), line = [...P.line, { n: `${P.first} ${P.last}`, rib: P.rib[0], b: P.belts.length }].slice(-8), share = Math.round(Math.min(2e6, money * .6) / P.kids.length), ps = { peak: P.peak + (k.t || 0) };
+    const base = { c: P.c, last: P.last, yr: P.yr, look: kinLook(P), gen: P.gen + 1, line, parent: ps, trust: share };
+    if (playsAs(k)) { create({ ...base, first: k.n, yr: P.yr - k.age }); const dad = person(P.first, P.age, 90); dad.alive = false; L.ppl.dad = dad; L.log[0].l = []; L.big = []; say(`You are ${k.n}, child of ${P.first} ${P.last}.`, 'gold'); L.age = k.age; L.yr = P.yr; L.gym = k.t > 0; if (L.gym) newCoach(1); for (const s of SK) L.sk[s] = 6 + k.age * 1.1 + (k.t || 0) * .5; L.log[0].a = k.age; if (k.age >= 16) L.fam = 6; }
+    else { create({ ...base, wc: undefined }); const pr = L.ppl[k.g ? 'mum' : 'dad']; pr.n = k.n; pr.age = Math.max(20, Math.min(45, k.age)); L.log[0].l = []; L.big = []; say(`You are born in ${L.city}, grandchild of the late ${P.first} ${P.last}. The family gym bag is waiting for you.`, 'gold'); }
+    store(); return L;
+  }
+
+  // ---------- saves ----------
+  let NOS = false; const lives = () => { try { return JSON.parse(localStorage.getItem('mmaLives') || '[]'); } catch (e) { return []; } };
+  function store() { if (NOS || !L) return; try { localStorage.setItem('mmaLife', JSON.stringify(L)); } catch (e) { } }
+  function restore() { try { const x = JSON.parse(localStorage.getItem('mmaLife')); if (x && x.v === 1 && x.sk && x.log) return x; } catch (e) { } return null; }
+
+  // ---------- actions (once a year each) ----------
+  const ACTS = [
+    ['walk', '🌳', 'Long walk', 'Free. Clears the head', 5, 0, 'hap+4 hea+2', ['You walk until your phone dies. Bliss.', 'You find a path you have never seen before.']],
+    ['book', '📚', 'Library', 'Gets you better jobs', 6, 0, 'sma+4', ['You read about ancient wrestlers. They were odd men.', 'You finish a very thick book and tell everybody.']],
+    ['extra', '🏋️', 'Extra sessions', 'Work on your weakest skill', 10, 0, 'weak+3 dis+2 hap-2', ['You stay an hour late every night.', 'You drill one move four thousand times.'], () => L.gym && !L.ret],
+    ['yoga', '🧘', 'Meditate', 'Discipline and calm', 12, 0, 'dis+3 hap+3', ['You sit still for ten minutes. It is harder than sparring.', 'You stop shouting at traffic.']],
+    ['doc', '🩺', 'See a doctor', '£600', 18, 600, 'hea+8', ['A full check-up. They find two things and fix both.', 'Clean bill of health, more or less.']],
+    ['hol', '🏖️', 'Holiday', '£2,500', 18, 2500, 'hap+12 hea+3 partner+8', ['Two weeks of doing nothing, brilliantly.', 'You get sunburnt in the shape of your vest.']],
+    ['party', '🎉', 'Big night out', '£200', 18, 200, 'hap+8 hea-3 dis-3 friend+6', ['You dance on a table. The table does not make it.', 'You wake up with a traffic cone and no memory of it.']],
+    ['char', '🤝', 'Volunteer', 'Good for the soul', 14, 0, 'kar+7 hap+3', ['You serve soup and hear forty life stories.', 'You coach kids for free on Sundays.']],
+    ['post', '📱', 'Post online', 'Fame, maybe', 14, 0, 'POST', []],
+  ];
+  function act(id) { const a = ACTS.find(x => x[0] === id); if (L.done[id] || L.money < a[5]) return null; L.done[id] = 1; L.money -= a[5]; let t, f = a[6]; if (f === 'POST') { const r = R(); [t, f] = r < .25 ? ['It blows up. Your phone melts.', 'fam+5 hap+5'] : r < .8 ? ['Forty likes. One is from your mum.', 'fam+1'] : ['It does not go down well. You turn comments off.', 'fam+2 hap-6 kar-2']; } else t = pick(a[7]); const ch = fx(f); if (a[5]) ch.unshift([cash(-a[5]), -1]); say(t); store(); return { txt: t, chips: ch }; }
+
+  // ---------- UI ----------
+  const $ = s => document.querySelector(s);
+  const chips = l => l && l.length ? `<div class="lf-chips">${l.map(([t, v, r]) => `<i class="${v > 0 ? 'u' : 'd'}">${esc(t)}${typeof v === 'number' && !/[£#]|:|leaves|born|njured|anned|prison|Failed|hit/.test(t) ? ' ' + ((r != null ? r : v) > 0 ? '+' : '') + (r != null ? r : v) : ''}</i>`).join('')}</div>` : '';
+  const face = f => `<canvas class="lf-cv" width="224" height="224" data-lff='${esc(JSON.stringify({ id: f.id, last: f.last, c: f.c, look: f.look }))}'></canvas>`;
+  function faces() { document.querySelectorAll('#lfm canvas[data-lff]').forEach(c => { try { drawBust(c.getContext('2d'), 224, 224, JSON.parse(c.dataset.lff)); } catch (e) { } }); }
+  const kidFace = a => `<div class="lf-kid">${a < 3 ? '👶' : a < 10 ? '🧒' : '👦'}</div>`;
+  const stage = () => L.dead ? 'Rest in peace' : L.jail ? 'In prison' : L.ret ? (jobOf() ? jobOf()[1] : 'Retired fighter') : L.champ ? `${WCS[L.wc].name} champion` : L.lvl === 'pro' ? `Pro ${WCS[L.wc].name}, #${L.rank}` : L.lvl === 'am' ? 'Amateur fighter' : L.gym ? 'Training' : L.age < 5 ? 'Baby' : L.age < 18 ? 'School kid' : jobOf() ? jobOf()[1] : 'Unemployed';
+  const bar = (n, v, c) => `<div class="lf-b"><span>${n}</span><b>${Math.round(v)}</b><i><u style="width:${cl(v)}%;background:${c}"></u></i></div>`;
+  const hue = v => v >= 65 ? '#3ddc84' : v >= 35 ? '#f5c04a' : '#ff4d3d';
+  function root() { let o = $('#lfm'); if (!o) { o = document.createElement('div'); o.id = 'lfm'; document.body.appendChild(o); o.addEventListener('click', click); } return o; }
+  function draw() {
+    const o = root(); o.className = 'on'; if (!L) return menu(); if (L.dead && !card) return grave();
+    const rc = L.lvl === 'pro' ? L.rec.pro : L.rec.am, age = L.age, st = age >= 42 ? `style="filter:grayscale(${cl((age - 42) / 45, 0, .85)}) brightness(${1 + cl((age - 42) / 300, 0, .15)})"` : '';
+    o.innerHTML = `<aside class="lf-l"><div class="lf-pic" ${st}>${age < 16 ? kidFace(age) : face(L)}<em>${age}</em>${L.champ ? '<s>🏆</s>' : ''}</div><h2>${esc(L.first)} ${esc(L.last)}</h2><p>${esc(stage())}</p>
+      ${bar('Happiness', L.hap, hue(L.hap))}${bar('Health', L.hea, hue(L.hea))}${bar('Smarts', L.sma, '#4f8dff')}${L.fam >= 1 ? bar('Fame', L.fam, '#f5c04a') : ''}${L.gym ? bar('Fighter rating', ovr(L), '#ff7a2f') : ''}</aside>
+      <main class="lf-m"><header><button data-lf="exit" aria-label="Main menu">‹</button><b${L.money < 0 ? ' class="r"' : ''}>${cash(L.money)}</b>${L.lvl ? `<span>${L.lvl === 'pro' ? 'Pro' : 'Amateur'} ${rc.w}-${rc.l}</span>` : ''}${L.belts.length ? `<span class="g">🏆 ${L.belts.length}</span>` : ''}${L.gen > 1 ? `<span>Generation ${L.gen}</span>` : ''}${L.inj ? '<span class="r">Injured</span>' : ''}${L.ban ? '<span class="r">Banned</span>' : ''}</header><div class="lf-log">${L.log.slice(-40).map(y => `<h4>Age ${y.a}</h4>${y.l.map(([t, k]) => `<p class="${k}">${esc(t)}</p>`).join('') || '<p class="mut">Nothing yet this year.</p>'}`).join('')}</div></main>
+      <aside class="lf-r"><nav>${[['fight', '🥊', L.gym || age >= 16 ? 'Fight' : 'Gym'], ['train', '🏋️', 'Training'], ['ppl', '❤️', 'People'], ['life', '🌍', 'Activities'], ['work', '💼', 'Work'], ['own', '🏠', 'Money']].map(([k, i, n]) => `<button data-lf="tab" data-k="${k}"${(k === 'work' && age < 16) || (k === 'own' && age < 18) || (k === 'train' && !L.gym) || (k === 'fight' && age < 6) || (k === 'life' && age < 5) || L.jail ? ' class="off"' : ''}><i>${i}</i>${n}${k === 'fight' && canFight() ? '<u></u>' : ''}</button>`).join('')}</nav><button class="lf-age" data-lf="age"><b>Age +1</b><span>${age + 1 === 16 ? 'You can fight at 16' : age + 1 === 18 ? 'You can turn pro at 18' : `Live year ${L.yr + 1}`}</span></button></aside>
+      ${tab ? `<section class="lf-s"><div><header><h3>${{ fight: 'Fight', train: 'Training', ppl: 'People', life: 'Activities', work: 'Work', own: 'Money' }[tab]}</h3><button data-lf="close" aria-label="Close">✕</button></header><div class="lf-sb">${TAB[tab]()}</div></div></section>` : ''}${card ? cardH() : ''}`;
+    const lg = o.querySelector('.lf-log'); lg.scrollTop = lg.scrollHeight; faces();
+  }
+  const row = (i, t, s, b) => `<div class="lf-row"><i>${i}</i><div><b>${t}</b><span>${s}</span></div>${b || ''}</div>`;
+  const btn = (k, t, d = '', c = '') => `<button data-lf="${k}" ${d} class="${c}">${t}</button>`;
+  const TAB = {
+    fight() {
+      if (!L.gym) return `${row('🥋', L.age < 6 ? 'Too young' : 'Join the local gym', L.age > 34 ? 'You are too old to start fighting now. You can still get fit.' : L.age < 6 ? 'You can join from age 6.' : L.age < 16 ? 'Mum and Dad will pay. The earlier you start, the better you get.' : 'Learn to fight. Amateur bouts from 16, professional from 18.', L.age < 6 || L.age > 34 ? '' : btn('join', 'Join', '', 'pri'))}`;
+      let h = ''; const am = L.rec.am;
+      if (L.lvl !== 'pro' && !L.ret && L.age >= 18) h += row('📈', 'Turn professional', am.w >= 3 ? `Your amateur record is ${am.w}-${am.l}. Real money, better opponents.` : `Win ${3 - am.w} more amateur fight${3 - am.w > 1 ? 's' : ''} first.`, am.w >= 3 ? btn('pro', 'Turn pro', '', 'pri') : '');
+      if (canFight()) h += `<p class="lf-t">${L.champ ? 'Pick a challenger. Your title is on the line.' : L.lvl === 'pro' ? `You are ranked #${L.rank}.${L.rank <= 4 ? ' You have a title shot.' : ''}` : 'Pick an amateur opponent.'} You can fight ${(L.lvl === 'pro' ? 3 : 4) - L.fights} more time${(L.lvl === 'pro' ? 3 : 4) - L.fights > 1 ? 's' : ''} this year.</p><div class="lf-ops">${offers().map((o, i) => { const d = SK.reduce((s, k) => s + o.sk[k] * SKW[k], 0) - ovr(L); return `<button data-lf="opp" data-i="${i}" class="${o.title ? 'ti' : ''}">${face(o)}<b>${esc(o.first)} ${esc(o.last)}</b><span>${o.title ? (L.champ ? `#${o.rank} · title defence` : 'CHAMPION · title fight') : L.lvl === 'pro' ? '#' + o.rank : 'Amateur'} · ${o.rec}</span><span>${o.rival ? '🔥 Your rival' : (o.sty[0] === 'a' ? 'An ' : 'A ') + o.sty}</span><em class="${d < -4 ? 'e' : d > 4 ? 'h' : ''}">${d < -4 ? 'You should win' : d > 9 ? 'Very dangerous' : d > 4 ? 'He is favourite' : 'Even fight'}</em>${L.lvl === 'pro' ? `<strong>${cash(purse(o))} + ${cash(purse(o))} to win</strong>` : ''}</button>`; }).join('')}</div>`;
+      else h += `<p class="lf-t">${whyNo()}</p>`;
+      if (L.champ && L.defs >= 3 && L.wc < 7 && !L.ret) h += row('⬆️', `Move up to ${WCS[L.wc + 1].name}`, 'Give up this title and chase a second one. Bigger men, bigger legacy.', btn('up', 'Move up'));
+      if (L.lvl && !L.ret && L.age >= 21) h += row('🚪', 'Retire from fighting', L.dmg > 25 ? 'Your doctor thinks this is a very good idea.' : 'You cannot undo this. Your life carries on.', btn('retire', 'Retire')); return h;
+    },
+    train() { const c = L.ppl.coach; return `<p class="lf-t">What you work on</p><div class="lf-seg">${[['all', 'Everything'], ...SK.map(k => [k, SKN[k]])].map(([k, n]) => btn('focus', n, `data-k="${k}"`, L.focus === k ? 'on' : '')).join('')}</div><p class="lf-t">How hard</p><div class="lf-seg">${['Easy', 'Normal', 'Brutal'].map((n, i) => btn('inten', n, `data-k="${i}"`, L.inten === i ? 'on' : '')).join('')}</div><p class="lf-n">${['Slow progress, kind to your body.', 'Steady progress.', 'Fast progress. Costs health and happiness, and can injure you.'][L.inten]}</p><div class="lf-sk">${SK.map(k => bar(SKN[k], L.sk[k], '#ff7a2f')).join('')}</div>${L.age >= 18 && !L.ret ? ['Good local coach', 'Top national coach', 'World-class camp'].map((n, i) => row(['🥉', '🥈', '🥇'][i], n, L.ctier === i + 1 ? `Your coach is ${esc(c ? c.n : '')}` : `${cash([1800, 9000, 24000][i])} a year. Faster progress.`, L.ctier === i + 1 ? '' : btn('coach', 'Hire', `data-k="${i + 1}"`))).join('') : ''}`; },
+    ppl() {
+      const P = L.ppl, l = []; const R1 = (k, i, t, p) => l.push(`<div class="lf-row"><i>${i}</i><div><b>${esc(p.n)} <small>${t}${p.age != null ? ', ' + p.age : ''}</small></b><span class="lf-rel"><u style="width:${p.rel}%;background:${hue(p.rel)}"></u></span></div>${L.done['p' + k] ? '<small>Seen this year</small>' : btn('time', 'Spend time', `data-k="${k}"`) + (L.age >= 18 ? btn('gift', 'Gift £500', `data-k="${k}"`) : '')}</div>`);
+      if (P.partner) R1('partner', '💍', L.married ? 'Married' : 'Partner', P.partner); if (P.mum && P.mum.alive) R1('mum', '👩', 'Mum', P.mum); if (P.dad && P.dad.alive) R1('dad', '👨', 'Dad', P.dad); L.kids.forEach((k, i) => R1('k' + i, k.age < 5 ? '👶' : '🧒', 'Child', k)); if (P.friend && P.friend.alive) R1('friend', '🧑', 'Best friend', P.friend); if (P.coach) R1('coach', '🧢', 'Coach', P.coach);
+      if (P.rival && P.rival.alive) l.push(row('😠', `${esc(P.rival.n)} <small>Rival</small>`, P.rival.rel > 55 ? 'You have made your peace.' : 'He would love to beat you.'));
+      if (P.partner && L.age >= 20 && L.age < 55 && L.kids.length < 5) l.unshift(row('👶', 'Try for a baby', L.done.baby ? 'Maybe next year.' : 'A child can carry on your name after you.', L.done.baby ? '' : btn('baby', 'Try', '', 'pri')));
+      if (!P.partner && L.age >= 18) l.unshift(row('💘', 'Look for love', L.done.date ? 'Try again next year.' : 'Go on some dates. Anything could happen.', L.done.date ? '' : btn('date', 'Go', '', 'pri'))); return l.join('');
+    },
+    life: () => ACTS.filter(a => L.age >= a[4] && (!a[8] || a[8]())).map(a => row(a[1], a[2], a[3], L.done[a[0]] ? '<small>Done this year</small>' : btn('act', 'Do it', `data-k="${a[0]}" ${L.money < a[5] ? 'disabled' : ''}`))).join(''),
+    work() { const j = jobOf(), ok = L.ret ? EXJOBS.filter(e => e[4](L)).map(e => [e[0], e[1], 0, 0, e[3]]) : []; return `${j ? row('💼', j[1], `${cash(j[2])} a year${j[3] && L.gym && !L.ret ? '. Slows down your training' : ''}`, btn('quit', 'Quit')) : `<p class="lf-t">You have no job.${L.lvl === 'pro' && !L.ret ? ' Fighting is your job.' : ''}</p>`}${[...ok, ...JOBS].filter(x => x[0] !== L.job && L.age >= x[2] && L.age < 72).map(x => row(L.sma >= x[3] ? '🟢' : '🔒', x[1], `${cash(x[4])} a year${x[3] ? `, needs ${x[3]} smarts` : ''}`, L.sma >= x[3] ? btn('job', L.done.job ? 'Next year' : 'Apply', `data-k="${x[0]}" ${L.done.job ? 'disabled' : ''}`) : '')).join('')}`; },
+    own() { const y = L.fin; return `${y ? `<p class="lf-t">Last year: ${cash(y.inc + y.a + y.spons)} in${y.spons ? ` (${cash(y.spons)} from sponsors)` : ''}, ${cash(y.cost)} out. Fight pay is extra.</p>` : ''}${L.assets.map((a, i) => { const d = ASSETS.find(x => x[0] === a.id); return row(d[1], d[2], `Worth ${cash(a.val)}`, btn('sell', 'Sell', `data-k="${i}"`)); }).join('')}${ASSETS.filter(d => !L.assets.some(a => a.id === d[0])).map(d => row(d[1], d[2], `${cash(d[3])}${d[0] === 'gymb' ? '. Earns money every year' : ['flat', 'house', 'villa'].includes(d[0]) ? '. No more rent' : ''}`, btn('buy', 'Buy', `data-k="${d[0]}" ${L.money < d[3] ? 'disabled' : ''}`))).join('')}`; },
+  };
+  function cardH() {
+    const c = card, wrap = (h, cls = '') => `<section class="lf-c ${cls}"><div>${h}</div></section>`;
+    if (c.t === 'ev') return wrap(`<small>Age ${L.age}</small><p>${esc(c.text)}</p>${c.ch.map((x, i) => btn('pick', esc(fill(x[0])), `data-i="${i}"`)).join('')}`);
+    if (c.t === 'res') return wrap(`${c.h ? `<h3>${esc(c.h)}</h3>` : ''}<p>${esc(c.txt)}</p>${chips(c.chips)}${btn('ok', 'Continue', '', 'pri')}`, c.k || '');
+    if (c.t === 'sure') return wrap(`<h3>${esc(c.h)}</h3><p>${esc(c.txt)}</p>${btn('yes', esc(c.y), '', 'pri')}${btn('ok', 'Not now')}`);
+    if (c.t === 'camp') { const o = c.o, top = [...SK].sort((a, b) => o.sk[b] - o.sk[a]); return wrap(`<div class="lf-vs">${face(L)}<b>v</b>${face(o)}</div><h3>${esc(L.last)} v ${esc(o.last)}</h3><p>${o.title ? 'World title fight, 5 rounds. ' : '3 rounds. '}He is strong at ${SKN[top[0]].toLowerCase()} and weak at ${SKN[top[5]].toLowerCase()}.</p><div class="lf-two">${btn('camp', 'Easy camp<small>Protect your body</small>', 'data-k="easy"')}${btn('camp', 'Normal camp<small>Balanced</small>', 'data-k="normal"', 'pri')}${btn('camp', 'Brutal camp<small>Sharper, riskier</small>', 'data-k="hard"')}</div>${btn('ok', 'Back')}`, 'wide'); }
+    if (c.t === 'bout') { const o = B.o, hp = (i, n) => `<div class="lf-hp ${i ? 'b' : ''}"><span>${esc(n)}</span><i><u style="width:${B.H[i]}%"></u></i><i class="w"><u style="width:${B.W[i]}%"></u></i></div>`;
+      return wrap(`<div class="lf-bt"><div>${face(L)}${hp(0, L.last)}</div><div class="lf-bm"><small>${o.title ? 'World title' : L.lvl === 'pro' ? 'Pro bout' : 'Amateur bout'}</small><h3>${B.done ? 'Over' : `Round ${B.r + 1} of ${B.n}`}</h3>${B.log.slice(-3).map(([r, t, k]) => `<p class="${k > 0 ? 'good' : k < 0 ? 'bad' : ''}"><b>R${r}</b> ${esc(t)}</p>`).join('') || '<p>The cage door shuts. What is the plan?</p>'}</div><div>${face(o)}${hp(1, o.last)}</div></div>${B.done ? `<div class="lf-tc">${btn('endbout', 'See the result', '', 'pri')}</div>` : `<div class="lf-tc">${Object.entries(TAC).map(([k, [i, n, d]]) => btn('tac', `<i>${i}</i>${n}<small>${d}</small>`, `data-k="${k}"`)).join('')}</div>`}`, 'full'); }
+    return '';
+  }
+  function menu() {
+    const s = restore(), h = lives(), rb = (() => { try { return JSON.parse(localStorage.getItem('mmaLifeRib') || '{}'); } catch (e) { return {}; } })(), cs = Object.entries(typeof COUNTRY_N !== 'undefined' ? COUNTRY_N : { ENG: 'United Kingdom' });
+    root().innerHTML = `<div class="lf-menu"><header><button data-lf="quitall" aria-label="Main menu">‹</button><h1>Legacy</h1><p>One life. Every choice counts.</p></header><div class="lf-g"><section>${s && !s.dead ? `<button class="lf-cont" data-lf="cont"><b>Continue ${esc(s.first)} ${esc(s.last)}</b><span>Age ${s.age}${s.lvl ? ` · ${s.rec[s.lvl].w}-${s.rec[s.lvl].l}` : ''}${s.gen > 1 ? ` · generation ${s.gen}` : ''}</span></button>` : s && s.dead ? `<button class="lf-cont" data-lf="cont"><b>${esc(s.first)} ${esc(s.last)}</b><span>See the end of this life</span></button>` : ''}
+      <h3>New life</h3><div class="lf-f"><input id="lfn1" placeholder="First name" maxlength="14" aria-label="First name"><input id="lfn2" placeholder="Last name" maxlength="16" aria-label="Last name"></div><select id="lfc" aria-label="Country">${cs.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><button class="pri" data-lf="new">Be born</button><p class="mut">Leave the names empty for a random one.</p></section>
+      <section><h3>Life ribbons ${Object.keys(rb).length}/${Object.keys(RIB).length}</h3><div class="lf-rb">${Object.entries(RIB).map(([k, [i, n, d]]) => `<button data-lf="rib" data-k="${k}" class="${rb[k] ? '' : 'no'}" aria-label="${n}">${i}</button>`).join('')}</div><p id="lfrd" class="mut">Tap a ribbon to see how to earn it.</p>${h.length ? `<h3>Past lives</h3>${h.slice(0, 8).map(x => `<div class="lf-pl"><i>${(RIB[x.rib[0]] || ['🥊'])[0]}</i><b>${esc(x.n)}</b><span>${x.age} years · ${x.rec.pro.w}-${x.rec.pro.l}${x.b ? ` · ${x.b} title${x.b > 1 ? 's' : ''}` : ''}</span><em>${x.s}</em></div>`).join('')}` : ''}</section></div></div>`;
+  }
+  function grave() {
+    const p = L.rec.pro, slot = freeSlot(), kids = L.kids.map((k, i) => [k, i]);
+    root().innerHTML = `<div class="lf-end"><aside><div class="lf-pic" style="filter:grayscale(1)">${L.age < 16 ? kidFace(L.age) : face(L)}</div><h2>${esc(L.first)} ${esc(L.last)}</h2><p>${L.yr - L.age} to ${L.yr}</p><strong>${L.score}</strong><span>legacy score</span></aside><main><small>You died ${esc(L.dead)}, aged ${L.age}</small><h1>${RIB[L.rib[0]][0]} ${RIB[L.rib[0]][1]}</h1><div class="lf-rl">${L.rib.slice(1).map(r => `<span>${RIB[r][0]} ${RIB[r][1]}</span>`).join('')}</div><div class="lf-st">${[['Pro record', `${p.w}-${p.l}`], ['Finishes', L.ko], ['World titles', L.belts.length], ['Defences', L.tdefs || 0], ['Best rank', L.bestRank === 0 ? 'Champion' : L.bestRank < 900 ? '#' + L.bestRank : 'None'], ['Worth', cash(worth())]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join('')}</div><div class="lf-tl">${L.big.slice(-14).map(([a, t]) => `<p><b>${a}</b>${esc(t)}</p>`).join('')}</div>${L.line.length ? `<p class="mut">Family line: ${L.line.map(x => esc(x.n) + (x.b ? ' 🏆' : '')).join(', ')}</p>` : ''}</main><nav>${kids.length ? `<h3>Carry on the name</h3>${kids.map(([k, i]) => btn('heir', `${playsAs(k) ? `Play as ${esc(k.n)}<small>Your child, ${k.age}</small>` : `Play as ${esc(k.n)}'s child<small>Your grandchild, from birth</small>`}`, `data-k="${i}"`, 'pri')).join('')}` : '<p class="mut">You had no children, so the family line ends here.</p>'}${slot && L.rec.pro.w >= 5 ? btn('gym', `Open a gym in ${kids.length ? 'the family' : 'your'} name<small>New gym career, extra cash and reputation</small>`) : ''}${btn('again', 'Start a new life')}${btn('quitall', 'Main menu')}</nav></div>`; faces();
+  }
+  const freeSlot = () => { try { return [1, 2, 3].find(n => !slotInfo(n)) || 0; } catch (e) { return 0; } };
+  function openGym() { // hand over to the main game in an empty slot
+    const s = freeSlot(), P = L; if (!s) return; close(); titlePanel('new'); $('#tgn').value = `${P.last} MMA`.slice(0, 28); if ($('#tgc')) $('#tgc').value = P.c; startCareer(s); G.money += Math.round(Math.min(35000, Math.max(0, P.money) * .03 + P.belts.length * 6000) / 100) * 100; G.rep = Math.min(20, G.rep + Math.min(12, P.fam / 8)); log(`🧬 ${P.last} MMA opens in memory of ${P.first} ${P.last} (${P.rec.pro.w}-${P.rec.pro.l}).`, 'good'); save(); if (UIH && UIH.render) UIH.render();
+  }
+  function next() { card = Q.shift() || null; draw(); }
+  const show = (r, h, k) => { card = { t: 'res', txt: r.txt, chips: r.chips, h, k }; draw(); };
+  const sfx = (n, ...a) => { try { SFX.on() && SFX[n](...a); } catch (e) { } };
+  let lock = 0;
+  function click(e) {
+    e.stopPropagation(); const b = e.target.closest('[data-lf]'); if (!b) { if (e.target.classList.contains('lf-s')) { tab = null; draw(); } return; } if (b.disabled) return; if (Date.now() < lock) return; lock = Date.now() + 160;
+    const k = b.dataset.k, D = {
+      quitall: close, exit() { store(); L = null; tab = null; card = null; Q = []; B = null; draw(); }, cont() { L = restore(); tab = null; card = null; Q = []; draw(); },
+      new() { const go = () => { create({ first: nn1, last: nn2, c: cc }); store(); draw(); }; const nn1 = $('#lfn1').value.trim(), nn2 = $('#lfn2').value.trim(), cc = $('#lfc').value, s = restore(); if (s && !s.dead && s.age > 5 && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Replace ${s.first}? Tap again`; return; } go(); },
+      rib() { $('#lfrd').innerHTML = `<b>${RIB[k][1]}</b>. ${RIB[k][2]}.`; }, tab() { if (b.classList.contains('off')) return; tab = k; draw(); }, close() { tab = null; draw(); },
+      age() { if (card) return; tab = null; Q = ageUp(); next(); }, pick() { const c = card, r = choose(c, +b.dataset.i); show(r); }, ok() { next(); }, yes() { const f = card.f; card = null; f(); },
+      join() { L.gym = true; newCoach(0); say('You join the local gym. {coach} hands you a skipping rope and says "ten minutes".', 'big'); if (L.flags.spark) fx('dis+4'); store(); tab = null; show({ txt: fill('{coach} hands you a skipping rope and says "ten minutes". You last three. You come back tomorrow.'), chips: [['Gym and training: unlocked', 1]] }); },
+      pro() { L.lvl = 'pro'; L.rank = 150; L.off = null; say('You turn professional. You are ranked #150 in the world.', 'gold'); store(); show({ txt: 'You sign on the dotted line. You are a professional fighter, ranked #150 in the world. 149 to go.', chips: [] }, 'You turn pro', 'gold'); },
+      opp() { if (!canFight()) return; card = { t: 'camp', o: offers()[+b.dataset.i] }; draw(); }, camp() { if (!L.lvl) L.lvl = 'am'; B = startBout(card.o, k); card = { t: 'bout' }; tab = null; sfx('bell'); draw(); },
+      tac() { round(B, k); const l = B.log[B.log.length - 1]; sfx(B.done && B.done.how !== 'Decision' ? 'slam' : 'hit', .8); draw(); }, endbout() { const r = settle(B); B = null; sfx('react', r.win ? 'cheer' : 'boo'); show({ txt: r.head, chips: r.out }, r.win ? (r.kind === 'gold' ? 'Champion!' : 'You win') : 'You lose', r.kind); },
+      retire() { card = { t: 'sure', h: 'Retire?', txt: 'You will never fight again. Your life goes on: work, family, and whatever comes next.', y: 'Hang up the gloves', f() { retire(); store(); tab = null; show({ txt: 'You leave your gloves in the middle of the mat. The gym claps you all the way to the door.', chips: [] }, 'Thank you for the fights', 'gold'); } }; draw(); },
+      up() { L.wc++; L.champ = false; L.rank = 5; L.defs = 0; L.off = null; say(`You give up your title and move up to ${WCS[L.wc].name}.`, 'gold'); store(); draw(); },
+      focus() { L.focus = k; store(); draw(); }, inten() { L.inten = +k; store(); draw(); }, coach() { const o = L.ppl.coach; newCoach(+k); say(`You hire a new coach, ${L.ppl.coach.n}.${o ? ` ${o.n} wishes you luck.` : ''}`); store(); draw(); },
+      time() { const p = who(k); if (!p) return; L.done['p' + k] = 1; const v = ri(5, 13); p.rel = cl(p.rel + v); L.hap = cl(L.hap + 2); const t = pick([`You and ${p.n} go for a long walk and talk about nothing much.`, `You take ${p.n} for dinner. The food is awful. The evening is not.`, `You and ${p.n} watch a terrible film together.`, `You help ${p.n} move a sofa. It does not fit.`]); say(t); store(); show({ txt: t, chips: [[p.n, v], ['Happiness', 2]] }); },
+      gift() { const p = who(k); if (!p) return; if (L.money < 500) { show({ txt: 'You cannot afford it.', chips: [] }); return; } L.done['p' + k] = 1; L.money -= 500; const v = ri(9, 18); p.rel = cl(p.rel + v); say(`You buy ${p.n} something nice.`); store(); show({ txt: `${p.n} pretends it is too much. It is exactly right.`, chips: [[p.n, v], [cash(-500), -1]] }); },
+      date() { L.done.date = 1; if (R() < .55 + L.fam / 300) { L.ppl.partner = person(pick(F1), Math.max(18, L.age + ri(-4, 4)), ri(55, 85)); say(`You meet ${L.ppl.partner.n}. You stay until they put the chairs on the tables.`, 'big'); store(); show({ txt: `You meet ${L.ppl.partner.n}. You talk until they put the chairs on the tables. You are together now.`, chips: fx('hap+10') }); } else { const t = pick(['Three dates. One of them brought their mum.', 'You talk about weight cutting for forty minutes. There is no second date.', 'Nice people. No spark.']); say(t); store(); show({ txt: t, chips: fx('hap-2') }); } },
+      baby() { L.done.baby = 1; if (P0().rel < 45) return show({ txt: fill('{partner} says things need to be better between you first.'), chips: [] }); if (R() < .5) show({ txt: 'Tiny hands, enormous lungs. Everything changes.', chips: fx('baby hap+12 partner+6') }); else show({ txt: 'Not this year. You will try again.', chips: [] }); store(); },
+      act() { const r = act(k); if (r) show(r); }, job() { L.done.job = 1; const j = JOBS.find(x => x[0] === k) || EXJOBS.find(x => x[0] === k); if (R() < .82) { L.job = k; say(`You start work: ${j[1].toLowerCase()}.`); store(); show({ txt: `You got the job. You start on Monday as a ${j[1].toLowerCase()}.`.replace('a off', 'an off'), chips: [] }, 'Hired'); } else { say('You do not get the job.'); store(); show({ txt: 'They "went with someone else". Try again next year.', chips: fx('hap-2') }); } },
+      quit() { say(`You quit your job.`); L.job = null; store(); draw(); }, buy() { const d = ASSETS.find(x => x[0] === k); if (L.money < d[3]) return; L.money -= d[3]; L.assets.push({ id: k, val: d[3] }); sfx('cash'); say(`You buy a ${d[2].toLowerCase()}.`.replace('a your', 'your'), 'good'); store(); show({ txt: { gymb: 'You own a gym. The smell is included.', villa: 'You can hear the sea from every room.' }[k] || `${d[1]} It is all yours.`, chips: fx('hap+' + d[5]) }); },
+      sell() { const a = L.assets.splice(+k, 1)[0]; if (!a) return; L.money += a.val; say(`You sell your ${ASSETS.find(x => x[0] === a.id)[2].toLowerCase()} for ${cash(a.val)}.`.replace('your your', 'your')); store(); draw(); },
+      heir() { heir(+k); tab = null; card = null; Q = []; draw(); }, gym: openGym, again() { L = null; draw(); },
+    };
+    if (D[b.dataset.lf]) D[b.dataset.lf]();
+  }
+  const P0 = () => L.ppl.partner || { rel: 0 };
+  const who = k => k[0] === 'k' && /^k\d+$/.test(k) ? L.kids[+k.slice(1)] : L.ppl[k];
+  function open() { window.LIFE_ON = true; L = null; tab = null; card = null; Q = []; draw(); }
+  function close() { if (L) store(); L = null; card = null; tab = null; Q = []; B = null; window.LIFE_ON = false; const o = $('#lfm'); if (o) { o.className = ''; o.innerHTML = ''; } }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tm="life"]'); if (b) { e.stopPropagation(); e.preventDefault(); open(); } }, true);
+  const ab = window.androidBack; window.androidBack = () => { if (!window.LIFE_ON) return ab ? ab() : false; if (card && (card.t === 'camp' || card.t === 'sure' || card.t === 'res')) next(); else if (card) return true; else if (tab) { tab = null; draw(); } else if (L) { store(); L = null; draw(); } else close(); return true; };
+  let tries = 0; const iv = setInterval(() => { if (window.LIFE_ON) faces(); if (++tries > 12) clearInterval(iv); }, 900);
+
+  // headless access for balance checks
+  window.LEGACY_MODE = { open, close, sim(policy) { NOS = true; const keep = L, sv = localStorage.getItem('mmaLives'); create({ c: pick(Object.keys(COUNTRY_N)) }); while (!L.dead) { policy(L, { canFight, offers, ovr, startBout, round, settle, best, newCoach, act, retire, choose, person, AT, DF, startPro() { L.lvl = 'pro'; L.rank = 150; L.off = null; } }); if (L.dead) break; for (const e of ageUp()) choose(e, Math.floor(R() * e.ch.length)); } const r = L; L = keep; NOS = false; if (sv == null) localStorage.removeItem('mmaLives'); else localStorage.setItem('mmaLives', sv); return r; } };
+})();

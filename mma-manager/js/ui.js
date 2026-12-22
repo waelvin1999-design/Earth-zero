@@ -754,7 +754,7 @@ function titlePanel(p) {
 function showTitle(p) {
   titleOn = true; sheet = null; closeModal(); $('#title').classList.add('on');
   const cont = slotInfo(+(localStorage.getItem('mmaLastSlot') || 1));
-  $('#tmenu').innerHTML = `${cont ? `<button data-tm="cont"><b>Continue</b><span>${esc(cont.gym)} · ${dateStr(cont.t)}</span></button>` : ''}<button data-tm="new"><b>New Career</b><span>Open a new gym</span></button><button data-tm="tour"><b>Tutorial</b><span>Walk through everything</span></button><button data-tm="load"><b>Load Career</b><span>Three save slots</span></button><button data-tm="set"><b>Settings</b><span>Sound & graphics</span></button><button data-tm="help"><b>How to Play</b><span>The basics</span></button>`;
+  $('#tmenu').innerHTML = `${cont ? `<button data-tm="cont"><b>Continue</b><span>${esc(cont.gym)} · ${dateStr(cont.t)}</span></button>` : ''}<button data-tm="new"><b>New Career</b><span>Open a new gym</span></button><button data-tm="life"><b>Legacy</b><span>Live one fighter's whole life</span></button><button data-tm="tour"><b>Tutorial</b><span>Walk through everything</span></button><button data-tm="load"><b>Load Career</b><span>Three save slots</span></button><button data-tm="set"><b>Settings</b><span>Sound & graphics</span></button><button data-tm="help"><b>How to Play</b><span>The basics</span></button>`;
   titlePanel(p || (cont ? 'cont' : 'new'));
 }
 function hideTitle() { titleOn = false; $('#title').classList.remove('on'); render(); flyHub(); }
@@ -804,7 +804,7 @@ function gymLabels() {
 }
 (function loop(ts) {
   const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-  if (titleOn) { R3D.menu && R3D.titleRender($('#titlec'), dt); }
+  if (titleOn && !window.LIFE_ON) { R3D.menu && R3D.titleRender($('#titlec'), dt); }
   else if (!fightOn) {
     const f = heroF();
     if (R3D.ok) {
