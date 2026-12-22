@@ -6,7 +6,8 @@ function amateurize(f) { if (f && isAmLvl(f) && !(f.contract && f.contract.am)) 
 // what a fighter wants (stipend/wk, max gym cut %, preferred length)
 function demand(f) {
   const o = ovr(f), h = f.hype || 0, pro = f.level === 'pro';
-  const stip = Math.round(((pro ? 60 : 25) + Math.max(o - 38, 0) * (pro ? 7 : 3.5) + h * (pro ? 8 : 3)) / 5) * 5;
+  // pro wages follow skill more than fame: any pro is a real cost, but famous ones pay it back in purses and merch
+  const stip = Math.round(((pro ? 330 : 25) + Math.max(o - 38, 0) * (pro ? 7 : 3.5) + h * 3) / 5) * 5;
   const cut = clamp(Math.round((pro ? 22 : 25) - h / 8 - (o - 50) / 8 + ((f.bond || 50) - 50) / 12), 8, 30);
   const wk = f.amb === 'money' || f.pers === 'greedy' ? 52 : f.pers === 'loyal' ? 156 : 104;
   return { stip, cut, wk };

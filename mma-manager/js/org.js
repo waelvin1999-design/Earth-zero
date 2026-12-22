@@ -12,12 +12,16 @@ function coachXp(amt) {
         if (G.events && !G.events.some(e => e.key === 'coachRaise')) G.events.push({ type: 'story', key: 'coachRaise', fid: (G.fighters[0] || {}).id, cid: c.role, amt: Math.round(STAR_WAGE[st] * 1.05 / 10) * 10, poach: false }); } }
   }
 }
+// weekly merch from one fighter's fans: pennies for unknowns, real money for famous pros
+function fanMerch(f) { const n = f.fans || 0; return n * .0012 + (f.level === 'pro' ? Math.pow(n / 10000, 1.5) * 140 : 0); }
 function orgWeek() {
   if (!orgOn() || !G || !G.fighters) return;
+  // saves from before the pay rebalance: famous pros drop to the new wage, nobody goes up mid-contract
+  if (!G.pay78) { G.pay78 = 1; if (typeof demand === 'function') for (const f of G.fighters) if (f.level === 'pro' && f.contract && !f.contract.am) f.contract.stip = Math.min(f.contract.stip, demand(f).stip); }
   // income: merch from fan base, seminars by belt holders
   const amen = typeof facLvl === 'function' ? facLvl('amen') : 0;
   let merch = 0, sem = 0;
-  for (const f of G.fighters) { merch += (f.fans || 0) * .0012 * (1 + amen * .1); if (f.belts && f.belts.length) sem += f.level === 'pro' ? 140 : f.level === 'semipro' ? 60 : 25; }
+  for (const f of G.fighters) { merch += fanMerch(f) * (1 + amen * .1); if (f.belts && f.belts.length) sem += f.level === 'pro' ? 140 : f.level === 'semipro' ? 60 : 25; }
   merch = Math.round(merch); G.orgFin = { merch, sem };
   if (merch + sem > 0) { G.money += merch + sem; for (const w of new Set([G.weekFin, G.lastWeek])) if (w) w.merch = merch + sem; }
   // rival gyms try to lure in-form 4-5 star coaches

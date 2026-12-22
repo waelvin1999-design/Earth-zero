@@ -451,3 +451,4 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.77 (versionCode 111)
 - Removed all 3D fighter figures and their pipeline (character models, body data, gear, physics, IK, gym/menu figure builders, hero textures, art sources). 3D title octagon kept (empty ring). HK replaced by a no-op stub. copyGame is now a Sync so deleted files leave the APK. Load ~2x faster, memory 72MB -> 11MB.
+- **v4.78 (versionCode 112):** pro pay rebalance. Wage base 330 + skill x7 + hype x3 (was 60 / x7 / x8); famous pros earn superlinear merch (`fanMerch` in js/org.js, also shown on the profile). Old saves: wages drop to the new level once, never rise mid-contract (`G.pay78`). Sim, 10-year careers: careful bot bankrupt 20/64 (was 18/64), never-cuts-costs bot 27/32 (was 31/32). Net per pro-year: regional about -20k, big-organisation about +23k, champion about +18k. Planned later: rewarded-ad rescue at bankruptcy.
