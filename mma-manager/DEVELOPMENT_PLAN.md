@@ -490,3 +490,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Death screen shows near misses and points earned. Judges' scores are revealed one by one. Hits shake the portrait
 - User rule: compelling through goals and stories; no guilt timers or gambling mechanics
 - Realism: space trip and pet tiger no longer available (tiger entry kept for old saves)
+
+## v4.86 (120) Main game: reasons to play one more week
+- New `js/hook.js` (`HOOK`) + `css/hook.css`: 26-week season race against the 4 rival gyms (points, prize, `G.sea`), three running goals (`G.gl`) replacing the old weekly challenges, gym winning run and bad-run bonus (`G.mo`)
+- Before a fight: what is at stake. After it: season place, rank, run, goals. Weekly wrap and a welcome-back card say what is coming next
+- Between careers (`mmaFounder` in localStorage): founder points, 8 perks, 8 challenge careers. Game over screen shows near misses and leads into a new career
+- Rival pace is fixed at the start of each season; perks only help a new career's start, apart from the patient bank, team spirit and fourth goal

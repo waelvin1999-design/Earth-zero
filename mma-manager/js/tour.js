@@ -23,7 +23,7 @@
     S('news', '#sheet', 'Gym feed', `Everything that happens is logged here: results, signings, injuries, rivalries and story events.<br><br>Story events and <b>press conferences</b> pop up with choices. Hyping a fight brings money and fans but adds pressure; skipping the press means a fine.`),
     S('goals', '#sheet', 'Career goals', `Chapters with objectives guide your rise from a lock-up to a dynasty. Complete each chapter for cash and reputation.`),
     S('legacy', '#sheet', 'Legacy', `Yearly <b>awards</b>, your gym's <b>tier</b>, the <b>Hall of Fame</b>, and rival gyms competing with you for talent and titles.`),
-    S('trophies', '#sheet', 'Trophies and challenges', `Achievements with rewards: win belts, defend titles, build fanbases and grow your reputation.`),
+    S('trophies', '#sheet', 'Season, goals and trophies', `Every 26 weeks you race four rival gyms for season points. Goals pay cash and reputation, and achievements earn founder points for your next career.`),
     S(null, null, 'Fight night', `When a fight arrives you'll see the <b>tale of the tape</b>, then pick a <b>game plan</b>. During the fight, use the <b>corner calls</b> (pressure, takedown, body work, counter, survive, look for the KO) and watch the stamina bars.<br><br>Use 1×/2×/4× speed, or <b>Skip</b> to the result.`),
     S(null, null, 'You\'re ready', `That's everything. Start a <b>New Career</b>: pick your first fighter, train every week, take smart fights and build an empire.<br><br>You can replay this tour from the main menu any time.`),
   ];

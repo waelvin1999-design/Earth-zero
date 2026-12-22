@@ -1,4 +1,4 @@
-// ---- Phase 4: camps abroad, difficulty, achievements, weekly challenges, fighter creator, music ----
+// ---- Phase 4: camps abroad, difficulty, achievements, fighter creator, music ----
 
 const xe = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const xq = q => document.querySelector(q);
@@ -96,9 +96,9 @@ const ACH = [
   ['abroad', '✈️', 'Passport Stamps', 'Send a fighter to a camp abroad', () => S('abroad') >= 1],
   ['hardcut', '⚖️', 'Drained but Dangerous', 'Win after a hard weight cut', () => S('hcw') >= 1],
   ['trash', '🎤', 'Back It Up', 'Win after trash-talking', () => S('trw') >= 1],
-  ['ch1', '✅', 'Task Master', 'Complete a weekly challenge', () => S('ch') >= 1],
-  ['ch10', '✅', 'Dedicated', 'Complete 10 weekly challenges', () => S('ch') >= 10],
-  ['ch50', '✅', 'Obsessed', 'Complete 50 weekly challenges', () => S('ch') >= 50],
+  ['ch1', '✅', 'Task Master', 'Finish a goal', () => S('ch') >= 1],
+  ['ch10', '✅', 'Dedicated', 'Finish 10 goals', () => S('ch') >= 10],
+  ['ch50', '✅', 'Obsessed', 'Finish 50 goals', () => S('ch') >= 50],
   ['made', '🧬', 'Create-a-Champ', 'Your created fighter wins a title', () => S('madeT') >= 1],
   ['hard1', '🩸', 'Hard Mode', 'Survive a year on Hard', () => G.diff === 'hard' && yrs() >= 1],
   ['iron3', '🛡️', 'Ironman', 'Survive 3 years in Ironman mode', () => G.iron && yrs() >= 3],
@@ -138,38 +138,12 @@ function npcGC() {
   for (const id in G.npc) if (G.npc[id].temp && !keep.has(+id) && !keep.has(id)) delete G.npc[id];
 }
 
-// ---------- Weekly challenges ----------
-const CHAL = {
-  cash: { d: v => `Grow your bank balance by ${money(v)}`, v: () => Math.max(1500, Math.round((G.money > 0 ? G.money * .08 : 1500) / 100) * 100), get: () => G.money },
-  mem: { d: v => `Gain ${v} new members`, v: () => ri(2, 4), get: () => G.members },
-  rep: { d: () => 'Raise reputation by 0.3', v: () => .3, get: () => G.rep },
-  win: { d: () => 'Win a fight', v: () => 1, get: () => S('w'), ok: () => G.fighters.some(f => f.fight && f.fight.wk <= G.t + 1) },
-  fin: { d: () => 'Win a fight by finish', v: () => 1, get: () => S('ko') + S('sub'), ok: () => G.fighters.some(f => f.fight && f.fight.wk <= G.t + 1) },
-  book: { d: () => 'Book a new fight', v: () => 1, get: () => S('book'), ok: () => G.offers.length > 0 },
-  sign: { d: () => 'Sign a new fighter', v: () => 1, get: () => S('sign'), ok: () => true },
-  fac: { d: () => 'Upgrade a facility', v: () => 1, get: facSum, ok: () => G.money > 3000 },
-};
-function chalNew() {
-  const keys = Object.keys(CHAL).filter(k => !CHAL[k].ok || CHAL[k].ok()), list = [];
-  while (list.length < 3 && keys.length) { const k = keys.splice(Math.floor(R() * keys.length), 1)[0], c = CHAL[k], v = c.v(); list.push({ k, v, b: c.get(), txt: c.d(v) }); }
-  const pay = Math.round((200 + (G.tier || 0) * 200) / 50) * 50;
-  G.ch = { wk: G.t, list, pay };
-}
-const chalProg = x => clamp((CHAL[x.k].get() - x.b) / x.v, 0, 1);
-function chalEval() {
-  if (!G.ch) return;
-  for (const x of G.ch.list) if (!x.done && chalProg(x) >= 1) {
-    x.done = 1; stat('ch'); G.money += G.ch.pay; G.rep += .1;
-    log(`✅ Weekly challenge complete: ${x.txt} (+${money(G.ch.pay)}, +0.1 rep)`, 'good');
-  }
-}
 {
   const _aw = advanceWeek;
   advanceWeek = function () {
     if (!untrained().length && G.fighters.length) stat('trainAll');
-    chalEval();
     const out = _aw.apply(this, arguments);
-    chalNew(); achCheck();
+    achCheck();
     npcGC();
     return out;
   };
@@ -179,13 +153,10 @@ function chalEval() {
   const _af = addFighter; addFighter = function () { const r = _af.apply(this, arguments); if (G && G.fighters && !G.picks) stat('sign'); return r; };
 }
 function vTrophies() {
-  if (!G.ch) chalNew();
   achCheck();
   const got = Object.keys(G.ach || {}).length;
   return `<div class="grid" style="grid-template-columns:1fr 1.4fr">
-  <div class="card"><h3>Weekly challenges</h3><p class="mut" style="font-size:11px;margin:0 0 6px">New set every week · ${money(G.ch.pay)} + 0.1 rep each</p>
-  ${G.ch.list.map(x => { const p = x.done ? 1 : chalProg(x); return `<div class="chal ${x.done ? 'ok' : ''}"><b>${x.done ? '✓ ' : ''}${xe(x.txt)}</b><div class="bar"><i style="width:${p * 100}%"></i></div></div>`; }).join('')}
-  <p class="mut" style="font-size:11px">${S('ch')} completed all-time · Difficulty: <b>${(DIFF[G.diff] || DIFF.normal).n}</b>${G.iron ? ' · <b style="color:#ff6a3c">IRONMAN</b>' : ''}</p></div>
+  ${HOOK.page()}
   <div class="card"><h3>Achievements · ${got}/${ACH.length}</h3><div class="bar" style="margin:4px 0 8px"><i style="width:${got / ACH.length * 100}%"></i></div>
   <div class="achg">${ACH.map(([id, ic, n, d]) => `<div class="ach ${G.ach && G.ach[id] ? 'on' : ''}"><span>${ic}</span><b>${xe(n)}</b><small>${xe(d)}</small></div>`).join('')}</div></div></div>`;
 }

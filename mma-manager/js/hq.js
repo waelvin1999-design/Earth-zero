@@ -52,7 +52,7 @@
     const U = [], fs = fighters(), net = weeklyNet();
     const add = (pri, sev, ic, head, txt, act, lab) => U.push({ pri, sev, ic, head, txt, act, lab });
     if (G.over) add(100, 'crit', 'warn', 'Gym closed', 'The bank foreclosed on the gym', 'data-sheet="menu"', 'Menu');
-    if (G.money < 0) add(95, 'crit', 'cash', 'In the red', `${8 - (G.debtWeeks || 0)} weeks before the bank closes the gym`, 'data-sheet="money"', 'Fix');
+    if (G.money < 0) add(95, 'crit', 'cash', 'In the red', `${8 + (G.grace || 0) - (G.debtWeeks || 0)} weeks before the bank closes the gym`, 'data-sheet="money"', 'Fix');
     else if (net < 0 && G.money / -net < 26) add(G.money / -net < 8 ? 70 : 62, 'warn', 'cash', 'Losing money', `About ${Math.max(1, Math.floor(G.money / -net))} weeks of runway at ${SM(net)}/wk`, 'data-sheet="money"', 'Review');
     try { if (memberTarget() > memberCap() && G.members >= memberCap() - 3) add(57, 'warn', 'warn', 'Gym full', `Members capped at ${memberCap()} — upgrade Gym Size or amenities to grow`, 'data-sheet="fac"', 'Upgrade'); } catch (e) { }
     const offs = G.offers || [];
@@ -133,7 +133,7 @@
       fightH = `<div class="hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}">
         <div class="hq-k">${IC.glove}<span>${fi.title ? 'Title fight' : 'Next fight'}</span><small>${E(p.n)}${fi.rounds ? ' · ' + fi.rounds + ' rds' : ''}</small></div>
         <div class="hq-vs"><b>${E(f.last)}</b><i>vs</i><b class="op">${E(o ? o.last : fi.type === 'tourney' ? 'Bracket' : 'TBA')}</b></div>
-        <div class="hq-fsub">${o ? `OVR ${ovr(f)} v ${ovr(o)}${oRec ? ' · opp ' + oRec : ''}` : 'OVR ' + ovr(f)}${fi.show ? ' · purse ' + SM(fi.show + (fi.win || 0)) : ''}</div>
+        <div class="hq-fsub">${o ? `OVR ${ovr(f)} v ${ovr(o)}${oRec ? ' · opp ' + oRec : ''}` : 'OVR ' + ovr(f)}${fi.show ? ' · purse ' + SM(fi.show + (fi.win || 0)) : ''}</div>${window.HOOK && G.sea ? `<div class="hq-stk">${HOOK.stakes(f, o, 1)}</div>` : ''}
         <div class="hq-camp"><i style="width:${Math.round(prog * 100)}%"></i></div>
         <div class="hq-cd"><b>${wks <= 0 ? 'NOW' : wks}</b><span>${wks <= 0 ? 'Fight week' : wks === 1 ? 'Week to go' : 'Weeks to go'}</span></div>
         ${more ? `<div class="hq-more">Also booked ${more}</div>` : ''}</div>`;
@@ -151,7 +151,7 @@
       ${spark(hist.slice(-HMAX), 200, 40)}</div>`;
     // urgent
     const U = urgent();
-    const urgH = `<div class="hq-urg"><div class="hq-k">${IC.warn}<span>Decisions</span><small>${U.length ? U.length + ' need attention' : 'All clear'}</small></div><div class="hq-ul">${U.length ? U.map(u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui">${IC[u.ic] || IC.warn}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`).join('') : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}</div></div>`;
+    const urgH = `<div class="hq-urg"><div class="hq-k">${IC.warn}<span>Decisions</span><small>${U.length ? U.length + ' need attention' : 'All clear'}</small></div><div class="hq-ul">${U.length ? U.map(u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui">${IC[u.ic] || IC.warn}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`).join('') : window.HOOK && G.gl && G.gl.length ? '' : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}${window.HOOK ? HOOK.hqRows() : ''}</div></div>`;
     // roster condition
     let un = []; try { un = untrained(); } catch (e) { }
     const tr = fs.length ? fs.length - un.length : 0;
@@ -187,7 +187,7 @@
       const rows = [...box.querySelectorAll(row)]; rows.forEach(r => r.style.display = '');
       const old = box.querySelector('.hq-plus'); old && old.remove();
       const H = box.clientHeight; let hidden = 0;
-      for (const r of rows) if (r.offsetTop + r.offsetHeight > H + 1) { r.style.display = 'none'; hidden++; }
+      for (const r of rows) if (r.offsetTop + r.offsetHeight > H + 1) { r.style.display = 'none'; if (!r.classList.contains('goal')) hidden++; }
       const k = box.parentNode.querySelector('.hq-k small');
       if (k) { k.dataset.t = k.dataset.t || k.textContent; k.textContent = hidden ? k.dataset.t + ' · +' + hidden : k.dataset.t; }
     }
@@ -275,7 +275,7 @@
       <div class="w-body">
         <div class="w-col">${res.length ? `<h4>Results</h4>${resH}` : ''}<h4>Development</h4>${devH}</div>
         <div class="w-col"><h4>Money</h4><div class="w-money"><b class="${dm < 0 ? 'neg' : 'pos'}" data-to="${Math.round(dm)}">${dm >= 0 ? '+' : ''}${SM(dm)}</b><span>Bank ${SM(G.money)}</span>${nb.length > 1 ? spark(nb, 120, 26) : ''}</div><h4>Headlines</h4>${newsH}</div>
-      </div><i class="w-tm"></i></div>`;
+      </div>${window.HOOK ? `<div class="w-tz">${E(HOOK.tease())}</div>` : ''}<i class="w-tm"></i></div>`;
     box.classList.remove('out'); box.classList.add('on');
     const b = box.querySelector('.w-money b'); if (b) countUp(b, dm);
     clearTimeout(box._t); box.style.pointerEvents = res.length ? '' : 'none'; box._t = setTimeout(hideWk, res.length ? 9000 : 3500);
