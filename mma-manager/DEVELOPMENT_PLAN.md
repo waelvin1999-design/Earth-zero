@@ -522,9 +522,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v4.91 (125): manager depth
 - New `js/manage.js` (`window.GROW`) + `css/manage.css`, loaded after hook.js.
-- Breakthroughs: `f.xp2` experience, `f.bt` cards taken, `f.btd` current deal. Pick 1 of 3 (35 cards, 4 colours); sets of 2/4 add stats in `fightStats`. Shown from `runQueue` when the week's fights end, max 2 a week. One redraw for cash (future rewarded-ad spot).
+- Breakthroughs: `f.xp2` experience, `f.bt` cards taken, `f.btd` current deal. Pick 1 of 3 (34 cards, 4 colours); sets of 2/4 add stats in `fightStats`. Shown from `runQueue` when the week's fights end, max 2 a week. One redraw for cash (future rewarded-ad spot).
 - Season plan: `G.pln` {id,g,n}, 12 plans, event `{type:'grow',kind:'plan'}` at the start of each season.
 - Gym night: week 13 of each season, `G.sea.night`, shields in `G.shd`, event `{type:'grow',kind:'night'}`.
-- Storylines: `SL` (15 stories), waiting steps in `G.sl`, shown through `STORY.line`.
+- Storylines: `SL` (14 stories, 43 steps), waiting steps in `G.sl`, shown through `STORY.line`.
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
