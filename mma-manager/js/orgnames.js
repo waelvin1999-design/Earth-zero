@@ -3,6 +3,8 @@
   const DEF = Object.fromEntries(PROMOS.map(p => [p.id, p.n]));
   const P = {
     jr: [['Junior', 'Youth', 'Future Stars', 'Next Gen', 'Young Guns', 'Rising Stars'], ['Grappling Open', 'Grappling Cup', 'Wrestling Classic', 'Submission Series', 'Mat Masters']],
+    jk: [['Schools', 'County', 'Inter-School', 'Coastal', 'City'], ['Kickboxing Cup', 'Kickboxing League', 'Points Open', 'Light Contact Cup']],
+    jm: [['Cadet', 'Rookie', 'Under-16', 'Junior', 'First Bell'], ['MMA League', 'MMA Cup', 'Mixed Rules Cup', 'Cage League']],
     bkb: [['Underground', 'Backstreet', 'Dockside', 'Warehouse', 'Back Alley', 'Basement'], ['Bare Knuckle', 'Knuckle League', 'Fist Club', 'Brawl Circuit', 'Bareknuckle Series']],
     smk: [['Backyard', 'Friday Night', 'Town Hall', 'Old Mill', 'Lock-Up', 'Railway Arches'], ['Smoker Series', 'Scrap Series', 'Fight Nights', 'Smokers', 'Throwdown']],
     ccc: [['City Cage', 'Metro', 'Downtown', 'Harbour City', 'Riverside', 'Eastside'], ['Amateur Cup', 'Amateur Open', 'Cage Cup', 'Combat Cup', 'Amateur Series']],

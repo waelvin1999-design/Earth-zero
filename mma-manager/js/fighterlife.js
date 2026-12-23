@@ -51,7 +51,7 @@ function lifeWeek() {
       f.morale = Math.min(100, f.morale + .15); }
   }
   // rival gyms circle unhappy talent
-  if (G.events && !G.events.some(e => e.key === 'poach')) {
+  if (G.events && !evHas(e => e.key === 'poach')) {
     const cand = fs.filter(f => f.bond < 32 && !f.fight && ovr(f) >= 45 && f.level !== 'youth');
     if (cand.length && Math.random() < .05) { const f = cand[Math.floor(Math.random() * cand.length)], gy = G.gyms && G.gyms.length ? G.gyms[Math.floor(Math.random() * G.gyms.length)] : null;
       G.events.push({ type: 'story', key: 'poach', fid: f.id, amt: Math.max(150, Math.round(fairPay(f) * 1.6 / 10) * 10), gym: gy ? (gy.n || gy.name || 'A rival gym') : 'A rival gym' }); }

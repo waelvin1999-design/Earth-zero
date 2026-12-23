@@ -529,6 +529,30 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v4.93 (127): few pop-ups, juniors with cartoon portraits
+User: "there was alot of pop ups and it was just annoying", "create a youth fighter from the age of 12", "cartoon versions for the youths, then switch profiles to adults when 16".
+
+Pop-ups: `js/inbox.js` (`window.INBOX`) + `css/inbox.css`, loaded after keep.js
+- Only these open by themselves: a fight and its result, the belt perk pick, the last stand, game over.
+- `showEvents` calls `INBOX.take()`: everything else moves from `G.events` to `G.box` (`{id, e, t, x}`, x = last week to answer) and shows as rows in Decisions (`HQ.urgent`, full list on the News screen via `HQ.listH`). `INBOX.open` puts the event back in `G.events[0]` and calls `UIH.event`. Every one has a Later button; Android back does the same.
+- New code that pushes to `G.events` must check `evHas(fn)` (story.js), not `G.events.some`, or it repeats every week.
+- No answer: `DEF` in inbox.js holds the plain answer for problems; offers lapse. Runs at the start of `advanceWeek`.
+- Weekly report is off by default (`mmaHQwk`), "Stories open by themselves" (`mmaPop`) brings the old way back. Both in Settings.
+- Training is automatic: `autoTrain()` in career.js (rests at fatigue 70, or 40 in fight week). TRAIN and REST still do it by hand.
+- Several fights in a week: "All N" on the fight card gives every result on one screen (`quickAll`).
+
+Juniors: `js/youth.js` (`window.YOUTH`, loaded BEFORE ui.js, the title screen can already draw a junior) and `js/kidart.js` (`window.KID`)
+- Creator from 12. At the start the picker stays open for an adult (or "start with just him"). Later one a year from Scouting, £1,000 plus £500 each time, up to £5,000. Later ones are normal kids (potential about 60-82), the first one is special like every created fighter.
+- Under 16 `drawBust` draws a cartoon with the same skin and hair as the adult photo that follows. From 16 the photo, picked from `YOUNG` (clean-shaven faces) in bust.js. Legacy uses the same drawing for ages 5 to 15.
+- Junior events `jr`, `jk`, `jm` (three bouts, one visible trait per rival, one plan that suits it). `f.jr` = {g, s, b, w, l}. Left alone they run by themselves.
+- Six junior stories (`y_*`, flag `youth: 1`; adult stories never pick juniors).
+
+Tests: `ib.js` (every story as a row, opened and left alone), `yt.js`, `mk.js`, `play11.js` (real taps, counts pop-ups that open by themselves).
+Results
+- Pop-ups that open by themselves, per week, real taps: v4.92 3.6 to 3.9; v4.93 0.2 to 1.2 (ten careers of 40 to 225 weeks, five phone sizes). What is left is almost all fights and results. About 1.7 small notes and 0.4 banners a week.
+- Difficulty (`hum.js`): v4.93 278 careers, 57% of gyms open after 5 years, 55% after 10, 8.5 titles. v4.92 351 careers, 62%, 58%, 8.9. Same within the noise of the test.
+- Fighter page: the facts strip and the height line no longer cut on 740 px phones.
+
 ## v4.92 (126): honest opponents, key moments, belt wall
 Found by playing careers with real taps (v4.91: closed in weeks 93, 98 and 192, no belts).
 

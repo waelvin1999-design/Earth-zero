@@ -73,7 +73,7 @@ function addFighter(f, stip) { delete f.scoutPot; delete f.scoutErr; f.contract 
 
 // ---- Member call-ups ----
 function memberWeek() {
-  if (G.fighters.length >= rosterCap() || G.events.length) return;
+  if (G.fighters.length >= rosterCap() || evHas(e => e.type === 'member')) return;
   if (G.t < 40 || G.t % 40 !== 0 || R() > .5) return;
   const gem = R() < .08;
   const f = capOvr(genFighter({ age: ri(16, 31), quality: gem ? rf(.55, .85) : rf(0, .45), local: true }), 44);
@@ -140,6 +140,9 @@ function restWeek(f) {
   f.fatigue = Math.max(0, f.fatigue - 15 - facLvl('ice') * 2);
   if (!f.inj && f.level !== 'youth') f.morale = clamp(f.morale - .5, 0, 100);
 }
+function restNow(f) { restWeek(f); f.fatigue = Math.max(0, f.fatigue - 8); f.morale = clamp(f.morale + 2, 0, 100); f.trained = G.t; f.restWk = G.t; }
+// whoever the player did not train by hand trains on his own focus; the tired ones, and tired men in fight week, rest
+function autoTrain() { for (const f of untrained()) f.fatigue >= 70 || f.fight && f.fight.wk - G.t <= 1 && f.fatigue > 40 ? restNow(f) : trainNow(f); }
 const untrained = () => G.fighters.filter(f => !f.inj && f.trained !== G.t);
 
 // ---- Starting picks ----

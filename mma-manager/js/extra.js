@@ -164,14 +164,16 @@ function vTrophies() {
 // ---------- Fighter creator ----------
 const STYLES = { striker: ['Striker', { str: 9, spd: 4, pow: 3 }], wrestler: ['Wrestler', { wre: 10, car: 4, grp: 2 }], grappler: ['Jiu-jitsu ace', { grp: 10, wre: 3, iq: 3 }], brawler: ['Brawler', { pow: 9, chn: 6 }], allround: ['All-rounder', { str: 3, wre: 3, grp: 3, car: 3, iq: 2 }] };
 function createFighter(o) {
-  const f = genFighter({ age: clamp(+o.age || 19, 16, 30), quality: .5, wc: o.wc });
+  const f = genFighter({ age: clamp(+o.age || 19, 12, 30), quality: .5, wc: o.wc }); if (o.id) f.id = o.id; if (o.look) f.look = o.look;
   f.first = o.first || f.first; f.last = o.last || f.last; f.c = o.c || f.c; if (typeof skinFor === 'function') f.skin = skinFor(f.c);
   if (o.nick) f.nick = o.nick;
   const st = STYLES[o.style] || STYLES.allround;
   for (const [k, v] of Object.entries(st[1])) { f.pot[k] = Math.min(99, f.pot[k] + v); f.a[k] = Math.min(99, f.a[k] + v * .6); }
   capOvr(f, 44);
   // created fighters: every stat's potential randomised 70-95 (style adds a little), never below current
-  for (const [k] of ATTRS) f.pot[k] = clamp(Math.round(70 + Math.random() * 25 + (st[1][k] || 0) * .5), Math.max(70, Math.ceil(f.a[k])), 99);
+  // (a junior created later in a career is a normal kid: some turn out special, some do not)
+  const lb = o.late ? rf(58, 82) : 0;
+  for (const [k] of ATTRS) f.pot[k] = clamp(Math.round((lb ? lb + gauss() * 8 : 70 + Math.random() * 25) + (st[1][k] || 0) * .5), Math.max(lb ? 30 : 70, Math.ceil(f.a[k])), 99);
   f.created = 1; f.wc = o.wc || f.wc; f.wcLocked = true;
   return f;
 }

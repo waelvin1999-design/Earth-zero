@@ -20,6 +20,8 @@ const drawBust = (() => {
     if (/^(MEX|BRA)$/.test(c)) return tone === 'D' ? (q < .6 ? 'B' : 'X') : tone === 'L' ? (q < .35 ? 'W' : 'X') : 'X';
     return tone === 'L' ? 'W' : tone === 'D' ? 'B' : c === 'NZL' ? 'X' : q < .55 ? 'X' : 'B';
   }
+  // young, clean-shaven faces: a fighter first seen as an adult before 21 gets one of these
+  const YOUNG = new Set('0 8 63 80 100 110 154 167 172 212 219 222 225 259 299 364 376 382 398 404 434 457 477 503 546 566 590 597 601 607 629 641 654 661 689 696 701 733 750 21 230 260 390 520 581 657 673 680 684 700 704 715 719 720 763 53 59 98 142 159 177 203 249 266 399 511 736 743 746 761 765 778 88 127 183 304 351 361 393 411 417 443 475 481 500 515 527 545 561 724 755 206 300 350 381 401 469 487 598 14 27 39 54 66 76 119 753 774 779'.split(' ').map(Number)), isYoung = f => { try { return f.born != null && typeof G !== 'undefined' && G && age(f) < 21; } catch (e) { return false; } };
   function faceOf(f) {
     const L = f.look || (f.look = {});
     if (L.face != null && L.face < FM.n && (L.fv === 2 || !FM.eth)) return L.face;
@@ -28,6 +30,7 @@ const drawBust = (() => {
     const pass = [i => FM.eth[i] === eth && FM.hair[i] === hcls, i => FM.eth[i] === eth, i => FM.tone[i] === tone && FM.hair[i] === hcls, i => FM.tone[i] === tone];
     let cand = []; for (const ok of eth ? pass : pass.slice(2)) { for (let i = 0; i < FM.n; i++) if (ok(i)) cand.push(i); if (cand.length) break; }
     const used = new Set(((typeof G !== 'undefined' && G && G.fighters) || []).filter(x => x !== f && x.look).map(x => x.look.face));
+    if (L.yf || isYoung(f)) { const y = cand.filter(i => YOUNG.has(i)); if (y.length) cand = y; }
     const h = hsh(f.id || f.last || 'x'), ord = cand.map(i => [hsh(h + ':' + i), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     L.fv = 2; return L.face = ord.find(i => !used.has(i)) ?? ord[0];
   }
@@ -55,6 +58,7 @@ const drawBust = (() => {
   }
 
   return function drawBust(c, W, H, f, o = {}) {
+    if (window.KID && KID.is(f)) { if (f.look && f.born != null) f.look.face = null; return KID.draw(c, W, H, f, o); } // under 16: a cartoon, and a fresh adult photo at 16
     if (drawFace(c, W, H, f, o)) return;
     const t = traits(f), s = Math.min(W, H) / 100;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);

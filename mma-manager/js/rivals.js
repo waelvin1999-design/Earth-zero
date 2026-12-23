@@ -49,14 +49,14 @@ function rivalsWeek() {
   }
   // rival gyms (nemesis first) go after your champions, however happy they are
   const champs = G.fighters.filter(f => (f.belts || []).length && !f.fight && f.level !== 'youth');
-  if (champs.length && !G.events.some(e => e.key === 'poach') && R() < .02 && typeof fairPay === 'function') {
+  if (champs.length && !evHas(e => e.key === 'poach') && R() < .02 && typeof fairPay === 'function') {
     const f = pick(champs), gy = nemesis() || pick(G.gyms);
     G.events.push({ type: 'story', key: 'poach', fid: f.id, amt: Math.max(250, Math.round(fairPay(f) * 2.2 / 10) * 10), gym: gy.n });
     log(`💼 ${gy.n} is making a big offer to your champion ${fname(f)}.`, 'bad');
   }
   // nemesis trash talk
   const N = nemesis();
-  if (N && G.fighters.length && R() < .03) G.events.push({ type: 'story', key: 'trash', fid: pick(G.fighters).id, gym: N.n });
+  const talkers = G.fighters.filter(f => f.level !== 'youth'); if (N && talkers.length && R() < .03 && !evHas(e => e.key === 'trash')) G.events.push({ type: 'story', key: 'trash', fid: pick(talkers).id, gym: N.n });
   // champions expect a share: belt bonuses (late-game money sink)
   let bill = 0; for (const f of G.fighters) bill += [...new Set(f.belts || [])].reduce((s, b) => s + ((beltPromo(b) || {}).tier || 1) * 90, 0);
   if (bill) { G.money -= bill; if (G.weekFin) G.weekFin.staff = (G.weekFin.staff || 0) - bill; }

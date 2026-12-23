@@ -9,7 +9,7 @@ function coachXp(amt) {
     c.xp = (c.xp || 0) + amt * .5 * (1.2 - c.q / 120); // good coaches improve more slowly
     while (c.xp >= 10 && c.q < c.cap) { c.xp -= 10; c.q++; const st = starsOf(c.q);
       if (st > c.st) { c.st = st; log(`📈 ${c.name} is now a ${st}★ coach — the results are showing.`, 'good');
-        if (G.events && !G.events.some(e => e.key === 'coachRaise')) G.events.push({ type: 'story', key: 'coachRaise', fid: (G.fighters[0] || {}).id, cid: c.role, amt: Math.round(STAR_WAGE[st] * 1.05 / 10) * 10, poach: false }); } }
+        if (G.events && !evHas(e => e.key === 'coachRaise')) G.events.push({ type: 'story', key: 'coachRaise', fid: (G.fighters[0] || {}).id, cid: c.role, amt: Math.round(STAR_WAGE[st] * 1.05 / 10) * 10, poach: false }); } }
   }
 }
 // weekly merch from one fighter's fans: pennies for unknowns, real money for famous pros
@@ -25,7 +25,7 @@ function orgWeek() {
   merch = Math.round(merch); G.orgFin = { merch, sem };
   if (merch + sem > 0) { G.money += merch + sem; for (const w of new Set([G.weekFin, G.lastWeek])) if (w) w.merch = merch + sem; }
   // rival gyms try to lure in-form 4-5 star coaches
-  for (const c of coachList()) if (c.st >= 4 && (G.t - (c.raised || -99)) > 26 && Math.random() < .012 && G.events && !G.events.some(e => e.key === 'coachRaise')) {
+  for (const c of coachList()) if (c.st >= 4 && (G.t - (c.raised || -99)) > 26 && Math.random() < .012 && G.events && !evHas(e => e.key === 'coachRaise')) {
     const gy = G.gyms && G.gyms.length ? G.gyms[Math.floor(Math.random() * G.gyms.length)] : null;
     G.events.push({ type: 'story', key: 'coachRaise', fid: (G.fighters[0] || {}).id, cid: c.role, amt: Math.round(c.wage * 1.35 / 10) * 10, poach: gy ? (gy.n || gy.name) : 'A rival gym' }); break; }
 }

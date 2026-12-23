@@ -107,7 +107,9 @@ const INJURIES = [
 
 // Promotions
 const PROMOS = [
-  { id: 'jr', n: 'Junior Grappling Open', lvl: 'youth', tier: 0, col: '#4aa3ff', fee: 60, rep: .3, opp: [10, 30], desc: 'Youth grappling tournaments (ages 12-17).' },
+  { id: 'jr', n: 'Junior Grappling Open', lvl: 'youth', tier: 0, col: '#4aa3ff', fee: 60, rep: .3, opp: [10, 30], desc: 'Grappling for juniors, 12 to 15.' },
+  { id: 'jk', n: 'Schools Kickboxing Cup', lvl: 'youth', tier: 0, col: '#ffb24a', fee: 60, rep: .3, opp: [10, 30], desc: 'Light-contact kickboxing for juniors, 12 to 15.' },
+  { id: 'jm', n: 'Junior MMA League', lvl: 'youth', tier: 0, col: '#55d98a', fee: 80, rep: .3, opp: [10, 30], desc: 'MMA with headguards for juniors, 12 to 15.' },
   { id: 'bkb', n: 'Underground Bare Knuckle', lvl: 'bk', tier: 1, col: '#8a5a3c', fee: 0, show: 250, win: 250, rep: 0, opp: [28, 48], desc: 'Unlicensed bare-knuckle scraps. Quick cash for 18+ amateurs, but cuts and broken hands are common. No effect on your MMA record.' },
   { id: 'smk', n: 'Backyard Smoker Series', lvl: 'amateur', tier: 0, col: '#9b8f7a', fee: 120, show: 0, win: 0, rep: .5, opp: [22, 40], desc: 'Unsanctioned-feel local amateur shows. Everyone starts here.' },
   { id: 'ram', n: 'Regional Amateur League', lvl: 'amateur', tier: 1, col: '#3fae6b', fee: 180, show: 0, win: 0, rep: 1, opp: [35, 51], req: f => amW(f) >= 2, reqT: '2+ amateur wins', belt: 1, desc: 'Sanctioned amateur circuit with a title.' },

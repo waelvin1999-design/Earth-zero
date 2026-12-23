@@ -32,14 +32,11 @@
     const s = (G.t + 1) * 7919, ok = AG.filter(a => { try { return a.when(); } catch (e) { return false; } });
     return ok.map((a, i) => [a, ((s * (i + 3)) % 101) / 101]).sort((x, y) => x[1] - y[1]).slice(0, LV() > 1 ? 4 : LV() === 1 ? 3 : 2).map(x => x[0]);
   }
-  function agendaModal(go) {
-    const opts = weekOpts(), sel = new Set();
-    modal(`<h2 style="margin:0">Plan the week</h2><p class="mut" style="margin:2px 0 10px">Pick <b>1</b> thing to focus on this week.</p>
-      <div class="ag-g">${opts.map(a => `<button class="ag" data-ag="${a.k}"><span class="ag-i">${a.ic}</span><b>${a.n}</b><small>${UIH.esc(a.d())}</small></button>`).join('')}</div>
-      <div class="row" style="margin-top:10px"><button id="agskip">Nothing special</button><span class="sp"></span><button class="pri" id="aggo">Advance week ›</button></div>`);
-    document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const k = b.dataset.ag; if (sel.has(k)) sel.delete(k); else { sel.clear(); sel.add(k); } document.querySelectorAll('[data-ag]').forEach(x => x.classList.toggle('on', sel.has(x.dataset.ag))); });
-    const run = () => { const msgs = []; for (const k of sel) { const a = AG.find(x => x.k === k); try { msgs.push(a.ic + ' ' + a.go()); } catch (e) { console.warn('agenda', e); } } closeModal(); if (msgs.length && typeof toast === 'function') toast(msgs.join(' · ')); else if (msgs.length) log(msgs.join(' '), 'good'); go(); };
-    document.querySelector('#aggo').onclick = run; document.querySelector('#agskip').onclick = () => { sel.clear(); run(); };
+  function agendaModal(then) {
+    const opts = weekOpts();
+    modal(`<h2 style="margin:0">A free day</h2><p class="mut" style="margin:2px 0 10px">Pick one thing for the gym to do.</p>
+      <div class="ag-g">${opts.map(a => `<button class="ag" data-ag="${a.k}"><span class="ag-i">${a.ic}</span><b>${a.n}</b><small>${UIH.esc(a.d())}</small></button>`).join('')}</div>`);
+    document.querySelectorAll('[data-ag]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const a = AG.find(x => x.k === b.dataset.ag); let m = ''; try { m = a.ic + ' ' + a.go(); } catch (e) { console.warn('agenda', e); } if (window.INBOX) INBOX.weekDone(); closeModal(); if (m && typeof toast === 'function') toast(m); then(); });
   }
 
   // skip to next event
@@ -48,9 +45,9 @@
     G._skipping = 1; let n = 0, due = [];
     try {
       for (; n < 12; n++) {
-        for (const f of untrained()) try { trainNow(f); } catch (e) { }
+        try { autoTrain(); } catch (e) { }
         const m0 = G.money; due = advanceWeek() || [];
-        if (due.length || (G.events && G.events.length) || G.money < 0 || G.fighters.some(f => f.fight && f.fight.wk - G.t <= 1) || (G.saga && G.saga.pend) || (m0 > 0 && G.money < m0 * .7)) { n++; break; }
+        if (window.INBOX) INBOX.take(); if (due.some(f => f.fight && f.fight.type !== 'tourney') || (G.events && G.events.length) || (window.INBOX && INBOX.soon()) || G.money < 0 || G.fighters.some(f => f.fight && f.fight.type !== 'tourney' && f.fight.wk - G.t <= 1) || (m0 > 0 && G.money < m0 * .7)) { n++; break; } for (const f of due) if (window.YOUTH && f.fight) YOUTH.auto(f); // kids' days run by themselves while skipping
       }
     } finally { G._skipping = 0; }
     if (typeof toast === 'function') toast(`⏩ Skipped ${n} week${n > 1 ? 's' : ''}`); UIH.afterSkip(due);

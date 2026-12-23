@@ -411,7 +411,7 @@ function churnRankings() {
 
 function eligibleLevel(f, p) {
   const ag = age(f);
-  if (p.lvl === 'youth') return ag >= 12 && ag <= 17;
+  if (p.lvl === 'youth') return f.level === 'youth' && ag >= 12;
   if (p.lvl === 'amateur') return ag >= 16 && f.level === 'amateur';
   if (p.lvl === 'semipro') return ag >= 18 && f.level === 'semipro';
   if (p.lvl === 'pro') return ag >= 18 && f.level === 'pro';
@@ -424,8 +424,9 @@ function genOffers() {
   for (const f of G.fighters) {
     if (!available(f)) continue;
     if (G.offers.some(o => o.fid === f.id && o.type === 'fight')) continue;
-    for (const p of PROMOS) {
+    for (const p of f.level === 'youth' ? [...PROMOS].sort(() => R() - .5) : PROMOS) {
       if (!eligibleLevel(f, p)) continue;
+      if (p.lvl === 'youth' && G.offers.some(o => o.fid === f.id && o.type === 'tourney')) continue; // one junior event at a time
       if (f.promo && f.promo.id !== p.id) continue; // exclusive contract
       if (p.req && !p.req(f) && !(f.promo && f.promo.id === p.id)) {
         continue;
@@ -436,7 +437,7 @@ function genOffers() {
         if (p.tier === 3 && R() < .2) fightOffer(f, p); // one-off regional bouts allowed
         continue;
       }
-      const chance = p.lvl === 'youth' ? .22 : p.lvl === 'bk' ? .05 : (p.lvl === 'amateur' || p.lvl === 'semipro' ? .42 : .3) + G.rep / 400 + f.hype / 300 + (p.belt ? Math.min(.3, (f.promoWins[p.id] || 0) * .15) : 0); // promoters ask back men who win for them
+      const chance = p.lvl === 'youth' ? .12 : p.lvl === 'bk' ? .05 : (p.lvl === 'amateur' || p.lvl === 'semipro' ? .42 : .3) + G.rep / 400 + f.hype / 300 + (p.belt ? Math.min(.3, (f.promoWins[p.id] || 0) * .15) : 0); // promoters ask back men who win for them
       if (R() < chance) fightOffer(f, p);
     }
   }
@@ -468,7 +469,7 @@ function fightOffer(f, p, title) {
     if (p.lvl === 'amateur' || p.lvl === 'semipro') { let st = 0; for (const h of f.hist || []) { if (h.res === 'W') st++; else if (h.res === 'L' || h.res === 'D') break; } sk += Math.min(9, st * 2); } // matchmakers test unbeaten fighters
     // fighters who outgrow a circuit still meet a spread of opponents (not everyone pinned to the cap)
     if (sk > p.opp[1]) sk = p.opp[1] + 3 - Math.abs(gauss()) * 8; if (sk < p.opp[0]) sk = p.opp[0] + Math.abs(gauss()) * 4; sk = clamp(sk, p.opp[0] - 2, p.opp[1] + 4);
-    const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 17) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
+    const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 15) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
     opp = genFighter({ age: oa, target: Math.round(sk), wc: f.wc });
     opp.level = p.lvl === 'bk' ? 'amateur' : p.lvl; const n = ri(0, 4) + p.tier * 2; const w = ri(Math.floor(n * .3), n);
     opp.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } };
@@ -505,7 +506,7 @@ function acceptOffer(oid) {
     if (!available(f)) return;
     f.fight = { opp: o.opp, pid: o.pid, bk: G.t, wk: G.t + o.wkIn, show: o.show, win: o.win, title: o.title, defense: o.defense, rounds: p && p.lvl === 'pro' ? 5 : o.rounds, type: o.type, camp: { int: 'normal', media: '' } };
     G.money -= p.fee; G.weekFin && (G.weekFin.fights = (G.weekFin.fights || 0) - p.fee);
-    log(`🥊 ${fname(f)} vs ${fname(getF(o.opp))} booked — ${p.n}, in ${o.wkIn} weeks. (Camp/medicals ${money(p.fee)})`, 'good');
+    log(o.type === 'tourney' ? `🏅 ${fname(f)} is entered in the ${p.n}, in ${o.wkIn} weeks. (Entry ${money(p.fee)})` : `🥊 ${fname(f)} vs ${fname(getF(o.opp))} booked — ${p.n}, in ${o.wkIn} weeks. (Camp/medicals ${money(p.fee)})`, 'good');
     G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'fight' || x.type === 'tourney')));
   }
   G.offers = G.offers.filter(x => x.id !== oid);
@@ -546,7 +547,7 @@ function applyResult(f, res) {
     G.rep += [0, .8, .4, .2, 0][place] || 0;
     f.morale = clamp(f.morale + [0, 15, 8, 2, -5][place], 0, 100);
     f.hype += place === 1 ? 2 : 0;
-    for (const k of ['grp', 'wre', 'iq']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < f.pot[k] ? .5 : .02));
+    for (const k of (window.YOUTH && YOUTH.EV[p.id] || { gain: ['grp', 'wre', 'iq'] }).gain) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < f.pot[k] ? .5 : .02));
     f.hist.unshift({ t: G.t, res: ['', 'GOLD', 'SILVER', 'BRONZE', 'OUT'][place], opp: 'Tournament', how: p.n, pro: false });
     log(`🏅 ${fname(f)} took ${['', 'GOLD 🥇', 'SILVER 🥈', 'BRONZE 🥉', 'an early exit'][place]} at the ${p.n}.`, place <= 2 ? 'good' : 'info');
     f.fight = null; f.lastFight = G.t; return;

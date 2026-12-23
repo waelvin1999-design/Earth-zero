@@ -28,7 +28,7 @@
     const c = o.c || 'ENG', N = nm(c), last = o.last || pick(N.l), first = o.first || pick(N.f), P = o.parent;
     const tal = cl(60 + gs() * 9 + (P ? (P.peak - 58) * .3 : 0), 44, 96);
     L = { v: 1, id: 'lf' + Date.now().toString(36) + ri(100, 999), first, last, c, city: pick(CITY[c] || CITY.ENG), age: 0, yr: o.yr || 2000, hap: ri(65, 90), hea: ri(75, 98), sma: ri(25, 85), fam: 0, dis: ri(30, 65), kar: 50, dmg: 0, money: 0, tal,
-      cap: {}, sk: {}, look: o.look || { skin: typeof skinFor === 'function' ? skinFor(c) : '#c68e65', hair: pick(['#1b1410', '#3b2516', '#6b4423']) }, wc: o.wc != null ? o.wc : ri(1, 6), ppl: {}, kids: [], rec: { am: { w: 0, l: 0 }, pro: { w: 0, l: 0 } }, ko: 0, lvl: null, rank: 0, champ: false, belts: [], defs: 0, bestRank: 999, peak: 20, streak: 0,
+      cap: {}, sk: {}, look: o.look || { skin: typeof skinFor === 'function' ? skinFor(c) : '#c68e65', hair: pick(['#1b1410', '#3b2516', '#6b4423']), yf: 1 }, wc: o.wc != null ? o.wc : ri(1, 6), ppl: {}, kids: [], rec: { am: { w: 0, l: 0 }, pro: { w: 0, l: 0 } }, ko: 0, lvl: null, rank: 0, champ: false, belts: [], defs: 0, bestRank: 999, peak: 20, streak: 0,
       gym: false, focus: 'all', inten: 1, ctier: 0, job: null, assets: [], flags: {}, seen: {}, done: {}, fights: 0, inj: false, jail: 0, ban: 0, jailed: 0, ret: false, log: [], big: [], gen: o.gen || 1, line: o.line || [], trust: o.trust || 0, score: 0 };
     for (const k of SK) { L.cap[k] = cl(tal + gs() * 8, 38, 98); L.sk[k] = ri(4, 10); }
     L.ppl.mum = o.mum || person(pick(free(F1)), ri(20, 38), ri(65, 95)); L.ppl.dad = o.dad || person(pick(free(N.f)), ri(21, 42), ri(55, 90));
@@ -233,7 +233,7 @@
   function faces() { document.querySelectorAll('#lfm canvas[data-lff]').forEach(c => { try { drawBust(c.getContext('2d'), 224, 224, JSON.parse(c.dataset.lff)); } catch (e) { } }); }
   const tone = c => { const m = /^#(..)(..)(..)/.exec(c || ''), v = m ? parseInt(m[1], 16) * .3 + parseInt(m[2], 16) * .59 + parseInt(m[3], 16) * .11 : 160; return ['🏻', '🏼', '🏽', '🏾', '🏿'][v > 200 ? 0 : v > 170 ? 1 : v > 135 ? 2 : v > 95 ? 3 : 4]; };
   const fc = f => L.age < 16 ? `<div class="lf-kid sm">👦${tone(f.look && f.look.skin)}</div>` : face(f);
-  const kidFace = a => `<div class="lf-kid">${a < 3 ? '👶' : a < 10 ? '🧒' : '👦'}</div>`;
+  const kidFace = a => a > 4 && window.KID ? `<canvas class="lf-cv kid" width="224" height="224" data-lff='${esc(JSON.stringify({ id: L.id, last: L.last, c: L.c, look: L.look, kid: a }))}'></canvas>` : `<div class="lf-kid">${a < 3 ? '👶' : a < 10 ? '🧒' : '👦'}</div>`;
   const stage = () => L.dead ? 'Rest in peace' : L.jail ? 'In prison' : L.ret ? (jobOf() ? jobOf()[1] : 'Retired fighter') : L.champ ? `${WCS[L.wc].name} champion` : L.lvl === 'pro' ? `Pro ${WCS[L.wc].name}, #${L.rank}` : L.lvl === 'am' ? 'Amateur fighter' : L.gym ? 'Training' : L.age < 5 ? 'Baby' : L.age < 18 ? 'School kid' : jobOf() ? jobOf()[1] : 'Unemployed';
   const bar = (n, v, c) => `<div class="lf-b"><span>${n}</span><b>${Math.round(v)}</b><i><u style="width:${cl(v)}%;background:${c}"></u></i></div>`;
   const hue = v => v >= 65 ? '#3ddc84' : v >= 35 ? '#f5c04a' : '#ff4d3d';

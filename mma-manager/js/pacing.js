@@ -47,8 +47,9 @@
   const isFounder = f => f && G.founder === f.id;
   window.isFounder = isFounder;
   function founderWeek() {
+    if (G.picks) return; // still choosing
     if (G.founder == null && G.fighters.length && G.t <= 4) {
-      const f = G.fighters[0]; G.founder = f.id;
+      const f = G.fighters.find(x => x.level !== 'youth') || G.fighters[0]; G.founder = f.id;
       for (const [k] of ATTRS) f.pot[k] = Math.max(f.pot[k], Math.min(92, f.pot[k] + 6));
       f.talent = Math.min(1, (f.talent || .5) + .1);
       if (f.level !== 'youth') { // start level with the amateur field (~40-46 OVR)
@@ -58,7 +59,7 @@
       log(`🏛️ ${fname(f)} is your founding fighter. Every gym has its first story — this is yours. (Higher ceiling)`, 'good');
     }
     const f = G.fighters.find(isFounder);
-    if (f && f.level !== f._fl) { if (f._fl && f.level !== 'youth') { f.hype += 6; f.morale = clamp(f.morale + 10, 0, 100); log(`🏛️ Founding fighter ${fname(f)} moves up to ${f.level === 'pro' ? 'the PROS' : 'semi-pro'}. The whole gym turned up to watch him sign.`, 'good'); } f._fl = f.level; }
+    if (f && f.level !== f._fl) { if (f._fl && f.level !== 'youth') { f.hype += 6; f.morale = clamp(f.morale + 10, 0, 100); log(`🏛️ Founding fighter ${fname(f)} moves up to ${f.level === 'pro' ? 'the PROS' : f.level === 'amateur' ? 'the amateurs' : 'semi-pro'}. The whole gym turned up to watch him sign.`, 'good'); } f._fl = f.level; }
   }
 
   // ---- results: wins timeline, payoff lines, founder milestones ----
@@ -99,5 +100,5 @@
     advanceWeek._pc = 1;
   }
   // offer on day one too
-  document.addEventListener('click', () => setTimeout(() => { try { if (typeof G !== 'undefined' && G && G.fighters && G.fighters.length && G.t <= 1 && !G._day1) { G._day1 = 1; founderWeek(); earlyOffers(); if (typeof save === 'function') save(); } } catch (e) { } }, 50), true);
+  document.addEventListener('click', () => setTimeout(() => { try { if (typeof G !== 'undefined' && G && G.fighters && G.fighters.length && !G.picks && G.t <= 1 && !G._day1) { G._day1 = 1; founderWeek(); earlyOffers(); if (typeof save === 'function') save(); } } catch (e) { } }, 50), true);
 })();

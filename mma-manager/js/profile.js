@@ -143,10 +143,10 @@ const PF = (() => {
     <div class="pf-side"><div class="pf-stage ${belts.length ? 'champ' : ''}" id="pf3d">${live ? '' : U.fig(f, 150)}
       <div class="pf-ovr"><b>${ovr(f)}</b><small>OVR</small></div>
       <div class="pf-pot">${U.potS(U.potStars(potOvr(f)))}<small>Potential</small></div>
-      <div class="pf-plate">${belts.length ? `<span class="pf-gold">🏆 Champion</span>` : rk !== 'UR' ? `<span class="pf-rk">${rk}</span>` : ''}${belts.length ? '' : `<span>${esc(U.lvlName(f.level))}</span>`}</div>
+      <div class="pf-plate">${belts.length ? `<span class="pf-gold">🏆 Champion</span>` : !/^(UR|Unranked)$/.test(rk) ? `<span class="pf-rk">${rk}</span>` : ''}${belts.length ? '' : `<span>${esc(U.lvlName(f.level))}</span>`}</div>
     </div><button class="sm pf-back" data-sheet="roster">‹ All fighters</button></div>
     <div class="pf-main">
-      <div class="pf-facts">${fact('Record', rec(r), 'big')}${fact('Rank', rk)}${fact('Belts', belts.length ? `🏆 ${belts.length}` : '—', belts.length ? 'gold' : '')}${typeof fameTag === 'function' ? fact('Fame', `<span title="${FAME[fameLv(f)][0]} · ${popOf(f)[2]}"><span style="color:${FAME[fameLv(f)][1]}">${fameLv(f)}★</span> ${popOf(f)[1]}</span>`) : ''}${fact('Age', age(f))}${fact('Style', style(f), 'st')}<div class="pf-f"><span>Form</span>${U.formG(f)}</div></div>
+      <div class="pf-facts">${f.level === 'youth' ? `${fact('Bouts', `${YOUTH.J(f).w}-${f.jr.l}`, 'big')}${fact('Medals', YOUTH.med(f) || '—', 'md')}${fact('Age', age(f))}${fact('Style', style(f), 'st')}` : `${fact('Record', rec(r), 'big')}${fact('Rank', rk)}${fact('Belts', belts.length ? `🏆 ${belts.length}` : '—', belts.length ? 'gold' : '')}${typeof fameTag === 'function' ? fact('Fame', `<span title="${FAME[fameLv(f)][0]} · ${popOf(f)[2]}"><span style="color:${FAME[fameLv(f)][1]}">${fameLv(f)}★</span> ${popOf(f)[1]}</span>`) : ''}${fact('Age', age(f))}${fact('Style', style(f), 'st')}<div class="pf-f"><span>Form</span>${U.formG(f)}</div>`}</div>
       <div class="pf-tabs">${TABS.map(([k, n]) => `<button data-pft="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="pf-panes">${TABS.map(([k]) => `<div class="pf-pane ${tab === k ? 'on' : ''}" data-p="${k}">${panes[k](f)}</div>`).join('')}</div>
     </div></div>`;

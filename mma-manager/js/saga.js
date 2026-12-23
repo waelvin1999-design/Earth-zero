@@ -114,7 +114,7 @@ const SG_DRAMA = {
 };
 for (const [k, D] of Object.entries(SG_DRAMA)) if (typeof STORY !== 'undefined') STORY['sg_' + k] = { icon: '🔥', title: D.title, when: () => false, text: D.text, choices: D.choices, pick: (f, i) => (f.fight ? D.pick(f, i) : 'It no longer matters.') };
 function sgDramaWeek() {
-  if (!G.events || G.events.some(e => e.key && e.key.startsWith('sg_'))) return;
+  if (!G.events || evHas(e => e.key && e.key.startsWith('sg_'))) return;
   for (const f of G.fighters) { if (!f.fight || f.fight.type === 'tourney' || f.fight.drama) continue; const wl = f.fight.wk - G.t - 1;
     for (const [k, D] of Object.entries(SG_DRAMA)) if (D.when(f, wl)) { f.fight.drama = k; G.events.push({ type: 'story', key: 'sg_' + k, fid: f.id }); return; } }
 }
@@ -156,11 +156,10 @@ function sagaCard(kind) { // kind: 'intro' | 'done' | 'view'
 function sagaWeek() {
   const S = sagaState(), C = CHAPTERS[S.ch]; if (!C) return;
   C.o.forEach((o, i) => { const k = S.ch + ':' + i; if (!S.done.includes(k) && o[1]()) { S.done.push(k); log(`📖 Chapter goal: ${o[0]} ✓`, 'good'); } });
-  if (C.o.every((o, i) => S.done.includes(S.ch + ':' + i))) { G.money += C.cash; G.rep = Math.min(100, G.rep + C.rep); log(`📖 CHAPTER COMPLETE — ${C.n}! +${money(C.cash)}, +${C.rep} rep`, 'good'); S.ch++; S.pend = 'done'; }
+  if (C.o.every((o, i) => S.done.includes(S.ch + ':' + i))) { G.money += C.cash; G.rep = Math.min(100, G.rep + C.rep); log(`📖 CHAPTER COMPLETE — ${C.n}! +${money(C.cash)}, +${C.rep} rep`, 'good'); S.ch++; S.seen = S.ch; S.nw = 1; if (window.HOOK) HOOK.banner('📖', `Chapter complete: ${C.n}`, `+${money(C.cash)}, +${C.rep} rep`, 1); }
 }
-// show cards at a calm moment (after the week's modals are gone)
-if (typeof document !== 'undefined') setInterval(() => { try { if (typeof G === "undefined" || !G || !G.fighters || !G.fighters.length || document.querySelector('.sg-card') || document.querySelector('#modal.on') || document.querySelector('#hqwk.on, .hqwk.on')) return;
-  const S = sagaState(); if (S.pend) { const k = S.pend; S.pend = null; sagaCard(k); return; } if (S.seen < S.ch && CHAPTERS[S.ch] && G.t >= 0) { S.seen = S.ch; sagaCard('intro'); } } catch (e) { } }, 1200);
-if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-saga]')) sagaCard('view'); });
+// chapter cards never open by themselves: a new chapter is a row in Decisions, and the chip on the home screen shows it too
+if (typeof document !== 'undefined') setInterval(() => { try { if (typeof G === 'undefined' || !G || !G.fighters || !G.fighters.length) return; const S = sagaState(); S.pend = null; if (S.seen < S.ch && CHAPTERS[S.ch]) { S.seen = S.ch; S.nw = 1; if (window.UIH) UIH.render(); } } catch (e) { } }, 1200);
+if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-saga]')) { sagaState().nw = 0; sagaCard('view'); } });
 (() => { const _aw = advanceWeek; advanceWeek = function () { const r = _aw.apply(this, arguments); try { sagaWeek(); sgDramaWeek(); } catch (e) { console.warn('saga', e); } return r; }; })();
 (typeof window !== 'undefined' ? window : globalThis).SAGA = { CHAPTERS, sagaWeek, sgBest, sgFit, sagaCard };

@@ -16,6 +16,7 @@ const persTrain = f => ({ driven: 1.08, laidback: .94 })[persOf(f)] || 1;
 const hypeMul = f => persOf(f) === 'showman' ? 1.4 : 1;
 const stipOf = f => (f.contract && f.contract.stip) || 50;
 
+const evHas = fn => (G.events || []).some(fn) || (G.box || []).some(m => fn(m.e)); // about to open, or waiting in Decisions
 function storyWeek() {
   G.events = G.events || [];
   for (const f of G.fighters) {
@@ -25,14 +26,14 @@ function storyWeek() {
     if (p === 'laidback') f.morale += (65 - f.morale) * .04;
     if (p === 'volatile') f.morale = clamp(f.morale + rf(-2, 2), 0, 100);
     // press conference the week before a fight
-    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && (f.level !== 'amateur' || f.fight.title || f.rival === f.fight.opp) && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !G.events.some(e => e.key === 'press' && e.fid === f.id)) { const main = f.fight.title || f.rival === f.fight.opp || f.fight.ppv || f.fight.callout || f._pressLast == null;
+    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && (f.level !== 'amateur' || f.fight.title || f.rival === f.fight.opp) && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !evHas(e => e.key === 'press' && e.fid === f.id)) { const main = f.fight.title || f.rival === f.fight.opp || f.fight.ppv || f.fight.callout || f._pressLast == null;
       if (main) G.events.unshift({ type: 'story', key: 'press', fid: f.id }); else { const msg = STORY.press.pick(f, f._pressLast); log(`🎤 ${fname(f)} at the press conference: ${msg}`, 'info'); } }
   }
-  if (G.events.some(e => e.type === 'story' && e.key !== 'press') || !G.fighters.length || R() > .24) return;
+  if (evHas(e => e.type === 'story' && e.key !== 'press') || !G.fighters.length || R() > .24) return;
   const pool = [];
   G.storyCD = G.storyCD || {};
   // each kind of event can only happen once a year, and every kind has the same chance (not one per fighter)
-  for (const [k, S] of Object.entries(STORY)) if (k !== 'press' && !(G.storyCD[k] > G.t)) { const fs = (S.gym ? [G.fighters[0]] : G.fighters).filter(f => S.when(f)); if (fs.length) pool.push([k, pick(fs)]); }
+  for (const [k, S] of Object.entries(STORY)) if (k !== 'press' && !(G.storyCD[k] > G.t)) { const fs = (S.gym ? [G.fighters.find(f => f.level !== 'youth') || G.fighters[0]] : G.fighters.filter(f => (f.level === 'youth') === !!S.youth)).filter(f => S.when(f)); if (fs.length) pool.push([k, pick(fs)]); }
   if (!pool.length) return;
   const [key, f] = pick(pool); G.storyCD[key] = G.t + 40 + Math.floor(R() * 30);
   G.events.push({ type: 'story', key, fid: f.id, amt: STORY[key].amt ? STORY[key].amt(f) : 0 });
