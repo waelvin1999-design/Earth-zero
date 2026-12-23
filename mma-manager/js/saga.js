@@ -73,7 +73,7 @@ const sgPick = a => a[Math.floor(Math.random() * a.length)];
 function sgMod(f, k, v) { f.fight.mod = f.fight.mod || {}; f.fight.mod[k] = (f.fight.mod[k] || 0) + v; }
 const SG_DRAMA = {
   pullout: {
-    when: (f, wl) => wl >= 1 && wl <= 3 && f.fight.type === 'fight' && Math.random() < .015,
+    when: (f, wl) => wl >= 1 && wl <= 3 && f.fight.type === 'fight' && G.clubRec && G.clubRec.w + G.clubRec.l > 0 && Math.random() < .015, // never the gym's first fight
     title: () => 'Opponent pulls out',
     text: (f) => `${sgPick(['Bad news from the promoter', 'The phone rings at 11pm', 'Fight week chaos'])}: ${getF(f.fight.opp)?.last || 'his opponent'} is out — ${sgPick(['a torn hamstring in sparring', 'a failed medical', 'visa problems', 'a staph infection', 'he simply walked away'])}. They have a short-notice replacement ready, ${sgPick(['a heavy-handed late sub', 'an unknown with a crazy record', 'a tough journeyman'])}, and will pay extra.`,
     choices: (f) => [{ t: 'Take the replacement', d: `+30% purse; your scouting is wasted, the new guy is a mystery` }, { t: 'Pull out and rebook', d: 'Fight cancelled, −6 morale; camp costs lost' }],
@@ -130,28 +130,28 @@ const sgRank = f => { if (!f.promo || !G.ranks || !G.ranks[f.promo.id]) return 9
 const CHAPTERS = [
   { n: 'Garage Gym', s: 'Every dynasty starts in a room nobody wants. Rubber mats, a leaking roof, and one kid who keeps turning up.', cash: 2500, rep: 2,
     o: [['Build a team of 3 fighters', () => G.fighters.length >= 3], ['Win 3 fights as a gym', () => sgW() >= 3], ['Reach 60 members', () => G.members >= 60]] },
-  { n: 'Making Noise', s: 'People are starting to talk. The local circuit knows your colours now — and so do the gyms you are beating.', cash: 6000, rep: 3,
+  { n: 'Making Noise', s: 'People are starting to talk. The local circuit knows your colours now — and so do the gyms you are beating.', cash: 5000, rep: 3,
     o: [['Win 10 fights as a gym', () => sgW() >= 10], ['Upgrade any facility to level 2', () => FACS.some(x => facLvl(x.id) >= 2)], ['Hire 2 coaches', () => Object.keys(G.coaches || {}).length >= 2]] },
-  { n: 'Regional Contender', s: 'The amateur days are behind you. Now the purses are real, and so are the punches.', cash: 12000, rep: 5,
+  { n: 'Regional Contender', s: 'The amateur days are behind you. Now the purses are real, and so are the punches.', cash: 8000, rep: 5,
     o: [['Turn a fighter semi-pro or pro', () => sgAny(f => f.level === 'semipro' || f.level === 'pro')], ['Win a belt', () => sgAny(f => f.belts && f.belts.length)], ['Reach 150 members', () => G.members >= 150]] },
-  { n: 'Going Pro', s: 'Contracts, managers, medicals, cameras. Welcome to the business of fighting.', cash: 25000, rep: 6,
+  { n: 'Going Pro', s: 'Contracts, managers, medicals, cameras. Welcome to the business of fighting.', cash: 14000, rep: 6,
     o: [['Sign a promotional contract', () => sgAny(f => !!f.promo)], ['Win 5 pro fights (gym total)', () => G.fighters.reduce((s, f) => s + ((f.rec && f.rec.pro && f.rec.pro.w) || 0), 0) >= 5], ['Have £50k in the bank', () => G.money >= 50000]] },
-  { n: 'The Big Show', s: 'Bright lights. Global broadcast. One night can change a life — or end a career.', cash: 60000, rep: 8,
+  { n: 'The Big Show', s: 'Bright lights. Global broadcast. One night can change a life — or end a career.', cash: 30000, rep: 8,
     o: [['Get a fighter ranked top 5', () => sgAny(f => sgRank(f) <= 5)], ['Win a pro title', () => sgAny(f => f.level === 'pro' && f.belts && f.belts.length)], ['Reach 300 members', () => G.members >= 300]] },
-  { n: 'Dynasty', s: 'They used to ask where your gym was. Now they ask how to get in.', cash: 150000, rep: 10,
+  { n: 'Dynasty', s: 'They used to ask where your gym was. Now they ask how to get in.', cash: 80000, rep: 10,
     o: [['Hold 3 belts across the gym', () => G.fighters.reduce((s, f) => s + ((f.belts || []).length), 0) >= 3], ['3 successful title defences by one fighter', () => sgAny(f => (f.defs || 0) >= 3)], ['Put a fighter in the Hall of Fame', () => (G.hof || []).length >= 1]] },
 ];
 function sagaState() { G.saga = G.saga || { ch: 0, done: [], seen: -1 }; return G.saga; }
 function sagaChip() { const S = sagaState(), C = CHAPTERS[S.ch]; if (!C) return `<span class="sg-chip done" data-saga>👑 Dynasty complete</span>`;
   const n = C.o.filter((o, i) => S.done.includes(S.ch + ':' + i) || o[1]()).length; return `<span class="sg-chip" data-saga>CH ${S.ch + 1} · ${C.n.toUpperCase()} <b>${n}/${C.o.length}</b></span>`; }
 function sagaCard(kind) { // kind: 'intro' | 'done' | 'view'
-  const S = sagaState(), C = CHAPTERS[kind === 'done' ? S.ch - 1 : S.ch]; if (!C) return;
+  const S = sagaState(), all = kind === 'view' && !CHAPTERS[S.ch], C = all ? { n: 'Dynasty complete', s: `Every chapter is behind you.${window.KEEP ? ` ${KEEP.cnt()} of 9 belts are on the wall.` : ''}`, o: CHAPTERS.map(c => [c.n]) } : CHAPTERS[kind === 'done' ? S.ch - 1 : S.ch]; if (!C) return;
   const ci = kind === 'done' ? S.ch - 1 : S.ch;
-  const rows = C.o.map((o, i) => { const ok = S.done.includes(ci + ':' + i) || kind === 'done'; return `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i>${o[0]}</li>`; }).join('');
+  const rows = C.o.map((o, i) => { const ok = all || S.done.includes(ci + ':' + i) || kind === 'done'; return `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i>${o[0]}</li>`; }).join('');
   const d = document.createElement('div'); d.className = 'sg-card ' + kind;
-  d.innerHTML = `<div class="sg-in"><div class="sg-k">${kind === 'done' ? 'CHAPTER COMPLETE' : 'CHAPTER ' + (ci + 1)}</div><h1>${C.n}</h1><p>${kind === 'done' ? `Reward: <b>${money(C.cash)}</b> · <b>+${C.rep} rep</b>` : C.s}</p><ul>${rows}</ul><button class="pri">${kind === 'done' ? (CHAPTERS[S.ch] ? 'NEXT CHAPTER ›' : 'CONTINUE') : 'LET\'S GO ›'}</button></div>`;
+  d.innerHTML = `<div class="sg-in"><div class="sg-k">${all ? 'THE WHOLE STORY' : kind === 'done' ? 'CHAPTER COMPLETE' : 'CHAPTER ' + (ci + 1)}</div><h1>${C.n}</h1><p>${kind === 'done' ? `Reward: <b>${money(C.cash)}</b> · <b>+${C.rep} rep</b>` : C.s}</p><ul>${rows}</ul><button class="pri">${kind === 'done' ? (CHAPTERS[S.ch] ? 'NEXT CHAPTER ›' : 'CONTINUE') : all ? 'CONTINUE' : 'LET\'S GO ›'}</button></div>`;
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
-  d.querySelector('button').onclick = () => { d.remove(); if (kind === 'done' && CHAPTERS[S.ch]) setTimeout(() => sagaCard('intro'), 250); };
+  d.querySelector('button').onclick = () => { d.remove(); if (kind === 'done' && CHAPTERS[S.ch]) { S.seen = S.ch; setTimeout(() => sagaCard('intro'), 250); } };
 }
 function sagaWeek() {
   const S = sagaState(), C = CHAPTERS[S.ch]; if (!C) return;

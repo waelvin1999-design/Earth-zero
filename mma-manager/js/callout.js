@@ -16,7 +16,7 @@
     if (!f || !DIV[f.level] || typeof occM !== 'function') return null;
     const p = promoById(f.level === 'pro' ? 'ckr' : DIV[f.level].pid); if (!p) return null;
     const dr = divRank(f); const me = dr ? dr.r : drkOf(f); const m = occM(f.level, f.wc), out = [], seen = new Set();
-    const cid = (G.champs || {})[okey(f.level, f.wc)], ch = cid != null && getF(cid);
+    const ch = pChamp(p, f.wc, me > 0 && me <= 15);
     if (ch && me > 0 && me <= 15 && !G.fighters.includes(ch) && ch.level === f.level) { out.push({ id: ch.id, r: 0, o: ch, champ: true }); seen.add(ch.id); }
     for (let r = Math.max(1, me - 40); r <= me + 40; r++) { const id = m[r]; if (id == null || id === f.id || seen.has(id) || G.fighters.some(x => x.id === id)) continue; const o = getF(id); if (!o || o.drk !== r || o.level !== f.level) continue; seen.add(id); out.push({ id, r, o, champ: false }); }
     // the open ladder fills in as names appear: add a few ranked fighters around you so there is always someone to call

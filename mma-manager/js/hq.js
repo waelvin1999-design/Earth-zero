@@ -59,7 +59,7 @@
     for (const o of offs) if (o.type === 'renew') { const f = fs.find(x => x.id === o.fid); if (f) add(88, 'crit', 'doc', `${offTxt(f)} contract`, `Renewal on the table · ${f.contract ? f.contract.weeks : '?'} wks left`, 'data-sheet="offers"', 'Renew'); }
     const fo = offs.filter(o => o.type !== 'renew');
     if (fo.length) { const exp = fo.filter(o => o.exp <= 1).length; add(exp ? 80 : 60, exp ? 'warn' : 'info', 'mail', `${fo.length} offer${fo.length > 1 ? 's' : ''}`, exp ? `${exp} expire${exp > 1 ? '' : 's'} this week` : 'Waiting for a reply', 'data-sheet="offers"', 'Open'); }
-    for (const f of fs) { const pc = typeof canPromote === 'function' ? canPromote(f) : {}; if (pc.to) add(80, 'info', 'trophy', `${offTxt(f)} can turn ${pc.to === 'pro' ? 'Pro' : 'Semi-Pro'}`, 'Promotion unlocked — bigger purses, tougher fights', `data-promote="${f.id}"`, pc.to === 'pro' ? 'Turn Pro' : 'Go Semi-Pro'); }
+    for (const f of fs) { const pc = typeof canPromote === 'function' ? canPromote(f) : {}; if (pc.to) add(80, 'info', 'trophy', offTxt(f), `Ready to turn ${pc.to === 'pro' ? 'pro' : 'semi-pro'}: bigger purses, tougher fights`, `data-promote="${f.id}"`, pc.to === 'pro' ? 'Turn Pro' : 'Go Semi-Pro'); }
     for (const f of fs) {
       if (f.inj) add(75, 'warn', 'med', `${offTxt(f)} injured`, `${E(f.inj.n || f.inj.type || 'Out')} · back in ${f.inj.wk} wk${f.inj.wk === 1 ? '' : 's'}`, `data-open="${f.id}"`, 'View');
       else if (f.fatigue >= 70) add(66, 'warn', 'bolt', `${offTxt(f)} exhausted`, `Fatigue ${Math.round(f.fatigue)} · injury risk up, set Rest`, `data-open="${f.id}"`, 'Rest');
@@ -132,14 +132,14 @@
       const more = booked.slice(1, 3).map(x => `<span data-open="${x.id}">${E(offTxt(x))} <em>${Math.max(0, x.fight.wk - G.t)}w</em></span>`).join('');
       fightH = `<div class="hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}">
         <div class="hq-k">${IC.glove}<span>${fi.title ? 'Title fight' : 'Next fight'}</span><small>${E(p.n)}${fi.rounds ? ' · ' + fi.rounds + ' rds' : ''}</small></div>
-        <div class="hq-vs"><b>${E(f.last)}</b><i>vs</i><b class="op">${E(o ? o.last : fi.type === 'tourney' ? 'Bracket' : 'TBA')}</b></div>
-        <div class="hq-fsub">${o ? `OVR ${ovr(f)} v ${ovr(o)}${oRec ? ' · opp ' + oRec : ''}` : 'OVR ' + ovr(f)}${fi.show ? ' · purse ' + SM(fi.show + (fi.win || 0)) : ''}</div>${window.HOOK && G.sea ? `<div class="hq-stk">${HOOK.stakes(f, o, 1)}</div>` : ''}
+        <div class="hq-vs" style="--n:${f.last.length + (o ? o.last.length : 7)}"><b>${E(f.last)}</b><i>vs</i><b class="op">${E(o ? o.last : fi.type === 'tourney' ? 'Bracket' : 'TBA')}</b></div>
+        <div class="hq-fsub">${o ? `OVR ${ovr(f)} v ${ovr(o)}${oRec ? ' · opp ' + oRec : ''}` : 'OVR ' + ovr(f)}${fi.show ? ' · ' + SM(fi.show + (fi.win || 0)) : ''}</div>${window.HOOK && G.sea ? `<div class="hq-stk">${HOOK.stakes(f, o, 1)}</div>` : ''}
         <div class="hq-camp"><i style="width:${Math.round(prog * 100)}%"></i></div>
-        <div class="hq-cd"><b>${wks <= 0 ? 'NOW' : wks}</b><span>${wks <= 0 ? 'Fight week' : wks === 1 ? 'Week to go' : 'Weeks to go'}</span></div>
+        <div class="hq-cd"><b>${wks <= 0 ? 'NOW' : wks}</b><span>${wks <= 0 ? 'Fight week' : wks === 1 ? 'Week<br>to go' : 'Weeks<br>to go'}</span></div>
         ${more ? `<div class="hq-more">Also booked ${more}</div>` : ''}</div>`;
     } else {
       const n = (G.offers || []).filter(o => o.type !== 'renew').length;
-      fightH = `<div class="hq-fight none" data-sheet="offers"><div class="hq-k">${IC.glove}<span>Next fight</span></div><div class="hq-vs"><b style="flex:1 1 auto;max-width:none;overflow:visible;text-overflow:clip;white-space:normal;line-height:1;font-size:.78em">No fight booked</b></div><div class="hq-fsub">${n ? n + ' offer' + (n > 1 ? 's' : '') + ' waiting · tap to review' : 'Promoters call every week'}</div><div class="hq-cd"><b>${n}</b><span>Offers</span></div></div>`;
+      fightH = `<div class="hq-fight none" data-sheet="offers"><div class="hq-k">${IC.glove}<span>Next fight</span></div><div class="hq-vs"><b style="flex:1 1 auto;max-width:none;overflow:visible;text-overflow:clip;white-space:normal;line-height:1;font-size:.78em">No fight booked</b></div><div class="hq-fsub">${n ? n + ' offer' + (n > 1 ? 's' : '') + ' waiting · tap to review' : 'Promoters call every week'}</div><div class="hq-cd"><b>${n}</b><span>${n === 1 ? 'Offer' : 'Offers'}</span></div></div>`;
     }
     // finances
     const net = weeklyNet(), hist = (G.hqHist || []).concat(G.hqHist && G.hqHist.length && G.hqHist[G.hqHist.length - 1].t === G.t ? [] : [{ t: G.t, m: Math.round(G.money) }]);
@@ -147,15 +147,15 @@
     const d4 = hist.length > 1 ? G.money - hist[Math.max(0, hist.length - 5)].m : 0;
     const finH = `<div class="hq-fin" data-sheet="money"><div class="hq-k">${IC.cash}<span>Bank</span><small>${hist.length > 1 ? 'last ' + hist.length + ' wks' : 'this week'}</small></div>
       <div class="hq-cash ${G.money < 0 ? 'neg' : ''}">${SM(G.money)}</div>
-      <div class="hq-fl"><span class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${SM(net)}<small>/wk</small></span><span class="${d4 < 0 ? 'neg' : 'pos'}">${d4 >= 0 ? '+' : ''}${SM(d4)}<small> 4wk</small></span><span class="${run != null && run < 8 ? 'neg' : ''}">${run == null ? 'Profitable' : run + '<small> wk runway</small>'}</span></div>
+      <div class="hq-fl"><span class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${SM(net)}<small>/wk</small></span><span class="d4 ${d4 < 0 ? 'neg' : 'pos'}">${d4 >= 0 ? '+' : ''}${SM(d4)}<small> 4wk</small></span><span class="${run != null && run < 8 ? 'neg' : ''}">${run == null ? 'Profitable' : G.money < 0 ? Math.max(0, 8 + (G.grace || 0) - (G.debtWeeks || 0)) + '<small> wks left</small>' : run > 99 ? 'Steady' : run + '<small> wk runway</small>'}</span></div>
       ${spark(hist.slice(-HMAX), 200, 40)}</div>`;
     // urgent
     const U = urgent();
-    const urgH = `<div class="hq-urg"><div class="hq-k">${IC.warn}<span>Decisions</span><small>${U.length ? U.length + ' need attention' : 'All clear'}</small></div><div class="hq-ul">${U.length ? U.map(u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui">${IC[u.ic] || IC.warn}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`).join('') : window.HOOK && G.gl && G.gl.length ? '' : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}${window.HOOK ? HOOK.hqRows() : ''}</div></div>`;
+    const urgH = `<div class="hq-urg"><div class="hq-k">${IC.warn}<span>Decisions</span><small>${U.length ? U.length + ' waiting' : 'All clear'}</small></div><div class="hq-ul">${U.length ? U.map(u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui">${IC[u.ic] || IC.warn}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`).join('') : window.HOOK && G.gl && G.gl.length ? '' : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}${window.HOOK ? HOOK.hqRows() : ''}</div></div>`;
     // roster condition
     let un = []; try { un = untrained(); } catch (e) { }
     const tr = fs.length ? fs.length - un.length : 0;
-    const rosH = `<div class="hq-ros"><div class="hq-k">${IC.users}<span>Squad</span><small>MOR · FAT</small></div><div class="hq-rl">${fs.length ? fs.slice().sort((a, b) => (b.fight ? 1 : 0) - (a.fight ? 1 : 0) || ovr(b) - ovr(a)).map(f => `<div class="hq-r" data-open="${f.id}"><span class="rn"><b>${E(f.last)}</b><em>${ovr(f)}</em></span>${meter(f.morale)}${meter(f.fatigue, 1)}<span class="rs ${f.inj ? 'inj' : f.trained === G.t ? 'ok' : 'todo'}">${f.inj ? 'INJ ' + f.inj.wk + 'w' : f.trained === G.t ? '✓' : '•'}</span></div>`).join('') : '<div class="hq-ok">No fighters signed</div>'}</div></div>`;
+    const rosH = `<div class="hq-ros"><div class="hq-k">${IC.users}<span>Squad</span><small>MOR · FAT</small></div><div class="hq-rl">${fs.length ? fs.slice().sort((a, b) => (b.fight ? 1 : 0) - (a.fight ? 1 : 0) || ovr(b) - ovr(a)).map(f => `<div class="hq-r" data-open="${f.id}"><span class="rn"><b>${E(f.last)}</b><em>${ovr(f)}</em></span>${meter(f.morale)}${meter(f.fatigue, 1)}<span class="rs ${f.inj ? 'inj' : f.trained === G.t ? 'ok' : 'todo'}">${f.inj ? '<small>INJ </small>' + f.inj.wk + 'w' : f.trained === G.t ? '✓' : '•'}</span></div>`).join('') : '<div class="hq-ok">No fighters signed</div>'}</div></div>`;
     // quick actions
     const nOff = (G.offers || []).length;
     const qa = [
@@ -167,7 +167,7 @@
       [`data-sheet="fac"`, IC.gym, 'Gym', '', ''],
             [`data-sheet="menu"`, IC.menu, 'More', '', ''],
     ];
-    const fcs = (un.length ? un : fs).slice(0, 3), fcH = fcs.length ? `<div class="hq-foc"><span class="hq-fl">🎯 Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${(un.length || fs.length) > 3 ? `<button data-sheet="train">+${(un.length || fs.length) - 3} more ›</button>` : ''}</div>` : '';
+    const fcM = innerWidth < 980 ? 2 : 3, fcs = (un.length ? un : fs).slice(0, fcM), fcH = fcs.length ? `<div class="hq-foc"><span class="hq-fl">🎯 Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${(un.length || fs.length) > fcM ? `<button data-sheet="train" class="mo">+${(un.length || fs.length) - fcM} more ›</button>` : ''}</div>` : '';
     const qaH = `<div class="hq-qaw">${fcH}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${(a === 'data-trainall' || a === 'data-restall') && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div></div>`;
     // calendar
     const cal = calendar(8);

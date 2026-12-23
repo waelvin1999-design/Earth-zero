@@ -42,11 +42,13 @@ if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() =>
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHC());
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
 
+let toastQ = []; // two at most on screen, the rest wait their turn
 function toast(t) {
-  const n = document.querySelectorAll('.toast').length, d = document.createElement('div');
+  const up = [...document.querySelectorAll('.toast')], n = up.some(x => x.dataset.s === '0') ? 1 : 0, d = document.createElement('div');
+  if (up.length > 1) { if (toastQ.length < 12 && !toastQ.includes(t)) toastQ.push(t); return; }
   const bad = /not enough|can't|cannot|no room|need|invalid|not a valid|fail|too |already|full/i.test(t), ach = /achievement|🏆|champion/i.test(t);
-  d.className = 'toast' + (bad ? ' t-bad' : ach ? ' t-ach' : ' t-ok'); d.textContent = t; d.style.setProperty('--ty', (n * 48) + 'px');
-  document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 2150); setTimeout(() => d.remove(), 2450);
+  d.className = 'toast' + (bad ? ' t-bad' : ach ? ' t-ach' : ' t-ok'); d.textContent = t; d.dataset.s = n; d.style.setProperty('--ty', (n * 48) + 'px');
+  document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 2150); setTimeout(() => { d.remove(); const A = toastQ.filter(x => /Achievement —/.test(x)); if (A.length > 2) toastQ = [`🏅 ${A.length} more achievements. See Trophies`, ...toastQ.filter(x => !A.includes(x))]; if (toastQ.length) toast(toastQ.shift()); }, 2450);
 }
 // ---- polish helpers (stat bars, form guide, empty states) ----
 const emptyB = (ic, t, d, act) => `<div class="empty"><span class="eic">${ICON[ic] || ICON.menu}</span><b>${t}</b><span>${d}</span>${act || ''}</div>`;
@@ -84,9 +86,10 @@ function hud() {
   const opp = nf && getF(nf.fight.opp);
   $('#advbox').innerHTML = `<button id="next" data-next ${G.over ? 'disabled' : ''}><span class="tri">▶</span>Advance week</button>`;
   const gw = esc(G.gymName || 'My Gym').split(' ');
-  $('#top').innerHTML = `<div class="logo">${gw[0]}<span>${gw.slice(1).join(' ')}</span></div>
+  $('#top').innerHTML = `<div class="logo" style="font-size:max(13px,min(24px,calc(25vw / ${(Math.max(9, (G.gymName || 'My Gym').length) * .66).toFixed(1)})))">${gw[0]}<span>${gw.slice(1).join(' ')}</span></div>
   ${window.HOOK && G.fighters.length ? HOOK.top() : ''}${window.HOOK && G.sea && G.fighters.length ? '' : `<div class="tl"><div class="lab">${lab}</div><div class="segs">${segs}</div></div>`}
-  <div class="stats"><div class="st"><span>Week</span><b>${((G.t - 1) % 52) + 1}<small> Y${Math.floor((G.t - 1) / 52) + 1}</small></b></div><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Record</span><b>${G.clubRec.w}-${G.clubRec.l}</b></div><div class="st"><span>Rep</span><b>★ ${G.rep.toFixed(1)}${typeof prestTxt === 'function' ? prestTxt() : ''}</b></div><div class="st"><span>Members</span><b>${G.members}</b></div></div>`;
+  <div class="stats"><div class="st"><span>Week</span><b>${((G.t - 1) % 52) + 1}<small> Y${Math.floor((G.t - 1) / 52) + 1}</small></b></div><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Record</span><b>${G.clubRec.w}-${G.clubRec.l}</b></div><div class="st"><span>Rep</span><b>★ ${G.rep >= 100 ? 100 : G.rep.toFixed(1)}${typeof prestTxt === 'function' ? prestTxt() : ''}</b></div><div class="st"><span>Members</span><b>${G.members}</b></div></div>`;
+  window.KEEP && KEEP.cash();
   $('#crumb').innerHTML = `<button data-mode="home" class="${mode === 'home' ? 'on' : ''}">Home</button><button data-mode="gym" class="${mode === 'gym' ? 'on' : ''}">Gym view</button>${mode === 'gym' ? '<span class="mut" style="text-shadow:0 1px 3px #000">Tap a fighter to open him</span>' : ''}`;
   if (mode === 'home') {
     const n = G.offers.length, ar = f ? allRec(f) : null;
@@ -102,7 +105,7 @@ function hud() {
     <div class="tile" data-sheet="fac"><span class="ic">${ICON.fac}</span><h3>Gym</h3><p>${nxt ? 'Next: ' + esc(nxt.n) : 'Fully expanded'}</p><b class="k">L${gl}</b></div>
     <div class="chips"><button data-sheet="news">${feedN()}News</button><button data-sheet="trophies">Trophies</button><button data-sheet="staff">Staff</button><button data-sheet="leagues">Rankings</button><button data-sheet="money">Finances</button><button data-sheet="goals">Goals</button><button data-sheet="legacy">Legacy</button><button data-mode="gym">Gym view</button><button data-sheet="menu">Menu</button></div>`;
     $('#hovr').innerHTML = f ? `${ovr(f)}<small>OVERALL</small>` : '';
-    $('#plate').innerHTML = f ? `<span class="tag">${lvlName(f.level)}</span>${f.nick ? ` <span class="tag" style="background:#333">"${esc(f.nick)}"</span>` : ''}${f.inj ? ' <span class="tag" style="background:#8a2a24">Injured</span>' : ''}<div class="pn">${esc(f.first)} <br>${esc(f.last)}</div><div class="pbar" style="width:${Math.round(ovr(f) * 2.2)}px"></div><div class="pd">${wcById(f.wc).name} · ${age(f)}y · ${fansTxt(f.fans)} fans · <i>${stars(potStars(potOvr(f)))}</i></div>` : '<div class="pn">No fighters</div>';
+    $('#plate').innerHTML = f ? `<span class="tag">${lvlName(f.level)}</span>${f.nick ? ` <span class="tag" style="background:#333">"${esc(f.nick)}"</span>` : ''}${f.inj ? ' <span class="tag" style="background:#8a2a24">Injured</span>' : ''}<div class="pn">${esc(f.first)} <br>${esc(f.last)}</div><div class="pbar" style="width:${Math.round(ovr(f) * 2.2)}px"></div><div class="pd">${wcById(f.wc).name} · ${age(f)}y · ${fansTxt(f.fans)} fans <i>${stars(potStars(potOvr(f)))}</i></div>` : '<div class="pn">No fighters</div>';
     const hc = $('#hcard'); if (hc) {
       if (!f) hc.innerHTML = ''; else {
         const ah = f.aH || (f.aH = [{ t: G.t, a: { ...f.a } }]); if (G.t - ah[ah.length - 1].t >= 4) { ah.push({ t: G.t, a: { ...f.a } }); if (ah.length > 2) ah.shift(); }
@@ -263,8 +266,8 @@ function vOffers() {
       const op = getF(o.opp);
       body = o.type === 'tourney' ? `<h3 style="color:${p.col}">${esc(p.n)}</h3><p>${esc(fname(f))} — youth grappling bracket in ${o.wkIn} weeks. Entry ${money(p.fee)}.</p>`
         : `<h3 style="color:${p.col}">${o.defense ? '<span class="otag t">Title defense</span>' : o.title ? '<span class="otag t">Title fight</span>' : ''}${o.card != null && G.gyms && G.gyms[o.card] ? `<span class="otag r">⚔️ vs ${esc(G.gyms[o.card].n)}</span>` : ''}${o.ex ? '<span class="otag r">⚔️ Former fighter</span>' : o.rematch ? '<span class="otag r">Rematch</span>' : ''}${o.hot ? '<span class="otag t">🔥 Streak bonus</span>' : ''}${esc(p.n)}</h3>
-        <div class="ovs"><div class="oside">${fig(f, 46)}<div><b>${esc(fname(f))}</b><small>${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} · ${ovr(f)} OVR</small></div></div><span class="vsb">VS</span><div class="oside r"><div><b>${esc(fname(op))}</b><small>${rec(op.rec.pro.w + op.rec.pro.l ? op.rec.pro : allRec(op))} · ${oppOvrTxt(op)} OVR</small></div>${fig(op, 46)}</div></div>
-        <div class="ometa"><span class="chip">${o.rounds} rounds</span>${o.agent ? `<span class="chip g">🤵 Agent deal</span>` : ""}${typeof divRankTxt === 'function' && op && f.level !== 'youth' && p.lvl !== 'bk' ? `<span class="chip">Opp ${(t => t === 'Champion' ? '<b style="color:var(--gold)">C</b>' : t)(divRankTxt(op))} · you ${(t => t === 'Champion' ? '<b style="color:var(--gold)">C</b>' : t)(divRankTxt(f))}</span>` : ''}${o.ppv ? `<span class="chip ppvc">📺 PPV</span>` : ''}<span class="chip">In ${o.wkIn} weeks</span><span class="chip">${age(op)}y · ${ft(op.h)} · ${op.reach}"</span><span class="chip ${o.show || o.win ? 'y' : ''}">${o.show || o.win ? `Purse ${money(o.show)} + ${money(o.win)}` : 'No purse (amateur)'}</span><span class="chip">Camp ${money(p.fee)}</span><span class="chip">Your cut ${f.contract.cut}%</span></div>`;
+        <div class="ovs"><div class="oside">${fig(f, 46)}<div><b><i>${esc(f.first)} </i>${esc(f.last)}</b><small>${rec(f.level === 'pro' ? f.rec.pro : allRec(f))} · ${ovr(f)} OVR</small></div></div><span class="vsb">VS</span><div class="oside r"><div><b><i>${esc(op.first)} </i>${esc(op.last)}</b><small>${rec(op.rec.pro.w + op.rec.pro.l ? op.rec.pro : allRec(op))} · ${oppOvrTxt(op)} OVR</small></div>${fig(op, 46)}</div></div>
+        <div class="ometa"><span class="chip">${o.rounds} rounds</span>${o.agent ? `<span class="chip g">🤵 Agent deal</span>` : ""}${typeof divRankTxt === 'function' && op && f.level !== 'youth' && p.lvl !== 'bk' ? `<span class="chip">Opp ${(t => t === 'Champion' ? '<b style="color:var(--gold)">C</b>' : t)(divRankTxt(op))} · you ${(t => t === 'Champion' ? '<b style="color:var(--gold)">C</b>' : t)(divRankTxt(f))}</span>` : ''}${o.ppv ? `<span class="chip ppvc">📺 PPV</span>` : ''}${KEEP.tag(o, f, p)}<span class="chip">In ${o.wkIn} weeks</span><span class="chip">${age(op)}y · ${ft(op.h)} · ${op.reach}"</span><span class="chip ${o.show || o.win ? 'y' : ''}">${o.show || o.win ? `Purse ${money(o.show)} + ${money(o.win)}` : 'No purse (amateur)'}</span><span class="chip">Camp ${money(p.fee)}</span><span class="chip">Your cut ${f.contract.cut}%</span></div>`;
     }
     return `<div class="card">${body}<div class="row oact"><span class="mut sp oexp">Expires in ${o.exp}w</span>${!o.neg && o.type !== 'surgery' && o.type !== 'tourney' && (o.show || o.pay || o.stip) ? `<button class="sm" data-neg="${o.id}">Negotiate</button>` : ''}<button class="sm" data-decline="${o.id}">${o.type === 'surgery' ? 'Rehab' : 'Decline'}</button><button class="sm pri" data-accept="${o.id}">${o.type === 'surgery' ? 'Surgery' : 'Accept'}</button></div></div>`;
   }).join('') + `</div>`;
@@ -320,7 +323,7 @@ function vMoney() {
   const mx = Math.max(1, ...G.fin.map(x => Math.abs(x.money)));
   return `<div class="grid"><div class="card"><h3>Last week</h3><table>${rows.map(([n, v]) => `<tr><td>${n}</td><td style="text-align:right" class="${v < 0 ? 'neg' : 'pos'}">${money(v)}</td></tr>`).join('') || '<tr><td class="mut">Advance a week to see your books.</td></tr>'}</table></div>
   <div class="card"><h3>Membership</h3><p>${G.members} members paying <b>${money(G.fee)}/wk</b>. Capacity ${memberCap()}, trending to ${memberTarget()}.</p><div class="row"><button class="sm" data-fee="-2">−£2</button><b>${money(G.fee)}</b><button class="sm" data-fee="2">+£2</button></div><p class="mut">Higher price = more per head, fewer members. Rep, facilities and the Members Lounge grow the base.</p></div>
-  <div class="card"><h3>Bank</h3>${G.loan ? `<p>Loan: ${money(G.loan.pay)}/wk, ${G.loan.left} weeks left.</p>` : `<p class="mut">Borrow ${money(10000 + Math.round(G.rep) * 300)}, repay 118% over 52 weeks.</p><button data-loan>Take loan</button>`}${G.debtWeeks ? `<p class="chip b">In debt ${G.debtWeeks}/8 weeks!</p>` : ''}</div>
+  <div class="card"><h3>Bank</h3>${G.loan ? `<p>Loan: ${money(G.loan.pay)}/wk, ${G.loan.left} weeks left.</p>` : `<p class="mut">Borrow ${money(10000 + Math.round(G.rep) * 300)}, repay 118% over 52 weeks.</p><button data-loan>Take loan</button>`}${G.debtWeeks ? `<p class="chip b">In debt ${G.debtWeeks} of ${8 + (G.grace || 0)} weeks. Then the bank closes the gym</p>` : ''}</div>
   <div class="card"><h3>Cash, last year</h3><div style="display:flex;align-items:flex-end;gap:2px;height:90px">${G.fin.slice(-52).map(x => `<i style="flex:1;height:${Math.max(2, Math.abs(x.money) / mx * 100)}%;background:${x.money < 0 ? 'var(--red)' : 'var(--grn)'}"></i>`).join('')}</div></div></div>`;
 }
 function campCard(f) {
@@ -373,7 +376,7 @@ function vMenu() {
 
 // ---------- Input ----------
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,[data-open],[data-sheet],[data-train],[data-hist]'); if (!t) return;
+  const t = e.target.closest('button,[data-open],[data-sheet],[data-train],[data-trainall],[data-hist]'); if (!t) return;
   const d = t.dataset;
   if ('next' in d) { nextWeek(); return; }
   if (d.nav) { d.nav === 'home' ? closeSheet() : openSheet(d.nav); return; }
@@ -464,6 +467,7 @@ function showEvents(then) {
     $('#lgok').onclick = () => { closeModal(); render(); showEvents(then); }; return;
   }
   if (e.type === 'grow') return GROW.event(e, () => showEvents(then)); // season plan, gym night
+  if (e.type === 'keep') return KEEP.event(e, () => showEvents(then)); // the last stand
   if (e.type === 'story') {
     const d = storyModalData(e); if (!d) { G.events.shift(); return showEvents(then); }
     modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p><span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span></div></div><div class="evc">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);
@@ -478,7 +482,7 @@ function showEvents(then) {
 function showPicker() {
   if (!G.picks) return;
   modal(`<div id="fs" style="overflow:auto;background:#0b0a0c"><div style="padding:14px 18px"><h2 style="font-size:26px;margin:0">Choose your first fighter</h2><p class="mut" style="margin:2px 0 10px">Six hopefuls walked in this week. Nobody's a finished product — some have real gifts, some never will. Potential is a guess.</p>
-  <div class="grid" style="grid-template-columns:repeat(3,1fr)">${G.picks.map(f => `<div class="card"><div class="frow">${fig(f, 70)}<div class="sp"><h3 style="margin:0">${esc(fname(f))}</h3><div class="mut">${age(f)}y · ${f.c} · ${wcById(f.wc).name}</div><div class="mut">${ft(f.h)} · ${f.reach}" reach · ${f.wt} lb · <b style="color:#ddd">${bodyType(f)}</b></div></div><div class="ovr">${ovr(f)}<small>OVR</small></div></div>
+  <div class="grid pickr" style="grid-template-columns:repeat(3,1fr)">${G.picks.map(f => `<div class="card"><div class="frow">${fig(f, 70)}<div class="sp"><h3 style="margin:0">${esc(fname(f))}</h3><div class="mut">${age(f)}y · ${f.c} · ${wcById(f.wc).name}</div><div class="mut">${ft(f.h)} · ${f.reach}" reach · ${f.wt} lb · <b style="color:#ddd">${bodyType(f)}</b></div></div><div class="ovr">${ovr(f)}<small>OVR</small></div></div>
   <div class="attr"><span>Striking</span><div class="bar"><i style="width:${f.a.str}%;background:${col(f.a.str)}"></i></div><b>${Math.round(f.a.str)}</b></div><div class="attr"><span>Grappling</span><div class="bar"><i style="width:${(f.a.grp + f.a.wre) / 2}%;background:${col((f.a.grp + f.a.wre) / 2)}"></i></div><b>${Math.round((f.a.grp + f.a.wre) / 2)}</b></div><div class="attr"><span>Athletic</span><div class="bar"><i style="width:${(f.a.car + f.a.spd + f.a.pow) / 3}%;background:${col((f.a.car + f.a.spd + f.a.pow) / 3)}"></i></div><b>${Math.round((f.a.car + f.a.spd + f.a.pow) / 3)}</b></div>
   <div style="margin-top:4px">${(f.tt || []).map(ttChip).join('')}</div><div class="row" style="margin-top:4px"><span class="mut sp">${f.traits.length ? f.traits.slice(0, 1).map(t => TRAITS[t].n).join('') + (f.traits.length > 1 ? ' +?' : '') : 'No obvious traits'}</span><button class="sm pri" data-pick="${f.id}">Sign</button></div></div>`).join('')}</div></div></div>`, true);
   $('#fs .grid').insertAdjacentHTML('beforeend', `<div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:1px dashed #ff4a3a66"><div style="font-size:34px">🧬</div><h3 style="margin:4px 0">Create your own</h3><p class="mut" style="font-size:12px">Name, country, weight class, style and age.</p><button class="pri" id="mkf">Fighter creator</button></div>`);
@@ -528,7 +532,7 @@ function confirmBox(msg, ok) {
 // ---------- Fight night ----------
 function runQueue() {
   const f = fightQueue.shift();
-  if (!f) { closeModal(); render(); if (GROW.pending()) return GROW.show(runQueue); if (G.over) { if (G.iron) { deleteSlot(G.slot || 1); NOSAVE = true; } modal(`<h2>Game over</h2>${HOOK.overH()}<div class="row"><button id="ovpk">Founder perks</button><span class="sp"></span><button class="pri" id="again">Start again</button></div>`); $('#again').onclick = () => { closeModal(); showTitle('new'); }; $('#ovpk').onclick = () => { closeModal(); showTitle('perk'); }; } return; }
+  if (!f) { closeModal(); render(); if (GROW.pending()) return GROW.show(runQueue); if (KEEP.pending()) return KEEP.show(runQueue); if (G.over) { if (G.iron) { deleteSlot(G.slot || 1); NOSAVE = true; } modal(`<h2>Game over</h2>${HOOK.overH()}<div class="row"><button id="ovpk">Founder perks</button><span class="sp"></span><button class="pri" id="again">Start again</button></div>`); $('#again').onclick = () => { closeModal(); showTitle('new'); }; $('#ovpk').onclick = () => { closeModal(); showTitle('perk'); }; } return; }
   if (!f.fight || !G.fighters.includes(f)) return runQueue();
   const opp = getF(f.fight.opp); const p = promoById(f.fight.pid);
   if (f.fight.type === 'tourney') {
@@ -549,20 +553,21 @@ function runQueue() {
   ${HOOK.stakes(f, opp)}<div class="tt">${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h), cmp(f.h, opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"', cmp(f.reach, opp.reach))}${rowT('Overall', ovr(f), '~' + oo, cmp(ovr(f), oo))}${rowT('Striking', Math.round(f.a.str), '~' + ap(opp.a.str), cmp(f.a.str, opp.a.str))}${rowT('Power', Math.round(f.a.pow), '~' + ap(opp.a.pow), cmp(f.a.pow, opp.a.pow))}${rowT('Wrestling', Math.round(f.a.wre), '~' + ap(opp.a.wre), cmp(f.a.wre, opp.a.wre))}${rowT('BJJ', Math.round(f.a.grp), '~' + ap(opp.a.grp), cmp(f.a.grp, opp.a.grp))}${rowT('Stance', f.stance, opp.stance)}</div>
   <p class="mut" style="text-align:center;margin:6px 0">${ci.over > 0 ? `Cut ${ci.over.toFixed(1)}%` : 'No weight to cut'} ${ci.pen > 0 ? `<span class="chip b">−${Math.round(ci.pen)} cardio</span>` : '<span class="chip g">made weight easily</span>'} · Fatigue ${Math.round(f.fatigue)} · ${f.fight.rounds} rounds${ci.miss ? ' <span class="chip b">MISSED WEIGHT</span>' : ''}</p>
   ${typeof sagaReport === 'function' ? sagaReport(f, opp) : ''}
-  <div class="prego"><select id="gp">${Object.entries(PLANS).map(([k, v]) => { const ft = typeof sgFit === 'function' ? sgFit(k, opp) : 0; return `<option value="${k}" ${f.plan === k ? 'selected' : ''}>Gameplan: ${v}${ft > 0 && f.fight.camp && f.fight.camp.scout ? ' ★ exploits him' : ft < 0 ? ' ⚠ risky' : ''}</option>`; }).join('')}</select><div class="row"><button id="quick">Quick result</button><span class="sp"></span><button class="pri" id="watch">WATCH FIGHT ▶</button></div></div></div>
+  <div class="prego"><select id="gp">${Object.entries(PLANS).map(([k, v]) => { const ft = typeof sgFit === 'function' ? sgFit(k, opp) : 0; return `<option value="${k}" ${f.plan === k ? 'selected' : ''}>Gameplan: ${v}${ft > 0 && f.fight.camp && f.fight.camp.scout ? ' ★ exploits him' : ft < 0 ? ' ⚠ risky' : ''}</option>`; }).join('')}</select><div class="row"><button id="quick">Quick<small>Result only</small></button><button id="watch">Watch<small>The whole fight</small></button><button class="pri" id="kmb">Key moments<small>You make the big calls</small></button></div></div></div>
   <div class="side">${fig(opp, 200).replace('<canvas', '<canvas data-flip="1"')}<div class="fname">${esc(fname(opp))}</div><div class="mut">${opp.nick ? '"' + esc(opp.nick) + '" · ' : ''}${opp.c} · ${rec(opp.rec.pro.w + opp.rec.pro.l ? opp.rec.pro : allRec(opp))}</div></div>
   </div></div>`, true);
   const go = watch => {
     if (f.fight.camp && f.fight.camp.cut === 'hard' && !ci.miss && R() < .12) { f.fight.show = Math.round(f.fight.show * .8); f.morale -= 8; log(`⚖️ ${fname(f)} pushed the cut too far and MISSED WEIGHT (−20% purse).`, 'bad'); }
     const opt = { rounds: p.lvl === 'pro' ? 5 : f.fight.rounds, plans: [$('#gp').value, autoPlan(opp)], mine: [true, false], title: f.fight.title, bk: p.lvl === 'bk', fire: f.fight.fire || 0 };
-    if (watch) { const m = makeFight(f, opp, opt); m.tick(); watchFight(f, opp, p, m); }
+    if (watch === 'km') KEEP.play(f, opp, p.n, opt, res => finish(f, opp, p, res));
+    else if (watch) { const m = makeFight(f, opp, opt); m.tick(); watchFight(f, opp, p, m, opt); }
     else finish(f, opp, p, simFight(f, opp, opt));
   };
-  $('#quick').onclick = () => go(false); $('#watch').onclick = () => go(true);
+  $('#quick').onclick = () => go(false); $('#watch').onclick = () => go(true); $('#kmb').onclick = () => go('km');
 }
 function sizeFight(cv) { const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
 
-function watchFight(f, opp, p, m) {
+function watchFight(f, opp, p, m, opt) {
   if (typeof Music !== 'undefined') Music.walk();
   let res = null; const evs = m.ev;
   modal(`<div id="fs"><canvas id="fightc"></canvas>
@@ -571,7 +576,7 @@ function watchFight(f, opp, p, m) {
   <div class="r"><div class="nm"><span class="cutb" id="c1"></span>${esc(opp.last.toUpperCase())}</div><div class="bar"><i id="h1" style="width:100%;background:var(--grn);left:auto;right:0"></i></div><div class="bar" style="height:5px"><i id="s1" style="width:100%;background:var(--blu);left:auto;right:0"></i></div></div></div>
   <div class="lower" id="pbp"><div>${esc(p.n)} — ${esc(fname(f))} vs ${esc(fname(opp))}</div></div>
   <div class="fctl"><button class="sm" id="vtog"></button><button class="sm" data-sp="1">1×</button><button class="sm pri" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">Skip ⏭</button></div>
-  <div id="cmt"><div id="cmtl"></div><div id="cst"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["ko","Look for the KO"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="corner"></div><div id="after"></div></div>`, true);
+  <div id="cmt"><div id="cmtl"></div><div id="cst"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["ko","Look for the KO"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="kmo"></div><div id="corner"></div><div id="after"></div></div>`, true);
   const cv = $('#fightc'); sizeFight(cv);
   const v = makeFightView(f, opp, ['#b3261e', '#1d4fa3']); v.promo = p.n.toUpperCase(); v.bk = p.lvl === 'bk';
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
@@ -606,7 +611,7 @@ function watchFight(f, opp, p, m) {
   if (walks) { $('#fs').insertAdjacentHTML('beforeend', '<button id="wskip">Skip walkout ›</button>'); $('#wskip').onclick = e => { e.stopPropagation(); introEnd(); }; }
   let introClock = 0, introStep = 0;
   const introTick = dt => { if (introDone) return; introClock += dt * 1000; while (introStep < introSteps.length && introClock >= introSteps[introStep][0]) introSteps[introStep++][1](); };
-  const lines = [];
+  const lines = [], kc = localStorage.getItem('mmaKM') !== '0' && { f, o: opp, bk: opt.bk, rounds: opt.rounds }; // the fight stops for big decisions
   const hudU = e => {
     for (let k = 0; k < 2; k++) { const h = $('#h' + k); if (!h) return; h.style.width = Math.max(0, e.hp[k]) + '%'; h.style.background = e.hp[k] < 30 ? 'var(--red)' : e.hp[k] < 60 ? 'var(--gold)' : 'var(--grn)'; $('#s' + k).style.width = Math.max(0, e.st[k]) + '%'; }
     $('#clk').textContent = `R${e.r} ${e.tm}`;
@@ -633,8 +638,7 @@ function watchFight(f, opp, p, m) {
     const cq = Math.min(1, Object.values(G.coaches || {}).reduce((t, c) => t + (c.st || 2), 0) / 12), T0 = m.tot[0], T1 = m.tot[1];
     const cards = rs.map((r, k) => `<tr><td>R${k + 1}</td>${r.map(x => `<td class="${x[0] > x[1] ? 'w' : x[0] < x[1] ? 'l' : ''}">${x[0]}-${x[1]}</td>`).join('')}</tr>`).join('');
     const stat = (n, a, b) => `<div class="cs"><b class="${a > b ? 'w' : ''}">${a}</b><span>${n}</span><b class="${b > a ? 'w' : ''}">${b}</b></div>`;
-    const read = T1.td >= 2 && T1.td > T0.td ? 'He keeps taking you down. Sprawl and keep it standing.' : T0.td >= 2 && hp[1] < hp[0] ? "He can't stop the takedown. Keep dragging him down." : T1.ss > T0.ss * 1.4 + 3 ? "You're getting outstruck. Close the distance or change levels." : T0.ss > T1.ss * 1.4 + 3 ? 'Your hands are the difference. Keep the jab in his face.' : st[1] < st[0] - 15 ? "He's tiring. Make him work." : hp[1] < 45 ? "He's hurt! Go get him." : 'Even so far. Small adjustments win rounds.';
-    const rec = T1.td >= 2 && T1.td > T0.td ? 'strike' : T1.ss > T0.ss * 1.4 + 3 ? (opp.a.str > opp.a.wre ? 'wrestle' : 'pressure') : hp[1] < 45 ? 'pressure' : st[1] < st[0] - 15 ? 'pressure' : m.plans[0];
+    const { txt: read, rec } = KEEP.read(m, opp);
     $('#corner').innerHTML = `<div class="dlg crn"><div class="crn-h"><h2>Corner · after round ${m.r}</h2><span class="mut">${Object.keys(G.coaches || {}).length ? `${Object.keys(G.coaches).length} in the corner` : 'Just you in the corner'}</span></div>
     <p class="crn-tip">"${tip}"</p>
     <div class="crn-g"><div><table class="crn-sc"><tr><th></th><th>J1</th><th>J2</th><th>J3</th></tr>${cards}</table>
@@ -645,7 +649,7 @@ function watchFight(f, opp, p, m) {
     ${(() => { const oa = opp.a || {}, wk = [['chn', 'His chin is suspect — headhunt.', 'head'], ['car', 'His cardio is poor — go to the body and drain him.', 'body'], ['spd', "He's slow on his feet — chop the lead leg.", 'legs'], ['wre', "His wrestling is weak — he can't stop the takedown.", ''], ['def', 'His defence is leaky — sit down on your shots.', 'head']].sort((x, y) => (oa[x[0]] || 50) - (oa[y[0]] || 50))[0]; return `<p class="crn-scout">🔎 <b>Scouting:</b> ${wk[1]} <span class="mut">(${wk[0].toUpperCase()} ${Math.round(oa[wk[0]] || 0)})</span></p>`; })()}
     <div class="crn-x"><span>Focus</span>${[['', 'Mix it up'], ['head', '🎯 Head'], ['body', '🫁 Body'], ['legs', '🦵 Legs']].map(([k, n]) => `<button class="sm ${(m._tgt || '') === k ? 'pri' : ''}" data-tgt="${k}">${n}</button>`).join('')}<button class="sm ${m._tdd ? 'pri' : ''}" data-tdd>🛡 Sprawl &amp; brawl</button></div>
     ${m.cuts[0] ? `<div class="crn-x"><span>Cutman</span><button class="sm pri" data-cutw="quick">🩹 Quick patch</button><button class="sm" data-cutw="full">🧊 Full treatment (−gas)</button>${m.cuts[0] >= 2 ? '<em>⚠ The doctor is watching that cut</em>' : ''}</div>` : ''}
-    <div class="row crn-b"><button class="sm" data-pace="calm" title="+stamina, +health${cq ? ' (better with good coaches)' : ''}">💨 Recover</button><button class="sm pri" data-pace="">👊 Keep it up</button><button class="sm" data-pace="push">🔥 Push the pace</button><button class="sm" data-pace="broke" title="+power, −defence, −stamina">💥 Go for broke</button></div><div class="row crn-nav" style="justify-content:space-between;margin-top:8px"><button class="sm" id="towel">🏳 Throw in the towel</button><button class="pri" id="nxr">Next round ▶</button></div></div>`;
+    <div class="row crn-b"><button class="sm" data-pace="calm" title="+stamina, +health${cq ? ' (better with good coaches)' : ''}">💨 Recover</button><button class="sm pri" data-pace="">👊 Same pace</button><button class="sm" data-pace="push">🔥 Push</button><button class="sm" data-pace="broke" title="+power, −defence, −stamina">💥 Go for broke</button></div><div class="row crn-nav" style="justify-content:space-between;margin-top:8px"><button class="sm" id="towel">🏳 Throw in the towel</button><button class="pri" id="nxr">Next round ▶</button></div></div>`;
     let pace = '';
     $('#corner').querySelectorAll('[data-pace]').forEach(b => b.onclick = e => { e.stopPropagation(); pace = b.dataset.pace; $('#corner').querySelectorAll('[data-pace]').forEach(x => x.classList.toggle('pri', x === b)); });
     let tgt = m._tgt || '', tdd = !!m._tdd, cutw = m.cuts[0] ? 'quick' : '';
@@ -666,7 +670,7 @@ function watchFight(f, opp, p, m) {
     const dt = Math.min(.05, (ts - last) / 1000); last = ts;
     introTick(dt);
     if (rpl()) nextAt = Math.max(nextAt, ts + 400);
-    if (!done && !paused && ts >= nextAt && i >= evs.length && m.live) m.tick();
+    if (!done && !paused && ts >= nextAt && i >= evs.length && m.live) { const k = kc && KEEP.find(m, kc); if (k) { paused = true; KEEP.ask(k, m, () => { paused = false; nextAt = 0; }); } else m.tick(); }
     if (!done && !paused && ts >= nextAt && i < evs.length) {
       const e = evs[i++]; hudU(e);
       if (e.k === 'round') R3D.sfx.bell(1);
@@ -691,7 +695,7 @@ function watchFight(f, opp, p, m) {
     document.querySelectorAll('[data-call]').forEach(x => x.classList.toggle('on', x === b)); });
   const callTick = setInterval(() => { if (!$('#calls')) return clearInterval(callTick); if (done || ended) { $('#calls').style.display = 'none'; if (ended) { const fc = $('#fs .fctl'); fc && (fc.style.display = 'none'); } return; } const left = Math.max(0, cdUntil - performance.now()); $('#calls').classList.toggle('cd', left > 0 || done || paused); $('#callcd').textContent = left > 0 ? Math.ceil(left / 1000) + 's' : ''; if (!left) document.querySelectorAll('[data-call].on').forEach(x => x.classList.remove('on')); const fb = $('[data-call=finish]'); if (fb) fb.classList.toggle('hot', m.hp[1] < 45); }, 250);
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('pri', x === b)); });
-  $('#skip').onclick = () => { R3D.replayStop && R3D.replayStop(); introEnd(); $('#corner').innerHTML = ''; paused = false; while (m.live) m.tick(); while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
+  $('#skip').onclick = () => { R3D.replayStop && R3D.replayStop(); introEnd(); $('#corner').innerHTML = ''; $('#kmo').innerHTML = ''; $('#kmo').classList.remove('on'); paused = false; while (m.live) m.tick(); while (!m.done) { m.step(); if (!m.done) m.aiCorner(1); } if (!res) fin(); while (i < evs.length) hudU(evs[i++]); if (res.method !== 'Decision' && res.winner >= 0) v.tp[1 - res.winner] = POSES.ko; animEvent(v, res.ev[res.ev.length - 1]); done = true; endWatch(); };
 }
 
 function stamp(t) {
@@ -752,7 +756,7 @@ function titlePanel(p) {
   else if (p === 'perk') tp.innerHTML = HOOK.perkH();
   else if (p === 'load') tp.innerHTML = `<h3>Load career</h3><div class="slots">${[1, 2, 3].map(n => slotCard(n, 'load')).join('')}</div><p class="mut" style="margin-top:10px">Hold a slot's delete button to wipe it.</p><div class="row">${[1, 2, 3].map(n => slotInfo(n) ? `<button class="sm" data-tdel="${n}">Delete slot ${n}</button>` : '').join('')}</div>`;
   else if (p === 'set') { const sfx = localStorage.getItem('mmaSfx') !== '0', hk = localStorage.getItem('mmaHK') !== '0', lo = localStorage.getItem('mmaGfx') === 'lo';
-    tp.innerHTML = `<h3>Settings</h3><div class="tset"><span>Sound effects<small>Punch impacts and crowd noise</small></span><button class="tog ${sfx ? 'on' : ''}" data-tset="mmaSfx"></button></div><div class="tset"><span>Music<small>Menu theme and walkout tracks</small></span><button class="tog ${localStorage.getItem('mmaMusic') !== '0' ? 'on' : ''}" data-tset="mmaMusic"></button></div><div class="tset"><span>Weekly wrap-up<small>Summary card after each week (quiet weeks never block)</small></span><button class="tog ${localStorage.getItem('mmaHQwk') !== '0' ? 'on' : ''}" data-tset="mmaHQwk"></button></div><div class="tset"><span>Ring walks<small>Fighters walk out before each pro fight (skippable)</small></span><button class="tog ${localStorage.getItem('mmaWalk') !== '0' ? 'on' : ''}" data-tset="mmaWalk"></button></div><div class="tset"><span>Performance mode<small>Lower resolution, faster frame rate</small></span><button class="tog ${lo ? 'on' : ''}" data-tset="mmaGfx"></button></div><p class="mut">Graphics changes apply after restarting the app.</p>`; }
+    tp.innerHTML = `<h3>Settings</h3><div class="tset"><span>Sound effects<small>Punch impacts and crowd noise</small></span><button class="tog ${sfx ? 'on' : ''}" data-tset="mmaSfx"></button></div><div class="tset"><span>Music<small>Menu theme and walkout tracks</small></span><button class="tog ${localStorage.getItem('mmaMusic') !== '0' ? 'on' : ''}" data-tset="mmaMusic"></button></div><div class="tset"><span>Weekly wrap-up<small>Summary card after each week (quiet weeks never block)</small></span><button class="tog ${localStorage.getItem('mmaHQwk') !== '0' ? 'on' : ''}" data-tset="mmaHQwk"></button></div><div class="tset"><span>Vibration<small>Short buzz on big moments</small></span><button class="tog ${localStorage.getItem('mmaVib') !== '0' ? 'on' : ''}" data-tset="mmaVib"></button></div><div class="tset"><span>Key moments when watching<small>The fight stops for big decisions</small></span><button class="tog ${localStorage.getItem('mmaKM') !== '0' ? 'on' : ''}" data-tset="mmaKM"></button></div><div class="tset"><span>Ring walks<small>Fighters walk out before each pro fight (skippable)</small></span><button class="tog ${localStorage.getItem('mmaWalk') !== '0' ? 'on' : ''}" data-tset="mmaWalk"></button></div><div class="tset"><span>Performance mode<small>Lower resolution, faster frame rate</small></span><button class="tog ${lo ? 'on' : ''}" data-tset="mmaGfx"></button></div><p class="mut">Graphics changes apply after restarting the app.</p>`; }
   else if (p === 'help') tp.innerHTML = `<h3>How to play</h3><p>You run a fight gym. Each week: <b>train</b> every fighter (tap Train), accept or negotiate <b>fight offers</b>, then <b>Advance</b>.</p><p>Fighters start as amateurs (16+), move to semi-pro and pro at 18. Wins build hype and fans, which earn bigger promotions, sponsors and title shots.</p><p>Hire coaches and scouts, upgrade the gym, and watch the bank balance — eight weeks in debt and the bank takes the gym.</p>`;
   else tp.innerHTML = cont ? `<h3>Continue</h3>${slotCard(last, 'load')}` : `<h3>Welcome</h3><p>Start a new career to open your first gym.</p>`;
 }
@@ -761,6 +765,7 @@ function showTitle(p) {
   const cont = slotInfo(+(localStorage.getItem('mmaLastSlot') || 1));
   $('#tmenu').innerHTML = `${cont ? `<button data-tm="cont"><b>Continue</b><span>${esc(cont.gym)} · ${dateStr(cont.t)}</span></button>` : ''}<button data-tm="new"><b>New Career</b><span>Open a new gym</span></button><button data-tm="life"><b>Legacy</b><span>Live one fighter's whole life</span></button><button data-tm="tour"><b>Tutorial</b><span>Walk through everything</span></button><button data-tm="load"><b>Load Career</b><span>Three save slots</span></button><button data-tm="set"><b>Settings</b><span>Sound & graphics</span></button><button data-tm="help"><b>How to Play</b><span>The basics</span></button>`;
   titlePanel(p || (cont ? 'cont' : 'new'));
+  window.KEEP && KEEP.dailyDraw();
 }
 function hideTitle() { titleOn = false; $('#title').classList.remove('on'); render(); flyHub(); }
 function flyHub() { const h = $('#hub'); if (!h) return; h.classList.remove('fly'); void h.offsetWidth; h.classList.add('fly'); clearTimeout(h._ft); h._ft = setTimeout(() => h.classList.remove('fly'), 1300); }
@@ -775,7 +780,10 @@ function startCareer(slot) {
   genPicks(); refreshRecruits(); HOOK.born(chg); G.log[0].text = `Welcome to ${G.gymName}. Rent is due every week — build the gym, build the fighters.`; save();
   hideTitle(); showPicker();
 }
-function loadCareer(n) { if (!load(n)) return; const lp = +localStorage.getItem('mmaHQlp' + n) || 0; NOSAVE = false; careerFix(); localStorage.setItem('mmaLastSlot', n); try { HOOK.init(); HOOK.deal(); } catch (e) { console.warn('hook', e); } hideTitle(); const wb = lp && HOOK.back(Date.now() - lp); if (wb) setTimeout(() => { if (titleOn || fightOn || $('#modal').classList.contains('on')) return; modal(wb); $('#hkb').onclick = () => closeModal(); }, 1400); if (G.picks) setTimeout(showPicker, 50); }
+function loadCareer(n) { if (!load(n)) return; const lp = +localStorage.getItem('mmaHQlp' + n) || 0; NOSAVE = false; careerFix(); localStorage.setItem('mmaLastSlot', n); try { HOOK.init(); HOOK.deal(); } catch (e) { console.warn('hook', e); } hideTitle(); const wb = lp && HOOK.back(Date.now() - lp); if (wb) setTimeout(() => { if (titleOn || fightOn || $('#modal').classList.contains('on')) return; modal(wb); $('#hkb').onclick = () => closeModal(); }, 1400); if (G.picks) setTimeout(showPicker, 50); else resume(); }
+function resume() { // the app was closed half-way through a week: carry on from there
+  const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t), last = G.events.some(e => e.kind === 'last'); if (last) G.over = false; if (G.over || !(due.length || G.events.length || (window.KEEP && KEEP.pending()))) return;
+  const g = G; setTimeout(() => { if (titleOn || fightOn || G !== g || $('#modal').classList.contains('on')) return; UIH.afterSkip(due); }, 700); }
 document.addEventListener('click', e => {
   if (!titleOn) return;
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;

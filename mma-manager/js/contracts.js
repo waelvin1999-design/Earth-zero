@@ -163,7 +163,7 @@ function ensureRanks() {
     G.ranks[p.id] = G.ranks[p.id] || {};
     for (const w of WCS) if (!G.ranks[p.id][w.id]) {
       const list = [];
-      for (let i = 0; i < 14; i++) { const n = genFighter({ age: ri(22, 35), target: Math.round(p.opp[1] - (p.opp[1] - p.opp[0]) * (i / 13) + gauss() * 2), wc: w.id }); n.level = 'pro'; G.npc[n.id] = n; list.push(n.id); }
+      for (let i = 0; i < 14; i++) { const n = genFighter({ age: ri(22, 35), target: Math.round(p.opp[1] + (i ? 0 : 3) - (p.opp[1] - p.opp[0]) * (i / 13) + gauss() * (i ? 2 : 1)), wc: w.id }); n.level = 'pro'; G.npc[n.id] = n; list.push(n.id); }
       G.ranks[p.id][w.id] = list;
     }
   }

@@ -3,7 +3,7 @@ const TUT = [
   { t: '🏋️ Tap <b>TRAIN</b> to train your fighter', done: () => G.fighters.some(f => f.trained === G.t) || G.t > 3 },
   { t: '▶ Now hit <b>ADVANCE WEEK</b>. Training adds up', done: () => G.t >= 2 },
   { t: '✉️ Open <b>OFFERS</b> and accept a fight', done: () => G.fighters.some(f => f.fight) || G.fighters.some(f => (f.hist || []).length) },
-  { t: '🥊 Advance to fight night, then pick a plan between rounds', done: () => G.fighters.some(f => (f.hist || []).some(h => /^[WLD]$/.test(h.res))) },
+  { t: '⚡ Advance to fight night, then pick <b>KEY MOMENTS</b>', done: () => G.fighters.some(f => (f.hist || []).some(h => /^[WLD]$/.test(h.res))) },
   { t: '📈 Wins move you up. See <b>MORE</b>, then <b>Rankings</b>', done: () => G.t >= 14 || G.fighters.some(f => (f.rec.am.w + f.rec.semi.w) >= 2) },
   { t: '⬆ 3 amateur wins at 18+ unlock <b>Semi-Pro</b> and paid fights', done: () => G.fighters.some(f => f.level !== 'amateur' && f.level !== 'youth') || G.t >= 30 },
   { t: '🏗️ Upgrade in <b>GYM</b> and hire a coach in <b>STAFF</b>', done: () => Object.keys(G.coaches || {}).length > 0 || G.t >= 40 },
@@ -12,11 +12,12 @@ function tutTick() {
   if (typeof G === 'undefined' || !G || !G.fighters || !G.fighters.length) return tutShow(null);
   if (G.tut == null) G.tut = G.t > 4 ? 99 : 0;
   while (G.tut < TUT.length && TUT[G.tut].done()) G.tut++;
-  const busy = !document.body.classList.contains('home') || document.querySelector('#hqwk.on') || document.querySelector('#fs') || document.querySelector('#modal.on') || document.querySelector('#negm.on') || document.querySelector('#htp.on') || document.querySelector('.sg-card') || (document.querySelector('#tpanel') && document.querySelector('#tpanel').offsetParent);
+  const busy = !document.body.classList.contains('home') || document.body.classList.contains('sheet') || document.querySelector('#hqwk.on') || document.querySelector('#fs') || document.querySelector('#modal.on') || document.querySelector('#negm.on') || document.querySelector('#htp.on') || document.querySelector('.sg-card') || (document.querySelector('#tpanel') && document.querySelector('#tpanel').offsetParent);
   tutShow(G.tut < TUT.length && !busy ? G.tut : null);
 }
 function tutShow(i) {
   let el = document.getElementById('tutc');
+  document.body.classList.toggle('tipon', i != null);
   if (i == null) { if (el) el.style.display = 'none'; return; }
   if (!el) { el = document.createElement('div'); el.id = 'tutc'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target.dataset.tx) { G.tut = 99; tutShow(null); try { save(); } catch (er) { } } }); }
   if (el._i !== i) { el._i = i; el.innerHTML = `<span class="tn">TIP ${i + 1}/${TUT.length}</span>${TUT[i].t}<button data-tx="1" title="Hide tips">✕</button>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
@@ -26,13 +27,10 @@ function tutShow(i) {
 setInterval(() => { try { tutTick(); } catch (e) { } }, 700);
 // ---- How to play walkthrough ----
 const HTP = [
-  ['🥊', 'Welcome, coach', 'You run a fight gym. Recruit fighters, train them, book their fights and turn them into champions, while keeping the gym\'s money healthy.'],
-  ['🏋️', 'Every week', 'Tap <b>TRAIN</b> to set training, then <b>ADVANCE WEEK</b>. Stats grow towards each fighter\'s potential. Watch fatigue and morale: tired fighters get hurt.'],
-  ['✉️', 'Booking fights', 'Fight offers arrive in <b>OFFERS</b>. Fighters can\'t accept while injured, suspended, already booked, or within 3 weeks of their last fight.'],
-  ['🎮', 'Fight night', 'Watch the fight live. Between rounds, pick a game plan: pressure, takedowns, counter and more. Smart calls swing close fights.'],
-  ['📈', 'Rankings', 'Everyone is ranked. Beat someone ranked above you and take their spot. Beat someone below and move up 1. Losses drop you 1 to 8 places.'],
-  ['⬆️', 'Career path', '<b>Amateur</b>: unpaid, only pay-per-view and bare knuckle pay. <b>Semi-Pro</b>: contracts and purses. <b>Pro</b>: big money and world titles. Promote with the glowing button.'],
-  ['🏗️', 'Grow the gym', 'Members pay fees, and you take a cut of purses and sponsors. Pay bills and tax, upgrade facilities in <b>GYM</b>, hire coaches in <b>STAFF</b>. The tips bar at the top guides your first weeks.'],
+  ['🥊', 'Welcome, coach', 'You run a fight gym. Every week, tap <b>TRAIN</b>, then <b>ADVANCE WEEK</b>. Tired fighters get hurt, so rest them when fatigue is high.'],
+  ['⚡', 'Fight night', 'Accept a fight in <b>OFFERS</b>. On the night, pick <b>KEY MOMENTS</b>: the fight stops at the big decisions, and you make the call. The odds you see are real.'],
+  ['🏆', 'Nine belts', 'Win 3 fights in a league and he fights for its belt. There are nine to win, from the regional amateurs to the world title. Every new one makes the gym better for good.'],
+  ['💷', 'Stay open', 'Members pay the bills. Upgrade in <b>GYM</b>, hire coaches in <b>STAFF</b>, and watch the bank: too long in debt and it closes the doors.'],
 ];
 function htpOpen(i = 0) {
   let m = document.getElementById('htp');
@@ -48,5 +46,5 @@ document.addEventListener('click', e => { if (e.target.closest('[data-htp]')) { 
 let _hpOk = 0;
 setInterval(() => { try {
   const m = document.getElementById('htp'); if (document.querySelector('.sg-card') && m && m.classList.contains('on') && !(G && G.htp)) { m.classList.remove('on'); _hpOk = 0; return; }
-  const ok = typeof G !== 'undefined' && G && G.fighters && G.fighters.length && !G.htp && G.t <= 1 && (typeof sagaState !== 'function' || sagaState().seen >= sagaState().ch) && !document.querySelector('#htp.on') && !document.querySelector('.sg-card') && !document.querySelector('#fs') && !(document.querySelector('#tpanel') && document.querySelector('#tpanel').offsetParent);
+  const ok = typeof G !== 'undefined' && G && G.fighters && G.fighters.length && !G.htp && G.t <= 1 && (typeof sagaState !== 'function' || sagaState().seen >= sagaState().ch) && !document.querySelector('#htp.on') && !document.querySelector('.sg-card') && !document.querySelector('#fs') && !document.querySelector('#modal.on') && !document.body.classList.contains('sheet') && document.body.classList.contains('home') && !(document.querySelector('#tpanel') && document.querySelector('#tpanel').offsetParent);
   _hpOk = ok ? _hpOk + 1 : 0; if (_hpOk >= 2) { _hpOk = 0; htpOpen(0); } } catch (e) { } }, 1000);

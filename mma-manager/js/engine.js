@@ -143,7 +143,7 @@ function newGame(gymName, country) {
     for (const w of WCS) {
       const list = [];
       for (let i = 0; i < 14; i++) {
-        const tgt = Math.round(p.opp[1] - (p.opp[1] - p.opp[0]) * (i / 13) + gauss() * 2);
+        const tgt = Math.round(p.opp[1] + (i ? 0 : 3) - (p.opp[1] - p.opp[0]) * (i / 13) + gauss() * (i ? 2 : 1));
         const n = genFighter({ age: ri(22, 35), target: tgt, wc: w.id });
         G.npc[n.id] = n; list.push(n.id);
       }
@@ -343,7 +343,7 @@ function advanceWeek() {
   // collect fights due
   const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);
   // running bills scale with members/facilities; profit is taxed (keeps cash meaningful)
-  F.bills = -Math.round(G.members * 2.2 + facLvlSum() * 15); G.money += F.bills;
+  F.bills = -Math.round(G.members * 2.7 + facLvlSum() * 23); G.money += F.bills;
   { const pre = Object.values(F).reduce((s, v) => s + (v || 0), 0); if (pre < 0) { G.lossC = (G.lossC || 0) - pre; F.tax = 0; } else { const off = Math.min(pre, G.lossC || 0); G.lossC = (G.lossC || 0) - off; const tx = pre - off; F.tax = tx > 150 ? -Math.round((tx - 150) * .25) : 0; } G.money += F.tax; } // 25% tax on profit; losing weeks carry forward and offset later profits
   const net = Object.values(F).reduce((s, v) => s + v, 0);
   G.fin.push({ t: G.t, net, money: G.money }); if (G.fin.length > 104) G.fin.shift();
@@ -431,11 +431,12 @@ function genOffers() {
         continue;
       }
       if (p.roster && !f.promo) { // contract offers instead
+        if (ovr(f) > p.opp[1] + 1 && PROMOS.some(q => q.roster && q.opp[1] > p.opp[1] && (!q.req || q.req(f)))) continue; // too good for this league: the bigger ones are calling
         if (R() < .12 + f.hype / 300 && !G.offers.some(o => o.type === 'contract' && o.fid === f.id && o.pid === p.id)) contractOffer(f, p);
         if (p.tier === 3 && R() < .2) fightOffer(f, p); // one-off regional bouts allowed
         continue;
       }
-      const chance = p.lvl === 'youth' ? .22 : p.lvl === 'bk' ? .05 : (p.lvl === 'amateur' || p.lvl === 'semipro' ? .42 : .3) + G.rep / 400 + f.hype / 300;
+      const chance = p.lvl === 'youth' ? .22 : p.lvl === 'bk' ? .05 : (p.lvl === 'amateur' || p.lvl === 'semipro' ? .42 : .3) + G.rep / 400 + f.hype / 300 + (p.belt ? Math.min(.3, (f.promoWins[p.id] || 0) * .15) : 0); // promoters ask back men who win for them
       if (R() < chance) fightOffer(f, p);
     }
   }
@@ -626,6 +627,7 @@ function titleShots() {
     if (!p) continue;
     if (p.roster && (!f.promo || f.promo.id !== p.id)) continue;
     if (p.roster && G.ranks[p.id][f.wc][0] === f.id) continue;
+    if (!p.roster && G.fighters.some(x => x !== f && x.wc === f.wc && x.level === p.lvl && x.belts.some(b => b.startsWith(p.n)))) continue; // a team-mate already holds it
     fightOffer(f, p, true);
     const o = G.offers[G.offers.length - 1]; if (o) { o.exp = 4; o.title = true; }
     log(`🏆 ${p.n} offers ${fname(f)} a TITLE SHOT!`, 'good');

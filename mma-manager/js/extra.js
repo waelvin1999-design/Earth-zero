@@ -156,7 +156,7 @@ function vTrophies() {
   achCheck();
   const got = Object.keys(G.ach || {}).length;
   return `<div class="grid" style="grid-template-columns:1fr 1.4fr">
-  ${HOOK.page()}
+  ${KEEP.wallH()}${HOOK.page()}
   <div class="card"><h3>Achievements · ${got}/${ACH.length}</h3><div class="bar" style="margin:4px 0 8px"><i style="width:${got / ACH.length * 100}%"></i></div>
   <div class="achg">${ACH.map(([id, ic, n, d]) => `<div class="ach ${G.ach && G.ach[id] ? 'on' : ''}"><span>${ic}</span><b>${xe(n)}</b><small>${xe(d)}</small></div>`).join('')}</div></div></div>`;
 }

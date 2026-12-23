@@ -33,7 +33,7 @@ const GOALS = [
   { id: 'ckr', get n() { return promoById('ckr').n + ' champion'; }, c: () => G.fighters.some(f => f.belts.some(b => b.startsWith(promoById('ckr').n))), cash: 10000, rep: 3 },
   { id: 'tfa', get n() { return 'Sign with the ' + promoById('tfa').n; }, c: () => G.fighters.some(f => f.promo && f.promo.id === 'tfa'), cash: 8000, rep: 3 },
   { id: 'bank', n: 'Bank £100,000', c: () => G.money >= 100000, cash: 0, rep: 4 },
-  { id: 'r50', n: 'Gym reputation 50', c: () => G.rep >= 50, cash: 20000, rep: 0 },
+  { id: 'r50', n: 'Gym reputation 50', c: () => G.rep >= 50, cash: 12000, rep: 0 },
   { id: 'afc', get n() { return 'Sign with the ' + promoById('afc').n; }, c: () => G.fighters.some(f => f.promo && f.promo.id === 'afc'), cash: 20000, rep: 5 },
   { id: 'def3', n: 'Defend a title 3 times', c: () => G.fighters.some(f => (f.defs || 0) >= 3), cash: 25000, rep: 5 },
   { id: 'fans100', n: 'A fighter with 100K fans', c: () => G.fighters.some(f => (f.fans || 0) >= 100000), cash: 25000, rep: 4 },

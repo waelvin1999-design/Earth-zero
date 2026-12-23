@@ -528,3 +528,32 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Storylines: `SL` (14 stories, 43 steps), waiting steps in `G.sl`, shown through `STORY.line`.
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
+
+## v4.92 (126): honest opponents, key moments, belt wall
+Found by playing careers with real taps (v4.91: closed in weeks 93, 98 and 192, no belts).
+
+Fixed
+- Title and contracted opponents were secretly boosted (a 61-rated champion became 86-89). `js/ranks.js`: `seedOpp`, `crownOpp`, `pChamp`; `champFix` repairs old saves once (`G.chv`).
+- Leagues got weaker every year. `leagueWeek` holds the standard; a champion stands 3 above the top of his league (`lgAt`).
+- TRAIN ALL row on the home screen did nothing. Chapter card shown twice. "Dynasty complete" chip did nothing.
+- Decisions and Squad panels were empty on phones 381-400 px high (854x384, 873x393). Bank line overlapped, names, buttons and calendar labels were cut at 740 px. Test: `home3.js`.
+- App killed half-way through a week: `resume()` in ui.js goes straight back to the fight, event, belt pick or last stand.
+- Tips and the welcome opened over open sheets (guide.js). At most two toasts on screen, the rest queue.
+- Sponsor meeting in "Plan the week" paid up to £31,000; now `sponV()` in loop.js. Knockout punches count as knockdowns.
+
+New: `js/keep.js` (`window.KEEP`) + `css/keep.css`, loaded after manage.js
+- Key moments: 18 kinds in `KM`, engine hook `m.km()` in fight.js, `find/answer/ask/play`. Third button on the fight card, and they also stop a watched fight (`mmaKM`). Careful answers add 3-5 points of win chance, random ones about 1-3, the riskiest about 0 but more finishes (`km.js`, `km2.js`).
+- Belt wall: nine belts, 14 perks (`G.bw`, `G.bk`, `G.bq`). Shown in Trophies.
+- Last stand: `G.ls`. The bank's first closure offers one fight for the gym. Place for a rewarded ad later.
+- First fight in week 3 with a beatable opponent. Daily bout on the title screen (`mmaDaily`, founder points, nothing lost by missing it).
+- Money floats off the cash box, vibration (`mmaVib`, VIBRATE permission in the manifest), title-shot progress on offers and the fight card.
+
+Balance (`hum.js`, a normal player who also plans his weeks; share of gyms still open)
+| | 5 years | 10 years | win rate | titles per career |
+|---|---|---|---|---|
+| v4.91 (124 careers) | 59% | 48% | .65 | 2.6 |
+| v4.92 (135 careers) | 55% | 50% | .65 | 7.5 |
+
+Levers: league ranges in data.js, `F.bills` in engine.js, chapter cash in saga.js, `sponV()` in loop.js, milestone cash in depth.js.
+
+Played with real taps (`play10.js`, `long.sh`): two careers of 10 full years without an error, 202-87-5 with 6 titles (740x360) and 221-112-7 with 10 titles (873x393, saved once by the last stand).

@@ -5,6 +5,7 @@
   const fit = () => G.fighters.filter(f => !f.inj), adult = () => fit().filter(f => f.level !== 'youth'), proF = () => fit().filter(f => f.level === 'pro' || f.level === 'semipro');
   const booked = () => G.fighters.filter(f => f.fight && f.fight.wk > G.t);
   const LV = () => { const L = G.fighters.map(f => f.level); return L.includes('pro') ? 1.5 : L.includes('semipro') ? 1 : .6; };
+  const sponV = () => (400 + G.rep * 20) * LV(); // a local deal, not a year's rent
   const pickF = (arr, k) => arr.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0))[0];
   const AG = [
     { k: 'media', ic: '🎙️', n: 'Media day', when: () => proF().length, d: () => `${proF().sort((a, b) => ovr(b) - ovr(a))[0]?.last || 'Your best'}: +${Math.round(5 * LV())} hype, +fans · +8 fatigue`,
@@ -12,8 +13,8 @@
     { k: 'spar', ic: '🥊', n: 'Hard sparring vs rival gym', when: () => adult().length, d: () => LV() < 1 ? 'Half the squad +1 to a skill · 15% someone gets hurt' : LV() > 1 ? 'Everyone +1 to a skill (pros +2) · 20% someone gets hurt' : 'Everyone +1 to a skill · 15% someone gets hurt',
       go() { const ks = ['str', 'grp', 'wre', 'def', 'iq', 'pow']; for (const f of adult()) { if (LV() < 1 && R() < .5) continue; const k = pick(ks); f.a[k] = Math.min((f.pot[k] || 99) + 3, f.a[k] + (f.level === 'pro' ? 2 : 1)); f.fatigue = clamp(f.fatigue + 6, 0, 100); }
         if (R() < (LV() > 1 ? .2 : .15)) { const f = pick(adult()); f.inj = { n: 'Sparring knock', wk: 2 }; return `War in the gym. ${f.last} is out 2 weeks.`; } return 'Hard rounds, everyone sharper.'; } },
-    { k: 'spons', ic: '🤝', n: 'Sponsor meeting', when: () => fit().some(f => typeof sponsorable === 'function' && sponsorable(f)), d: () => `${money(Math.round((150 + G.rep * 120) * LV()))} likely · 20% chance of a big deal`,
-      go() { const base = Math.round((150 + G.rep * 120) * LV() * rf(.6, 1.3) / 10) * 10; if (R() < .2) { G.money += base * 3; return `Big deal signed: ${money(base * 3)}!`; } if (R() < .25) return 'They pass. Not this time.'; G.money += base; return `Local sponsor signs on: ${money(base)}.`; } },
+    { k: 'spons', ic: '🤝', n: 'Sponsor meeting', when: () => fit().some(f => typeof sponsorable === 'function' && sponsorable(f)), d: () => `${money(Math.round(sponV() / 10) * 10)} likely · 20% chance of a big deal`,
+      go() { const base = Math.round(sponV() * rf(.6, 1.3) / 10) * 10; if (R() < .2) { G.money += base * 3; return `Big deal signed: ${money(base * 3)}!`; } if (R() < .25) return 'They pass. Not this time.'; G.money += base; return `Local sponsor signs on: ${money(base)}.`; } },
     { k: 'rest', ic: '🛌', n: 'Recovery day', when: () => G.fighters.some(f => f.fatigue > 20), d: () => 'All fighters −15 fatigue, +3 morale',
       go() { for (const f of G.fighters) { f.fatigue = clamp(f.fatigue - 15, 0, 100); f.morale = clamp(f.morale + 3, 0, 100); } return 'Ice baths and stretching.'; } },
     { k: 'film', ic: '📼', n: 'Film study', when: () => booked().some(f => !(f.fight.camp && f.fight.camp.scout)), d: () => `Scout ${booked().find(f => !(f.fight.camp && f.fight.camp.scout))?.last || 'next'}'s opponent (unlocks the game-plan edge)`,
@@ -54,7 +55,7 @@
     } finally { G._skipping = 0; }
     if (typeof toast === 'function') toast(`⏩ Skipped ${n} week${n > 1 ? 's' : ''}`); UIH.afterSkip(due);
   }
-  window.LOOP = { skipAhead, agendaModal, AG };
+  window.LOOP = { skipAhead, agendaModal, AG, weekOpts };
 
   if (typeof document !== 'undefined') {
     document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-skipahead]'); if (b) { e.stopPropagation(); skipAhead(); } }, true);
