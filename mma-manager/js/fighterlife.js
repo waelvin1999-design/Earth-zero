@@ -36,7 +36,7 @@ function lifeWeek() {
   for (const f of fs) {
     lifeInit(f); const s = ambSat(f); f._sat = s;
     f.morale = Math.max(0, Math.min(100, f.morale + s * .35));
-    const pull = (f.morale - 65) / 50 * .15 + s * .25 - (f.contract && f.contract.weeks < 6 ? .2 : 0) + (55 - f.bond) * .012; // drifts back toward ~55 unless the gym keeps earning it
+    const pull = (f.morale - 65) / 50 * .15 + s * .25 - (f.contract && f.contract.weeks < 6 ? .2 : 0) + ((f.home ? 110 - f.home * 3 : 55) - f.bond) * .012; // drifts back toward ~55 unless the gym keeps earning it
     f.bond = Math.max(0, Math.min(100, f.bond + pull + (f.pers === 'loyal' ? .15 : 0)));
   }
   // training partners: best-matched teammate (same or next weight class, close in level) -> small shared gains

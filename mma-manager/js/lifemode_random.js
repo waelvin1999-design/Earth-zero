@@ -181,6 +181,7 @@ window.LIFE_RND = (() => {
   const roll = l => { let t = Math.random() * l.reduce((a, x) => a + x[0], 0); return l.find(x => (t -= x[0]) <= 0) || l[0]; };
   function deal(e, pick) { // one fresh copy of an event: [text, choices]
     const m = {}, t = spin(e[4], m, pick), ch = e[5].map(c => Array.isArray(c[1]) ? (o => [c[0], o[1], o[2]])(roll(c[1])) : c).map(c => c.length === 3 ? [spin(c[0], m, pick), spin(c[1], m, pick), jig(c[2])] : [spin(c[0], m, pick), Math.min(.95, Math.max(.08, c[1] + Math.random() * .24 - .12)), spin(c[2], m, pick), jig(c[3]), spin(c[4], m, pick), jig(c[5])]);
+    ch.forEach((c, i) => { c.oi = i; }); // remembers which answer this was, for the "new" mark
     for (let i = ch.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ch[i], ch[j]] = [ch[j], ch[i]]; } return [t, ch];
   }
   function born(L, D, say, fx, pick) { // a random family and arrival

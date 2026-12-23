@@ -437,7 +437,7 @@ function genOffers() {
         if (p.tier === 3 && R() < .2) fightOffer(f, p); // one-off regional bouts allowed
         continue;
       }
-      const chance = p.lvl === 'youth' ? .12 : p.lvl === 'bk' ? .05 : (p.lvl === 'amateur' || p.lvl === 'semipro' ? .42 : .3) + G.rep / 400 + f.hype / 300 + (p.belt ? Math.min(.3, (f.promoWins[p.id] || 0) * .15) : 0); // promoters ask back men who win for them
+      const chance = p.lvl === 'youth' ? .12 * (window.JUN ? JUN.events(f) : 1) : p.lvl === 'bk' ? .05 : (p.lvl === 'amateur' || p.lvl === 'semipro' ? .42 : .3) + G.rep / 400 + f.hype / 300 + (p.belt ? Math.min(.3, (f.promoWins[p.id] || 0) * .15) : 0); // promoters ask back men who win for them
       if (R() < chance) fightOffer(f, p);
     }
   }

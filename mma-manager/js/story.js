@@ -12,7 +12,7 @@ function persOf(f) {
   if (!f.pers || !PERS[f.pers]) { const ks = Object.keys(PERS); let r = R() * ks.reduce((s, k) => s + PERS[k].w, 0); f.pers = ks.find(k => (r -= PERS[k].w) < 0) || 'loyal'; }
   return f.pers;
 }
-const persTrain = f => ({ driven: 1.08, laidback: .94 })[persOf(f)] || 1;
+const persTrain = f => (({ driven: 1.08, laidback: .94 })[persOf(f)] || 1) * (window.JUN ? JUN.learn(f) : 1);
 const hypeMul = f => persOf(f) === 'showman' ? 1.4 : 1;
 const stipOf = f => (f.contract && f.contract.stip) || 50;
 

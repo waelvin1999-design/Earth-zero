@@ -28,7 +28,7 @@ window.YOUTH = (() => {
   const chance = (f, v, m, plan) => 1 / (1 + Math.exp(-(rate(f, v) + plan * 4.5 - (16 + (Math.min(16, yrs(f)) - 12) * 7 + [-5, -1, 3][m] + gauss() * 3.5)) / 5.5));
   function place(f) { const v = evOf(f); for (let m = 0; m < 3; m++) if (R() > chance(f, v, m, 0)) return 4 - m; return 1; }
   simTourney = f => ({ place: place(f) });
-  function finish(f, p) { const j = J(f), n = promoById(f.fight.pid).n; j.w += 4 - p; if (p > 1) j.l++; if (p < 4) j['gsb'[p - 1]]++; applyResult(f, { place: p }); return n; }
+  function finish(f, p) { const j = J(f), n = promoById(f.fight.pid).n; JUN.met(f, getF(f.fight.opp), p); j.w += 4 - p; if (p > 1) j.l++; if (p < 4) j['gsb'[p - 1]]++; applyResult(f, { place: p }); return n; }
   function auto(f) { const p = place(f), n = finish(f, p); if (p < 4) HOOK.banner(MI[p], `${f.last}: ${ME[p].toLowerCase()}`, n, p === 1); }
   function day(f, then) { if (INBOX.now()) return open(f, then); if (!(G.box || []).some(m => m.e.type === 'junior' && m.e.fid === f.id)) INBOX.put({ type: 'junior', fid: f.id }); then(); }
 
@@ -44,7 +44,7 @@ window.YOUTH = (() => {
     const head = (b, end) => `<div class="yh"><b>${v.ic} ${E(p.n)}</b>${dots(b, end)}</div>`;
     const step = (b, said) => {
       const o = F[b];
-      modal(`<div class="yw">${head(b)}${said ? `<p class="yl">${said}</p>` : ''}<div class="yv"><div>${cv('me', 84)}<b>${E(f.last)}</b><small>${age(f)}, ${f.wt} lb</small></div><p><b>${TR[o.tr][0]}</b>${TR[o.tr][1]}<br>What do you tell ${E(f.last)}?</p><div>${cv('op', 84)}<b>${E(o.last)}</b><small>${o.kid}</small></div></div>
+      modal(`<div class="yw">${head(b)}${said ? `<p class="yl">${said}</p>` : ''}<div class="yv"><div>${cv('me', 84)}<b>${E(f.last)}</b><small>${age(f)}, ${f.wt} lb</small></div><p><b>${TR[o.tr][0]}</b>${TR[o.tr][1]}<br>What do you tell ${E(f.last)}?</p><div>${cv('op', 84)}<b>${E(o.last)}</b><small>${o.kid}${f.jr && f.jr.rv && f.jr.rv.id === o.id && JUN.vs(f) ? `<br>${JUN.vs(f)}` : ''}</small></div></div>
       <div class="yp">${v.m.map((m, i) => `<button data-yp="${i}"><b>${m[0]}</b><small>${m[1]}</small></button>`).join('')}</div></div>`);
       paint({ me: f, op: o });
       document.querySelectorAll('[data-yp]').forEach(x => x.onclick = ev => {
@@ -69,23 +69,24 @@ window.YOUTH = (() => {
         else { const j = J(f); f.hype = (f.hype || 0) + Math.min(10, j.g * 2 + j.s); f.jrd = 1; HOOK.banner('🎂', `${f.last} is 16`, 'He can fight as an amateur now', 1); if (window.INBOX) INBOX.put({ type: 'sixteen', fid: f.id }); } }
     } catch (e) { console.error('youth', e); } return out; }; }
   function sixteen(f, done) { // the cartoon turns over and the adult portrait is on the other side
-    if (!f) return done(); const j = J(f);
-    modal(`<div class="yw y16"><div class="yflip"><div>${cv('kid', 132)}</div><div>${cv('man', 132)}</div></div><div><h2>${E(f.first)} is 16</h2><p>${ft(f.h)}, ${f.wt} lb, and he has started to shave. From today he trains with the adults and can take amateur fights.</p><p class="mut">Junior record ${j.w}-${j.l}${med(f) ? `, ${med(f)}` : ''}. ${age(f) < 18 ? 'Three amateur wins and his 18th birthday open the door to semi-pro.' : ''}</p><div class="row"><span class="sp"></span><button class="pri" id="ydone">Welcome to the team</button></div></div></div>`);
+    if (!f) return done(); const j = JUN.J(f), gs = j.gift ? [] : JUN.gifts(f);
+    modal(`<div class="yw y16"><div class="yflip"><div>${cv('kid', 132)}</div><div>${cv('man', 132)}</div></div><div><h2>${E(f.first)} is 16 ${UIH.potS(UIH.potStars(potOvr(f)))}</h2><p>${ft(f.h)}, ${f.wt} lb, and an adult from today. ${JUN.verdict(f)}</p><p class="mut">${j.a0 && j.a0 < 16 ? `Here since he was ${j.a0}. ` : ''}Junior record ${j.w}-${j.l}${med(f) ? `, ${med(f)}` : ''}. School ${Math.round(j.sch)}.</p></div></div>${gs.length ? `<p class="jq">What does he take with him?</p><div class="yp">${gs.map(k => `<button data-jg="${k}"><b>${JUN.GI[k][0]} ${E(JUN.GI[k][1](f))}</b><small>${E(JUN.GI[k][2](f))}</small></button>`).join('')}</div>` : '<div class="row"><span class="sp"></span><button class="pri" id="ydone">Welcome to the team</button></div>'}`);
     const k = $q('#modal canvas[data-yk="kid"]'); if (window.KID) KID.draw(k.getContext('2d'), k.width, k.height, f, { age: 15 }); paint({ man: f });
-    $q('#ydone').onclick = ev => { ev.stopPropagation(); closeModal(); done(); };
+    document.querySelectorAll('#modal [data-jg]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const n = JUN.gift(f, b.dataset.jg); closeModal(); UIH.toast(`${f.last}: ${n.toLowerCase()}`); done(); });
+    if ($q('#ydone')) $q('#ydone').onclick = ev => { ev.stopPropagation(); closeModal(); done(); };
   }
 
   // ---------- the creator ----------
   const wait = () => Math.max(0, (G.jrT == null ? -99 : G.jrT) + 52 - G.t), cost = () => Math.min(5000, 1000 + 500 * (G.jrN || 0));
-  const card = () => { const w = wait(); return `<div class="card yc"><canvas data-ydemo width="112" height="112"></canvas><div class="sp"><h3>Create a junior</h3><p class="mut">Your own fighter, aged 12 to 15. Raise him in the gym, take him to junior events, and he joins the adults at 16. One a year.</p></div><button class="pri sm" data-mkjr ${w ? 'disabled' : ''}>${w ? `In ${pl(w, 'week')}` : money(cost())}</button></div>`; };
-  const demo = () => document.querySelectorAll('canvas[data-ydemo]:not([data-ok])').forEach(c => { c.dataset.ok = 1; KID.draw(c.getContext('2d'), 112, 112, { id: 'demo' + (G.jrN || 0), kid: 13, look: { skin: SKIN[(G.jrN || 0) % 5], hair: HAIR[(1 + (G.jrN || 0)) % 7], shorts: '#ff7a1a' } }); });
+  const card = () => { const w = wait(); return `<div class="card yc"><canvas data-ydemo width="112" height="112"></canvas><div class="sp"><h3>Create a junior</h3><p class="mut">Your own fighter, aged 12 to 15. The younger he starts, the better his odds of real talent. He joins the adults at 16. One a year.</p></div><button class="pri sm" data-mkjr ${w ? 'disabled' : ''}>${w ? `In ${pl(w, 'week')}` : money(cost())}</button></div>`; };
+  const demo = () => { JUN.paint(); document.querySelectorAll('canvas[data-ydemo]:not([data-ok])').forEach(c => { c.dataset.ok = 1; KID.draw(c.getContext('2d'), 112, 112, { id: 'demo' + (G.jrN || 0), kid: 13, look: { skin: SKIN[(G.jrN || 0) % 5], hair: HAIR[(1 + (G.jrN || 0)) % 7], shorts: '#ff7a1a' } }); }); };
   showCreator = function (mid) {
     mid = mid === true; const had = G.fighters.some(kid), AG = mid ? [12, 13, 14, 15] : [...(had ? [] : [12, 13, 14, 15]), 16, 17, 18, 19, 20, 21, 22, 24, 26], c0 = G.country || 'ENG', fee = cost();
     const opt = Object.entries(COUNTRY_N).map(([k, n]) => `<option value="${k}" ${k === c0 ? 'selected' : ''}>${n}</option>`).join('');
     let d = null; const V = id => ($q(id).value || '').trim().replace(/[<>]/g, ''), A = () => parseInt($q('#cfa').value, 10);
     const roll = () => { d = genFighter({ age: 18, quality: .5 }); d.c = V('#cfc'); d.look.skin = skinFor(d.c); show(); };
-    const show = () => { const a = A(), y = a < 16; d.born = G.t - a * 52 - 20; d.look.face = null; paint({ me: d }); $q('#cfn').textContent = y ? 'Junior events now, amateur fights from 16. His adult portrait comes on that birthday.' : 'Raw, but the ceiling is real.'; $q('#cfwl').textContent = y ? 'Grows into' : 'Weight class'; $q('#cfo').textContent = mid ? `Sign him, ${money(fee)}` : 'Sign this fighter'; };
-    modal(`<div class="ycr"><div class="ycl">${cv('me', 128)}<button class="sm" id="cfr">🎲 New look</button></div><div><h2>${mid ? 'Create a junior' : 'Create your fighter'}</h2><p class="mut" id="cfn"></p>
+    const show = () => { const a = A(), y = a < 16; d.born = G.t - a * 52 - 20; d.look.face = null; paint({ me: d }); $q('#cfn').textContent = JUN.early(a); $q('#cfod').innerHTML = JUN.odds(a); $q('#cfwl').textContent = y ? 'Grows into' : 'Weight class'; $q('#cfo').textContent = mid ? `Sign him, ${money(fee)}` : 'Sign this fighter'; };
+    modal(`<div class="ycr"><div class="ycl">${cv('me', 128)}<button class="sm" id="cfr">🎲 New look</button></div><div><h2>${mid ? 'Create a junior' : 'Create your fighter'}</h2><p class="mut" id="cfn"></p><div class="jod" id="cfod"></div>
     <div class="ycg"><div><label>First name</label><input id="cf1" maxlength="14" placeholder="First"></div><div><label>Last name</label><input id="cf2" maxlength="16" placeholder="Last"></div><div><label>Nickname</label><input id="cf3" maxlength="18" placeholder="Optional"></div>
     <div><label>Age</label><select id="cfa">${AG.map(a => `<option value="${a}" ${a === (mid ? 12 : 18) ? 'selected' : ''}>${a}${a < 16 ? ' (junior)' : ''}</option>`).join('')}</select></div><div><label>Country</label><select id="cfc">${opt}</select></div><div><label>Style</label><select id="cfs">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></div>
     <div><label id="cfwl">Weight class</label><select id="cfw">${WCS.map(w => `<option value="${w.id}" ${w.id === 'LW' ? 'selected' : ''}>${w.name}</option>`).join('')}</select></div></div></div></div>
@@ -96,7 +97,7 @@ window.YOUTH = (() => {
       ev.stopPropagation(); if (mid && (wait() || G.money < fee)) return UIH.toast(wait() ? 'One a year' : `You need ${money(fee)}`);
       const a = A(), f = createFighter({ first: V('#cf1'), last: V('#cf2'), nick: V('#cf3'), c: V('#cfc'), wc: V('#cfw'), style: V('#cfs'), age: a, id: d.id, look: d.look, late: mid });
       if (mid) { G.money -= fee; if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) - fee; G.jrN = (G.jrN || 0) + 1; }
-      addFighter(f, signCost(f).stip); if (a < 16) G.jrT = G.t;
+      addFighter(f, signCost(f).stip); if (a < 16) { G.jrT = G.t; JUN.start(f, a, mid); }
       log(a < 16 ? `🧒 ${fname(f)}, ${a}, joins the juniors at ${G.gymName}.` : `🧬 ${fname(f)} is the first fighter of ${G.gymName}.`, 'good'); closeModal();
       if (!mid && a < 16) { save(); UIH.render(); return UIH.picker(); } // now an adult who can fight while he grows up
       G.picks = null; adultFirst(f); save(); UIH.render(); UIH.toast(mid ? `${f.last} has joined the juniors` : 'Choose his training, then advance the week');

@@ -22,6 +22,23 @@ const drawBust = (() => {
   }
   // young, clean-shaven faces: a fighter first seen as an adult before 21 gets one of these
   const YOUNG = new Set('0 8 63 80 100 110 154 167 172 212 219 222 225 259 299 364 376 382 398 404 434 457 477 503 546 566 590 597 601 607 629 641 654 661 689 696 701 733 750 21 230 260 390 520 581 657 673 680 684 700 704 715 719 720 763 53 59 98 142 159 177 203 249 266 399 511 736 743 746 761 765 778 88 127 183 304 351 361 393 411 417 443 475 481 500 515 527 545 561 724 755 206 300 350 381 401 469 487 598 14 27 39 54 66 76 119 753 774 779'.split(' ').map(Number)), isYoung = f => { try { return f.born != null && typeof G !== 'undefined' && G && age(f) < 21; } catch (e) { return false; } };
+  window.FACE_YOUNG = YOUNG;
+  // the same young faces, painted older (img/faces_old.jpg): one row set at about 50, one at about 75. Only Legacy mode asks for them (f.yrs)
+  const OLDN = new Map([...YOUNG].map((v, i) => [v, i])); let OLDI = null;
+  const oldImg = () => { if (!OLDI) { OLDI = new Image(); OLDI.onload = () => { OLDI.ok = true; try { window.LEGACY_MODE && LEGACY_MODE.faces(); } catch (e) { } }; OLDI.src = 'img/faces_old.jpg'; } return OLDI.ok ? OLDI : null; };
+  const ramp = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // what fighting leaves behind. Every portrait is lined up the same way, so one drawing fits all faces. m: { eye, cut, nose, lip: side -1/1 or 0, sc: [scars], ear: 0-2 }
+  function marks(c, m) {
+    const G2 = (x, y, rx, ry, col, a) => { c.save(); c.translate(x, y); c.scale(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.55, `rgba(${col},${a * .72})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); };
+    const line = (p, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
+    c.lineCap = 'round';
+    for (let s = -1; m.ear && s < 2; s += 2) { const x = 56 + s * 26.6; c.globalCompositeOperation = 'multiply'; G2(x, 47, 3.4, 5.6, '176,96,84', .5 + m.ear * .14); c.globalCompositeOperation = 'source-over'; for (const [dx, dy, r] of [[0, -3.2, 1.7], [s * .7, .4, 1.9], [0, 3.6, 1.5]].slice(0, 1 + m.ear)) { G2(x + dx, 47 + dy, r * 1.25, r * 1.15, '120,58,48', .3); G2(x + dx - .4, 46.5 + dy, r * .75, r * .7, '236,186,166', .26); } }
+    for (const k of m.sc || []) { const l = { bl: [[41.4, 35.6], [43, 39.2], [43.6, 42.6]], br: [[69.8, 35.8], [68.6, 39], [68.8, 42.8]], cl: [[37.6, 57], [39.8, 59.2], [41.6, 62]], cr: [[74.4, 57], [72.6, 59.4], [70.6, 61.6]], ch: [[52.6, 75.2], [55.6, 76.4], [58.8, 75.8]], no: [[53.2, 52], [57.4, 53.4], [59.4, 53.2]] }[k]; if (!l) continue; c.globalCompositeOperation = 'source-over'; c.globalCompositeOperation = 'multiply'; line(l.map(([x, y]) => [x + .4, y + .4]), 1.3, 'rgba(120,60,54,.4)'); c.globalCompositeOperation = 'screen'; line(l, .8, 'rgba(190,140,124,.5)'); c.globalCompositeOperation = 'source-over'; }
+    if (m.eye) { const x = 56 + m.eye * 11; c.globalCompositeOperation = 'multiply'; G2(x, 47.4, 9.6, 6.6, '150,84,120', .62); G2(x + m.eye * .8, 51, 7.6, 3, '120,50,84', .62); G2(x + m.eye * 4, 44, 5.4, 4.4, '170,96,110', .45); c.globalCompositeOperation = 'source-over'; G2(x + m.eye * 1.5, 53, 5.4, 1.7, '255,220,205', .2); }
+    if (m.lip) { c.globalCompositeOperation = 'multiply'; G2(56 + m.lip * 4.6, 68.6, 4.4, 2.6, '176,60,64', .6); c.globalCompositeOperation = 'source-over'; line([[56 + m.lip * 4.4, 67.4], [56 + m.lip * 4.8, 69.4]], .8, 'rgba(96,8,14,.85)'); }
+    if (m.cut) { const x = 56 + m.cut * 12.4, d = m.cut; c.globalCompositeOperation = 'multiply'; G2(x, 38, 6.4, 3.4, '190,70,66', .55); c.globalCompositeOperation = 'source-over'; line([[x - d * 3.2, 37.4], [x, 38.2], [x + d * 3.4, 40]], .9, 'rgba(120,18,20,.85)'); for (let i = -1; i < 2; i++) line([[x + d * i * 2.2 + d * .3, 36.7 + (i + 1) * .8], [x + d * i * 2.2 - d * .3, 39.2 + (i + 1) * .8]], .4, 'rgba(30,20,24,.75)'); }
+    if (m.nose) { c.globalCompositeOperation = 'multiply'; G2(56, 56, 7.4, 6, '176,84,84', .42); c.globalCompositeOperation = 'source-over'; c.save(); c.translate(56, 53.4); c.rotate(m.nose * .07); c.fillStyle = 'rgba(60,30,24,.35)'; c.beginPath(); c.roundRect ? c.roundRect(-8.2, -1.6, 16.6, 4.7, 1.6) : c.rect(-8.2, -1.6, 16.6, 4.7); c.fill(); const g = c.createLinearGradient(-8, 0, 8, 0); g.addColorStop(0, '#d9c7ab'); g.addColorStop(.5, '#f6ead6'); g.addColorStop(1, '#d2bfa2'); c.fillStyle = g; c.beginPath(); c.roundRect ? c.roundRect(-8, -2.2, 16, 4.4, 1.5) : c.rect(-8, -2.2, 16, 4.4); c.fill(); line([[-2.6, -1.8], [-2.8, 1.8]], .35, 'rgba(120,96,70,.35)'); line([[2.8, -1.8], [2.6, 1.8]], .35, 'rgba(120,96,70,.35)'); c.restore(); }
+  }
   function faceOf(f) {
     const L = f.look || (f.look = {});
     if (L.face != null && L.face < FM.n && (L.fv === 2 || !FM.eth)) return L.face;
@@ -36,12 +53,14 @@ const drawBust = (() => {
   }
   function drawFace(c, W, H, f, o) {
     if (!FM) return false;
-    let i = faceOf(f), k = 0; while (k < FILES.length - 1 && i >= FILES[k][1]) i -= FILES[k++][1];
+    const i0 = faceOf(f); let i = i0, k = 0; while (k < FILES.length - 1 && i >= FILES[k][1]) i -= FILES[k++][1];
     const FIMG = FIMGS[k]; if (!FIMG || !FIMG.ok) return false;
     const px = FM.px, sx = (i % FM.cols) * px, sy = Math.floor(i / FM.cols) * px;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     if (o.flip) { c.translate(W, 0); c.scale(-1, 1); }
-    const sz = Math.max(W, H); c.imageSmoothingQuality = 'high'; c.drawImage(FIMG, sx, sy, px, px, (W - sz) / 2, (H - sz) / 2, sz, sz);
+    const sz = Math.max(W, H), put = (im, x, y) => c.drawImage(im, x, y, px, px, (W - sz) / 2, (H - sz) / 2, sz, sz); c.imageSmoothingQuality = 'high'; put(FIMG, sx, sy);
+    if (f.yrs > 31 && OLDN.has(i0) && oldImg()) for (const [st, a] of [[0, ramp(f.yrs, 31, 54)], [1, ramp(f.yrs, 52, 78)]]) if (a > 0) { const n = OLDN.get(i0) + st * OLDN.size; c.globalAlpha = a; put(OLDI, (n % 20) * px, Math.floor(n / 20) * px); }
+    if (f.mk) { c.globalAlpha = 1; c.translate((W - sz) / 2, (H - sz) / 2); c.scale(sz / 112, sz / 112); try { marks(c, f.mk); } catch (e) { } }
     c.restore(); return true;
   }
 

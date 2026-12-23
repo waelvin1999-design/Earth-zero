@@ -7,7 +7,7 @@
   const now = () => { try { return localStorage.getItem('mmaPop') === '1'; } catch (e) { return false; } }; // setting: open everything straight away, as before
   const B = () => (G.box = G.box || []), who = e => (e.fid != null && getF(e.fid)) || null, left = m => m.x - G.t;
   // the answer used when the player gives none. Not listed: nothing happens
-  const DEF = { trouble: 0, poach: 1, rest: 1, bid: 1, coachRaise: 1, flare: 0, family: 0, brawl: 2, burnout: 2, leak: 2, treadmill: 1, power: 1, junk: 1, tape: 1, sg_pullout: 0, sg_weighin: 1, sg_scare: 0, y_school: 2, y_lift: 2 };
+  const DEF = { trouble: 0, poach: 1, rest: 1, bid: 1, coachRaise: 1, flare: 0, family: 0, brawl: 2, burnout: 2, leak: 2, treadmill: 1, power: 1, junk: 1, tape: 1, sg_pullout: 0, sg_weighin: 1, sg_scare: 0, y_school: 2, y_lift: 2, y_idol: 1, y_exam: 1, y_shoes: 2, y_quit: 0, y_back: 1 };
   // the fighter it was about has left, or the prospect has signed elsewhere
   const ALLG = ['coachRaise', 'nemesis'], camp = e => e.type === 'story' && (e.key === 'press' || /^sg_/.test(e.key)); // about a booked fight
   const gone = e => camp(e) ? !(who(e) && who(e).fight && (e.fo == null || e.fo === who(e).fight.opp)) : e.type === 'story' && e.fid != null && (e.key === 'bid' ? !(G.recruits || []).some(r => r.id === e.fid) : !(STORY[e.key] || {}).gym && !ALLG.includes(e.key) && !isMine(e.fid));
@@ -16,6 +16,7 @@
   function till(e) {
     const f = who(e), F = f && f.fight;
     if (e.type === 'junior') return G.t;
+    if (e.type === 'jplan' || e.type === 'sixteen') return G.t + 7;
     if (e.type === 'grow') return e.kind === 'night' ? G.t : G.sea ? G.sea.t0 + 25 : G.t + 20;
     if (camp(e) && F && F.type !== 'tourney') return Math.max(G.t, F.wk - 1);
     if (e.key === 'bid') return G.t + 3 - G.t % 4; // new prospects every 4 weeks
@@ -47,6 +48,7 @@
   function lapse(m) { // the last week went by without an answer
     const e = m.e;
     if (e.type === 'junior') { const f = who(e); if (f && f.fight && window.YOUTH) YOUTH.auto(f); return; }
+    if (e.type === 'sixteen') return JUN.lapse(who(e));
     if (e.type === 'grow') { if (e.kind === 'night') { const r = GROW.nightAuto(); HOOK.banner(r.w ? '🛡️' : '😤', r.w ? 'Gym night won' : 'Gym night lost', r.w ? `+${5 * r.x} season points, +${money(r.cash)}` : 'Your assistant picked the team'); } return; }
     if (e.type !== 'story' || gone(e)) return; const d = storyModalData(e); if (!d) return;
     const i = defOf(e, d.f, d.choices.length); if (i == null || !d.choices[i]) return;
@@ -71,7 +73,7 @@
     if (/^bt/.test(id)) { const f = G.fighters.find(z => 'bt' + z.id === id); if (!f || !GROW.due(f)) return; cur = {}; return GROW.pick(f, done); }
     const m = B().find(z => z.id === id); if (!m) return;
     if (m.e.type === 'junior') { const f = who(m.e); if (!f || !f.fight) { B().splice(B().indexOf(m), 1); return done(); } cur = {}; return YOUTH.open(f, () => { const i = B().indexOf(m); if (i >= 0) B().splice(i, 1); done(); }); }
-    if (m.e.type === 'sixteen') { B().splice(B().indexOf(m), 1); cur = {}; return YOUTH.sixteen(who(m.e), done); }
+    if (m.e.type === 'sixteen' || m.e.type === 'jplan') { const f = who(m.e), end = () => { const i = B().indexOf(m); if (i >= 0) B().splice(i, 1); done(); }; cur = {}; return !f || (m.e.type === 'jplan' && !JUN.kid(f)) ? end() : m.e.type === 'jplan' ? JUN.open(f, end) : YOUTH.sixteen(f, end); }
     B().splice(B().indexOf(m), 1); if (gone(m.e)) return done(); G.events.unshift(m.e); cur = { m }; UIH.event(done);
   }
   document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-msg],[data-mlater]'); if (!x) return; e.stopPropagation(); 'mlater' in x.dataset ? later() : open(x.dataset.msg); }, true);
@@ -85,7 +87,8 @@
     if (e.type === 'member') return R(last ? 83 : 62, '👀', 'A promising member', `${fname(e.f)}, ${age(e.f)}`, 'Meet');
     if (e.type === 'grow') return e.kind === 'night' ? R(86, '🛡️', 'Gym night', 'This week. Your three against theirs', 'Play', 'warn') : R(63, '📋', `Plan for season ${G.sea ? G.sea.n : ''}`, 'Pick one. It lasts all season', 'Pick');
     if (e.type === 'junior') { const p = f && f.fight && promoById(f.fight.pid); return p ? R(85, '🏅', `${f.last} competes`, `${p.n}, today`, 'Coach', 'warn') : null; }
-    if (e.type === 'sixteen') return f ? R(74, '🎂', `${f.last} is 16`, 'See how he has grown', 'See') : null;
+    if (e.type === 'jplan') return f && JUN.kid(f) ? R(70, '🧒', `${f.last}, ${age(f)}`, 'Pick a plan for his year', 'Pick') : null;
+    if (e.type === 'sixteen') return f ? R(74, '🎂', `${f.last} is 16`, 'What does he take with him?', 'See') : null;
     if (e.type === 'legacy') return e.kind === 'season' ? R(44, '🏁', `Season ${e.n}: ${ord(e.p)}`, 'How it ended', 'See') : R(43, '🏆', `Year ${e.year} awards`, 'Who won what', 'See');
     return null;
   }
@@ -100,7 +103,7 @@
   }
   const n = () => { try { return rows().length; } catch (e) { return 0; } };
   // skip-ahead stops here so that nothing is lost by skipping
-  const soon = () => B().some(m => left(m) <= 0 && !['legacy', 'junior', 'sixteen'].includes(m.e.type) && m.e.kind !== 'plan');
+  const soon = () => B().some(m => left(m) <= 0 && !['legacy', 'junior', 'sixteen', 'jplan'].includes(m.e.type) && m.e.kind !== 'plan');
 
   const _aw = advanceWeek; advanceWeek = function () { try { cur = null; if (G && !G.over) for (const m of [...B()]) if (gone(m.e) || left(m) <= 0) { B().splice(B().indexOf(m), 1); if (!gone(m.e)) try { lapse(m); } catch (e) { console.error('inbox lapse', e); } } } catch (e) { console.error('inbox', e); } return _aw.apply(this, arguments); };
   window.INBOX = { take, put, auto: auto1, open, later, deco, rows, n, soon, now, lock: () => { if (cur) cur.lock = 1; const x = $q('[data-mlater]'); if (x) x.remove(); }, clear: () => { cur = null; }, weekDone: () => { G._agL = G.t; }, get cur() { return cur; } };

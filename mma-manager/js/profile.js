@@ -42,14 +42,14 @@ const PF = (() => {
   const shortDate = t => `Y${Math.floor((t - 1) / 52) + 1} W${((t - 1) % 52) + 1}`;
 
   function attrPane(f) {
-    const U = UIH, b = base(f);
+    const U = UIH, b = base(f), jr = window.JUN && JUN.kid(f);
     const rows = ATTRS.map(([k, n]) => {
-      const v = Math.round(f.a[k]), p = U.potShown(f.pot[k]), d = b ? v - b[idx(k)] : 0, g = Math.max(0, d);
-      return `<div class="pf-at"><span>${n}</span><div class="pf-bar"><i class="pot" style="width:${Math.min(100, p)}%"></i><i class="cur" style="width:${Math.max(0, v - g)}%;background:${U.col(v)}"></i>${g ? `<i class="gain" style="left:${v - g}%;width:${g}%"></i>` : ''}<s style="left:${Math.min(99, p)}%"></s></div><b>${v}</b><small>${p}</small>${dl(d)}</div>`;
+      const v = Math.round(f.a[k]), p = jr ? 0 : U.potShown(f.pot[k]), d = b ? v - b[idx(k)] : 0, g = Math.max(0, d);
+      return `<div class="pf-at"><span>${n}</span><div class="pf-bar"><i class="pot" style="width:${Math.min(100, p)}%"></i><i class="cur" style="width:${Math.max(0, v - g)}%;background:${U.col(v)}"></i>${g ? `<i class="gain" style="left:${v - g}%;width:${g}%"></i>` : ''}${jr ? '' : `<s style="left:${Math.min(99, p)}%"></s>`}</div><b>${v}</b><small>${jr ? '?' : p}</small>${dl(d)}</div>`;
     }).join('');
     const od = b ? ovr(f) - b[1] : 0;
     return `<div class="pf-at-h"><span>Attribute</span><span></span><span>Now</span><span>Pot</span><span>${b ? `${G.t - b[0]}w` : 'Δ'}</span></div><div class="pf-atg">${rows}</div>
-    <div class="pf-leg"><span><i class="lc"></i>Current</span><span><i class="lg"></i>Gained (${b ? G.t - b[0] : 0}w)</span><span><i class="lp"></i>Est. ceiling</span><span class="sp"></span><span>OVR ${ovr(f)} ${dl(od)} · ceiling ~${U.potShown(potOvr(f))}</span></div>`;
+    <div class="pf-leg"><span><i class="lc"></i>Current</span><span><i class="lg"></i>Gained (${b ? G.t - b[0] : 0}w)</span><span><i class="lp"></i>Est. ceiling</span><span class="sp"></span><span>OVR ${ovr(f)} ${dl(od)}${jr ? ' · his ceiling gets clearer every birthday' : ` · ceiling ~${U.potShown(potOvr(f))}`}</span></div>`;
   }
 
   function graph(f) {
@@ -107,6 +107,7 @@ const PF = (() => {
       ${UIH.mbar('Gym bond', f.bond)}<div class="pf-amb"><span>Training partner</span><b>${m ? esc(fname(m)) : '<span class="mut">None in range</span>'}</b></div></div>`;
   }
   function overviewPane(f) {
+    if (window.JUN && JUN.kid(f)) return JUN.pane(f);
     const U = UIH, pk = PERS[persOf(f)], pr = canPromote(f);
     const cond = `${U.mbar('Morale', f.morale)}${U.mbar('Fatigue', 100 - f.fatigue).replace(/<b>\d+<\/b>/, `<b>${Math.round(f.fatigue)}</b>`)}${U.mbar('Body', 100 - f.wear).replace(/<b>\d+<\/b>/, `<b>${Math.round(100 - f.wear)}</b>`)}`;
     const st = [f.inj ? `<span class="chip b">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>` : '', f.susp > 0 ? `<span class="chip b">Suspended ${f.susp}w</span>` : '', f.fight ? `<span class="chip y">Fight in ${f.fight.wk - G.t}w vs ${esc(getF(f.fight.opp)?.last || '?')}</span>` : '', f.promo ? `<span class="chip">${esc(promoById(f.promo.id).n)} · ${f.promo.fightsLeft} left</span>` : ''].join('') || '<span class="chip g">Fit &amp; available</span>';
@@ -142,7 +143,7 @@ const PF = (() => {
     return `<div class="pf">
     <div class="pf-side"><div class="pf-stage ${belts.length ? 'champ' : ''}" id="pf3d">${live ? '' : U.fig(f, 150)}
       <div class="pf-ovr"><b>${ovr(f)}</b><small>OVR</small></div>
-      <div class="pf-pot">${U.potS(U.potStars(potOvr(f)))}<small>Potential</small></div>
+      <div class="pf-pot">${U.potF(f)}<small>Potential</small></div>
       <div class="pf-plate">${belts.length ? `<span class="pf-gold">🏆 Champion</span>` : !/^(UR|Unranked)$/.test(rk) ? `<span class="pf-rk">${rk}</span>` : ''}${belts.length ? '' : `<span>${esc(U.lvlName(f.level))}</span>`}</div>
     </div><button class="sm pf-back" data-sheet="roster">‹ All fighters</button></div>
     <div class="pf-main">

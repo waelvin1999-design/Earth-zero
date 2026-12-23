@@ -60,7 +60,7 @@ const wcn = f => window.YOUTH ? YOUTH.cls(f) : wcById(f.wc).name; // a junior ha
 const lvlName = l => ({ youth: 'Junior', amateur: 'Amateur', semipro: 'Semi-Pro', pro: 'Pro' }[l]);
 const col = v => v >= 80 ? '#e8c547' : v >= 65 ? '#4cc27a' : v >= 50 ? '#4aa3ff' : v >= 35 ? '#c98b2c' : '#d2453a';
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
-const potStars = p => clamp(Math.round((p - 30) / 13), 1, 5);
+const potStars = p => clamp(Math.round((p - 30) / 13), 1, 5), potF = f => window.JUN && JUN.kid(f) ? JUN.stars(f) : potS(potStars(potOvr(f))); // a junior: a range that closes in
 function oppOvrTxt(op) { // scouting fog: a stable per-opponent error of up to ±3 (±1 with a scouting office, exact at L2)
   const lv = facLvl('scout'), o = ovr(op); if (lv >= 2) return String(o); let h = 0; for (const ch of String(op.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const e = lv >= 1 ? (h % 3) - 1 : (h % 7) - 3; return '~' + Math.max(1, o + e);
@@ -193,7 +193,7 @@ const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="
 { let bad = 0; setInterval(() => { try { const m = $('#modal'), on = m && m.classList.contains('on');
   const dead = (on && !m.querySelector('button, [data-evi], .bccard, canvas, input, select, [onclick]')) || (!on && fightOn && !fightQueue.length);
   bad = dead ? bad + 1 : 0; if (bad >= 3) { bad = 0; console.warn('watchdog: unstuck'); closeModal(); fightQueue = []; fightOn = false; render(); } } catch (e) { } }, 1500); }
-window.UIH = { panel: p => titlePanel(p), event: then => openEvent(then), picker: () => showPicker(), toast: m => toast(m), render: () => render(), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
+window.UIH = { panel: p => titlePanel(p), event: then => openEvent(then), picker: () => showPicker(), toast: m => toast(m), render: () => render(), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potF, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
 
 function statusChips(f) {
   let h = `<span class="chip">${lvlName(f.level)}</span>`;
@@ -209,7 +209,7 @@ function fRow(f) {
   const r = f.level === 'pro' ? f.rec.pro : allRec(f), ch = statusChips(f).replace(/^<span class="chip">[^<]*<\/span>/, '');
   return `<div class="card frow fcard" data-open="${f.id}"><div class="fc-pt">${fig(f, 60)}<div class="ovr">${ovr(f)}<small>OVR</small></div></div><div class="sp">
   <h3 class="fc-n">${esc(fname(f))}</h3><div class="fc-sub">${f.level === 'youth' ? '' : lvlName(f.level) + ' · '}${wcn(f)} · ${age(f)}y${f.nick ? ` · "${esc(f.nick)}"` : ''}</div>
-  <div class="fc-rec">${f.level === 'youth' ? `<b>${YOUTH.med(f) || 'No medals yet'}</b>` : `<b>${rec(r)}</b>${formG(f)}`}${potS(potStars(potOvr(f)))}</div>
+  <div class="fc-rec">${f.level === 'youth' ? `<b>${YOUTH.med(f) || 'No medals yet'}</b>` : `<b>${rec(r)}</b>${formG(f)}`}${potF(f)}</div>
   <div class="fc-mini">${mbar('STR', f.a.str)}${mbar('GRP', grpl(f))}${mbar('ATH', athl(f))}</div>
   ${ch ? `<div class="fc-ch">${ch}</div>` : ''}</div></div>`;
 }
@@ -234,7 +234,7 @@ function vFighterOld() {
   return `<div class="row" style="margin-bottom:6px"><button class="sm" data-sheet="roster">‹ All fighters</button></div>
   <div class="card fhero"><div class="fh-pt">${fig(f, 92)}</div><div class="sp fh-main"><h2>${esc(fname(f))}</h2>${f.nick ? `<div class="fh-nick">"${esc(f.nick)}"</div>` : ''}<div class="fh-ch">${statusChips(f)}</div>
   <div class="fh-strip"><div><span>Record</span><b>${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}</b></div><div><span>Form</span>${formG(f)}</div><div><span>Division</span><b>${wcById(f.wc).name}</b></div><div><span>Age</span><b>${age(f)}</b></div><div><span>Rank</span><b>${rankTxt(f)}</b></div></div></div>
-  <div class="fh-ovr"><div class="ovr">${ovr(f)}<small>OVR</small></div>${potS(potStars(potOvr(f)))}<small class="mut">potential</small></div>
+  <div class="fh-ovr"><div class="ovr">${ovr(f)}<small>OVR</small></div>${potF(f)}<small class="mut">potential</small></div>
   <div class="fh-cond">${mbar('Morale', f.morale)}${mbar('Fatigue', 100 - f.fatigue).replace(/<b>\d+<\/b>/, `<b>${Math.round(f.fatigue)}</b>`)}${mbar('Fresh', 100 - f.wear).replace('Fresh', 'Body')}</div></div>
   <div class="cols3 fcols"><div class="card"><h3>Profile</h3>
   <div class="kv"><div><span>Age</span>${age(f)}</div><div><span>Nation</span>${f.c}</div><div><span>Height</span>${ft(f.h)}</div><div><span>Reach</span>${f.reach}" (${f.ape >= 0 ? '+' : ''}${f.ape})</div><div><span>Walks at</span>${f.wt} lb</div><div><span>Body</span>${bodyType(f)}</div>${f.rec.bk && (f.rec.bk.w + f.rec.bk.l) ? `<div><span>Bare knuckle</span>${rec(f.rec.bk)}</div>` : ''}<div><span>Stance</span>${f.stance}</div><div><span>Potential</span><span style="color:var(--gold);display:inline">${stars(potStars(potOvr(f)))}</span></div><div><span>Amateur</span>${rec(f.rec.am)}</div><div><span>Semi-pro</span>${rec(f.rec.semi)}</div><div><span>Pro</span>${rec(f.rec.pro)}</div><div><span>Hype</span>${Math.round(f.hype)}</div><div><span>Fans</span>${fansTxt(f.fans)}</div><div><span>Evo pts</span>${f.ep || 0}</div>${f.defs ? `<div><span>Defenses</span>${f.defs}</div>` : ''}${f.rival && getF(f.rival) ? `<div><span>Rival</span>${esc(getF(f.rival).last)}</div>` : ''}<div><span>Morale</span>${Math.round(f.morale)}</div><div><span>Fatigue</span>${Math.round(f.fatigue)}</div><div><span>Career wear</span>${Math.round(f.wear)}%</div></div>
