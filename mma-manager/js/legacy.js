@@ -56,7 +56,7 @@ function legacyWeek() {
   const top = (G.recruits || []).filter(r => (r.scoutPot || 0) >= 72 && !r.bid)[0];
   if (top && R() < .12) { top.bid = 1; G.events.push({ type: 'story', key: 'bid', fid: top.id, gym: pick(G.gyms).n }); }
   // year end awards
-  if (G.t % 52 === 0 && G.yr.fights.length) yearAwards();
+  if (!window.YEAR && G.t % 52 === 0 && G.yr.fights.length) yearAwards(); // yearbook.js gives them out when the year is really over
 }
 function yearAwards() {
   const Y = G.yr, year = Math.floor((G.t - 1) / 52) + 1, by = {};

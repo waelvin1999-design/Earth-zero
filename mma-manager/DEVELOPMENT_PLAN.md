@@ -529,6 +529,25 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v4.95 (129): Legacy chapters and album, raising juniors, year report
+User: "make legacy better, more addictive, more depth", "if you create a fighter from the age of 12 they have a better chance of being a better fighter, higher potential, more loyal, learn like 2% quicker", "add a end of year report for manager mode". Good design only: no guilt timers, no gambling.
+
+Legacy (new files, loaded before lifemode.js)
+- `js/lifemode_era.js` (`LIFE_CARDS`, `LIFE_ERA`): ten chapters (end at 12, 18, 25, 32, 39, 48, 58, 68, 78), stars for goals done, pick 1 of 3 life cards (42, with sets), three stars = one epic. Album (`mmaLifeAlb`, 156 entries, 8 pages), answers tried (`mmaLifeAns`, "new" label on choices not taken yet), family records (`mmaLifeRec`), family tree page, sign on the Age button (`!` something is due next year, a star when a chapter ends). At death one card goes to the family (`L.pass`).
+- `js/lifemode_hands.js`: moments played by hand in fights (finish, submission, escape, survive), always with "Do it for me"; pad work; daily habits. `LF_HARD` 4.2: an average player wins a world title in about 10% of lives, a skilled one in about 20%.
+- `js/lifemode_rare.js`: 36 rare moments and 28 later-life stories. `js/folkart.js` + `js/lifemode_pics.js`: drawn portraits for family, friends and strangers, a face or icon on every event card. `img/faces_old.jpg` + `js/bust.js`: fighters' faces age and carry marks.
+- Any new card type must be added to `LEGACY_MODE.sim` and to the skip loop in `begin`.
+- Fixed: with a life in progress, "Today's life", "Challenges" and "Family perks" opened that life (`menu()` now uses `peek()`).
+
+Raising juniors: `js/juniors.js` (`window.JUN`), after youth.js
+- Start at 12/13/14/15: learns 2/1.5/1/0.5% faster for life (`f.lrn`), bond 85/78/71/64, better ceilings, better odds of a special talent and of a Loyal personality, `f.home` = starting age. Measured, first fighter: five-star talent 29/22/15/8% against 1% for an 18-year-old.
+- Every birthday puts `jplan` in the box: five plans (craft, play, hard, comp, book). School (`f.jr.sch`, under 20 = kept at home), mentor (`f.jr.men`), a rival from the finals (`f.jr.rv`) who comes back as an adult (story `y_back`), potential shown as a range that closes in (`JUN.stars`), one of three gifts at 16 (`sixteen`), bonus when a home-grown fighter wins a belt.
+
+Year report: `js/yearbook.js` (`window.YEAR`) + `css/yearbook.css`, after keep.js
+- `G.yb` collects money by kind, fights and starting ratings. When week 52 is over it gives out the awards, closes the year and opens one page: profit, money in and out, wins and losses, growth per fighter, awards, advice, a mark out of 10 (about 5 = ordinary, never above 6.9 with a loss). The last ten stay readable in Finances. It replaces the "Year awards" row.
+
+Difficulty checked with hum.js: 51% of gyms open after 5 years (v4.94 in the same test: 53 to 57%).
+
 ## v4.94 (128): press days and one story a week open again
 User missed press conferences and random events. `INBOX.take` leaves at most one story a week in `G.events` (flag `pop`, `G.popT`): press first, a random event only in a week without a fight. `INBOX.auto` opens it with the Later cross. Everything else as in v4.93.
 

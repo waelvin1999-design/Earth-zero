@@ -87,8 +87,8 @@
     if (e.type === 'member') return R(last ? 83 : 62, '👀', 'A promising member', `${fname(e.f)}, ${age(e.f)}`, 'Meet');
     if (e.type === 'grow') return e.kind === 'night' ? R(86, '🛡️', 'Gym night', 'This week. Your three against theirs', 'Play', 'warn') : R(63, '📋', `Plan for season ${G.sea ? G.sea.n : ''}`, 'Pick one. It lasts all season', 'Pick');
     if (e.type === 'junior') { const p = f && f.fight && promoById(f.fight.pid); return p ? R(85, '🏅', `${f.last} competes`, `${p.n}, today`, 'Coach', 'warn') : null; }
-    if (e.type === 'jplan') return f && JUN.kid(f) ? R(70, '🧒', `${f.last}, ${age(f)}`, 'Pick a plan for his year', 'Pick') : null;
-    if (e.type === 'sixteen') return f ? R(74, '🎂', `${f.last} is 16`, 'What does he take with him?', 'See') : null;
+    if (e.type === 'jplan') return f && JUN.kid(f) ? R(70, '🧒', `${f.last}, ${age(f)}`, 'Plan his year', 'Pick') : null;
+    if (e.type === 'sixteen') return f ? R(74, '🎂', `${f.last} is 16`, 'An adult from today', 'See') : null;
     if (e.type === 'legacy') return e.kind === 'season' ? R(44, '🏁', `Season ${e.n}: ${ord(e.p)}`, 'How it ended', 'See') : R(43, '🏆', `Year ${e.year} awards`, 'Who won what', 'See');
     return null;
   }

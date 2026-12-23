@@ -325,7 +325,7 @@ function vMoney() {
   return `<div class="grid"><div class="card"><h3>Last week</h3><table>${rows.map(([n, v]) => `<tr><td>${n}</td><td style="text-align:right" class="${v < 0 ? 'neg' : 'pos'}">${money(v)}</td></tr>`).join('') || '<tr><td class="mut">Advance a week to see your books.</td></tr>'}</table></div>
   <div class="card"><h3>Membership</h3><p>${G.members} members paying <b>${money(G.fee)}/wk</b>. Capacity ${memberCap()}, trending to ${memberTarget()}.</p><div class="row"><button class="sm" data-fee="-2">−£2</button><b>${money(G.fee)}</b><button class="sm" data-fee="2">+£2</button></div><p class="mut">Higher price = more per head, fewer members. Rep, facilities and the Members Lounge grow the base.</p></div>
   <div class="card"><h3>Bank</h3>${G.loan ? `<p>Loan: ${money(G.loan.pay)}/wk, ${G.loan.left} weeks left.</p>` : `<p class="mut">Borrow ${money(10000 + Math.round(G.rep) * 300)}, repay 118% over 52 weeks.</p><button data-loan>Take loan</button>`}${G.debtWeeks ? `<p class="chip b">In debt ${G.debtWeeks} of ${8 + (G.grace || 0)} weeks. Then the bank closes the gym</p>` : ''}</div>
-  <div class="card"><h3>Cash, last year</h3><div style="display:flex;align-items:flex-end;gap:2px;height:90px">${G.fin.slice(-52).map(x => `<i style="flex:1;height:${Math.max(2, Math.abs(x.money) / mx * 100)}%;background:${x.money < 0 ? 'var(--red)' : 'var(--grn)'}"></i>`).join('')}</div></div></div>`;
+  <div class="card"><h3>Cash, last year</h3><div style="display:flex;align-items:flex-end;gap:2px;height:90px">${G.fin.slice(-52).map(x => `<i style="flex:1;height:${Math.max(2, Math.abs(x.money) / mx * 100)}%;background:${x.money < 0 ? 'var(--red)' : 'var(--grn)'}"></i>`).join('')}</div></div>${YEAR.list()}</div>`;
 }
 function campCard(f) {
   if (!f.fight || f.fight.type === 'tourney') return `<div class="card"><h3>Fight camp</h3><p class="mut">Book a fight to set camp intensity, bring in sparring partners, scout the opponent and handle the media.</p></div>`;
@@ -460,8 +460,9 @@ function openEvent(then) { // the first event in the queue, then carry on
     G.events.shift(); save();
     if (e.kind === 'tier') modal(`<div class="celeb"><div class="cb">🏛️</div><h2>Gym promoted!</h2><p style="font:900 italic 30px var(--cond);text-transform:uppercase;color:#ff9a3c;margin:4px 0">${GYM_TIERS[e.tier].n}</p><p class="mut">Your reputation has grown. Bonus: ${money(e.cash)}.</p><button class="pri" id="lgok">Let's go</button></div>`);
     else if (e.kind === 'season') modal(HOOK.seasonH(e));
+    else if (e.kind === 'report') { const r = YEAR.of(e.year); if (!r) return then(); modal(YEAR.html(r)); }
     else modal(`<div class="celeb"><div class="cb">🏆</div><h2>Year ${e.year} awards</h2>${e.aw.map(a => `<div class="awr ${a.rival ? 'rv' : ''}"><small>${esc(a.k)}</small><b>${esc(a.n)}</b><span>${esc(a.d)}</span></div>`).join('')}<button class="pri" id="lgok">Continue</button></div>`);
-    R3D.sfx && R3D.sfx.roar && R3D.sfx.roar();
+    if (e.kind !== 'report') R3D.sfx && R3D.sfx.roar && R3D.sfx.roar();
     $('#lgok').onclick = () => { closeModal(); render(); then(); }; return;
   }
   if (e.type === 'grow') return GROW.event(e, then); // season plan, gym night
