@@ -507,3 +507,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Event format additions: a choice can hold several weighted outcomes `[label, [[w, text, fx], ...]]`; `<x:a|b|c>` picks a detail and `<x>` repeats it. `LIFE_RND.deal()` makes a fresh copy: details, outcome, odds, size of effects and answer order all vary
 - The last 6 lives are remembered (was 2); an event from a recent life is rare, and usually becomes a quiet year instead
 - Measured (`lrep3.js`, 14 lives in a row): same wording as the life before 49-63% -> 6-11%; seen in the last three lives 80-84% -> 23-32%
+
+## v4.89 (123) Legacy: depth
+- `js/lifemode_stories.js`: 27 long stories (98 linked events). `z_` events start one, `y_` events are scheduled years later by the choice made. `z_` events are drawn 2.6x as often
+- `js/lifemode_depth.js` (`DP.DE`): extra answers by who you are (`WHO`, `EX`), fight team (`TM`, `L.team`, `$mgr+10` effects), weekly evenings (`L.wk`), people remember choices (`p.mem`, `recall()`), friends, brothers and sisters have their own lives (`p.lf`), story of your life (`L.turn`), funeral
+- Scheduled events now keep the same brother or sister; events never use a dead friend, rival or coach
+- Checks: every new story and team event played by `dep1.js`; titles for a keen player 12% without a team, 15% with one (68 lives each)
