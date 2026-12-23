@@ -546,7 +546,7 @@ Raising juniors: `js/juniors.js` (`window.JUN`), after youth.js
 Year report: `js/yearbook.js` (`window.YEAR`) + `css/yearbook.css`, after keep.js
 - `G.yb` collects money by kind, fights and starting ratings. When week 52 is over it gives out the awards, closes the year and opens one page: profit, money in and out, wins and losses, growth per fighter, awards, advice, a mark out of 10 (about 5 = ordinary, never above 6.9 with a loss). The last ten stay readable in Finances. It replaces the "Year awards" row.
 
-Difficulty checked with hum.js: 51% of gyms open after 5 years (v4.94 in the same test: 53 to 57%).
+Difficulty checked with hum.js, gyms still open after 5 years: with a junior from week 1 47% (v4.94: 47%, 262 and 210 careers), without one 51% (v4.94: 53 to 57%).
 
 ## v4.94 (128): press days and one story a week open again
 User missed press conferences and random events. `INBOX.take` leaves at most one story a week in `G.events` (flag `pop`, `G.popT`): press first, a random event only in a week without a fight. `INBOX.auto` opens it with the Later cross. Everything else as in v4.93.
