@@ -283,7 +283,7 @@
       const fe = (res.ev || []).slice().reverse().find(e => e.k === 'ko' || (e.k === 'sub' && e.ok)) || {};
       const big = res.method === 'Submission' ? 'SUBMISSION' : res.method;
       const how = fe.k === 'sub' ? fe.sub : fe.kind === 'cut' ? 'Doctor stoppage' : KIND[fe.kind] ? KIND[fe.kind] + (res.method === 'TKO' && fe.kind !== 'gnp' ? ' & follow-up' : '') : '';
-      pages.push(`<div class="bcstop ${W ? 'b' : 'a'}"><small>${NET} · OFFICIAL RESULT</small><div class="big">${big}</div><div class="who">${E(F[W].first)} <b>${E(F[W].last)}</b></div><div class="how">${E(how)}</div><div class="rt"><span>ROUND <b>${res.round}</b></span><span>TIME <b>${fe.kind === 'cut' && res.time === '0:00' ? 'B/R' : res.time}</b></span></div>${L.opt.title && W >= 0 ? `<div class="nc">${BELT}<b>${W === 0 && !(L.A.fight || {}).defense ? 'AND NEW' : 'AND STILL'} CHAMPION</b></div>` : ''}</div>`);
+      pages.push(`<div class="bcstop ${W ? 'b' : 'a'}"><small>${NET} · OFFICIAL RESULT</small><div class="big">${big}</div><div class="who">${E(F[W].first)} <b>${E(F[W].last)}</b></div><div class="how">${E(how)}</div><div class="rt"><span>ROUND <b>${res.round}</b></span><span>TIME <b>${fe.kind === 'cut' && res.time === '0:00' ? 'B/R' : res.time}</b></span></div>${L.opt.title && W >= 0 ? `<div class="nc">${BELT}<b>${beltTxt(L.A, W)} CHAMPION</b></div>` : ''}</div>`);
     }
     const t = res.tot, pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—', mo = moments(res, N), rt = [rating(res, 0), rating(res, 1)];
     pages.push(`<div class="bchead"><small>${NET} · POST-FIGHT ANALYSIS</small><b>${E(N[0])} vs ${E(N[1])}</b></div><div class="bcan">

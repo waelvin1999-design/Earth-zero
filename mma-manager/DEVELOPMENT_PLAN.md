@@ -529,6 +529,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v4.98 (132): "and still champion"
+- Title defences no longer say NEW CHAMPION. `setDef(f)` (ranks.js) settles whether a title fight is a defence before the fight and keeps it in `f.wasDef`; `beltTxt(f, w)` gives AND NEW / AND STILL for every result screen.
+
 ## v4.97 (131): pop-ups that stayed invisible, weekly circuit fights, fight IQ, superfights
 - **Invisible pop-ups:** entry animations started at opacity 0 and could get stuck there on a phone. No entry keyframe starts invisible any more (only `cfl`, the floating cash, does). Rule for new animations: the first frame must be readable. Test: freeze animations over CDP and take screenshots.
 - **Key moments:** the feed, stats and skip button hide while a question is open (`#fs.asking`).

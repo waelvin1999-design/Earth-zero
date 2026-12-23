@@ -529,14 +529,14 @@ function confirmBox(msg, ok) {
 }
 
 // ---------- Fight night ----------
-function weighIn(f) { const ci = cutInfo(f); if (ci.miss && !f.fight.wg) { f.fight.show = Math.round(f.fight.show * .8); f.morale -= 8; log(`⚖️ ${fname(f)} MISSED WEIGHT and forfeits 20% of his purse.`, 'bad'); } f.fight.wg = 1; return ci; }
+function weighIn(f) { setDef(f); const ci = cutInfo(f); if (ci.miss && !f.fight.wg) { f.fight.show = Math.round(f.fight.show * .8); f.morale -= 8; log(`⚖️ ${fname(f)} MISSED WEIGHT and forfeits 20% of his purse.`, 'bad'); } f.fight.wg = 1; return ci; }
 function pushedCut(f, ci) { if (f.fight.camp && f.fight.camp.cut === 'hard' && !ci.miss && R() < .12) { f.fight.show = Math.round(f.fight.show * .8); f.morale -= 8; log(`⚖️ ${fname(f)} pushed the cut too far and MISSED WEIGHT (−20% purse).`, 'bad'); } }
 const boutOpt = (f, opp, p, plan) => ({ rounds: p.lvl === 'pro' ? 5 : f.fight.rounds, plans: [plan || f.plan || 'balanced', autoPlan(opp)], mine: [true, false], title: f.fight.title, bk: p.lvl === 'bk', fire: f.fight.fire || 0 });
 function quickAll(list) { // several fights in one week: every result on one screen
   const L = []; for (const f of list) { const opp = f.fight && getF(f.fight.opp); if (!opp) continue; const p = promoById(f.fight.pid); pushedCut(f, weighIn(f));
-    const res = simFight(f, opp, boutOpt(f, opp, p)), w = res.winner === 0, d = res.winner === -1, purse = f.fight.show + (w ? f.fight.win : 0), cut = Math.round(purse * f.contract.cut / 100), t = f.fight.title; f.lastDepth = null; applyResult(f, res); L.push({ f, opp, p, res, w, d, cut, t }); }
+    const res = simFight(f, opp, boutOpt(f, opp, p)), w = res.winner === 0, d = res.winner === -1, purse = f.fight.show + (w ? f.fight.win : 0), cut = Math.round(purse * f.contract.cut / 100), t = f.fight.title && setDef(f) | 2; f.lastDepth = null; applyResult(f, res); L.push({ f, opp, p, res, w, d, cut, t }); }
   fightQueue = fightQueue.filter(x => !list.includes(x)); const n = L.filter(x => x.w).length, l = L.filter(x => !x.w && !x.d).length, sum = L.reduce((s, x) => s + x.cut, 0);
-  modal(`<h2>${n} win${n === 1 ? '' : 's'}, ${l} defeat${l === 1 ? '' : 's'}</h2><div class="qall">${L.map(x => `<div class="${x.w ? 'w' : x.d ? 'd' : 'l'}">${fig(x.f, 44)}<span><b>${x.w ? 'WIN' : x.d ? 'DRAW' : 'LOSS'}</b>${esc(x.f.last)} v ${esc(x.opp.last)}${x.w && x.t ? ' 🏆' : ''}<small>${esc(x.p.n)}. ${x.res.method}${x.res.method === 'Decision' ? '' : `, round ${x.res.round}`}${x.f.inj ? `. <em>Injured: ${esc(x.f.inj.n)}, ${x.f.inj.wk}w</em>` : ''}</small></span><u>${x.cut ? '+' + money(x.cut) : ''}</u></div>`).join('')}</div><div class="row"><span class="mut sp">${sum ? `The gym takes ${money(sum)}` : ''}</span><button class="pri" id="cont">Continue</button></div>`);
+  modal(`<h2>${n} win${n === 1 ? '' : 's'}, ${l} defeat${l === 1 ? '' : 's'}</h2><div class="qall">${L.map(x => `<div class="${x.w ? 'w' : x.d ? 'd' : 'l'}">${fig(x.f, 44)}<span><b>${x.w ? 'WIN' : x.d ? 'DRAW' : 'LOSS'}</b>${esc(x.f.last)} v ${esc(x.opp.last)}${x.w && x.t ? ` 🏆 ${x.t & 1 ? 'And still' : 'And new'} champion` : ''}<small>${esc(x.p.n)}. ${x.res.method}${x.res.method === 'Decision' ? '' : `, round ${x.res.round}`}${x.f.inj ? `. <em>Injured: ${esc(x.f.inj.n)}, ${x.f.inj.wk}w</em>` : ''}</small></span><u>${x.cut ? '+' + money(x.cut) : ''}</u></div>`).join('')}</div><div class="row"><span class="mut sp">${sum ? `The gym takes ${money(sum)}` : ''}</span><button class="pri" id="cont">Continue</button></div>`);
   $('#cont').onclick = () => { closeModal(); runQueue(); }; hud();
 }
 function runQueue() {
@@ -723,9 +723,9 @@ function finish(f, opp, p, res, inline) {
   const won = res.winner === 0;
   const purse = f.fight.show + (won ? f.fight.win : 0);
   const cut = Math.round(purse * f.contract.cut / 100);
-  const title = f.fight.title;
+  const title = f.fight.title; setDef(f);
   f.lastDepth = null; applyResult(f, res);
-  const html = `<div class="result ${won ? 'rs-w' : res.winner === -1 ? 'rs-d' : 'rs-l'}" style="border-top-color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}"><h2 style="font-size:30px;color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}">${won ? 'VICTORY' : res.winner === -1 ? 'DRAW' : 'DEFEAT'}${won && title ? ' — NEW CHAMPION 🏆' : ''}</h2>
+  const html = `<div class="result ${won ? 'rs-w' : res.winner === -1 ? 'rs-d' : 'rs-l'}" style="border-top-color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}"><h2 style="font-size:30px;color:${won ? 'var(--grn)' : res.winner === -1 ? 'var(--gold)' : 'var(--red)'}">${won ? 'VICTORY' : res.winner === -1 ? 'DRAW' : 'DEFEAT'}${won && title ? ` — ${beltTxt(f, 0)} CHAMPION 🏆` : ''}</h2>
   <p><b>${esc(fname(res.winner === 1 ? opp : f))}</b> ${res.winner === -1 ? 'and ' + esc(fname(opp)) + ' fight to a draw' : 'wins by ' + res.method + (res.dec ? ' (' + res.dec + ')' : '') + ', round ' + res.round + ' (' + res.time + ')'}</p>
   ${HOOK.after(f)}
   ${res.method === 'Decision' && res.cards ? `<div class="jcards">${res.cards.map((c, i) => `<div class="${c[0] > c[1] ? 'r' : c[1] > c[0] ? 'b' : ''}"><span>Judge ${i + 1}</span><b>${c.join('–')}</b></div>`).join('')}</div>` : ''}

@@ -182,6 +182,9 @@ function divTable(lvl, wc) {
 
 // ---- belts belong to one promotion + weight class: champions defend them in every fight there, and lose them on a loss ----
 function beltOf(f, p) { if (!f || !p) return null; const wn = wcById(f.wc).name; return (f.belts || []).find(b => b.startsWith(p.n) && b.includes(wn)) || (p.roster && typeof champOf === 'function' && champOf(f) && f.promo.id === p.id ? `${p.n} ${wn} Champion` : null); }
+// is this title fight a defence? Settled just before the fight, and remembered for the result screens (f.fight is gone by then)
+function setDef(f) { const fi = f && f.fight; if (fi && fi.type !== 'tourney') { if (fi.title && !fi.sf && beltOf(f, promoById(fi.pid))) fi.defense = true; f.wasDef = !!(fi.title && fi.defense); } return !!(f && f.wasDef); }
+const beltTxt = (f, w) => (w === 0) === !f.wasDef ? 'AND NEW' : 'AND STILL'; // w: 0 my man won, 1 the other
 if (typeof fightOffer === 'function' && !fightOffer._belt) {
   const _fo = fightOffer;
   fightOffer = function (f, p, title) {
