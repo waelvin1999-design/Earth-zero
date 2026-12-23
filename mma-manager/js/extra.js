@@ -105,7 +105,7 @@ const ACH = [
 ];
 function achCheck() {
   if (!G || !G.fighters) return; G.ach = G.ach || {};
-  for (const [id, ic, n] of ACH) if (!G.ach[id]) { let ok = false; try { ok = ACH.find(a => a[0] === id)[4](); } catch (e) { } if (ok) { G.ach[id] = G.t; log(`${ic} ACHIEVEMENT: ${n}`, 'good'); typeof toast === 'function' && toast(`${ic} Achievement — ${n}`); } }
+  for (const [id, ic, n] of ACH) if (!G.ach[id]) { let ok = false; try { ok = ACH.find(a => a[0] === id)[4](); } catch (e) { } if (ok) { G.ach[id] = G.t; log(`${ic} ACHIEVEMENT: ${n}`, 'good'); window.INBOX && INBOX.now() && typeof toast === 'function' && toast(`${ic} Achievement — ${n}`); } }
 }
 {
   const _ar = applyResult;

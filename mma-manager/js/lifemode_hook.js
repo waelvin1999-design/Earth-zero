@@ -69,7 +69,8 @@ window.LIFE_HOOK = X => {
   // ---------- pop-ups that never block a tap ----------
   let wait = [], busy = 0, held = 0;
   const hold = ms => { held = performance.now() + ms; }; // do not give away a result early
-  function toast(ic, t, s, big) { if (NOS()) return; wait.push([ic, t, s, big]); if (!busy) nextT(); }
+  const every = () => { try { return localStorage.getItem('mmaPop') === '1'; } catch (e) { return false; } }; // setting: all pop-ups
+  function toast(ic, t, s, big) { if (NOS() || !big && !every()) return; wait.push([ic, t, s, big]); if (!busy) nextT(); }
   function nextT() {
     const z = wait.shift(); if (!z || !window.LIFE_ON) { wait = []; busy = 0; return; } busy = 1; const h = held - performance.now(); if (h > 0) { wait.unshift(z); setTimeout(nextT, h); return; } let o = document.getElementById('lfto'); if (!o) { o = document.createElement('div'); o.id = 'lfto'; document.body.appendChild(o); } const [ic, t, s, big] = z;
     o.innerHTML = `<div class="${big ? 'big' : ''}"><i>${ic}</i><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>${big ? Array.from({ length: 22 }, (_, i) => `<u style="left:${4 + i * 4.3}%;background:${['#ff9a3c', '#ffd166', '#55d98a', '#4f8dff', '#ff5a4a'][i % 5]};animation-delay:${(i * 37) % 400}ms;--r:${(i * 97) % 360}deg"></u>`).join('') : ''}`; if (big) sfx('react', 'cheer'); else sfx('cash'); setTimeout(() => { o.innerHTML = ''; setTimeout(nextT, 120); }, wait.length > 2 ? 1100 : big ? 2600 : 1900);
@@ -77,7 +78,7 @@ window.LIFE_HOOK = X => {
   // ---------- called every time the screen is drawn ----------
   function check() {
     const L = L_(); if (!L || L.dead || NOS()) return; if (!L.qs) { L.qs = []; L.ms = {}; for (const k in MS) if (MS[k][2](L)) L.ms[k] = 1; } // older save: do not pay for the past
-    for (const k in MS) if (!L.ms[k] && MS[k][2](L)) { L.ms[k] = 1; give(MS[k][3]); toast(MS[k][0], MS[k][1], `Milestone. +${MS[k][3]} legacy point${MS[k][3] > 1 ? 's' : ''}`, 1); }
+    for (const k in MS) if (!L.ms[k] && MS[k][2](L)) { L.ms[k] = 1; give(MS[k][3]); if (MS[k][3] > 2 || every()) toast(MS[k][0], MS[k][1], `Milestone. +${MS[k][3]} legacy point${MS[k][3] > 1 ? 's' : ''}`, 1); else say(`Milestone: ${MS[k][1].charAt(0).toLowerCase() + MS[k][1].slice(1)}. +${MS[k][3]} legacy point${MS[k][3] > 1 ? 's' : ''}.`, 'good'); }
     for (const q of [...L.qs]) if (done(q)) { L.qs.splice(L.qs.indexOf(q), 1); L.lq = q.id; L.qd = (L.qd || 0) + 1; const t = txt(q), c = fx(Q[q.id][4]); give(1); say(`Goal done: ${t.charAt(0).toLowerCase() + t.slice(1)}.`, 'good'); toast('✅', t, [...c.slice(0, 2).map(z => /[£:]/.test(z[0]) ? z[0] : `${z[0]} +${z[1]}`), '+1 legacy point'].join(', ')); }
     if (L.ch && !L.chw && CH[L.ch] && CH[L.ch][4](L)) { L.chw = 1; const m = meta(), first = !m.ch[L.ch], d = L.dy && m.day !== L.dy, p = (first ? 30 : 8) + (d ? 20 : 0); m.ch[L.ch] = 1; if (d) m.day = L.dy; save(m); give(p); say(`Challenge complete: ${CH[L.ch][1].toLowerCase()}.`, 'gold'); toast(CH[L.ch][0], `Challenge complete: ${CH[L.ch][1]}`, `+${p} legacy points`, 1); }
     X.scan(); deal();

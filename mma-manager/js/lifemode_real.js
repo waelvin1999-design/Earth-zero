@@ -50,6 +50,8 @@ window.LIFE_REAL = X => {
   function weigh(c) { // decides the weigh-in, returns the card
     const L = L_(), k = L.wc > 6 ? 'normal' : c.cut || 'normal', lim = WCS[L.wc].lim / 2.205, risk = L.wc > 6 || L.lvl !== 'pro' ? 0 : ({ small: .002, normal: .02, deep: .13 }[k]) * (1.5 - L.dis / 100) * (L.hab.eat === 0 ? 2 : L.hab.eat === 2 ? .5 : 1) * (L.age > 33 ? 1.4 : 1), miss = R() < risk, opp = L.lvl === 'pro' && !miss && L.wc < 7 && R() < .04; return { t: 'wgh', c, k, miss, opp, me: (miss ? lim + .4 + R() * 2.2 : L.wc > 6 ? L.kg : lim - R() * .3).toFixed(1), him: (opp ? lim + .5 + R() * 2 : L.wc > 6 ? 98 + R() * 20 : lim - R() * .4).toFixed(1) };
   }
+  const dull = w => !w.miss && !w.opp && !w.c.o.title && localStorage.getItem('mmaPop') !== '1'; // both men make weight before an ordinary fight: nothing to see
+  const scales = (ui, w) => dull(w) ? ui.bout(prep(DP().startBout(w.c.o, w.c.k || 'normal', w.c.pl, X.purse(w.c.o)), w)) : ui.card(w);
   function prep(b, w) { const L = L_(); b.form += w.c.psy || 0; if (w.k === 'deep') { b.form += 2.6; b.W[0] = 86 - (w.miss ? 10 : 0); L.hea = cl(L.hea - 2, 1); } else if (w.k === 'small') { b.form -= 1.8; b.W[0] = 100; } if (w.miss) { b.pr = Math.round(b.pr * .8); if (b.o.title) { b.noT = 1; b.o = { ...b.o, title: false }; b.n = 3; if (L.champ) { L.champ = false; L.rank = 1; X.vacate(); say('You miss weight and lose your title on the scales. The fight goes ahead without it.', 'bad'); } } } if (w.opp) b.pr = Math.round(b.pr * 1.2); return b; }
   function after(b, win, out) { // medicals, bonus and the money
     const L = L_(); if (L.lvl === 'pro' && win && L.org && L.org.t >= 2 && b.done.how !== 'Decision' && R() < .14) { const v = [0, 0, 5000, 15000, 50000][L.org.t]; L.money += v; L.fy += v; out.push([`Finish of the night: +${cash(v)}`, 1]); }
@@ -102,5 +104,5 @@ window.LIFE_REAL = X => {
   ];
   const okAct = (id, k) => { const L = L_(); return id === 'movein' ? !L.coh : /^wed[rcb]$/.test(id) ? !!L.flags.engaged && !L.married : id === 'prop' ? !L.flags.engaged && !L.married : id === 'pren' ? !L.married : id === 'money2' ? !!L.coh : true; };
   const HUB = { home2: ['🏠', 'Where you live'], bills: ['🧾', 'Your bills'], loan: ['🏦', 'Loans and credit'], hab: ['🥗', 'Daily habits'], cv: ['🪪', 'About you'] };
-  return { patch, sync, bill, benefit, year, yearCards, weigh, prep, after, judges, campX, askB, cards, H, IT, okAct, HUB, PAGE, subjects, jobRow, resit, passes, live, debt, credN, broke, freed, income, ECO, own, tax, split };
+  return { patch, sync, bill, benefit, year, yearCards, weigh, scales, prep, after, judges, campX, askB, cards, H, IT, okAct, HUB, PAGE, subjects, jobRow, resit, passes, live, debt, credN, broke, freed, income, ECO, own, tax, split };
 };

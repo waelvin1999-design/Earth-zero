@@ -529,6 +529,13 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v4.96 (130): far fewer pop-ups in both modes
+Setting `mmaPop` has three levels: `''` a few (default), `'1'` all (as before v4.93), `'2'` only fights. Settings > Pop-ups, or "Stop these opening by themselves" on a story that opened by itself. An older value is reset once (`mmaPopV` = 2).
+- **Manager** (`inbox.js`): a story opens by itself at most once in `GAP` = 5 weeks and never next to a fight; the rest waits in Decisions. A press day before a title or PPV fight always opens; an ordinary one answers itself and is logged in News. Small banners, achievement and "Skipped" messages no longer appear (News / Trophies).
+- **Legacy** (`lifemode.js`): a plain result is shown in place (`last`, `nowH()`, `.lf-now`) in the story, in the open panel or on the person's card; only big news gets its own pop-up (`LOUD`). `ageUp()` fills a year up to `room` 0/1/2 (24/58/18%); a big moment is the whole year. The weigh-in only opens when somebody misses weight or for a title. Fewer interviews, press days and suspicious clues.
+- Measured: Legacy 5.4 -> 1.8 cards a year without fights; manager stories 0.33 -> 0.19 a week, small messages 0.6 -> 0.08 a week. World title rate about the same (average 9% -> 10%, skilled 12% -> 14%, within noise).
+- New career: "Start career" is always in sight (first empty slot). Decline no longer looks like Accept.
+
 ## v4.95 (129): Legacy chapters and album, raising juniors, year report
 User: "make legacy better, more addictive, more depth", "if you create a fighter from the age of 12 they have a better chance of being a better fighter, higher potential, more loyal, learn like 2% quicker", "add a end of year report for manager mode". Good design only: no guilt timers, no gambling.
 
