@@ -123,6 +123,14 @@ function ppvEst(f, fi) {
   const draw = Math.min(3, 1 + (f.fans || 0) / ({ amateur: 3000, semipro: 8000, pro: 25000 }[lv] || 8000)) * (.8 + Math.min(80, f.hype || 0) / 100);
   return Math.round(base * tier * draw / 50) * 50;
 }
+// every card sells differently: mostly near what you expect, now and then a flop or a hit. Average about 1.
+function ppvLuck() {
+  const r = R(), z = () => (Math.random() + Math.random() + Math.random() - 1.5) / .5;
+  if (r < .09) return { m: rf(.2, .5), w: pick(['📉 A big football match was on', '📉 The stream kept freezing', '📉 Nobody liked the undercard', '📉 Half the country watched a pirate stream']) };
+  if (r < .18) return { m: rf(1.8, 3.4), w: pick(['📈 The face-off went viral', '📈 A celebrity posted about it', '📈 The undercard was stacked', '📈 Everybody was talking about it']) };
+  return { m: Math.max(.45, Math.min(1.8, Math.exp(z() * .32) * .9)), w: '' };
+}
+const ppvBuys = (tot, lv) => Math.max(1, Math.round(tot / ({ amateur: 2.99, semipro: 4.99, pro: 9.99 }[lv] || 9.99)));
 if (!applyResult._ppv) {
   const _ar2 = applyResult;
   applyResult = function (f, res) {
@@ -133,12 +141,12 @@ if (!applyResult._ppv) {
       if (fi && p && fi.ppv && fi.type !== 'tourney' && !(fi.title && p.tier >= 4)) {
         const win = res.winner === 0, op = getF(fi.opp), grudge = f.rival === fi.opp || (op && op.rival === f.id), fin = res.method && res.method !== 'Decision';
         // buys swing with both fighters' hype, grudges, titles, how it ends, and luck
-        const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * rf(.6, 1.45);
-        const tot = Math.round(ppvEst(f, fi) * mult / 50) * 50;
+        const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1), luck = ppvLuck();
+        const tot = Math.round(ppvEst(f, fi) * mult * luck.m), buys = ppvBuys(tot, p.lvl); if (f.lastDepth) { f.lastDepth.ppv = tot; f.lastDepth.buys = buys; f.lastDepth.ppvw = luck.w; }
         const cut = Math.round(tot * f.contract.cut / 100);
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
         f.morale = clamp(f.morale + 4, 0, 100);
-        log(`📺 PPV: ${fname(f)} headlined ${p.n} — ${money(tot)} in buys${grudge ? ' (the grudge match sold big)' : fi.title ? ' (title fight boost)' : ''}, gym takes ${money(cut)} (${f.contract.cut}%).`, 'good');
+        log(`📺 PPV: ${fname(f)} headlined ${p.n}: ${buys.toLocaleString('en-GB')} buys, ${money(tot)}${luck.w ? ` (${luck.w.slice(3)})` : grudge ? ' (the grudge match sold big)' : fi.title ? ' (title fight boost)' : ''}, gym takes ${money(cut)} (${f.contract.cut}%).`, 'good');
       }
     } catch (e) { console.error(e); }
     return out;
@@ -153,7 +161,7 @@ function ppvMark() {
     const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid); if (!f || !p || p.tier < 1 || p.lvl === 'bk') continue;
     const r = divRank(f), top = r && r.r > 0 && r.r <= 10, ch = isChamp(f);
     const odds = (o.title || o.defense) && (ch || top) ? .9 : ch ? .45 : top ? .2 : 0;
-    if (R() < odds) o.ppv = 1;
+    if (R() < odds * (circuit(f) ? .3 : 1)) o.ppv = 1;
   }
 }
 const _acc = acceptOffer;

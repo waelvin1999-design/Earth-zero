@@ -197,7 +197,7 @@ if (typeof fightOffer === 'function' && !fightOffer._belt) {
 if (typeof applyResult === 'function' && !applyResult._belt) {
   const _ar2 = applyResult;
   applyResult = function (f, res) {
-    const fi = f && f.fight ? { ...f.fight } : null, p = fi ? promoById(fi.pid) : null, held = fi && fi.type !== 'tourney' ? beltOf(f, p) : null, op = fi && fi.opp != null ? getF(fi.opp) : null;
+    const fi = f && f.fight ? { ...f.fight } : null, p = fi ? promoById(fi.pid) : null, held = fi && fi.type !== 'tourney' && !fi.sf ? beltOf(f, p) : null, op = fi && fi.opp != null ? getF(fi.opp) : null;
     if (held && res.winner === 1 && op) op.temp = false; // the new champion stays in the world
     if (fi && fi.title && !held && res.winner === 0 && op && op.champP) { delete (G.pch || {})[op.champP + '|' + op.wc]; delete op.champP; } // beaten champion
     const out = _ar2.apply(this, arguments);

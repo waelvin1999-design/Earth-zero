@@ -35,7 +35,7 @@
 .pf-panes{flex:1;min-height:0;position:relative}
 .pf-pane{display:none;position:absolute;inset:0;overflow:auto;scrollbar-width:thin;padding-right:2px}
 .pf-pane.on{display:block;animation:pfin .25s both}
-@keyframes pfin{from{opacity:0;transform:translateY(5px)}}
+@keyframes pfin{from{transform:translateY(5px)}}
 .pf .card{margin:0!important;padding:9px 11px!important}
 .pf .card h3{margin:0 0 6px!important;font-size:13px!important}
 .pf .mut{font-size:11px}

@@ -1,7 +1,7 @@
 /* key moments, belt wall, last stand, daily bout (js/keep.js) */
 #kmo{position:absolute;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;padding:58px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(180deg,rgba(5,7,12,.12),rgba(5,7,12,.86) 32%)}#kmo.on{display:flex}
 .km{--c:#ffd166;width:min(840px,100%);max-height:100%;overflow:auto;padding:11px 13px 12px;border-radius:16px;background:#121a2a;border:2px solid var(--c);box-shadow:0 0 34px color-mix(in srgb,var(--c) 34%,transparent);animation:kmin .26s cubic-bezier(.2,1.2,.4,1) both}.km.g{--c:#3ddc84}.km.b{--c:#ff5f52}
-@keyframes kmin{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes kmin{from{transform:translateY(24px) scale(.96)}}
 .kmh{display:flex;gap:11px;align-items:center;margin-bottom:9px;min-height:44px}.kmh i{font-style:normal;font-size:30px;line-height:1}#modal .kmh h2,.kmh h2{margin:0;padding:0;border:0;font:900 italic 22px/1.05 var(--cond);color:#fff}.kmh p{margin:2px 0 0;font:600 13.5px/1.3 Inter,Roboto,sans-serif;color:#cdd7ea}
 .kmc{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:9px}
 #modal .kmc button,#fs .kmc button{all:unset;box-sizing:border-box;position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto auto;align-items:center;column-gap:8px;row-gap:2px;padding:10px 11px 11px;min-height:112px;border-radius:13px;background:#1d2840;border:2px solid #3d4d70;cursor:pointer;text-align:left;overflow:hidden;animation:kmin .3s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*60ms + 60ms)}
@@ -63,8 +63,19 @@ body:has(#modal.on) .cfl{display:none}
 /* offer card: names wrap instead of being cut */
 .ovs .oside b,.ovs .oside>div b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word;line-height:1.1}
 #sbody .ogrid>.card:only-child{grid-column:1/-1}
-#sbody .oside b i{font-style:normal}@media(min-width:821px) and (max-width:1150px){#sbody .ogrid>.card:not(:only-child) .oside b i{display:none}#sbody .ogrid>.card:not(:only-child) .oside b{font-size:11.5px;letter-spacing:-.02em}#sbody .ogrid>.card:not(:only-child) .vsb{font-size:15px}#sbody .ogrid>.card:not(:only-child) .oside small{font-size:10px;letter-spacing:-.01em}#sbody .ogrid>.card:not(:only-child) .oside canvas,#sbody .ogrid>.card:not(:only-child) .oside img{width:36px!important;height:36px!important}#sbody .ogrid>.card:not(:only-child) .ovs,#sbody .ogrid>.card:not(:only-child) .oside{gap:6px}}
+#sbody .oside b i{font-style:normal}@media(min-width:761px) and (max-width:1150px){#sbody .ogrid>.card:not(:only-child) .oside b i{display:none}#sbody .ogrid>.card:not(:only-child) .oside b{font-size:11.5px;letter-spacing:-.02em}#sbody .ogrid>.card:not(:only-child) .vsb{font-size:15px}#sbody .ogrid>.card:not(:only-child) .oside small{font-size:10px;letter-spacing:-.01em}#sbody .ogrid>.card:not(:only-child) .oside canvas,#sbody .ogrid>.card:not(:only-child) .oside img{width:36px!important;height:36px!important}#sbody .ogrid>.card:not(:only-child) .ovs,#sbody .ogrid>.card:not(:only-child) .oside{gap:6px}}
 #sbody .ogrid .card h3{display:block!important}#sbody .ogrid .card h3::before{display:inline-block!important;vertical-align:-2px;margin-right:8px}#sbody .ogrid .card h3 .otag{margin-right:6px}
-@media(min-width:821px) and (max-width:900px){#sbody .ogrid>.card:not(:only-child) .oside b{font-size:10.5px}}
+@media(min-width:761px) and (max-width:900px){#sbody .ogrid>.card:not(:only-child) .oside b{font-size:10.5px}}
 /* fight card: room for the three buttons */
 #modal .prego .row button{padding-left:6px!important;padding-right:6px!important}@media(min-width:801px) and (max-width:1200px){.tape{grid-template-columns:1fr minmax(300px,1.75fr) 1fr}}@media(max-width:700px){.tape{grid-template-columns:112px 1fr 112px;gap:8px}.tape .side canvas{width:112px!important;height:112px!important}.tape .fname{font-size:15px}}
+/* while a question is open nothing shines through behind it; a missing third answer leaves no hole */
+#fs.asking #kmlog,#fs.asking #kmsr,#fs.asking #kmskip{visibility:hidden}
+/* offers: tags on their own line, never broken in two */
+.otags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 7px}#sbody .otags .otag{display:inline-block;white-space:nowrap;line-height:1.25;margin:0}.otag.s{background:linear-gradient(135deg,#7a3cff,#ff3d8b);color:#fff}
+.sfw{margin:7px 0 0;padding:6px 10px;border-radius:9px;background:rgba(150,80,255,.16);border-left:3px solid #a45cff;font:600 12.5px/1.35 Inter,Roboto,sans-serif;color:#e6dcff}.chip.sfc{background:linear-gradient(135deg,#7a3cff,#ff3d8b)!important;color:#fff!important;border:0!important}
+#sbody .sfb{background:linear-gradient(135deg,#7a3cff,#ff3d8b)!important;color:#fff!important;border:0!important;font-weight:800}#sbody .sfb[disabled]{opacity:.45}
+#fs .kmc button{animation:none!important}.kmst{animation:none!important}.kmst b{animation:kmin .3s both}
+#sbody .ogrid .oexp{float:right;margin:1px 0 0 8px}#sbody .ogrid .oact{justify-content:flex-end;box-shadow:0 11px 0 #151a25}
+.result .rbtn{display:flex;gap:8px;position:sticky;bottom:0;z-index:4;padding:8px 0 6px;background:#101824;grid-column:1/-1}.result .rbtn button{flex:1!important;position:static!important;width:auto!important;margin:0!important;min-height:46px;padding:8px 6px!important}.result .rbtn .agn{background:#1d2840!important;border:1px solid #ff8a3c!important;border-radius:12px;color:#fff!important;font:800 13.5px Inter,Roboto,sans-serif}.result .rbtn .agn[disabled]{opacity:.5;border-color:#3d4d70!important}
+#sbody .ogrid .oact{flex-wrap:nowrap!important;gap:6px}#sbody .ogrid .oact button{flex:0 1 auto;min-width:0;white-space:nowrap}@media(max-width:900px){#sbody .ogrid>.card:not(:only-child) .oact button{flex:1;padding-left:5px;padding-right:5px;font-size:12px;letter-spacing:0}}
+@media(max-width:880px){#sbody .ogrid{grid-template-columns:1fr!important}}

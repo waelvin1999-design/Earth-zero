@@ -31,7 +31,7 @@
   window.animEvent = function (v, e) { const r = _ae.apply(this, arguments); if (S && v === S.v) try { onEv(e); } catch (x) { console.warn('BC', x); } return r; };
   if (typeof R3D !== 'undefined' && R3D) { const _rp = R3D.replaying; R3D.replaying = () => !!(S && S.hold && q('#fs #fightc')) || !!(_rp && _rp()); }
   // quick-result screen: offer the analysis panel
-  new MutationObserver(() => { const r = q('#modal #fs.rscr .result'); if (r && !q('.bcqa', r) && last && last.res && on()) { const b = document.createElement('button'); b.className = 'sm bcqa'; b.textContent = 'Fight analysis ▸'; b.onclick = () => post(last, last.res, q('#fs.rscr'), true); r.insertBefore(b, q('#cont', r)); } }).observe(document.getElementById('modal') || document.body, { childList: true });
+  new MutationObserver(() => { const r = q('#modal #fs.rscr .result'); if (r && !q('.bcqa', r) && last && last.res && on()) { const b = document.createElement('button'); b.className = 'sm bcqa'; b.textContent = 'Fight analysis ▸'; b.onclick = () => post(last, last.res, q('#fs.rscr'), true); r.insertBefore(b, q('.rbtn', r) || q('#cont', r)); } }).observe(document.getElementById('modal') || document.body, { childList: true });
 
   // ---------- helpers ----------
   const rec2 = F => { try { return rec(F.level === 'pro' || (F.rec.pro.w + F.rec.pro.l) ? F.rec.pro : allRec(F)); } catch (e) { return '—'; } };

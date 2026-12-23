@@ -418,7 +418,9 @@ function eligibleLevel(f, p) {
   if (p.lvl === 'bk') return ag >= 18 && (f.level === 'amateur' || f.level === 'semipro');
   return false;
 }
-function available(f) { return !f.inj && !f.fight && f.susp <= 0 && G.t - f.lastFight >= 3; }
+const circuit = f => f.level === 'amateur' || f.level === 'semipro'; // here a man can fight week after week
+const restWk = f => circuit(f) ? 1 : 3;
+function available(f) { return !f.inj && !f.fight && f.susp <= 0 && G.t - f.lastFight >= restWk(f); }
 
 function genOffers() {
   for (const f of G.fighters) {
@@ -482,7 +484,7 @@ function fightOffer(f, p, title) {
   const win = f.promo ? f.promo.win : Math.round((p.win || 0) * hm / 50) * 50;
   const mult = title ? 2 : 1;
   const rounds = title || p.lvl === 'pro' ? 5 : 3;
-  G.offers.push({ id: 'o' + G.nextId++, type: p.lvl === 'youth' ? 'tourney' : 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: ri(3, 7), show: show * mult, win: win * mult, title: !!title, defense: !!title && champOf(f), rematch: f.rival === opp.id, rounds, exp: 2 });
+  G.offers.push({ id: 'o' + G.nextId++, type: p.lvl === 'youth' ? 'tourney' : 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: circuit(f) && p.lvl !== 'youth' ? ri(1, 3) : ri(3, 7), show: show * mult, win: win * mult, title: !!title, defense: !!title && champOf(f), rematch: f.rival === opp.id, rounds, exp: 2 });
   { const o = G.offers[G.offers.length - 1]; if (o && f.rival && o.opp === f.rival) { o.show = Math.round(o.show * 1.25); o.grudge = 1; } }
 }
 
@@ -521,10 +523,11 @@ function declineOffer(oid) {
 }
 
 // level progression
+const needW = f => f.w3 ? 3 : 6; // w3: he was already close before fights came every week
 function canPromote(f) {
   const ag = age(f);
-  if (f.level === 'amateur') return ag >= 18 && f.rec.am.w >= 3 ? { to: 'semipro' } : { no: ag < 18 ? 'Must be 18' : 'Need 3 amateur wins' };
-  if (f.level === 'semipro') return ag >= 19 && f.rec.semi.w >= 3 ? { to: 'pro' } : { no: ag < 19 ? 'Must be 19' : 'Need 3 semi-pro wins' };
+  if (f.level === 'amateur') return ag >= 18 && f.rec.am.w >= needW(f) ? { to: 'semipro' } : { no: ag < 18 ? 'Must be 18' : `Need ${needW(f)} amateur wins` };
+  if (f.level === 'semipro') return ag >= 19 && f.rec.semi.w >= needW(f) ? { to: 'pro' } : { no: ag < 19 ? 'Must be 19' : `Need ${needW(f)} semi-pro wins` };
   return { no: f.level === 'youth' ? 'Youth (under 16)' : 'Already pro' };
 }
 function promote(f) {
@@ -592,10 +595,10 @@ function applyResult(f, res) {
   const dmg = 100 - res.hp[0];
   f.wear += dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0);
   if (res.method.includes('KO') && !win) { f.pot.chn = Math.max(10, f.pot.chn - 2); f.a.chn = Math.min(f.a.chn, f.pot.chn); }
-  f.susp = res.method.includes('KO') && !win ? 8 : dmg > 55 ? 5 : 2;
-  f.fatigue = clamp(f.fatigue + 30, 0, 100);
+  f.susp = res.method.includes('KO') && !win ? (circuit(f) ? 4 : 8) : circuit(f) ? (dmg > 65 ? 1 : 0) : dmg > 55 ? 5 : 2;
+  f.fatigue = clamp(f.fatigue + (circuit(f) ? 16 : 30), 0, 100);
   if (p.lvl === 'bk' && R() < .35) injure(f, 1, { n: pick(['Deep cut over the eye', 'Broken hand', 'Fractured orbital', 'Split lip & cuts']), w: [2, 6] });
-  else if (R() < dmg / 220 + .05) injure(f, 1);
+  else if (R() < (circuit(f) ? dmg / 420 + .02 : dmg / 220 + .05)) injure(f, 1);
   // experience bonus
   for (const k of ['iq', 'def']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < f.pot[k] ? .6 + (win ? .2 : .4) : .03));
   if (win && age(f) < 32) { // breakthrough: wins raise the ceiling (more for finishes)
@@ -606,7 +609,7 @@ function applyResult(f, res) {
   f.hist.unshift({ t: G.t, res: win ? 'W' : draw ? 'D' : 'L', opp: fname(opp), how: `${res.method}${res.method === 'Decision' ? ` (${res.dec})` : ` R${res.round} ${res.time}`}`, promo: p.n, pro: bucket === 'pro' });
   log(`${win ? '✅' : draw ? '➖' : '❌'} ${fname(f)} ${win ? 'def.' : draw ? 'drew with' : 'lost to'} ${fname(opp)} by ${res.method}${res.method === 'Decision' ? ' (' + res.dec + ')' : ' R' + res.round}. Gym earns ${money(gymCut)}.${summary}`, win ? 'good' : 'bad');
   // title shot offers for non-roster belt promos
-  if (p.belt && !p.roster && win && (f.promoWins[p.id] || 0) >= 3 && !f.belts.some(b => b.startsWith(p.n))) {
+  if (p.belt && !p.roster && win && (f.promoWins[p.id] || 0) >= (circuit(f) ? 7 : 3) && !f.belts.some(b => b.startsWith(p.n))) {
     setTimeout(() => {}, 0); f.titleShot = p.id;
   }
   f.lastDepth = depthResult(f, res, fi, p, opp, win, draw, finish);
@@ -629,7 +632,7 @@ function titleShots() {
     if (p.roster && (!f.promo || f.promo.id !== p.id)) continue;
     if (p.roster && G.ranks[p.id][f.wc][0] === f.id) continue;
     if (!p.roster && G.fighters.some(x => x !== f && x.wc === f.wc && x.level === p.lvl && x.belts.some(b => b.startsWith(p.n)))) continue; // a team-mate already holds it
-    fightOffer(f, p, true);
+    const n0 = G.offers.length; fightOffer(f, p, true); if (G.offers.length === n0) continue;
     const o = G.offers[G.offers.length - 1]; if (o) { o.exp = 4; o.title = true; }
     log(`🏆 ${p.n} offers ${fname(f)} a TITLE SHOT!`, 'good');
   }

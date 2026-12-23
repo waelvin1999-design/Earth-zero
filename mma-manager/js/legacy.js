@@ -48,7 +48,8 @@ function legacyResult(f, res, fi, opp) {
 function legacyWeek() {
   legacyInit();
   // rival gyms drift and win fights of their own
-  for (const g of G.gyms) { const yw = R() < .25 ? 1 : 0; g.yw += yw; g.w += yw; if (R() < .12) g.l++; g.rep = clamp(g.rep + rf(-.15, .25), 0, 100); }
+  const busyN = Math.min(6, G.fighters.filter(circuit).length); // rival gyms are just as busy as you on the amateur circuit
+  for (const g of G.gyms) { const yw = R() < .25 + busyN * .07 ? 1 : 0; g.yw += yw; g.w += yw; if (R() < .12) g.l++; g.rep = clamp(g.rep + rf(-.15, .25), 0, 100); }
   // prestige
   const ti = tierIdx();
   if (ti > G.tier) { G.tier = ti; const cash = 2000 * ti; G.money += cash; G.events.push({ type: 'legacy', kind: 'tier', tier: ti, cash }); log(`🏛️ Your gym is now a ${GYM_TIERS[ti].n}! (+${money(cash)})`, 'good'); }
@@ -107,7 +108,7 @@ if (typeof storyModalData === 'function') {
 if (typeof GOALS === 'object') GOALS.push(
   { id: 'hof', n: 'Induct a Hall of Famer', c: () => (G.hof || []).length > 0, cash: 15000, rep: 4 },
   { id: 'goty', n: 'Win Gym of the Year', c: () => (G.gymYears || 0) > 0, cash: 12000, rep: 3 },
-  { id: 'cw50', n: '50 club wins', c: () => (G.clubRec || {}).w >= 50, cash: 15000, rep: 3 },
+  { id: 'cw50', n: '150 club wins', c: () => (G.clubRec || {}).w >= 150, cash: 15000, rep: 3 },
   { id: 'b3', n: 'Hold 3 belts at once', c: () => G.fighters.reduce((s, f) => s + f.belts.length, 0) >= 3, cash: 25000, rep: 5 },
   { id: 'elite', n: 'Become an Elite Academy', c: () => (G.tier || 0) >= 4, cash: 30000, rep: 0 },
   { id: 'legend', n: 'Become a Legendary Gym', c: () => (G.tier || 0) >= 5, cash: 75000, rep: 0 },

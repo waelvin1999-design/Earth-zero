@@ -529,6 +529,16 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v4.97 (131): pop-ups that stayed invisible, weekly circuit fights, fight IQ, superfights
+- **Invisible pop-ups:** entry animations started at opacity 0 and could get stuck there on a phone. No entry keyframe starts invisible any more (only `cfl`, the floating cash, does). Rule for new animations: the first frame must be readable. Test: freeze animations over CDP and take screenshots.
+- **Key moments:** the feed, stats and skip button hide while a question is open (`#fs.asking`).
+- **Offers:** tags sit in `.otags` on their own line, "4w left" is top right, one column below 880 px.
+- **Circuit** (`busy.js`, `circuit(f)` = amateur or semi-pro): fights in 1 to 3 weeks, rest 1 week, shorter suspensions, cheaper entry, "Fight again next week" on the result. Rewards count per week of waiting (`part(f)`), a belt is on the line at most once in 10 weeks, promotion needs 6 wins (`w3`: 3 for careers already under way).
+- **Fight IQ:** every fight teaches, a loss a bit more, shown on the result.
+- **PPV** (`ppvLuck()`): usually near the estimate, 9% flops, 9% hits, real buy numbers. Average about 1.
+- **Superfights** (`superfight.js`): professionals, no belt at stake, always PPV, one in 22 weeks at most. Rivals first, then champions of other leagues or the next division. Button in Offers when he has a rival.
+- Measured (10-year bot): gyms alive after 10 years 48% -> 65%, belts per career 7 -> 11, first pro at about the same week. Slightly easier than v4.96.
+
 ## v4.96 (130): far fewer pop-ups in both modes
 Setting `mmaPop` has three levels: `''` a few (default), `'1'` all (as before v4.93), `'2'` only fights. Settings > Pop-ups, or "Stop these opening by themselves" on a story that opened by itself. An older value is reset once (`mmaPopV` = 2).
 - **Manager** (`inbox.js`): a story opens by itself at most once in `GAP` = 5 weeks and never next to a fight; the rest waits in Decisions. A press day before a title or PPV fight always opens; an ordinary one answers itself and is logged in News. Small banners, achievement and "Skipped" messages no longer appear (News / Trophies).

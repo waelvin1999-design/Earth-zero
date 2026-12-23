@@ -243,9 +243,9 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   }
   // PPV share for big title fights
   if (fi.title && p.tier >= 4) {
-    out.ppv = Math.round(((f.fans || 0) + 20000) * (p.tier === 5 ? .15 : .05) * (camp.media === 'trash' ? 1.3 : 1) / 100) * 100;
+    const luck = ppvLuck(); out.ppv = Math.round(((f.fans || 0) + 20000) * (p.tier === 5 ? .15 : .05) * (camp.media === 'trash' ? 1.3 : 1) * luck.m); out.buys = ppvBuys(out.ppv, 'pro'); out.ppvw = luck.w;
     const c = Math.round(out.ppv * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.purses += c;
-    log(`📺 PPV points: ${fname(f)} earned ${money(out.ppv)} (gym ${money(c)}).`, 'good');
+    log(`📺 PPV points: ${fname(f)} earned ${money(out.ppv)} from ${out.buys.toLocaleString('en-GB')} buys${out.ppvw ? ` (${out.ppvw.slice(3)})` : ''}. Gym gets ${money(c)}.`, 'good');
   }
   // sponsor win bonuses & clauses
   for (const s of f.spons || []) if (win) { const c = Math.round(s.wins * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.sponsors += c; }

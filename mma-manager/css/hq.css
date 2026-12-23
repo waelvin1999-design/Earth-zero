@@ -107,7 +107,7 @@ body.hqon.home #next .tri{width:38px!important;height:38px!important;border-radi
 /* entrance */
 #hq.in>*{animation:hqIn .5s cubic-bezier(.2,.9,.25,1) both}
 #hq.in>:nth-child(2){animation-delay:.04s}#hq.in>:nth-child(3){animation-delay:.09s}#hq.in>:nth-child(4){animation-delay:.14s}#hq.in>:nth-child(5){animation-delay:.19s}#hq.in>:nth-child(6){animation-delay:.24s}#hq.in>:nth-child(7){animation-delay:.29s}
-@keyframes hqIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes hqIn{from{transform:translateX(26px)}to{opacity:1;transform:none}}
 @media (max-height:400px){
   #hq{gap:5px 12px;top:calc(var(--hqtop,54px) + 5px);bottom:6px}
   .hq-fight{padding:5px 70px 5px 10px}.hq-cd{width:62px}.hq-cd b{font-size:28px}
@@ -128,8 +128,8 @@ body.hqon.home #next .tri{width:38px!important;height:38px!important;border-radi
 #title.hqin #tmenu button{animation:hqIn .45s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i,0) * 55ms + 80ms)}
 #title.hqin #tpanel{animation:hqUp .5s cubic-bezier(.2,.9,.25,1) .18s both}
 #title.hqin .tlogo{animation:hqLogo .6s cubic-bezier(.2,.9,.25,1) both}
-@keyframes hqUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes hqLogo{from{opacity:0;transform:translateX(-30px) skewX(-8deg)}to{opacity:1;transform:none}}
+@keyframes hqUp{from{transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes hqLogo{from{transform:translateX(-30px) skewX(-8deg)}to{opacity:1;transform:none}}
 #tpanel .slots{gap:7px}
 #tpanel .hq-slot{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:stretch;gap:10px;width:100%;padding:7px 10px 7px 0;
   background:linear-gradient(100deg,rgba(255,255,255,.075),rgba(255,255,255,.02));border-left:3px solid var(--hq-red);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);transition:background .15s,transform .1s}
