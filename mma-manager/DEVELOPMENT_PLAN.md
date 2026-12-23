@@ -529,6 +529,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v4.94 (128): press days and one story a week open again
+User missed press conferences and random events. `INBOX.take` leaves at most one story a week in `G.events` (flag `pop`, `G.popT`): press first, a random event only in a week without a fight. `INBOX.auto` opens it with the Later cross. Everything else as in v4.93.
+
 ## v4.93 (127): few pop-ups, juniors with cartoon portraits
 User: "there was alot of pop ups and it was just annoying", "create a youth fighter from the age of 12", "cartoon versions for the youths, then switch profiles to adults when 16".
 

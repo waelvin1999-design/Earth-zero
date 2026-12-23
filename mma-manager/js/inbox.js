@@ -1,4 +1,5 @@
-// inbox.js: only fights open by themselves. Stories, picks, results and news wait in Decisions on the home screen,
+// inbox.js: fights open by themselves, and at most one story a week (a press day first, a random event only when nobody fights).
+// Other stories, picks, results and news wait in Decisions on the home screen,
 // each with a last week to answer. Nobody answers: offers lapse, problems get the plain answer.
 // G.box = [{ id, e: the event, t: week it came, x: last week it can be answered }]
 (() => {
@@ -23,9 +24,9 @@
   function auto(e, i) { G.events.unshift(e); try { return storyAnswer(i) || ''; } catch (x) { console.error('inbox', x); if (G.events[0] === e) G.events.shift(); return ''; } }
   function put(e) { if (camp(e) && who(e) && who(e).fight) e.fo = who(e).fight.opp; B().push({ id: 'm' + G.nextId++, e, t: G.t, x: till(e) }); }
   function take() { // after a week: what can wait goes into the list, what cannot (the last stand) stays and opens
-    G.events = G.events || []; if (now()) return; const stay = [];
+    G.events = G.events || []; if (now()) return; const stay = [], st = [];
     for (const e of G.events.splice(0)) {
-      if (e.type === 'keep') { stay.push(e); continue; }
+      if (e.type === 'keep' || e.pop) { stay.push(e); continue; } // pop: the app was closed while it was open
       if (e.type === 'story') {
         if (e.key === 'promoReady') continue; // "ready to turn pro" already has its own row
         const d = storyModalData(e); if (!d) continue;
@@ -34,8 +35,12 @@
       if (e.type === 'legacy') { const T = GYM_TIERS[e.tier];
         if (e.kind === 'tier') { HOOK.banner('🏛️', T.n, `Gym promoted, +${money(e.cash)}`, 1); continue; }
         if (e.kind === 'season') HOOK.banner(e.p < 4 ? ['', '🏆', '🥈', '🥉'][e.p] : '🏁', `Season ${e.n} is over`, `You finished ${ord(e.p)}${e.cash ? `, +${money(e.cash)}` : ''}`, e.p === 1); }
+      if (e.type === 'story' && !gone(e)) { st.push(e); continue; }
       put(e);
     }
+    const fights = G.fighters.some(f => f.fight && f.fight.type !== 'tourney' && f.fight.wk <= G.t);
+    const top = !stay.length && G.popT !== G.t && (st.find(e => e.key === 'press') || (!fights && st[0]));
+    for (const e of st) if (e === top) { if (camp(e)) e.fo = who(e).fight.opp; e.pop = 1; G.popT = G.t; stay.push(e); } else put(e);
     G.events.push(...stay);
   }
   const ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
@@ -51,7 +56,11 @@
   // ---------- opening one ----------
   let cur = null;
   const done = () => { cur = null; save(); UIH.render(); };
-  function later() { const c = cur; cur = null; if (c && c.m && G.events[0] === c.m.e) { G.events.shift(); B().unshift(c.m); } closeModal(); save(); UIH.render(); }
+  function later() { const c = cur; cur = null; if (c && c.m && G.events[0] === c.m.e) { G.events.shift(); delete c.m.e.pop; B().unshift(c.m); } closeModal(); save(); UIH.render(); if (c && c.then) c.then(); }
+  function auto1(then) { // a story that opens by itself: it can still be put off with the cross
+    const e = G.events[0]; if (!e || !e.pop) return UIH.event(then);
+    const go = () => { cur = null; then(); }; cur = { m: { id: 'm' + G.nextId++, e, t: G.t, x: till(e) }, then }; UIH.event(go);
+  }
   function deco() { // whatever the player opened himself can be closed again
     if (!cur || cur.lock) return; const d = $q('#modal .dlg'); if (d && !d.querySelector('[data-mlater]')) d.insertAdjacentHTML('beforeend', '<button class="mx" data-mlater aria-label="Later">✕</button>');
   }
@@ -94,5 +103,5 @@
   const soon = () => B().some(m => left(m) <= 0 && !['legacy', 'junior', 'sixteen'].includes(m.e.type) && m.e.kind !== 'plan');
 
   const _aw = advanceWeek; advanceWeek = function () { try { cur = null; if (G && !G.over) for (const m of [...B()]) if (gone(m.e) || left(m) <= 0) { B().splice(B().indexOf(m), 1); if (!gone(m.e)) try { lapse(m); } catch (e) { console.error('inbox lapse', e); } } } catch (e) { console.error('inbox', e); } return _aw.apply(this, arguments); };
-  window.INBOX = { take, put, open, later, deco, rows, n, soon, now, lock: () => { if (cur) cur.lock = 1; const x = $q('[data-mlater]'); if (x) x.remove(); }, clear: () => { cur = null; }, weekDone: () => { G._agL = G.t; }, get cur() { return cur; } };
+  window.INBOX = { take, put, auto: auto1, open, later, deco, rows, n, soon, now, lock: () => { if (cur) cur.lock = 1; const x = $q('[data-mlater]'); if (x) x.remove(); }, clear: () => { cur = null; }, weekDone: () => { G._agL = G.t; }, get cur() { return cur; } };
 })();

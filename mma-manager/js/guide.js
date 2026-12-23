@@ -27,7 +27,7 @@ function tutShow(i) {
 setInterval(() => { try { tutTick(); } catch (e) { } }, 700);
 // ---- How to play walkthrough ----
 const HTP = [
-  ['🥊', 'Welcome, coach', 'You run a fight gym. Choose what each fighter works on, then tap <b>ADVANCE WEEK</b>. They train by themselves. Nothing interrupts you: stories and picks wait in <b>DECISIONS</b>.'],
+  ['🥊', 'Welcome, coach', 'You run a fight gym. Choose what each fighter works on, then tap <b>ADVANCE WEEK</b>. They train by themselves. Most stories and picks wait in <b>DECISIONS</b>.'],
   ['⚡', 'Fight night', 'Accept a fight in <b>OFFERS</b>. On the night, pick <b>KEY MOMENTS</b>: the fight stops at the big decisions, and you make the call. The odds you see are real.'],
   ['🏆', 'Nine belts', 'Win 3 fights in a league and he fights for its belt. There are nine to win, from the regional amateurs to the world title. Every new one makes the gym better for good.'],
   ['💷', 'Stay open', 'Members pay the bills. Upgrade in <b>GYM</b>, hire coaches in <b>STAFF</b>, and watch the bank: too long in debt and it closes the doors.'],
