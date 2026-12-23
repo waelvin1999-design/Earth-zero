@@ -513,3 +513,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - `js/lifemode_depth.js` (`DP.DE`): extra answers by who you are (`WHO`, `EX`), fight team (`TM`, `L.team`, `$mgr+10` effects), weekly evenings (`L.wk`), people remember choices (`p.mem`, `recall()`), friends, brothers and sisters have their own lives (`p.lf`), story of your life (`L.turn`), funeral
 - Scheduled events now keep the same brother or sister; events never use a dead friend, rival or coach
 - Checks: every new story and team event played by `dep1.js`; titles for a keen player 12% without a team, 15% with one (68 lives each)
+
+## v4.90 (124) Legacy: things you play through
+- `js/lifemode_play.js` (`DP.PL`): big moments (`SC`, 12 scenes of 3 steps, card `scn`), press conference before title, rival and some top fights (`prs`, sets `o.pm` pay and `c.psy` form), other people's secrets (`p.sec`), your own past coming back (`L.own`), someone with a plan against you (`PLAN`, `L.foe`), wider family (`L.kin`, keys `g0`), family treasures (`L.hl`, passed on by `heir()`), lives that start in the middle (`START`, 8, ids `s_`, listed under Challenges)
+- `js/lifemode_stories2.js`: 20 new long stories, 13 wider-family events, `window.LIFE_EXTRA` answers. New effects: `nan+5 gdad+5 uncle+5 cousin+5`, `heirloom:id`, `retire`
+- Checks: `pl1.js` plays every event, `pl2.js` all 8 starts, `pl3b.js` scenes and press conference by real taps, `hl.js` treasures to an heir
+- Titles for a keen player, same test, 200 lives each: v4.89 9.0%, v4.90 9.5% (the 12-15% noted under v4.89 was a small sample)

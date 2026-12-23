@@ -51,10 +51,10 @@
     const DEF = { team: {}, wk: { fam: 1, pals: 1, trn: 1, rest: 1, lrn: 1, wrk: 1 }, turn: [], nog: 0 };
     const patch = L => { for (const k in DEF) if (L[k] === undefined) L[k] = JSON.parse(JSON.stringify(DEF[k])); };
     // ---------- extra answers ----------
-    function extra(id) { const L = L_(), l = (EX[id] || []).filter(x => { try { const m = x[3].match(/mon-(\d+)/); return WHO[x[0]][2](L) && (!m || +m[1] <= L.money + L.sav || +m[1] < 500); } catch (e) { return false; } }); return l.slice(0, 2).map(x => { const c = [x[1], x[2], x[3]]; c.w = x[0]; return c; }); }
+    function extra(id) { const L = L_(), l = [...(EX[id] || []), ...((window.LIFE_EXTRA || {})[id] || [])].filter(x => { try { const m = x[3].match(/mon-(\d+)/); return WHO[x[0]][2](L) && (!m || +m[1] <= L.money + L.sav || +m[1] < 500); } catch (e) { return false; } }); return l.slice(0, 2).map(x => { const c = [x[1], x[2], x[3]]; c.w = x[0]; return c; }); }
     const tag = c => c.w && WHO[c.w] ? `<small class="lf-wh">${WHO[c.w][0]} ${WHO[c.w][1]}</small>` : '';
     // ---------- memory ----------
-    const everyone = () => { const L = L_(), o = []; for (const k of ['mum', 'dad', 'partner', 'friend', 'coach', 'ex', 'rival']) if (L.ppl[k] && L.ppl[k].alive !== false) o.push([k, L.ppl[k]]); L.kids.forEach((k, i) => o.push(['k' + i, k])); L.sibs.forEach((s, i) => s.alive && o.push(['s' + i, s])); return o; };
+    const everyone = () => { const L = L_(), o = []; for (const k of ['mum', 'dad', 'partner', 'friend', 'coach', 'ex', 'rival']) if (L.ppl[k] && L.ppl[k].alive !== false) o.push([k, L.ppl[k]]); L.kids.forEach((k, i) => o.push(['k' + i, k])); L.sibs.forEach((s, i) => s.alive && o.push(['s' + i, s])); (L.kin || []).forEach((g, i) => g.alive && o.push(['g' + i, g])); return o; };
     const nmOf = (k, p) => k === 'mum' ? 'Mum' : k === 'dad' ? 'Dad' : p.n;
     const first = t => { const m = t.match(/^.{12,}?[.!?]["”]?(?=\s|$)/); t = m ? m[0] : t; return t.length > 120 ? t.slice(0, 117).replace(/\s\S*$/, '') + '...' : t; };
     function made(e, label, txt, f, chips) { // called after every choice
@@ -66,8 +66,8 @@
     const lifeH = p => p.lf ? `<p class="mut">${esc(lfT(p))}</p>` : '';
     const RK = { mum: 'mum', dad: 'dad', partner: 'partner', friend: 'friend', coach: 'coach', rival: 'rival' };
     function recall() { // somebody brings up something you really did
-      const L = L_(), l = everyone().filter(([k, p]) => (RK[k] || /^[ks]\d/.test(k)) && p.mem && p.mem.some(m => L.age - m[0] >= 5 && !m[4])); if (!l.length || L.jail) return null; const [k, p] = pick(l), m = p.mem.find(z => L.age - z[0] >= 5 && !z[4]); m[4] = 1;
-      const r = RK[k] || (k[0] === 'k' ? 'kid' : 'sib'), n = nmOf(k, p), y = L.age - m[0], g = m[3], when = m[0] < 12 ? 'when you were little' : `${y} years ago`;
+      const L = L_(), l = everyone().filter(([k, p]) => (RK[k] || /^[ksg]\d/.test(k)) && p.mem && p.mem.some(m => L.age - m[0] >= 5 && !m[4])); if (!l.length || L.jail) return null; const [k, p] = pick(l), m = p.mem.find(z => L.age - z[0] >= 5 && !z[4]); m[4] = 1;
+      const r = RK[k] || (k[0] === 'k' ? 'kid' : k[0] === 'g' ? p.r : 'sib'), n = nmOf(k, p), y = L.age - m[0], g = m[3], when = m[0] < 12 ? 'when you were little' : `${y} years ago`;
       return { t: 'ev', id: 'mem', kid: k[0] === 'k' ? +k.slice(1) : -1, sb: k[0] === 's' ? +k.slice(1) : -1, text: g ? `${n} wants to talk about something from ${when}. "${m[1]}" You chose: ${m[2].replace(/[.!?"]+$/, '')}. "I have never forgotten that," says ${n}.` : `Out of nowhere, ${n} brings up something from ${when}. "${m[1]}" You chose: ${m[2].replace(/[.!?"]+$/, '')}. "That hurt," says ${n}. "I never told you."`,
         ch: g ? [['Say you remember it too', `You both tell it, differently, at the same time.`, `${r}+9 hap+9`], ['Say it was nothing', `"It was not nothing," says ${n}.`, `${r}+5 hap+5 kar+1`], ['Admit you had forgotten', `${n} laughs. "That is what I like about you."`, `${r}+2 hap+4`]] : [['Say sorry', `It is ${y} years late. ${n} takes it anyway.`, `${r}+16 kar+6 hap+4`], ['Explain why', R() < .5 ? `${n} listens to all of it. "I wish you had said so then."` : `${n} has heard explanations before.`, R() < .5 ? `${r}+9 kar+2` : `${r}-3`], ['Say it was a long time ago', `"Not for me," says ${n}.`, `${r}-13 kar-3 hap-3`]] };
     }
@@ -135,6 +135,6 @@
       wkm() { const L = L_(); if (L.wk[k] > 0) L.wk[k]--; ui.draw(); }, wkp() { const L = L_(); if (sumW(L) < 6 && L.wk[k] < 3) L.wk[k]++; ui.draw(); }, fun() { ui.card({ t: 'fun' }); }, book() { ui.card({ t: 'book' }); },
     });
     function year() { teamYear(); weekYear(); others(); }
-    return { patch, extra, tag, made, memH, lifeH, recall, year, mul: tmul, bill, tok, name, PAGE, HUB, cards, H, fightRow, lifeRow, meRow, WHO, EX, TM };
+    return { first, patch, extra, tag, made, memH, lifeH, recall, year, mul: tmul, bill, tok, name, PAGE, HUB, cards, H, fightRow, lifeRow, meRow, WHO, EX, TM };
   };
 })();
