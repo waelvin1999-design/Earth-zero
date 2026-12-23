@@ -501,3 +501,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Weekly wrap can always be closed: tap Skip or anywhere. On quiet weeks a tap outside the card also reaches the button behind it
 - Pop-ups no longer fade in from invisible and no longer blur the 3D canvas; toasts never take taps. Rule: a layer that takes taps must be visible from its first frame
 - Home fighter card refits itself when fonts load late (overlapped the name plate on phones). First-career tips sit over the calendar strip
+
+## v4.88 (122) Legacy: every life different
+- `js/lifemode_random.js`, `js/lifemode_random2.js`: 17 family backgrounds with their own events, 20 birth details, 181 new events (childhood, teens, each job, ordinary adult life, later life), more quiet-year and milestone lines
+- Event format additions: a choice can hold several weighted outcomes `[label, [[w, text, fx], ...]]`; `<x:a|b|c>` picks a detail and `<x>` repeats it. `LIFE_RND.deal()` makes a fresh copy: details, outcome, odds, size of effects and answer order all vary
+- The last 6 lives are remembered (was 2); an event from a recent life is rare, and usually becomes a quiet year instead
+- Measured (`lrep3.js`, 14 lives in a row): same wording as the life before 49-63% -> 6-11%; seen in the last three lives 80-84% -> 23-32%
