@@ -12,7 +12,7 @@ function tutTick() {
   if (typeof G === 'undefined' || !G || !G.fighters || !G.fighters.length) return tutShow(null);
   if (G.tut == null) G.tut = G.t > 4 ? 99 : 0;
   while (G.tut < TUT.length && TUT[G.tut].done()) G.tut++;
-  const busy = document.querySelector('#hqwk.on') || document.querySelector('#fs') || document.querySelector('#modal.on') || document.querySelector('#negm.on') || document.querySelector('#htp.on') || document.querySelector('.sg-card') || (document.querySelector('#tpanel') && document.querySelector('#tpanel').offsetParent);
+  const busy = !document.body.classList.contains('home') || document.querySelector('#hqwk.on') || document.querySelector('#fs') || document.querySelector('#modal.on') || document.querySelector('#negm.on') || document.querySelector('#htp.on') || document.querySelector('.sg-card') || (document.querySelector('#tpanel') && document.querySelector('#tpanel').offsetParent);
   tutShow(G.tut < TUT.length && !busy ? G.tut : null);
 }
 function tutShow(i) {

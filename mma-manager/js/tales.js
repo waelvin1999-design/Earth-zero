@@ -68,7 +68,7 @@
     investor: {
       icon: '💼', title: () => 'An investor wants in',
       gym: 1, when: () => G.t >= 40 && G.rep >= 10 && G.money < 30000 && !(G.arcs || []).some(a => a.key === 'investorEnd'),
-      amt: () => Math.round((8000 + G.rep * 2500) / 500) * 500,
+      amt: () => Math.max(1000, Math.round(((G.lastWeek && G.lastWeek.merch) || 0) * .4 * 52 * .8 / 500) * 500), // a bit less than what he takes back
       text: (f, e) => `A local businessman offers ${money(e.amt)} cash now, for 40% of your merch income for a year.`,
       choices: (f, e) => [{ t: `Take ${money(e.amt)}`, d: '40% of merch goes to him for 52 wks' }, { t: 'Counter at 25%', d: '50%: deal at 70% of cash · 50%: he walks' }, { t: 'Decline', d: '' }],
       pick(f, i, e) {

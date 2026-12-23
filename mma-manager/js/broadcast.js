@@ -204,7 +204,7 @@
     const obs = new MutationObserver(() => {
       if (!S || S.v !== v) return obs.disconnect();
       const ti = q('#intro .tott', fs); if (ti && !S.tape) tape();
-      if (!q('#intro', fs) && !S.tape && !S.post) tape();
+      if (!q('#intro', fs)) { S.tape = true; const o = q('.bctape', fs) || q('.bctape'); if (o && !S.post) o.click(); } // intro skipped: the screen before the fight already showed it
       const af = q('#after .result', fs); if (af && !S.post) { S.post = true; S.hold = false; setTimeout(() => S && post(L, L.res, fs), 50); }
     });
     obs.observe(fs, { childList: true, subtree: true });

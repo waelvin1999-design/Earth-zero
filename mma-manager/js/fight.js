@@ -271,7 +271,7 @@ function makeFight(A, B, opt) {
       const J = jw[j], st0 = sc[0] - scG[0], st1 = sc[1] - scG[1];
       const df = (st0 - st1) * J.s + (scG[0] - scG[1]) * J.g + J.b + gauss() * 4.6;
       let s0 = 10, s1 = 10;
-      const dom = Math.abs(df) > 30 && (Math.abs(sc[0] - sc[1]) > 26);
+      const dom = Math.abs(df) > 46 && (Math.abs(sc[0] - sc[1]) > 40);
       if (df > 0) s1 = dom ? 8 : 9; else s0 = dom ? 8 : 9;
       cards[j][0] += s0; cards[j][1] += s1; rs.push([s0, s1]);
     }

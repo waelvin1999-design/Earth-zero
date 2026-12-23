@@ -5,19 +5,19 @@
 const SG = {
   weak: {
     tdd: { n: 'Weak takedown defence', plan: 'wrestle', a: 'wre' }, grd: { n: 'Lost off his back', plan: 'grapple', a: 'grp' },
-    def: { n: 'Leaky defence', plan: 'strike', a: 'def' }, chn: { n: 'Questionable chin', plan: 'pressure', a: 'chn' }, car: { n: 'Fades late', plan: 'pressure', a: 'car' },
+    def: { n: 'Leaky defence', plan: 'strike', a: 'def' }, chn: { n: 'Questionable chin', plan: 'pressure', a: 'chn' }, car: { n: 'Fades late', plan: 'pressure', a: 'car' }, none: { n: 'No clear weakness', plan: '', a: 'iq' },
   },
-  str: { strike: { n: 'Dangerous striker', bad: ['strike', 'pressure'] }, wre: { n: 'Strong wrestler', bad: ['wrestle'] }, grp: { n: 'Submission threat', bad: ['grapple'] }, car: { n: 'Endless gas tank', bad: [] }, chn: { n: 'Iron chin', bad: ['pressure'] } },
+  str: { none: { n: 'No standout weapon', bad: [] }, strike: { n: 'Dangerous striker', bad: ['strike', 'pressure'] }, wre: { n: 'Strong wrestler', bad: ['wrestle'] }, grp: { n: 'Submission threat', bad: ['grapple'] }, car: { n: 'Endless gas tank', bad: [] }, chn: { n: 'Iron chin', bad: ['pressure'] } },
   edgeA: { wrestle: ['wre', 'car'], grapple: ['grp', 'wre'], strike: ['str', 'def'], pressure: ['str', 'pow', 'car'], counter: ['def', 'iq', 'str'], balanced: ['iq'] },
 };
 function sgProfile(o) {
   const a = o.a, m = (a.str + a.pow + a.wre + a.grp + a.def + a.chn + a.car + a.spd + a.iq) / 9;
   const W = { tdd: a.wre, grd: a.grp, def: a.def, chn: a.chn, car: a.car };
-  const weak = Object.entries(W).sort((x, y) => x[1] - y[1])[0][0];
+  let weak = Object.entries(W).sort((x, y) => x[1] - y[1])[0][0]; const gap = m - W[weak]; if (gap < 3) weak = 'none';
   const S = { strike: a.str * .6 + a.pow * .4, wre: a.wre, grp: a.grp, car: a.car, chn: a.chn };
-  const strong = Object.entries(S).sort((x, y) => y[1] - x[1])[0][0];
+  let strong = Object.entries(S).sort((x, y) => y[1] - x[1])[0][0]; const top = S[strong] - m; if (top < 3 || S[strong] < 40) strong = 'none';
   const aggressive = (typeof autoPlan === 'function' && autoPlan(o) === 'pressure') || (o.traits || []).includes('hothead');
-  return { weak, strong, aggressive, gap: m - W[weak], top: S[strong] - m };
+  return { weak, strong, aggressive, gap, top };
 }
 // how well plan p fits against opponent o: >0 exploits, <0 plays into his hands
 function sgFit(p, o) {
@@ -32,7 +32,7 @@ function sgSkill(me, o, p) { const a = me.a, b = o.a, P = sgProfile(o);
   return { wrestle: a.wre - b.wre, grapple: (a.grp - b.grp) * .7 + (a.wre - b.wre) * .3, strike: (a.str + a.spd) / 2 - (b.def + b.str) / 2, pressure: (a.str + a.pow + a.car) / 3 - (b.chn + b.car + b.str) / 3,
     counter: (a.def + a.iq) / 2 - (b.str + b.spd) / 2 + (P.aggressive ? 4 : -2), balanced: 0 }[p] || 0; }
 function sgScore(me, o, p) { return sgFit(p, o) * 5 + (me && me.a ? sgSkill(me, o, p) : 0) + (p === 'balanced' ? 1.5 : 0); }
-function sgBest(o, me) { let best = 'balanced', bs = -1e9; for (const p of Object.keys(PLANS)) { if (p !== 'balanced' && (sgFit(p, o) <= 0 || (me && sgSkill(me, o, p) < -2))) continue; const s = me ? sgScore(me, o, p) : sgFit(p, o) * 5; if (s > bs) { bs = s; best = p; } } return best; }
+function sgBest(o, me) { let best = 'balanced', bs = -1e9; for (const p of Object.keys(PLANS)) { const k = me ? sgSkill(me, o, p) : 0, ft = sgFit(p, o); if (p !== 'balanced' && !(ft > 0 && k >= -2 || ft === 0 && k >= 8 || ft < 0 && k >= 16)) continue; const s = me ? sgScore(me, o, p) : sgFit(p, o) * 5; if (s > bs) { bs = s; best = p; } } return best; }
 // report HTML for the pre-fight screen / camp card (detail depends on whether the camp paid to scout him)
 function sagaReport(f, o, compact) {
   if (!o || !o.a) return ''; const P = sgProfile(o), sc = !!(f.fight && f.fight.camp && f.fight.camp.scout) || (typeof facLvl === 'function' && facLvl('scout') >= 2);
