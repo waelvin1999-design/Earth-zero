@@ -13,7 +13,8 @@ function coachXp(amt) {
   }
 }
 // weekly merch from one fighter's fans: pennies for unknowns, real money for famous pros
-function fanMerch(f) { const n = f.fans || 0; return n * .0012 + (f.level === 'pro' ? Math.pow(n / 10000, 1.5) * 140 : 0); }
+// followers won by posting (share f.smr) watch for free and buy next to nothing
+function fanMerch(f) { const n = (f.fans || 0) * (1 - .92 * (f.smr || 0)); return n * .0012 + (f.level === 'pro' ? Math.pow(n / 10000, 1.5) * 140 : 0); }
 function orgWeek() {
   if (!orgOn() || !G || !G.fighters) return;
   // saves from before the pay rebalance: famous pros drop to the new wage, nobody goes up mid-contract

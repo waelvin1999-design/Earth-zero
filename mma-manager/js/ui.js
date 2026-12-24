@@ -28,7 +28,7 @@ const SI = {
   mem: '<svg viewBox="0 0 24 24" fill="#4aa3ff"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5zM14 20c0-2-.6-3.8-1.8-5 1.3-.9 2.6-1.3 4.3-1.3 3 0 5.5 2.3 5.5 6.3z"/></svg>',
   wk: '<svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
 };
-const TITLES = { legacy: 'Legacy', trophies: 'Season & Trophies', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Decisions & News', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
+const TITLES = { social: 'Social Media', legacy: 'Legacy', trophies: 'Season & Trophies', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Decisions & News', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
 let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function fitHC() { // scale the home fighter card to the free space between the overall badge and the name plate
@@ -140,7 +140,7 @@ function render() {
   const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
   $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}"><span class="nic">${ICON[k === 'roster' ? 'fighter' : k] || ICON.menu}</span><span class="ntx">${n}</span>${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'news' && window.INBOX && INBOX.n() ? `<em>${INBOX.n()}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}>Advance week ›</button>`;
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); mountHero(); return; }
-  const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain };
+  const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain, social: () => SOC.view() };
   const pff = sheet === 'fighter' && getF(selF);
   $('#stitle').innerHTML = `<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : TITLES[sheet]}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + (pff.level === 'youth' ? '' : lvlName(pff.level) + ' · ') + wcn(pff) + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
   sh.dataset.k = sheet;
@@ -160,7 +160,7 @@ function mountHero() {
 function feedN() { return ''; }
 function subTitle(k) {
   const unt = untrained().length, cf = (G.coaches && Object.values(G.coaches).filter(Boolean).length) || 0;
-  return ({ train: unt ? 'They train on their focus when you advance the week' : 'Everyone has trained this week',
+  return ({ social: 'Posts build followers and hype', train: unt ? 'They train on their focus when you advance the week' : 'Everyone has trained this week',
     roster: `${G.fighters.length} fighter${G.fighters.length === 1 ? '' : 's'} signed · no roster limit`, offers: G.offers.length ? `${G.offers.length} offer${G.offers.length > 1 ? 's' : ''} on the table` : 'No offers this week',
     scout: `${(G.scouts || []).length} scout${(G.scouts || []).length === 1 ? '' : 's'} on the road · ${(G.leads || []).length} report${(G.leads || []).length === 1 ? '' : 's'}`,
     fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: (worldInit(), `${Object.keys(G.npc).length} active · ${G.worldN.toLocaleString()} fighters have competed in this world`),
@@ -217,7 +217,7 @@ function fRow(f) {
 // ---------- Views ----------
 function vNews() { return `${window.HQ && HQ.listH ? HQ.listH() : ''}<div class="log">${G.log.slice(0, 80).map(l => `<div class="${l.type}"><span class="mut">${dateStr(l.t).replace('Year ', 'Y').replace(', Week ', ' W')}</span> ${esc(l.text)}</div>`).join('')}</div>`; }
 function vRoster() {
-  return `<p class="mut">Roster ${G.fighters.length} · Tap a fighter (or tap him in the gym) to set training, diet and gameplan.</p><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : emptyB('roster', 'Roster empty', 'Sign prospects from Scouting to build your team.', '<button class="pri sm" data-sheet="scout">Go to Scouting</button>')}`;
+  return `<div class="row" style="margin-bottom:8px"><button class="smgo" data-sheet="social">📱 Social media${SOC.left().length ? ` (${SOC.left().length})` : ''}</button><span class="mut sp">Tap a fighter to set training, diet and gameplan.</span></div><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : emptyB('roster', 'Roster empty', 'Sign prospects from Scouting to build your team.', '<button class="pri sm" data-sheet="scout">Go to Scouting</button>')}`;
 }
 function attrRows(f, showPot) {
   return ATTRS.map(([k, n]) => { const v = Math.round(f.a[k]), p = potShown(f.pot[k]); return `<div class="attr"><span>${n}</span><div class="bar">${showPot ? `<i style="width:${p}%;background:rgba(255,255,255,.13)"></i>` : ''}<i style="width:${v}%;background:${col(v)}"></i></div><b>${v}</b></div>`; }).join('');
@@ -296,7 +296,7 @@ function vFac() {
   return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
     const l = facLvl(fc.id), max = fc.max || 5, c = fc.cost[l + 1];
     return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
-  }).join('')}</div>${typeof branchCard === 'function' ? `<div style="margin-top:12px">${branchCard()}</div>` : ''}`;
+  }).join('')}</div>${typeof branchCard === 'function' ? `<div style="margin-top:12px">${branchCard()}${prestCard()}</div>` : ''}`;
 }
 function coachPerkTxt(id, n) { return { head: `+${n}% all training`, striking: `+${n}% strike damage`, bjj: `+${n * 3}% submission chance`, wrestling: `+${n * 2}% takedown success`, sc: `+${n * 2}% recovery, +stamina between rounds` }[id] || ''; }
 function vStaff() {
@@ -733,7 +733,7 @@ function finish(f, opp, p, res, inline) {
     return `<div class="fstats"><div class="snames"><span style="color:#ff6b5e">${esc(f.last)}</span><span>FIGHT STATS</span><span style="color:#6fa8ff">${esc(opp.last)}</span></div>${bar('Strikes landed', S[0].land, S[1].land)}${bar('Strikes thrown', S[0].thr, S[1].thr)}${bar('Knockdowns', S[0].kd, S[1].kd)}${bar('Takedowns', S[0].td, S[1].td)}${bar('Sub attempts', S[0].sub, S[1].sub)}</div>`; })()}
   ${purse > 0 ? `<div class="earn"><div><span>Purse</span><b data-to="${purse}">${money(0)}</b></div><div><span>Gym cut</span><b data-to="${cut}">${money(0)}</b></div></div>` : '<div class="earn nop"><div><span>Purse</span><b>Amateur bout</b></div></div>'}
   <p class="mut">Record ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}${f.inj ? ` · <span class="neg">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>` : ''}${f.susp ? ` · suspended ${f.susp}w` : ''}</p>
-  ${(() => { const d = f.lastDepth; if (!d) return ''; return `<p>${d.bonus.map(b => `<span class="chip y">💰 ${b[0]} ${money(b[1])}</span>`).join(' ')}${d.ppv ? ` <span class="chip y">📺 PPV ${money(d.ppv)}${d.buys ? `, ${d.buys.toLocaleString('en-GB')} buys` : ''}</span>${d.ppvw ? ` <span class="chip">${d.ppvw}</span>` : ''}` : ''} <span class="chip g">+${d.ep} evolution pts</span> <span class="chip">${fansTxt(f.fans)} fans</span></p>`; })()}
+  ${(() => { const d = f.lastDepth; if (!d) return ''; return `<p>${d.bonus.map(b => `<span class="chip y">💰 ${b[0]} ${money(b[1])}</span>`).join(' ')}${d.ppv ? ` <span class="chip y">📺 ${d.buys ? `${d.buys.toLocaleString('en-GB')} buys · gym gets ` : 'PPV '}${money(d.ppv)}</span>${d.ppvw ? ` <span class="chip">${d.ppvw}</span>` : ''}` : ''} <span class="chip g">+${d.ep} evolution pts</span> <span class="chip">${fansTxt(f.fans)} fans</span></p>`; })()}
   <div class="rbtn">${BUSY.btn(f)}<button class="pri" id="cont">CONTINUE</button></div></div>`;
   if (inline && $('#after')) $('#after').innerHTML = html;
   else modal(`<div id="fs" class="rscr"><div class="rgrid">${html}<div class="rlog"><h3>${esc(f.last)} vs ${esc(opp.last)} · fight log</h3><div class="log">${res.ev.slice().reverse().filter(e => e.k !== 'move').map(e => `<div><span class="mut">R${e.r} ${e.tm}</span> ${esc(e.txt)}</div>`).join('')}</div></div></div></div>`, true);

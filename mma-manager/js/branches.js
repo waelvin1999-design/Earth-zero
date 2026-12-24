@@ -35,3 +35,17 @@
       log(`🏢 ${G.gymName || 'The gym'} ${nx.loc} opens its doors!`, 'good'); toast(`🏢 ${nx.loc} is open!`); save(); UIH.render(); }); }, true);
   window.BRANCHES = BR;
 })();
+// gym prestige, bought: £100M, then twice as much every time. 5% faster training for good, everything else stays.
+const PRESTIGE_COST = () => 1e8 * Math.pow(2, G.pg || 0);
+const prestMul = () => 1 + .05 * ((typeof G !== 'undefined' && G && G.pg) || 0);
+(function () {
+  const M = n => n >= 1e9 ? `${cur()}${+(n / 1e9).toFixed(2)}bn` : n >= 1e6 ? `${cur()}${+(n / 1e6).toFixed(1)}M` : money(n);
+  window.prestCard = () => { const c = PRESTIGE_COST(), n = G.pg || 0, ok = G.money >= c, pc = clamp(G.money / c * 100, 0, 100);
+    return `<div class="card pgc"><h3>⭐ Prestige your gym</h3><p>${n ? `<b>Prestige ${n}</b>: all training is ${n * 5}% faster.` : 'For gyms that have won it all.'} Each prestige makes <b>all training 5% faster, for good</b>. You keep your fighters, belts and buildings. The price doubles every time.</p>
+      <div class="pgb"><i style="width:${pc}%"></i><span>${M(Math.max(0, G.money))} of ${M(c)}</span></div><button class="${ok ? 'gold' : ''} sm" data-prest="1">${ok ? `Prestige ${n + 1} · ${M(c)}` : `🔒 Prestige ${n + 1} · ${M(c)}`}</button></div>`; };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prest]'); if (!b) return; e.stopPropagation(); e.preventDefault(); const c = PRESTIGE_COST();
+    if (G.money < c) { toast(`You need ${M(c - G.money)} more`); return; }
+    confirmBox(`Pay ${M(c)} for Prestige ${(G.pg || 0) + 1}? All training becomes ${((G.pg || 0) + 1) * 5}% faster for good. The next one costs ${M(c * 2)}.`, () => {
+      if (G.money < c || PRESTIGE_COST() !== c) return; G.money -= c; if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) - c; G.pg = (G.pg || 0) + 1; for (const f of G.fighters) f.morale = clamp(f.morale + 15, 0, 100);
+      log(`⭐ PRESTIGE ${G.pg}! ${G.gymName} is in a class of its own. All training is ${G.pg * 5}% faster.`, 'good'); if (window.HOOK) HOOK.banner('⭐', `Prestige ${G.pg}`, `Training ${G.pg * 5}% faster`, 1); save(); UIH.render(); }); }, true);
+})();

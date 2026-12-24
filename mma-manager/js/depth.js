@@ -55,6 +55,7 @@ function sponsorWeek(F) {
     for (const s of f.spons) F.sponsors += Math.round(s.pay * f.contract.cut / 100);
     // fans drift
     f.fans = Math.max(0, Math.round((f.fans || 0) * .996 + f.hype * (f.level === 'pro' ? 1.5 : .4)));
+    if (f.fans > 1e6) f.fans = Math.round(f.fans - (f.fans - 1e6) * Math.min(.1, .012 * Math.log2(f.fans / 1e6))); // nobody grows for ever: millions of casual fans drift off again
   }
   if (G.gymSp) {
     F.sponsors += G.gymSp.pay; G.gymSp.wk--;
@@ -91,7 +92,7 @@ function sponsorOffers() {
   for (const f of G.fighters) {
     if (!sponsorable(f) || (f.spons || []).length >= 3) continue;
     if (G.offers.some(o => o.type === 'spons' && o.fid === f.id)) continue;
-    const pull = f.hype + Math.sqrt(f.fans || 0) / 8;
+    const pull = f.hype - (f.smh || 0) * .8 + Math.sqrt((f.fans || 0) * (1 - .9 * (f.smr || 0))) / 8; // sponsors look past followers and hype that only came from posts
     if (pull < 6 || R() > .05 + pull / 500) continue;
     const tierM = f.promo ? .6 + promoById(f.promo.id).tier * .2 : f.level === 'pro' ? .7 : .35;
     const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM * (1 + fameLv(f) * .12) * (1 + Math.max(0, f.pop || 0) / 250) / 5) * 5;
@@ -240,12 +241,6 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
     if (win && finish && R() < .5) out.bonus.push(['Performance of the Night', base]);
     for (const [, b] of out.bonus) { const c = Math.round(b * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.purses += c; }
     if (out.bonus.length) log(`💰 ${fname(f)} earned ${out.bonus.map(b => b[0]).join(' + ')} (${money(out.bonus.reduce((s, b) => s + b[1], 0))})!`, 'good');
-  }
-  // PPV share for big title fights
-  if (fi.title && p.tier >= 4) {
-    const luck = ppvLuck(); out.ppv = Math.round(((f.fans || 0) + 20000) * (p.tier === 5 ? .15 : .05) * (camp.media === 'trash' ? 1.3 : 1) * luck.m); out.buys = ppvBuys(out.ppv, 'pro'); out.ppvw = luck.w;
-    const c = Math.round(out.ppv * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.purses += c;
-    log(`📺 PPV points: ${fname(f)} earned ${money(out.ppv)} from ${out.buys.toLocaleString('en-GB')} buys${out.ppvw ? ` (${out.ppvw.slice(3)})` : ''}. Gym gets ${money(c)}.`, 'good');
   }
   // sponsor win bonuses & clauses
   for (const s of f.spons || []) if (win) { const c = Math.round(s.wins * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.sponsors += c; }

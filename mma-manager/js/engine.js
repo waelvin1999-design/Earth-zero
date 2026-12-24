@@ -214,7 +214,7 @@ function trainWeek(f) {
   const fo = FOCUS[f.focus] || FOCUS.balanced;
   const diet = DIETS.find(d => d.id === f.diet);
   const cp = f.fight && f.fight.camp ? f.fight.camp.int : 'normal';
-  let mul = (cp === 'hard' ? 1.1 : 1) * (typeof persTrain === 'function' ? persTrain(f) : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02 + eqLvl('kitchen') * .01) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
+  let mul = (cp === 'hard' ? 1.1 : 1) * (typeof persTrain === 'function' ? persTrain(f) : 1) * (typeof prestMul === 'function' ? prestMul() : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02 + eqLvl('kitchen') * .01) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
   if (has(f, 'hardWorker')) mul *= 1.15; if (has(f, 'lazy')) mul *= .85;
   const wtrait = { wrestler: 'wre', bjj: 'grp' };
   for (const [k] of ATTRS) {

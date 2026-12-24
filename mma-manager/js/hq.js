@@ -67,6 +67,7 @@
       if (f.contract && f.contract.weeks <= 8 && !offs.some(o => o.type === 'renew' && o.fid === f.id)) add(52, 'info', 'doc', `${offTxt(f)} contract`, `Expires in ${f.contract.weeks} wks`, `data-open="${f.id}"`, 'View');
       if (!f.fight && !f.inj && f.level !== 'youth' && idleOf(f) > 8) add(48 + Math.min(10, idleOf(f) / 4), 'info', 'glove', `${offTxt(f)} unbooked`, idleOf(f) > 60 ? 'Has not fought yet' : `${idleOf(f)} weeks since last fight`, 'data-sheet="offers"', 'Book');
     }
+    if (window.SOC) { const s = SOC.row(); if (s) add(50, 'info', 'bolt', s[0], s[1], 'data-sheet="social"', 'Post'); }
     if (window.INBOX) try { U.push(...INBOX.rows()); } catch (e) { console.warn('hq box', e); }
     if (!fs.length) add(90, 'warn', 'scout', 'No fighters', 'Sign a prospect to start your gym', 'data-sheet="scout"', 'Scout');
     return U.sort((a, b) => b.pri - a.pri);

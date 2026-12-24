@@ -529,6 +529,13 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v4.99 (133): social media, bigger pay-per-views, gym prestige
+- **Social** (`social.js`, `SOC`, sheet `social`, opened from Fighters, the profile and a Home row): one post a week per fighter of 16 or over. Clip, photo or fight talk. Hype x3 in fight week down to x.25 with nothing booked, at most 20 from posts per camp (`f.smh`), 70% of it gone after the fight. Viral 1% / 4% / 8% (under 10k / under 50k / from 50k).
+- Followers are `f.fans`. `f.smr` is the share won by posting: it hardly counts for merch and sponsors, otherwise posting makes the gym rich by year 6. Above 1M followers a growing part drifts off each week.
+- **PPV:** `ppvEst()` now returns buys (from followers, league, hype), times `PPV_PRICE`, times the fighter's `PPV_SHARE`, times the gym's cut. Big title fights use the same sum. A viral post in the last 8 weeks sells 25% more.
+- **Prestige** (`branches.js`, `G.pg`): £100M, doubling each time, +5% training each (`prestMul()`). `G.prest` is the older automatic bonus, now called Elite.
+- Measured: first 10 years the same as v4.98 (10-year survival 62 to 75% against 70%), first £100M around year 20 to 22.
+
 ## v4.98 (132): "and still champion"
 - Title defences no longer say NEW CHAMPION. `setDef(f)` (ranks.js) settles whether a title fight is a defence before the fight and keeps it in `f.wasDef`; `beltTxt(f, w)` gives AND NEW / AND STILL for every result screen.
 
