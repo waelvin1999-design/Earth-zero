@@ -166,7 +166,7 @@ function refreshRecruits() {
     do f = genFighter({ age: youth ? ri(12, 17) : ri(18, 31), quality: q, local: !(typeof worldScout === 'function' && worldScout()) }); while (ovr(f) > cap && ++tries < 8);
     // scouting estimate of potential (noisy)
     const noise = [18, 12, 8, 5, 3][sc];
-    f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), 20, 99);
+    f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), Math.min(98, ovr(f) + 1), 99); // nobody reports less than what everybody can see today
     f.scoutErr = noise;
     G.recruits.push(f);
   }
@@ -259,7 +259,7 @@ function injure(f, sev = 1, forced) {
   f.morale = clamp(f.morale - 8, 0, 100);
   const bill = Math.round(wk * (60 + 40 * (f.level === 'pro' ? 2 : 1)) * (1 - facEf('medical') * .1));
   G.money -= bill; if (G.weekFin) G.weekFin.medical = (G.weekFin.medical || 0) - bill;
-  log(`🚑 ${fname(f)} suffered a ${ij.n.toLowerCase()} — out ${wk} weeks (medical ${money(bill)}).`, 'bad');
+  log(`🚑 ${fname(f)} suffered ${/(ribs|cuts)$/i.test(ij.n) ? '' : /^[aeiou]/i.test(ij.n) ? 'an ' : 'a '}${ij.n.replace(/^[A-Z](?![A-Z])/, c => c.toLowerCase())}, out ${wk} week${wk === 1 ? '' : 's'} (medical ${money(bill)}).`, 'bad');
   surgeryOffer(f, wk);
   if (f.fight) { log(`${fname(f)} withdraws from his bout vs ${fname(getF(f.fight.opp))}.`, 'bad'); f.fight = null; f.hype = Math.max(0, f.hype - 2); }
 }

@@ -5,7 +5,7 @@
   const fit = () => G.fighters.filter(f => !f.inj), adult = () => fit().filter(f => f.level !== 'youth'), proF = () => fit().filter(f => f.level === 'pro' || f.level === 'semipro');
   const booked = () => G.fighters.filter(f => f.fight && f.fight.wk > G.t);
   const LV = () => { const L = G.fighters.map(f => f.level); return L.includes('pro') ? 1.5 : L.includes('semipro') ? 1 : .6; };
-  const sponV = () => (400 + G.rep * 20) * LV(); // a local deal, not a year's rent
+  const sponV = () => Math.max((400 + G.rep * 20) * LV(), G.fighters.reduce((s, f) => s + (f.fans || 0), 0) * .02); // a local deal, not a year's rent; a famous squad gets bigger names
   const pickF = (arr, k) => arr.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0))[0];
   const AG = [
     { k: 'media', ic: '🎙️', n: 'Media day', when: () => proF().length, d: () => `${proF().sort((a, b) => ovr(b) - ovr(a))[0]?.last || 'Your best'}: +${Math.round(5 * LV())} hype, +fans · +8 fatigue`,
@@ -30,13 +30,14 @@
 
   function weekOpts() { // stable per week
     const s = (G.t + 1) * 7919, ok = AG.filter(a => { try { return a.when(); } catch (e) { return false; } });
-    return ok.map((a, i) => [a, ((s * (i + 3)) % 101) / 101]).sort((x, y) => x[1] - y[1]).slice(0, LV() > 1 ? 4 : LV() === 1 ? 3 : 2).map(x => x[0]);
+    const want = LV() > 1 ? 4 : LV() === 1 ? 3 : 2, old = (G.agS || []).slice(0, want * 2), fresh = ok.filter(a => !old.includes(a.k)), L = fresh.length >= want ? fresh : ok; // not what you saw the last two times
+    return L.map((a, i) => [a, ((s * (i * 13 + 3)) % 101) / 101]).sort((x, y) => x[1] - y[1]).slice(0, want).map(x => x[0]);
   }
   function agendaModal(then) {
     const opts = weekOpts();
-    modal(`<h2 style="margin:0">A free day</h2><p class="mut" style="margin:2px 0 10px">Pick one thing for the gym to do.</p>
+    modal(`<h2 style="margin:0">A free day</h2><p class="mut" style="margin:2px 0 10px">${window.VAR ? VAR.why() : 'Pick one thing for the gym to do.'}</p>
       <div class="ag-g">${opts.map(a => `<button class="ag" data-ag="${a.k}"><span class="ag-i">${a.ic}</span><b>${a.n}</b><small>${UIH.esc(a.d())}</small></button>`).join('')}</div>`);
-    document.querySelectorAll('[data-ag]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const a = AG.find(x => x.k === b.dataset.ag); let m = ''; try { m = a.ic + ' ' + a.go(); } catch (e) { console.warn('agenda', e); } if (window.INBOX) INBOX.weekDone(); closeModal(); if (m && typeof toast === 'function') toast(m); then(); });
+    document.querySelectorAll('[data-ag]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const a = AG.find(x => x.k === b.dataset.ag); let m = ''; try { m = a.ic + ' ' + a.go(); } catch (e) { console.warn('agenda', e); } G.agS = [...new Set([...opts.map(o => o.k), ...(G.agS || [])])].slice(0, 12); if (window.INBOX) INBOX.weekDone(); closeModal(); if (m && typeof toast === 'function') toast(m); then(); });
   }
 
   // skip to next event

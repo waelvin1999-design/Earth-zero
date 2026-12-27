@@ -135,6 +135,7 @@ function npcGC() {
   const keep = new Set();
   for (const o of G.offers || []) keep.add(o.opp);
   for (const f of G.fighters) { if (f.fight) keep.add(f.fight.opp); if (f.rival) keep.add(f.rival); }
+  for (const m of G.box || []) if (m.e.opp != null) keep.add(m.e.opp); // a called-off fight that may still happen
   for (const id in G.npc) if (G.npc[id].temp && !keep.has(+id) && !keep.has(id)) delete G.npc[id];
 }
 
@@ -156,7 +157,7 @@ function vTrophies() {
   achCheck();
   const got = Object.keys(G.ach || {}).length;
   return `<div class="grid" style="grid-template-columns:1fr 1.4fr">
-  ${KEEP.wallH()}${HOOK.page()}
+  ${KEEP.wallH()}${HOOK.page()}${WCUP.card()}${ATG.card()}
   <div class="card"><h3>Achievements · ${got}/${ACH.length}</h3><div class="bar" style="margin:4px 0 8px"><i style="width:${got / ACH.length * 100}%"></i></div>
   <div class="achg">${ACH.map(([id, ic, n, d]) => `<div class="ach ${G.ach && G.ach[id] ? 'on' : ''}"><span>${ic}</span><b>${xe(n)}</b><small>${xe(d)}</small></div>`).join('')}</div></div></div>`;
 }

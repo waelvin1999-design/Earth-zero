@@ -39,7 +39,7 @@ function storyWeek() {
   G.events.push({ type: 'story', key, fid: f.id, amt: STORY[key].amt ? STORY[key].amt(f) : 0 });
 }
 
-function pressFine(f) { const F = f.fight || {}; return Math.max(f.level === 'pro' ? 1000 : f.level === 'semipro' ? 300 : 100, Math.round((F.show || 0) * .15 / 50) * 50); }
+function pressFine(f) { const F = f.fight || {}; return Math.max(f.level === 'pro' ? 1000 : f.level === 'semipro' ? 300 : 100, Math.round((F.show || 0) * .15 / 50) * 50, Math.round(Math.min(25e4, Math.max(0, G.money) * 8e-4) / 50) * 50); } // a rich gym gets a bigger fine
 const STORY = {
   press: {
     icon: '🎤', title: e => 'Press conference',

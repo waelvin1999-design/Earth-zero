@@ -93,13 +93,14 @@ function sponsorOffers() {
     if (!sponsorable(f) || (f.spons || []).length >= 3) continue;
     if (G.offers.some(o => o.type === 'spons' && o.fid === f.id)) continue;
     const pull = f.hype - (f.smh || 0) * .8 + Math.sqrt((f.fans || 0) * (1 - .9 * (f.smr || 0))) / 8; // sponsors look past followers and hype that only came from posts
-    if (pull < 6 || R() > .05 + pull / 500) continue;
+    const star = pull >= 40; if (G.t - (f._spT || -99) < (star ? 16 : 3)) continue; // famous men: fewer calls, longer and better deals
+    if (pull < 6 || R() > .05 + pull / 500) continue; f._spT = G.t;
     const tierM = f.promo ? .6 + promoById(f.promo.id).tier * .2 : f.level === 'pro' ? .7 : .35;
-    const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM * (1 + fameLv(f) * .12) * (1 + Math.max(0, f.pop || 0) / 250) / 5) * 5;
+    const pay = Math.round((15 + Math.pow(pull, 1.45) * 1.1) * tierM * (1 + fameLv(f) * .12) * (1 + Math.max(0, f.pop || 0) / 250) * (star ? 1.3 : 1) / 5) * 5;
     const used = (f.spons || []).map(s => s.b);
     const b = pick(BRANDS.filter(x => !used.includes(x)));
     const cl = pick(['loss', 'active', 'none']);
-    G.offers.push({ id: 'o' + G.nextId++, type: 'spons', fid: f.id, b, pay, wins: Math.round(pay * 3 / 50) * 50, weeks: pick([26, 39, 52]), cl, exp: 3 });
+    G.offers.push({ id: 'o' + G.nextId++, type: 'spons', fid: f.id, b, pay, wins: Math.round(pay * 3 / 50) * 50, weeks: pick(star ? [52, 78, 104] : [26, 39, 52]), cl, exp: 3 });
     log(`🤝 ${b} wants to sponsor ${fname(f)} (${money(pay)}/wk).`, 'good');
   }
   if (!G.gymSp && G.rep >= 20 && !G.offers.some(o => o.type === 'gymsp') && R() < .06) {

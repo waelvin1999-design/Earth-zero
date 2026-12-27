@@ -13,11 +13,11 @@
   // the fighter it was about has left, or the prospect has signed elsewhere
   const ALLG = ['coachRaise', 'nemesis'], camp = e => e.type === 'story' && (e.key === 'press' || /^sg_/.test(e.key)); // about a booked fight
   const gone = e => e.lg ? !(window.LEAGUE && LEAGUE.live(e)) : camp(e) ? !(who(e) && who(e).fight && (e.fo == null || e.fo === who(e).fight.opp)) : e.type === 'story' && e.fid != null && (e.key === 'bid' ? !(G.recruits || []).some(r => r.id === e.fid) : !(STORY[e.key] || {}).gym && !ALLG.includes(e.key) && !isMine(e.fid));
-  const defOf = (e, f, n) => e.key === 'press' ? Math.min(2, f._pressLast || 0) : e.key === 'line' ? n - 1 : (STORY[e.key] || {}).def != null ? STORY[e.key].def : DEF[e.key];
+  const defOf = (e, f, n) => e.key === 'press' ? Math.min(2, f._pressLast || 0) : e.key === 'line' || e.key === 'fightOff' ? n - 1 : (STORY[e.key] || {}).def != null ? STORY[e.key].def : DEF[e.key];
 
   function till(e) {
     const f = who(e), F = f && f.fight; if (e.x != null) return e.x;
-    if (e.type === 'junior') return G.t;
+    if (e.type === 'junior' || e.type === 'cup') return G.t;
     if (e.type === 'jplan' || e.type === 'sixteen') return G.t + 7;
     if (e.type === 'grow') return e.kind === 'night' ? G.t : G.sea ? G.sea.t0 + 25 : G.t + 20;
     if (camp(e) && F && F.type !== 'tourney') return Math.max(G.t, F.wk - 1);
@@ -29,6 +29,7 @@
   function take() { // after a week: what can wait goes into the list, what cannot (the last stand) stays and opens
     G.events = G.events || []; if (now()) return; const stay = [], st = [];
     for (const e of G.events.splice(0)) {
+      if (e.type === 'cup' && lvl() !== '2') { G.popT = G.t; e.pop = 1; } // once a year, and nothing else opens that week
       if (e.type === 'keep' || e.pop) { stay.push(e); continue; } // pop: the app was closed while it was open
       if (e.type === 'story') {
         if (e.key === 'promoReady') continue; // "ready to turn pro" already has its own row
@@ -53,6 +54,7 @@
   function lapse(m) { // the last week went by without an answer
     const e = m.e;
     if (e.type === 'junior') { const f = who(e); if (f && f.fight && window.YOUTH) YOUTH.auto(f); return; }
+    if (e.type === 'cup') { const r = WCUP.auto(); HOOK.banner('🏆', r.p === 3 ? 'You won the World Gym Cup' : 'World Gym Cup is over', r.p === 3 ? `+${money(r.cash)}` : `Your assistant took the team. Out against ${r.by}`, r.p === 3); return; }
     if (e.type === 'sixteen') return JUN.lapse(who(e));
     if (e.type === 'grow') { if (e.kind === 'night') { const r = GROW.nightAuto(); HOOK.banner(r.w ? '🛡️' : '😤', r.w ? 'Gym night won' : 'Gym night lost', r.w ? `+${5 * r.x} season points, +${money(r.cash)}` : 'Your assistant picked the team'); } return; }
     if (e.type !== 'story' || gone(e)) return; const d = storyModalData(e); if (!d) return;
@@ -92,6 +94,7 @@
     if (e.type === 'story') { const d = !gone(e) && storyModalData(e); if (!d) return null; const pr = e.key === 'press'; return R(last ? 84 : 64, d.S.icon, pr ? `Press day: ${d.f.last}` : d.title, pr ? 'Before the fight' : `${d.S.gym || ALLG.includes(e.key) ? '' : d.f.last + '. '}${wk(m)}`, 'Answer', last ? 'warn' : ''); }
     if (e.type === 'member') return R(last ? 83 : 62, '👀', 'A promising member', `${fname(e.f)}, ${age(e.f)}`, 'Meet');
     if (e.type === 'grow') return e.kind === 'night' ? R(86, '🛡️', 'Gym night', 'This week. Your three against theirs', 'Play', 'warn') : R(63, '📋', `Plan for season ${G.sea ? G.sea.n : ''}`, 'Pick one. It lasts all season', 'Pick');
+    if (e.type === 'cup') return R(90, '🏆', 'World Gym Cup', 'Tonight. Eight gyms, three rounds', 'Play', 'warn');
     if (e.type === 'junior') { const p = f && f.fight && promoById(f.fight.pid); return p ? R(85, '🏅', `${f.last} competes`, `${p.n}, today`, 'Coach', 'warn') : null; }
     if (e.type === 'jplan') return f && JUN.kid(f) ? R(70, '🧒', `${f.last}, ${age(f)}`, 'Plan his year', 'Pick') : null;
     if (e.type === 'sixteen') return f ? R(74, '🎂', `${f.last} is 16`, 'An adult from today', 'See') : null;

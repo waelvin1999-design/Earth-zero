@@ -34,11 +34,16 @@ const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.i
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
 
 let toastQ = []; // two at most on screen, the rest wait their turn
+// a message never sits on the title of a pop-up. a: there is room above and below it, b: a thin line at the bottom edge, '': nothing is open
+function toastAt() {
+  const m = $('#modal'), on = m.classList.contains('on'), d = on && m.querySelector('.dlg'), r = d && d.getBoundingClientRect(); document.body.dataset.tp = !on ? '' : r && r.top >= 34 ? 'a' : 'b';
+  if (on && $('#fs') && !$('#fs').classList.contains('rscr')) document.querySelectorAll('.toast').forEach(x => x.remove()); // a fight has started: what was said before it is over
+}
 function toast(t) {
   const up = [...document.querySelectorAll('.toast')], n = up.some(x => x.dataset.s === '0') ? 1 : 0, d = document.createElement('div');
   if (up.length > 1) { if (toastQ.length < 12 && !toastQ.includes(t)) toastQ.push(t); return; }
   const bad = /not enough|can't|cannot|no room|need|invalid|not a valid|fail|too |already|full/i.test(t), ach = /achievement|🏆|champion/i.test(t);
-  d.className = 'toast' + (bad ? ' t-bad' : ach ? ' t-ach' : ' t-ok'); d.textContent = t; d.dataset.s = n; d.style.setProperty('--ty', (n * 48) + 'px');
+  d.className = 'toast' + (bad ? ' t-bad' : ach ? ' t-ach' : ' t-ok'); d.textContent = t; d.dataset.s = n; d.style.setProperty('--ty', (n * 33) + 'px'); toastAt();
   document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 2150); setTimeout(() => { d.remove(); const A = toastQ.filter(x => /Achievement —/.test(x)); if (A.length > 2) toastQ = [`🏅 ${A.length} more achievements. See Trophies`, ...toastQ.filter(x => !A.includes(x))]; if (toastQ.length) toast(toastQ.shift()); }, 2450);
 }
 // ---- polish helpers (stat bars, form guide, empty states) ----
@@ -67,7 +72,7 @@ function hud() {
   if (mode === 'home' && !document.body.classList.contains('home')) flyHub();
   document.body.classList.toggle('home', mode === 'home'); document.body.classList.toggle('gymmode', mode === 'gym');
   const f = heroF();
-  const net = G.lastWeek ? Object.values(G.lastWeek).reduce((s, v) => s + v, 0) : 0;
+  const net = typeof weekNet === 'function' ? weekNet() : 0; // js/weekly.js
   $('#advbox').innerHTML = `<button class="skipah" data-skipahead title="Skip to the next event" ${G.over ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></button><button id="next" data-next ${G.over ? 'disabled' : ''}><span>Advance week</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg></button>`;
   const gw = esc(G.gymName || 'My Gym').split(' '), gl = gw.length > 1 ? gw.pop() : '';
   $('#top').innerHTML = `<div class="logo" style="--n:${(G.gymName || 'My Gym').length}">${gw.join(' ')}${gl ? ` <span>${gl}</span>` : ''}</div>
@@ -88,6 +93,7 @@ function hud() {
 }
 
 // the fighter on the left of the home screen
+const nLen = s => { s = String(s); const w = s.split(/[ ]+/); return Math.max(5, s.length > 12 && w.length > 1 ? Math.max(...w.map(x => x.length)) : s.length); }; // how wide a name or a title gets: its longest line
 function heroH(f, nf) {
   const jr = f.level === 'youth', ah = f.aH || (f.aH = [{ t: G.t, a: { ...f.a } }]); if (G.t - ah[ah.length - 1].t >= 4) { ah.push({ t: G.t, a: { ...f.a } }); if (ah.length > 2) ah.shift(); }
   const base = ah[0].a, rk = rankTxt(f), ch = rk === 'Champion' || (f.belts || []).length, org = f.promo && promoById(f.promo.id), form = (f.hist || []).filter(h => /^[WLD]$/.test(h.res)).slice(0, 5).reverse(), pr = canPromote(f), T = [];
@@ -95,9 +101,9 @@ function heroH(f, nf) {
   if (f.fight && f !== nf) { const w = f.fight.wk - G.t; T.push(`<span class="r">Fights ${w <= 0 ? 'now' : w === 1 ? 'next week' : `in ${w} wks`}</span>`); }
   if (!pr.to && (f.level === 'amateur' || f.level === 'semipro')) { const w = f.level === 'amateur' ? f.rec.am.w : f.rec.semi.w, n = needW(f); T.push(w < n ? `<span>${w} of ${n} wins to ${f.level === 'amateur' ? 'semi-pro' : 'pro'}</span>` : `<span>${f.level === 'amateur' ? 'Semi-pro at 18' : 'Pro at 19'}</span>`); }
   if (jr) T.push('<span>Amateur at 16</span>'); if (f.nick) T.push(`<span>${esc(f.nick)}</span>`); if (typeof fameLv === 'function' && fameLv(f) > 1) T.push(`<span class="r">${['', '', 'Regional', 'National', 'Star', 'Superstar'][fameLv(f)]}</span>`);
-  let w = 0; const tg = T.filter((t, i) => { const z = t.replace(/<[^>]*>/g, '').length * 6.1 + 24; return !i || w + z < 242 ? (w += z, 1) : 0; }), bar = (n, v, c) => `${n}<u class="${c}"><s style="width:${clamp(v, 0, 100)}%"></s></u>`;
+  let w = 0; const tg = T.filter((t, i) => { const z = t.replace(/<[^>]*>/g, '').length * 6.5 + 24; return !i || w + z < 216 ? (w += z, 1) : 0; }), rcT = jr ? `${YOUTH.J(f).w}-${f.jr.l}` : rec(f.level === 'pro' ? f.rec.pro : allRec(f)), fm = form.slice(-Math.max(1, Math.min(5, Math.floor((94 - rcT.length * 8.2) / 12)))), bar = (n, v, c) => `${n}<u class="${c}"><s style="width:${clamp(v, 0, 100)}%"></s></u>`;
   return `<canvas class="bu" data-fig="${f.id}" data-rim="1" width="700" height="700"></canvas><div class="ov"><b>${ovr(f)}</b><small>OVR</small></div><div class="rk ${ch ? 'ch' : ''}"><b>${jr ? age(f) : ch ? 'C' : /^#/.test(rk) ? rk : 'NR'}</b><small>${jr ? 'Junior' : esc(org ? org.n.split(' ')[0] : lvlName(f.level))}</small></div>
-  <div class="hst"><div class="rc"><b>${jr ? `${YOUTH.J(f).w}-${f.jr.l}` : rec(f.level === 'pro' ? f.rec.pro : allRec(f))}</b><span>${form.map(h => `<i class="${h.res}">${h.res}</i>`).join('')}</span></div>${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0), d = Math.round((f.a[k] || 0) - (base[k] || 0)); return `<div class="at ${v < 35 ? 'lo' : ''}"><span>${n === 'Defense' ? 'Defence' : n}</span><em class="${d < 0 ? 'dn' : ''}">${d > 0 ? '▴' + d : d < 0 ? '▾' + -d : ''}</em><b>${v}</b><u><s style="width:${Math.min(100, v)}%"></s></u></div>`; }).join('')}</div>
+  <div class="hst"><div class="rc"><b>${rcT}</b><span>${fm.map(h => `<i class="${h.res}">${h.res}</i>`).join('')}</span></div>${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0), d = Math.round((f.a[k] || 0) - (base[k] || 0)); return `<div class="at ${v < 35 ? 'lo' : ''}"><span>${n === 'Defense' ? 'Defence' : n}</span><em class="${d < 0 ? 'dn' : ''}">${d > 0 ? '▴' + d : d < 0 ? '▾' + -d : ''}</em><b>${v}</b><u><s style="width:${Math.min(100, v)}%"></s></u></div>`; }).join('')}</div>
   <div class="pl"><div class="tg">${tg.join('')}</div><div class="nm" style="--n:${(f.first + f.last).length + 1}">${esc(f.first)} ${esc(f.last)}</div><div class="bar"></div><div class="me">${jr ? `Junior, ${age(f)} years old, ${YOUTH.med(f) || 'no medals yet'}` : `${wcn(f)}, ${age(f)} years old, ${fansTxt(f.fans)} fans`}<i>${'★'.repeat(potStars(potOvr(f)))}</i></div><div class="co">${bar('Morale', f.morale, f.morale < 35 ? 'b' : f.morale < 50 ? 'a' : '')}${bar('Fatigue', f.fatigue, f.fatigue >= 70 ? 'b' : 'a')}</div></div>`;
 }
 
@@ -159,7 +165,7 @@ function openPicker(s) {
 // in a long list only the first pictures are drawn at once, the others when they come close to the view
 let PIO = null;
 function drawPortraits(root) { if (window.YOUTH) YOUTH.demo(); const sb = window.IntersectionObserver && $('#sbody'), here = []; if (PIO && sb && root.contains(sb)) { PIO.disconnect(); PIO = null; }
-  root.querySelectorAll('canvas[data-fig]').forEach(c => { const id = c.dataset.fig, f = getF(id) || G.recruits.find(r => r.id === id) || (G.picks || []).find(r => r.id === id) || (G.leads || []).map(l => l.f).find(r => r.id === id) || (G.events || []).map(e => e.f).find(r => r && r.id === id) || (G.box || []).map(m => m.e.f).find(r => r && r.id === id) || (window.LEAGUE && LEAGUE.star(id)); if (!f) return;
+  root.querySelectorAll('canvas[data-fig]').forEach(c => { const id = c.dataset.fig, f = getF(id) || G.recruits.find(r => r.id === id) || (G.picks || []).find(r => r.id === id) || (G.leads || []).map(l => l.f).find(r => r.id === id) || (G.events || []).map(e => e.f).find(r => r && r.id === id) || (G.box || []).map(m => m.e.f).find(r => r && r.id === id) || (window.LEAGUE && LEAGUE.star(id)) || (window.WCUP && WCUP.star(id)); if (!f) return;
     const go = () => { c._go = null; portrait(c, f, c.dataset.rim ? { rim: 1 } : null); }; if (!sb || !sb.contains(c) || here.push(c) < 9) return go();
     if (!PIO) PIO = new IntersectionObserver(E => E.forEach(x => { if (x.isIntersecting && x.target._go) { PIO && PIO.unobserve(x.target); x.target._go(); } }), { root: sb, rootMargin: '180px 0px' }); c._go = go; PIO.observe(c); }); }
 function portrait(cv, f, o) { const id = f.id, go = () => { if (cv._id === id) drawBust(cv.getContext('2d'), cv.width, cv.height, f, { cut: 1, again: go, ...o }); }; cv._id = id; go(); }
@@ -239,7 +245,7 @@ function vOffers() {
     const f = G.fighters.find(x => x.id === o.fid); if (!f && o.type !== 'gymsp') return '';
     const p = promoById(o.pid), left = `${o.exp} week${o.exp === 1 ? '' : 's'} left`; let po, tx;
     // deals: one man and a headline. Fights: two men, the belt between them when there is one
-    const deal = (kind, big, sub, t) => { po = `<div class="po one ${kind === 'Surgery' ? 'red' : ''}">${f ? face(f, 'a') : ''}<div class="hd"><b>${kind}</b><small>${left}</small></div><div class="bg"><b>${big}</b><span>${sub}</span></div></div>`; tx = `${f ? `<div class="nm"><div><b>${esc(f.last)}</b><small>${esc(f.first)}, ${ovr(f)} OVR</small></div></div>` : ''}${t}`; };
+    const deal = (kind, big, sub, t) => { po = `<div class="po one ${kind === 'Surgery' ? 'red' : ''}">${f ? face(f, 'a') : ''}<div class="hd"><b>${kind}</b><small>${left}</small></div><div class="bg"><b style="--n:${nLen(String(big).replace(/<[^>]*>/g, ''))}">${big}</b><span>${sub}</span></div></div>`; tx = `${f ? `<div class="nm"><div><b>${esc(f.last)}</b><small>${esc(f.first)}, ${ovr(f)} OVR</small></div></div>` : ''}${t}`; };
     if (o.type === 'spons') deal('Sponsor', esc(o.b), `<b>${money(o.pay)}</b> a week`, `<p>${o.weeks} weeks, plus <b>${money(o.wins)}</b> for every win. ${CLAUSE[o.cl]}. The gym takes ${f.contract.cut}%.</p>`);
     else if (o.type === 'gymsp') deal('Gym sponsor', esc(o.b), `<b>${money(o.pay)}</b> a week`, `<p>Straight to the gym for ${o.weeks} weeks. They pull out if your rep drops below ${o.min}.</p>`);
     else if (o.type === 'surgery') deal('Surgery', esc(f.inj ? f.inj.n : 'Injury'), `<b>${money(o.cost)}</b>`, `<p>Back <b>${o.save} weeks</b> sooner. If you say no he rests it, with a 30% chance it lingers for six months.</p>`);
@@ -256,7 +262,7 @@ function vOffers() {
   }).join('') + `</div>`;
 }
 function vScout() {
-  const sc = facLvl('scout'), pt = f => f.scoutPot != null ? `<p class="ptl">Potential <b>${stars(potStars(f.scoutPot))}</b> ${f.scoutPot}, give or take ${f.scoutErr}</p>` : '', o = { ol: 'NOW' };
+  const sc = facLvl('scout'), pt = f => f.scoutPot != null ? `<p class="ptl">Potential <b>${stars(potStars(Math.max(f.scoutPot, ovr(f))))}</b> ${Math.max(f.scoutPot, ovr(f))}, give or take ${f.scoutErr}</p>` : '', o = { ol: 'NOW' };
   const leads = `<h3>Scout reports</h3>${G.leads.length ? `<div class="grid ogrid">${G.leads.map(l => { const f = l.f, b = (m, n, c) => `<button class="${c}" data-lead="${l.id}" data-m="${m}">${n}<small>${short(Math.round(l.ask * m / 50) * 50)}</small></button>`; return prospect(f, b('.7', 'Low', 'no') + b('1', 'Fair', 'bl') + b('1.4', 'High', 'ne'), (f.tt || []).map(ttChip).join(''), { ...o, txt: `${pt(f)}<p class="sm">${esc(l.by)} found him ${esc(l.where)}. He wants about ${money(l.ask)}. ${l.exp} week${l.exp === 1 ? '' : 's'} left.</p>` }).replace('class="bt"', 'class="bt two"'); }).join('')}</div>` : `<p class="mut">${G.scouts.length ? 'Your scouts are out looking. Reports come in over the next weeks.' : 'Hire a scout in Staff to have prospects found for you.'}</p>`}<h3>Free agents</h3>`;
   return (window.YOUTH ? YOUTH.card() : '') + leads + `<p class="mut">New names every 4 weeks. Your scouting office is right to within ${[18, 12, 8, 5, 3][sc]} points. ${facLvl('youth') ? 'The youth academy also finds 12 to 17 year olds.' : 'Build a youth academy to find kids too.'}</p>
   <div class="grid ogrid">${G.recruits.length ? '' : emptyB('scout', 'No free agents', 'New prospects arrive every 4 weeks.')}${G.recruits.map(f => { const c = signCost(f), showT = sc >= 2 ? f.traits : f.traits.slice(0, sc >= 1 ? 2 : 1); return prospect(f, `<button class="ne" data-sign="${f.id}">Sign, ${money(c.fee)}</button>`, `${(f.tt || []).map(ttChip).join('')}${showT.map(t => `<span class="chip ${TRAITS[t].good ? 'g' : 'b'}">${TRAITS[t].n}</span>`).join('')}${f.traits.length > showT.length ? '<span class="chip">? hidden</span>' : ''}`, { ...o, txt: `${pt(f)}<p class="sm">${f.level === 'amateur' || f.level === 'youth' ? 'Amateur, no wage' : 'He wants a weekly wage'}</p>` }); }).join('')}</div>`;
@@ -267,10 +273,11 @@ function eqRow(fc) {
   const what = fc.aff ? Object.keys(fc.aff).map(k => (ATTRS.find(a => a[0] === k) || [k, k])[1]).join('/') + ' training' : fc.id === 'medical' ? 'fewer injuries' : fc.id === 'kitchen' ? 'diet gains' : 'recovery';
   return `<div class="eqr"><div class="row"><span class="sp"><b>Equipment ${n}/15</b> <span class="mut">+${n}% ${what}</span></span>${n >= 15 ? '<span class="chip y">FULL</span>' : n >= cap ? `<span class="mut" style="font-size:11px">${cap ? 'Upgrade facility for more' : 'Build first'}</span>` : `<button class="sm ${G.money >= c ? 'pri' : ''}" data-eq="${fc.id}">+1% · ${short(c)}</button>`}</div><div class="eqb"><i style="width:${n / 15 * 100}%"></i><i class="cap" style="left:${cap / 15 * 100}%"></i></div></div>`;
 }
+const sizeTx = (l, max) => { const S = SIZE[l], N = l < max && SIZE[l + 1], c = memberCap(); return `Now: ${S.n}, up to ${c} members and ${S.roster} fighters, rent ${money(S.rent)} a week.${N ? ` <b>Next: ${N.n}, up to ${Math.round(c * N.spots / S.spots)} members and ${N.roster} fighters, rent ${money(N.rent)} a week.</b>` : ''}`; };
 function vFac() {
   return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
     const l = facLvl(fc.id), max = facTop(fc), c = fc.cost[l + 1], big = max > 5;
-    return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips ${big ? 'big' : ''}">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${big && l < max && window.LATE ? LATE.what(fc) : fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
+    return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips ${big ? 'big' : ''}">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.id === 'size' ? sizeTx(l, max) : big && l < max && window.LATE ? LATE.what(fc) : fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
   }).join('')}</div>${window.LATE ? LATE.first() : ''}${typeof branchCard === 'function' ? `<div style="margin-top:12px">${branchCard()}${prestCard()}</div>` : ''}`;
 }
 function coachPerkTxt(id, n) { return { head: `+${n}% all training`, striking: `+${n}% strike damage`, bjj: `+${n * 3}% submission chance`, wrestling: `+${n * 2}% takedown success`, sc: `+${n * 2}% recovery, +stamina between rounds` }[id] || ''; }
@@ -448,6 +455,7 @@ function openEvent(then) { // the first event in the queue, then carry on
     $('#lgok').onclick = () => { closeModal(); render(); then(); }; return;
   }
   if (e.type === 'grow') return GROW.event(e, then); // season plan, gym night
+  if (e.type === 'cup') return WCUP.event(e, then); // the World Gym Cup
   if (e.type === 'keep') return KEEP.event(e, then); // the last stand
   if (e.type === 'story') {
     const d = storyModalData(e); if (!d) { G.events.shift(); return then(); }
@@ -461,12 +469,12 @@ function openEvent(then) { // the first event in the queue, then carry on
   $('#eyes').onclick = () => { const m = memberAnswer(true); if (m) toast(m); closeModal(); render(); then(); };
 }
 function showPicker() {
-  if (!G.picks) return; const jr = G.fighters.find(f => f.level === 'youth');
+  if (!G.picks) return; if (window.liftPicks) liftPicks(); const jr = G.fighters.find(f => f.level === 'youth');
   modal(`<div id="fs" class="pks"><div class="pkh1"><h2>${jr ? `${esc(jr.first)} is in. Now an adult` : 'Choose your first fighter'}</h2><p>${jr ? `${esc(jr.first)} can fight at 16. Sign somebody who can fight now. <button class="sm" data-jonly>Start with just ${esc(jr.first)}</button>` : 'Six hopefuls walked in this week. Some have real gifts, some never will. You find out in the cage.'}</p></div>
   <div class="grid ogrid pickr">${G.picks.map(f => prospect(f, `<button class="ne" data-pick="${f.id}">Sign ${esc(f.first)}</button>`, `${(f.tt || []).map(ttChip).join('')}${f.traits.length ? `<span class="chip">${TRAITS[f.traits[0]].n}${f.traits.length > 1 ? ' +?' : ''}</span>` : ''}`)).join('')}
   <div class="card off own"><div class="po one"><div class="bgc"><b>Create<br>your own</b></div></div><div class="tx"><p>${jr ? 'Name, country, weight class, style and age.' : 'Pick his name, face, country and style. From 12 years old: a junior grows up in your gym and fights at 16.'}</p></div><div class="bt"><button class="ne" id="mkf">Fighter creator</button></div></div></div></div>`, true);
   $('#mkf').onclick = () => { closeModal(); showCreator(); };
-  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { choosePick(b.dataset.pick); closeModal(); heroIdx = 0; render(); toast('Choose his training, then advance the week'); });
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { choosePick(b.dataset.pick); closeModal(); heroIdx = 0; render(); let s = 0; try { s = localStorage.getItem('mmaHtp'); } catch (e) { } if (s) toast('Choose his training, then advance the week'); }); // a new player gets the guide instead
 }
 const FOC_UI = { balanced: ['BAL', 'All-round'], striking: ['STR', 'Striking · speed · defence'], grappling: ['BJJ', 'Submissions'], wrestling: ['WRS', 'Takedowns · cardio'], strength: ['PWR', 'Power · chin'], cardio: ['CAR', 'Cardio · speed'], sparring: ['SPR', 'IQ · defence · risky'], film: ['IQ', 'Fight IQ · defence'], rest: ['RST', 'Recover fatigue'] };
 function vTrain() {
@@ -501,8 +509,8 @@ function negDlg(o) {
   const upd = () => { const p = +$('#negp').value, k = 1 + p / 100, c = negChance(o, f, p); $('#negv').textContent = `+${p}%`; $('#nega').textContent = `${money(Math.round(o.show * k / 50) * 50)} + ${money(Math.round(o.win * k / 50) * 50)}`; $('#negc').textContent = Math.round(c * 100) + '%'; $('#negc').style.color = c > .6 ? 'var(--grn)' : c > .3 ? 'var(--gold)' : 'var(--red)'; };
   $('#negp').oninput = upd; upd(); $('#negx').onclick = closeModal;
 }
-function modal(html, full) { $('#modal').innerHTML = full ? html : `<div class="dlg">${html}</div>`; $('#modal').classList.add('on'); if (window.INBOX) INBOX.deco(); drawPortraits($('#modal')); enhanceSelects($('#modal')); }
-function closeModal() { $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; if (fightOn && typeof Music !== 'undefined') Music.menu(); fightOn = false; if (R3D.ok) R3D.fightDispose(); }
+function modal(html, full) { $('#modal').innerHTML = full ? html : `<div class="dlg">${html}</div>`; $('#modal').classList.add('on'); if (window.INBOX) INBOX.deco(); drawPortraits($('#modal')); enhanceSelects($('#modal')); toastAt(); }
+function closeModal() { $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; document.body.dataset.tp = ''; if (fightOn && typeof Music !== 'undefined') Music.menu(); fightOn = false; if (R3D.ok) R3D.fightDispose(); }
 function confirmBox(msg, ok) {
   modal(`<p>${esc(msg)}</p><div class="row"><span class="sp"></span><button id="cno">Cancel</button><button class="pri" id="cyes">Confirm</button></div>`);
   $('#cno').onclick = closeModal; $('#cyes').onclick = () => { closeModal(); ok(); };
@@ -536,13 +544,13 @@ function runQueue() {
   const cmp = (a, b) => a > b ? 0 : b > a ? 1 : -1;
   const sct = f.fight.camp && f.fight.camp.scout, ap = v => sct ? Math.round(v) : Math.round(v / 5) * 5, oo = ap(ovr(opp));
   modal(`<div id="fs"><div class="tape">
-  <div class="side">${fig(f, 230).replace('<canvas', '<canvas data-rim="1"')}<div class="fname">${esc(f.first)}<b>${esc(f.last)}</b></div><div class="mut">${f.nick ? '"' + esc(f.nick) + '", ' : ''}${f.c}, ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}</div></div>
+  <div class="side">${fig(f, 230).replace('<canvas', '<canvas data-rim="1"')}<div class="fname" style="--n:${nLen(f.last)}">${esc(f.first)}<b>${esc(f.last)}</b></div><div class="mut">${f.nick ? '"' + esc(f.nick) + '", ' : ''}<span class="nw">${f.c}, ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}</span></div></div>
   <div class="mid"><div class="th">${f.fight.title || f.fight.defense ? `<img src="${beltImg(p)}" alt="">` : ''}<div><b>${f.fight.sf ? 'Superfight' : f.fight.defense ? 'Title defence' : f.fight.title ? 'Title fight' : f.rival === opp.id ? 'Grudge match' : 'Fight night'}</b><span>${esc(p.n)}, ${f.fight.rounds} rounds</span></div></div>
   ${HOOK.stakes(f, opp)}<div class="tt">${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h), cmp(f.h, opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"', cmp(f.reach, opp.reach))}${rowT('Overall', ovr(f), '~' + oo, cmp(ovr(f), oo))}${rowT('Striking', Math.round(f.a.str), '~' + ap(opp.a.str), cmp(f.a.str, opp.a.str))}${rowT('Power', Math.round(f.a.pow), '~' + ap(opp.a.pow), cmp(f.a.pow, opp.a.pow))}${rowT('Wrestling', Math.round(f.a.wre), '~' + ap(opp.a.wre), cmp(f.a.wre, opp.a.wre))}${rowT('BJJ', Math.round(f.a.grp), '~' + ap(opp.a.grp), cmp(f.a.grp, opp.a.grp))}${rowT('Stance', f.stance, opp.stance)}</div>
   <p class="mut" style="text-align:center;margin:6px 0">${ci.over > 0 ? `Cut ${ci.over.toFixed(1)}%` : 'No weight to cut'} ${ci.pen > 0 ? `<span class="chip b">−${Math.round(ci.pen)} cardio</span>` : '<span class="chip g">made weight easily</span>'}, fatigue ${Math.round(f.fatigue)}${ci.miss ? ' <span class="chip b">MISSED WEIGHT</span>' : ''}</p>
   ${typeof sagaReport === 'function' ? sagaReport(f, opp) : ''}
   <div class="prego"><select id="gp">${Object.entries(PLANS).map(([k, v]) => { const ft = typeof sgFit === 'function' ? sgFit(k, opp) : 0; return `<option value="${k}" ${f.plan === k ? 'selected' : ''}>Gameplan: ${v}${ft > 0 && f.fight.camp && f.fight.camp.scout ? ' ★ exploits him' : ft < 0 ? ' ⚠ risky' : ''}</option>`; }).join('')}</select><div class="row">${rest.length ? `<button id="qall">All ${rest.length + 1}<small>Every result</small></button>` : ''}<button id="quick">Quick<small>Result only</small></button><button id="watch">Watch<small>Whole fight</small></button><button class="pri" id="kmb">Key moments<small>You decide</small></button></div></div></div>
-  <div class="side r">${fig(opp, 230).replace('<canvas', '<canvas data-flip="1" data-rim="1"')}<div class="fname">${esc(opp.first)}<b>${esc(opp.last)}</b></div><div class="mut">${opp.nick ? '"' + esc(opp.nick) + '", ' : ''}${opp.c}, ${rec(opp.rec.pro.w + opp.rec.pro.l ? opp.rec.pro : allRec(opp))}</div></div>
+  <div class="side r">${fig(opp, 230).replace('<canvas', '<canvas data-flip="1" data-rim="1"')}<div class="fname" style="--n:${nLen(opp.last)}">${esc(opp.first)}<b>${esc(opp.last)}</b></div><div class="mut">${opp.nick ? '"' + esc(opp.nick) + '", ' : ''}<span class="nw">${opp.c}, ${rec(opp.rec.pro.w + opp.rec.pro.l ? opp.rec.pro : allRec(opp))}</span></div></div>
   </div></div>`, true);
   const go = watch => {
     pushedCut(f, ci); const opt = boutOpt(f, opp, p, $('#gp').value);
@@ -564,7 +572,7 @@ function watchFight(f, opp, p, m, opt) {
   <div class="r">${fig(opp, 60)}<div class="nm"><span class="cutb" id="c1"></span>${esc(opp.last.toUpperCase())}</div><div class="bar"><i id="h1" style="width:100%;background:var(--grn);left:auto;right:0"></i></div><div class="bar" style="height:5px"><i id="s1" style="width:100%;background:var(--blu);left:auto;right:0"></i></div></div></div>
   <div class="lower" id="pbp"><div>${esc(p.n)}: ${esc(fname(f))} v ${esc(fname(opp))}</div></div>
   <div class="fctl"><button class="sm" id="vtog"></button><button class="sm" data-sp="1">1×</button><button class="sm pri" data-sp="2">2×</button><button class="sm" data-sp="4">4×</button><button class="sm" id="skip">Skip</button></div>
-  <div id="cmt"><div id="cmtl"></div><div id="cst"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["ko","Look for the KO"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="kmo"></div><div id="corner"></div></div>`, true);
+  <div id="cmt"><div id="cmtl"></div>${ARENA.html(f, opp)}<div id="cst"></div></div><div id="calls">${[["pressure","Pressure"],["takedown","Takedown"],["body","Body work"],["counter","Counter"],["survive","Survive"],["ko","Look for the KO"],["finish","Finish him!"]].filter(x => !(p.lvl === "bk" && x[0] === "takedown")).map(([k, n]) => `<button data-call="${k}">${n}</button>`).join("")}<span id="callcd"></span></div><div id="fban"></div><div id="fsub"></div><div id="kmo"></div><div id="corner"></div></div>`, true);
   const cv = $('#fightc'); sizeFight(cv);
   const v = makeFightView(f, opp, ['#b3261e', '#1d4fa3']); v.promo = p.n.toUpperCase(); v.bk = p.lvl === 'bk';
   if (R3D.ok) R3D.fightInit(cv, v, p.n, f, opp);
@@ -576,13 +584,13 @@ function watchFight(f, opp, p, m, opt) {
   $('#vtog') && ($('#vtog').onclick = e => { e.stopPropagation(); cm = !cm; localStorage.setItem('mmaView', cm ? 'c' : '3d'); if (cm && R3D.replayStop) R3D.replayStop(); setView(); });
   let speed = 2, i = 0, last = performance.now(), nextAt = 0, done = false, ended = false;
   // ---- introductions + tale of the tape ----
-  const odds = (() => { const d = ovr(f) - ovr(opp), pa = clamp(1 / (1 + Math.exp(-d / 7)), .04, .96); const am = q => q >= .5 ? '-' + Math.round(q / (1 - q) * 100) : '+' + Math.round((1 - q) / q * 100); return [am(pa), am(1 - pa)]; })();
+  const odds = (() => { const d = ovr(f) - ovr(opp), pa = clamp(1 / (1 + Math.exp(-d / 7)), .04, .96); const am = q => Math.round(q * 100) + '%'; return [am(pa), am(1 - pa)]; })();
   const rowT = (l, a, b) => `<tr><td>${a}</td><th>${l}</th><td>${b}</td></tr>`;
   const card = (F, side) => { setTimeout(() => $('#intro') && drawPortraits($('#intro')), 0); return `<div class="icard ${side}">${fig(F, 200).replace('<canvas', '<canvas data-rim="1"')}<div><div class="icorner">${side === 'a' ? 'Red corner' : 'Blue corner'}</div><div class="iname">${esc(F.first)}<b>${esc(F.last)}</b></div><div class="irec">${rec(F.level === 'pro' ? F.rec.pro : allRec(F))}, ${esc(COUNTRY_N[F.c] || F.c || '')}</div></div></div>`; };
   const introBase = [
     [0, () => { v.intro = { who: 0 }; $('#intro').innerHTML = card(f, 'a'); R3D.sfx.crowd(1.5); }],
     [2300, () => { v.intro = { who: 1 }; $('#intro').innerHTML = card(opp, 'b'); R3D.sfx.crowd(1.5); }],
-    [4600, () => { v.intro = { who: -1 }; $('#intro').innerHTML = `<div class="tott"><h3>${v.bk ? 'BARE KNUCKLE' : esc(p.n)}${f.fight.title ? ' · <span style="color:var(--gold)">TITLE FIGHT</span>' : ''}</h3><div class="tnames"><b style="color:#ff5e73">${esc(f.last)}</b><span>TALE OF THE TAPE</span><b style="color:#6fa8ff">${esc(opp.last)}</b></div><table>${rowT('Record', rec(f.level === 'pro' ? f.rec.pro : allRec(f)), rec(opp.level === 'pro' ? opp.rec.pro : allRec(opp)))}${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"')}${rowT('Overall', ovr(f), ovr(opp))}${rowT('Odds', odds[0], odds[1])}</table><p class="mut">Tap to skip</p></div>`; }],
+    [4600, () => { v.intro = { who: -1 }; $('#intro').innerHTML = `<div class="tott"><h3>${v.bk ? 'BARE KNUCKLE' : esc(p.n)}${f.fight.title ? ' · <span style="color:var(--gold)">TITLE FIGHT</span>' : ''}</h3><div class="tnames"><b style="color:#ff5e73">${esc(f.last)}</b><span>TALE OF THE TAPE</span><b style="color:#6fa8ff">${esc(opp.last)}</b></div><table>${rowT('Record', rec(f.level === 'pro' ? f.rec.pro : allRec(f)), rec(opp.level === 'pro' ? opp.rec.pro : allRec(opp)))}${rowT('Age', age(f), age(opp))}${rowT('Height', ft(f.h), ft(opp.h))}${rowT('Reach', f.reach + '"', opp.reach + '"')}${rowT('Overall', ovr(f), ovr(opp))}${rowT('Chance', odds[0], odds[1])}</table><p class="mut">Tap to skip</p></div>`; }],
     [8200, () => { introEnd(); }],
   ];
   const walks = !cm && R3D.canWalk && R3D.canWalk() && localStorage.getItem('mmaWalk') !== '0';
@@ -607,13 +615,12 @@ function watchFight(f, opp, p, m, opt) {
     if (e.cuts) for (let k = 0; k < 2; k++) $('#c' + k).textContent = e.cuts[k] ? ' ✚'.repeat(Math.min(3, e.cuts[k])) : '';
     lines.unshift(e.txt); lines.length = Math.min(lines.length, 2);
     $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
-    cstU(e);
+    cstU(e); ARENA.on(e, m);
     cmtAdd(e.txt, e.k === 'round' || e.k === 'bell' ? 'rd' : (e.k === 'ko' || e.k === 'sub' || e.k === 'end' || e.k === 'kd') ? 'big' : '');
   };
   const cstU = e => { const el = $('#cst'); if (!el) return; const A = m.tot[0], B = m.tot[1], pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', mm = x => `${Math.floor(x * 10 / 60)}:${String(x * 10 % 60).padStart(2, '0')}`;
     const row = (n, a, b, na = +a, nb = +b) => `<div class="cr"><b class="${na > nb ? 'w' : ''}">${a}</b><span>${n}</span><b class="${nb > na ? 'w' : ''}">${b}</b></div>`;
-    const bar = (n, a, b) => `<div class="cb"><span>${n}</span><i><u style="width:${Math.max(0, a)}%"></u></i><i><u style="width:${Math.max(0, b)}%"></u></i></div>`;
-    el.innerHTML = `<div class="cr h"><b>${esc(f.last)}</b><span>R${e.r || 1} · ${e.tm || ''}</span><b>${esc(opp.last)}</b></div>${bar('Health', e.hp ? e.hp[0] : 100, e.hp ? e.hp[1] : 100)}${bar('Gas', e.st ? e.st[0] : 100, e.st ? e.st[1] : 100)}
+    el.innerHTML = `<div class="cr h"><b>${esc(f.last)}</b><span>R${e.r || 1} · ${e.tm || ''}</span><b>${esc(opp.last)}</b></div>
       ${row('Sig. strikes', `${A.ss}/${A.sa}`, `${B.ss}/${B.sa}`, A.ss, B.ss)}${row('Accuracy', pc(A.ss, A.sa), pc(B.ss, B.sa), A.sa ? A.ss / A.sa : 0, B.sa ? B.ss / B.sa : 0)}${row('Takedowns', `${A.td}/${A.tda}`, `${B.td}/${B.tda}`, A.td, B.td)}${row('Knockdowns', A.kd, B.kd)}${row('Sub attempts', A.sub, B.sub)}${row('Control', mm(A.ctl), mm(B.ctl), A.ctl, B.ctl)}`; };
   const cmtAdd = (t, c) => { const l = $('#cmtl'); if (!l || !t) return; const d = document.createElement('div'); if (c) d.className = c; d.textContent = t; l.prepend(d); while (l.children.length > 60) l.lastChild.remove(); };
   const endWatch = () => { if (ended) return; ended = true; finish(f, opp, p, res, true); };
@@ -717,7 +724,7 @@ function finish(f, opp, p, res, inline) {
   <p class="mut">Record ${rec(f.level === 'pro' ? f.rec.pro : allRec(f))}${f.inj ? ` · <span class="neg">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>` : ''}${f.susp ? ` · suspended ${f.susp}w` : ''}</p>
   ${(() => { const d = f.lastDepth; if (!d) return ''; return `<p>${d.bonus.map(b => `<span class="chip y">${b[0]} ${money(b[1])}</span>`).join(' ')}${d.ppv ? ` <span class="chip ppv">${d.buys ? `${d.buys.toLocaleString('en-GB')} PPV buys, gym gets ` : 'PPV '}${money(d.ppv)}</span>${d.ppvw ? ` <span class="chip">${d.ppvw}</span>` : ''}` : ''} <span class="chip g">+${d.ep} evolution pts</span> <span class="chip">${fansTxt(f.fans)} fans</span></p>`; })()}
   <div class="rbtn">${BUSY.btn(f)}<button class="pri" id="cont">CONTINUE</button></div></div>`;
-  modal(`<div id="fs" class="rscr ${res.winner === 1 ? 'lost' : ''}"><div class="rgrid"><div class="rwin ${won && title ? 'wb' : ''}">${fig(res.winner === 1 ? opp : f, 230).replace('<canvas', '<canvas data-rim="1"')}${won && title ? `<img src="${beltImg(p)}" alt="">` : ''}<div class="fname">${esc((res.winner === 1 ? opp : f).first)}<b>${esc((res.winner === 1 ? opp : f).last)}</b></div></div>${html}<div class="rlog"><h3>Fight log</h3><div class="log">${res.ev.slice().reverse().filter(e => e.k !== 'move').map(e => `<div><span class="mut">R${e.r} ${e.tm}</span> ${esc(e.txt)}</div>`).join('')}</div></div></div></div>`, true);
+  modal(`<div id="fs" class="rscr ${res.winner === 1 ? 'lost' : ''}"><div class="rgrid"><div class="rwin ${won && title ? 'wb' : ''}">${fig(res.winner === 1 ? opp : f, 230).replace('<canvas', '<canvas data-rim="1"')}${won && title ? `<img src="${beltImg(p)}" alt="">` : ''}<div class="fname" style="--n:${nLen((res.winner === 1 ? opp : f).last)}">${esc((res.winner === 1 ? opp : f).first)}<b>${esc((res.winner === 1 ? opp : f).last)}</b></div></div>${html}<div class="rlog"><h3>Fight log</h3><div class="log">${res.ev.slice().reverse().filter(e => e.k !== 'move').map(e => `<div><span class="mut">R${e.r} ${e.tm}</span> ${esc(e.txt)}</div>`).join('')}</div></div></div></div>`, true);
   if (inline && window.BC) BC.cards(res);
   setTimeout(() => { document.querySelectorAll('.earn b[data-to]').forEach(countUp); if (purse > 0) setTimeout(() => R3D.sfx.cash(), 1000); }, 300);
   $('#cont').onclick = () => { closeModal(); runQueue(); };

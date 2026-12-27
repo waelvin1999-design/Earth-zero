@@ -61,19 +61,19 @@ function fightStats(f, mine, title) {
 
 const SPINS = ['sbk', 'shk', 'sbf'];
 const STRIKES = {
-  jab: { w: 30, d: 3, acc: .12, txt: ['snaps a jab', 'pops the jab', 'double jab lands'] },
+  jab: { w: 30, d: 3, acc: .12, txt: ['snaps a jab', 'pops the jab', 'lands a double jab'] },
   cross: { w: 22, d: 6, acc: 0, txt: ['lands a straight right', 'fires a cross down the middle', 'cracks him with the cross'] },
   hook: { w: 17, d: 8, acc: -.04, txt: ['lands a heavy left hook', 'cracks a hook on the chin', 'whips a hook around the guard'] },
-  upper: { w: 7, d: 9, acc: -.06, txt: ['digs an uppercut', 'uppercut splits the guard'] },
+  upper: { w: 7, d: 9, acc: -.06, txt: ['digs an uppercut', 'splits the guard with an uppercut'] },
   leg: { w: 12, d: 2.5, acc: .08, txt: ['chops the lead leg', 'thuds a calf kick'] },
   body: { w: 9, d: 4, acc: .02, txt: ['sinks a kick to the body', 'digs a body shot'] },
-  head: { w: 4, d: 13, acc: -.18, txt: ['HEAD KICK lands!', 'lands a high kick flush!'] },
-  sbk: { w: 0, d: 13, acc: -.14, txt: ['SPINNING BACK KICK lands to the body!', 'buries a spinning back kick in the gut!'] },
-  shk: { w: 0, d: 15, acc: -.2, txt: ['SPINNING HEEL KICK CONNECTS!', 'wheels round with a spinning heel kick!'] },
-  sbf: { w: 0, d: 10, acc: -.12, txt: ['spinning back fist cracks him!', 'lands a SPINNING BACK FIST!'] },
-  knee: { w: 4, d: 10, acc: -.08, txt: ['drives a knee up the middle', 'flying knee connects!'] },
+  head: { w: 4, d: 13, acc: -.18, txt: ['lands a HEAD KICK!', 'lands a high kick flush!'] },
+  sbk: { w: 0, d: 13, acc: -.14, txt: ['lands a SPINNING BACK KICK to the body!', 'buries a spinning back kick in the gut!'] },
+  shk: { w: 0, d: 15, acc: -.2, txt: ['connects with a SPINNING HEEL KICK!', 'wheels round with a spinning heel kick!'] },
+  sbf: { w: 0, d: 10, acc: -.12, txt: ['cracks him with a spinning back fist!', 'lands a SPINNING BACK FIST!'] },
+  knee: { w: 4, d: 10, acc: -.08, txt: ['drives a knee up the middle', 'lands a flying knee!'] },
 };
-const MISS = ['swings and misses', 'is just short', 'has it blocked', 'misses wild', 'gets slipped by his opponent'];
+const MISS = ['swings and misses', 'is just short', 'has it blocked', 'misses wild', 'throws and hits air'];
 
 function makeFight(A, B, opt) {
   const F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)];
@@ -229,8 +229,8 @@ function makeFight(A, B, opt) {
               const dmg = gm.g * (sa.pk.gnp ? 6.2 : 5) * (.45 + sa.pow / 95) * rf(.6, 1.3) * (1.35 - sd.chn / 100 * .6) * stf(a) * (1 + mvB(sa, 'gnp') + (sa.ck.dmg || 0));
               hp[d] -= dmg; sc[a] += dmg + .5;
               if (hp[d] < 22 && R() < .4 + refK + (gp === 'mount' ? .15 : 0) || hp[d] <= 0) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind: 'gnp', txt: `${ln[a]} rains down punches — ${ln[d]} can't defend himself. TKO!` }, r, tick); break; }
-              push({ k: 'gnp', a, land: true, dmg, txt: `${ln[a]} ${pick(['lands heavy ground and pound', 'drops elbows from the top', 'postures up and lands a big shot'])}.` }, r, tick);
-            } else push({ k: 'gnp', a, land: false, txt: `${ln[d]} ties up the arms from the bottom.` }, r, tick);
+              push({ k: 'gnp', a, land: true, dmg, txt: `${ln[a]} ${pick(['lands heavy ground and pound', 'drops elbows from the top', 'postures up and lands a big shot', 'traps a wrist and punches through', 'lands short shots along the fence', 'slips a hand free and lands twice', 'leans on him and lands a hammerfist'])}.` }, r, tick);
+            } else push({ k: 'gnp', a, land: false, txt: `${ln[d]} ${pick(['ties up the arms from the bottom', 'holds on tight and waits for the referee', 'gets a knee in the way', 'covers up well', 'moves his head and it hits the mat'])}.` }, r, tick);
           } else if (c === 's') {
             const sub = gp === 'back' ? (R() < .75 ? 'Rear-Naked Choke' : 'Body Triangle Choke') : gp === 'guard' ? pick(['Guillotine Choke', "D'Arce Choke", 'Kimura']) : pick(SUBS.filter(x => x !== 'Rear-Naked Choke'));
             tot[a].sub++;
@@ -258,7 +258,7 @@ function makeFight(A, B, opt) {
             const p = gm.e * clamp(.22 + (on(a, 'survive') ? .15 : 0) + (sa.pk.scrambler ? .1 : 0) + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
             if ((gp === 'guard' || gp === 'half') && R() < p * .3 * (.6 + sa.grp / 120)) { top = a; gp = 'guard'; sc[a] += 3; scG[a] += 3; push({ k: 'ctrl', a, gp, sweep: true, txt: `${ln[a]} ${pick(['hits a beautiful sweep and comes up on top!', 'reverses the position — now HE is on top!', 'scissor sweep! The tables have turned.'])}` }, r, tick); }
             else if (R() < p) { pos = 'stand'; top = -1; sc[a] += 1; push({ k: 'up', a, txt: `${ln[a]} ${pick(['wall-walks back to his feet', 'hits a sweep and stands', 'explodes back up'])}.` }, r, tick); }
-            else { sc[d] += .8; scG[d] += .8; push({ k: 'ctrl', a: d, gp, txt: `${ln[d]} keeps him pinned down.` }, r, tick); }
+            else { sc[d] += .8; scG[d] += .8; push({ k: 'ctrl', a: d, gp, txt: `${ln[d]} ${pick(['keeps him pinned down', 'rides out the escape and stays on top', 'puts his weight back where it hurts', 'will not let him up', 'follows every turn'])}.` }, r, tick); }
           }
         }
         if (pos === 'ground' && R() < .05) { pos = 'stand'; top = -1; push({ k: 'up', a: 0, txt: 'The referee stands them up for inactivity.' }, r, tick); }

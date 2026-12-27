@@ -28,13 +28,13 @@
   }
   function pay(k) { G.hka[k] = 1; const m = meta(); const n = m.a[k] ? 1 : 3; if (off()) return; m.a[k] = 1; save(m); give(n); }
   function newSea(prev) { // rivals set their pace at the start of a season and do not react to how you are doing
-    const s = G.sea, n = G.fighters.filter(f => f.level !== 'youth').length, d = { easy: .85, hard: 1.15 }[G.diff] || 1, exp = Math.max(9, (prev ? prev * .55 : 4) + 4.6 * Math.min(Math.max(1, n), 7)) * d, by = [...G.gyms].sort((a, b) => b.rep - a.rep); s.n++; s.t0 = G.t; s.p = 0; s.w = 0; s.warn = 0; s.r = G.gyms.map(g => ({ p: 0, e: exp * [1.2, 1, .8, .6][by.indexOf(g)] * rf(.85, 1.15) })); s.pos = 1;
+    const s = G.sea, n = G.fighters.filter(f => f.level !== 'youth').length, d = { easy: .85, hard: 1.15 }[G.diff] || 1, exp = Math.max(9, (prev ? prev * .55 + Math.max(0, prev - 80) * .17 : 4) + 4.6 * Math.min(Math.max(1, n), 7)) * d, by = [...G.gyms].sort((a, b) => b.rep - a.rep); s.n++; s.t0 = G.t; s.p = 0; s.w = 0; s.warn = 0; s.r = G.gyms.map(g => ({ p: 0, e: exp * [1.08, .95, .8, .6][by.indexOf(g)] * rf(.85, 1.15) })); s.pos = 1;
   }
   const table = () => [{ n: G.gymName, p: G.sea.p, me: 1 }, ...G.gyms.map((g, i) => ({ n: g.n, p: G.sea.r[i].p, c: g.c }))].sort((a, b) => b.p - a.p || (b.me ? 1 : 0) - (a.me ? 1 : 0));
   const place = () => table().findIndex(x => x.me) + 1, left = () => LEN - (G.t - G.sea.t0), prize = p => Math.round([0, 1500, 700, 300, 0, 0][p] * (1 + (G.tier || 0)) / 50) * 50;
   function gapTxt() { const t = table(), i = t.findIndex(x => x.me), me = t[i]; if (!i) { const d = me.p - t[1].p; return d ? `${pl(d, 'point')} clear of ${t[1].n}` : `level with ${t[1].n}`; } const d = t[i - 1].p - me.p; return d ? `${pl(d, 'point')} behind ${t[i - 1].n}` : `level with ${t[i - 1].n}`; }
   function seaWeek() {
-    const s = G.sea; for (const r of s.r) if (R() < r.e / LEN / 3.4) r.p += R() < .4 ? 4 : 3; const l = left(), p = place();
+    const s = G.sea; for (const r of s.r) for (let k = r.e / LEN / 3.4; k > 0; k--) if (R() < k) r.p += R() < .4 ? 4 : 3; const l = left(), p = place();
     if (l === 4 && !s.warn) { s.warn = 1; log(`🏁 Four weeks left in the season. You are ${ord(p)}, ${gapTxt()}.`, 'info'); banner('🏁', 'Four weeks left in the season', `You are ${ord(p)}, ${gapTxt()}`); }
     if (l > 0) return; const c = prize(p), t = table().map(x => ({ n: x.n, p: x.p, me: x.me, c: x.c })), rep = [0, 1.5, .7, .3, 0, -.5][p]; G.money += c; if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) + c; G.rep = cl(G.rep + rep, 0, 100); s.h.push(p); if (p === 1) { for (const f of G.fighters) f.morale = cl(f.morale + 8, 0, 100); give(5); } else if (p === 2) give(2);
     G.events.push({ type: 'legacy', kind: 'season', n: s.n, p, cash: c, rep, t, fp: p === 1 ? 5 : p === 2 ? 2 : 0 }); log(`🏁 Season ${s.n} is over. ${G.gymName} finished ${ord(p)}${c ? ` and earned ${money(c)}` : ''}.`, p < 3 ? 'good' : 'info'); newSea(s.p);

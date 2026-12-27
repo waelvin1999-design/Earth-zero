@@ -25,9 +25,25 @@ window.BELT = (() => {
   // his deal is up while he is champion: the league pays to keep its belt
   const bigger = (f, p) => PROMOS.filter(q => q.roster && q.opp[1] > p.opp[1] && (!q.req || q.req(f))).sort((a, b) => b.opp[1] - a.opp[1]);
   function clause(f, p) {
-    const P = f.promo, up = v => Math.min(p.show * 6, r25(v * 1.4)); P.fightsLeft = 3; P.show = Math.max(P.show, up(P.show)); P.win = Math.max(P.win, up(P.win));
+    if (outgrown(f, p, 5)) return goBig(f, p); const P = f.promo, up = v => Math.min(p.show * 6, r25(v * 1.4)); P.fightsLeft = 3; P.show = Math.max(P.show, up(P.show)); P.win = Math.max(P.win, up(P.win));
     log(`✍️ ${fname(f)}'s deal is up, but champions do not walk away. ${p.n} pay him ${money(P.show)} + ${money(P.win)} for three more fights.`, 'good'); if (bigger(f, p).length) (G.events = G.events || []).push({ type: 'story', key: 'champDeal', fid: f.id });
   }
+  // a champion who is far better than anybody in his league has nobody left to fight there: the league lets him go, and bigger ones call.
+  // Without this a man rated 93 defended the smallest belt in the country for ten years, against men rated 72.
+  const above = p => PROMOS.filter(q => q.roster && q.opp[1] > p.opp[1]).sort((a, b) => a.opp[1] - b.opp[1]), outgrown = (f, p, n) => ovr(f) >= p.opp[1] + n && above(p).length > 0;
+  function goBig(f, p) {
+    const Q = above(p), i = Q.findIndex(q => q.opp[1] + 3 >= ovr(f)), L = Q.slice(i < 0 ? -1 : i).slice(0, 2); f.upTo = Math.max(f.upTo || 0, ...L.map(q => q.opp[1])); vacate(f, 'has nobody left to beat and hands back');
+    for (const q of L) { G.offers = G.offers.filter(o => !(o.type === 'contract' && o.fid === f.id && o.pid === q.id)); contractOffer(f, q); G.offers[G.offers.length - 1].exp = 9; }
+    (G.events = G.events || []).push({ type: 'story', key: 'goBig', fid: f.id, from: p.id, q: L.map(q => q.id) });
+  }
+  for (const q of PROMOS) if (q.roster && q.req) { const r = q.req; q.req = f => r(f) || (f.upTo || 0) >= q.opp[1]; } // the league that called him does not ask for more wins first
+  const bigOf = (f, e, i) => { const q = e && (e.q || [])[i]; return q ? G.offers.find(o => o.type === 'contract' && o.fid === f.id && o.pid === q) : null; };
+  if (typeof STORY === 'object') STORY.goBig = {
+    icon: '🏆', title: () => 'Nobody left to beat', when: () => false, def: 0,
+    text: (f, e) => `${promoById(e.from).n} cannot find anybody for ${f.last} any more. The last man they called pretended to have a cold. ${f.last} hands back the belt as champion, and ${e.q.length > 1 ? 'two bigger leagues want' : 'a bigger league wants'} him.`,
+    choices: (f, e) => [...e.q.map((id, i) => { const q = promoById(id), o = bigOf(f, e, i); return { t: q.n, d: o ? `${money(o.show)} a fight, ${money(o.win)} more for a win. The men there are rated ${q.opp[0]} to ${q.opp[1] + 3}` : 'The offer is gone' }; }), { t: 'Stay a free agent', d: 'Both contracts wait in Offers for a while' }],
+    pick(f, i, e) { const o = bigOf(f, e, i); if (!o || f.promo) return `${f.last} takes his time.`; acceptOffer(o.id); G.offers = G.offers.filter(x => !(x.fid === f.id && x.type === 'contract')); return `${f.last} signs with ${promoById(o.pid).n}. He starts at the bottom of a much harder list.`; },
+  };
   if (typeof STORY === 'object') STORY.champDeal = {
     icon: '🏆', title: () => 'The champion can walk', when: () => false,
     text: f => { const p = f.promo && promoById(f.promo.id), q = p && bigger(f, p)[0]; return p ? `${f.last}'s deal with ${p.n} is up. They have paid him more to stay and defend the belt. ${q ? `${q.n} would sign him tomorrow, but only without it.` : ''}` : `${f.last} has already moved on.`; },
@@ -55,7 +71,7 @@ window.BELT = (() => {
   }
   const _sd = setDef; setDef = function (f) { try { real(f); } catch (e) { console.error('belt', e); } return _sd.apply(this, arguments); };
   { const _ar = applyResult; applyResult = function (f, res) { const r0 = f && f.fight, id = r0 && r0.opp, out = _ar.apply(this, arguments);
-    try { if (r0 && r0.title && !r0.defense && res.winner === 1) { f.tl = f.tl || {}; f.tl[id] = (f.tl[id] || 0) + 1; f.tlp = f.tlp || {}; f.tlp[r0.pid] = (f.promoWins[r0.pid] || 0) + 3 + 2 * f.tl[id]; } sync(f); } catch (e) { console.error('belt', e); } return out; }; }
+    try { if (r0 && r0.title && !r0.defense && res.winner === 1) { f.tl = f.tl || {}; f.tl[id] = (f.tl[id] || 0) + 1; f.tlp = f.tlp || {}; f.tlp[r0.pid] = (f.promoWins[r0.pid] || 0) + 3 + 2 * f.tl[id]; } sync(f); const p = f.promo && promoById(f.promo.id); if (r0 && r0.title && res.winner === 0 && p && p.roster && champ(p, f.wc) === f && outgrown(f, p, 9)) goBig(f, p); } catch (e) { console.error('belt', e); } return out; }; }
   { const _ao = acceptOffer; acceptOffer = function (id) { const o = G.offers.find(x => x.id === id); if (o) fix(o); return _ao.apply(this, arguments); }; }
   { const _rl = releaseFighter; releaseFighter = function (f) { try { vacate(f, 'leaves the gym, and leaves behind'); } catch (e) { } const out = _rl.apply(this, arguments); if (f && (f.belts || []).length) { f.oldB = all(f); f.belts = []; } return out; }; releaseFighter._ex = 1; }
   // going up a level: not in the middle of a fight camp, and the belts of the old level stay behind

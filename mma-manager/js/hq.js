@@ -25,6 +25,7 @@
     warn: sv('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'),
     bolt: sv('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'),
     mood: sv('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 16c2-2 5-2 7 0M9 10h.01M15 10h.01"/>'),
+    glad: sv('<circle cx="12" cy="12" r="8.5"/><path d="M8.3 14c2 2.6 5.4 2.6 7.4 0M9 10h.01M15 10h.01"/>'), calm: sv('<circle cx="12" cy="12" r="8.5"/><path d="M8.8 15h6.4M9 10h.01M15 10h.01"/>'), mind: sv('<path d="M9.2 17.5v-1.3C7.300 15 6 13 6 10.700a6 6 0 0 1 12 0c0 2.300-1.300 4.300-3.200 5.500v1.300zM10 20.500h4"/>'),
     mail: sv('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/>'),
     train: sv('<path d="M3 12h3M18 12h3M6 8v8M18 8v8M9 10v4h6v-4z"/>'),
     show: sv('<ellipse cx="12" cy="9" rx="9" ry="3.6"/><path d="M3 9v6.6c0 2 4 3.8 9 3.8s9-1.8 9-3.8V9"/><path d="M8.4 12.4v6.6M15.6 12.4v6.6M12 5.4V2l3 1.1-3 1.1"/>'),
@@ -65,7 +66,7 @@
     if (!Array.isArray(G.hqHist)) G.hqHist = (G.fin || []).slice(-HMAX).map(x => ({ t: x.t, m: Math.round(x.money) }));
     if (G.hqHist.length > HMAX) G.hqHist.splice(0, G.hqHist.length - HMAX);
   }
-  function weeklyNet() { return G.lastWeek ? Object.values(G.lastWeek).reduce((s, v) => s + (+v || 0), 0) : 0; }
+  const weeklyNet = () => typeof weekNet === 'function' ? weekNet() : 0; // js/weekly.js
   function idleOf(f) { return G.t - (f.lastFight == null ? -99 : f.lastFight); }
   function urgent() {
     const U = [], fs = fighters(), net = weeklyNet();
@@ -93,7 +94,7 @@
     return U.sort((a, b) => b.pri - a.pri);
   }
   // one icon set on the home screen: emojis from the inbox and the goals become the icon that fits, one without a match stays as it is
-  const EMI = {}; for (const [k, v] of Object.entries({ mic: '🎤🎙📣🗣', doc: '📰📖📋📜📝✍📕📘📚📓📄🎓🧾✏✎📏⚖', cal: '📅📆🎂', star: '⭐🌟✨🧬🎗🎉💎🎆', show: '🎪🏟🎟🎬🎭', trophy: '🏆', medal: '🏅🎖🥇🥈🥉', flag: '🏁', up: '⬆', down: '⬇📉🤼', rank: '📈📊🔁🔄🪜', crown: '👑', train: '💪🏋🤸🏃', eye: '👀👁🔎🕵', glove: '🥊🥋👊⚔✊', aim: '🎯', shield: '🛡⚓🧱🪨', users: '👥🧒🤝🫂🧍👬👋🧓🧑👨🧢', cash: '💷💰🏦💸', flame: '🔥', bolt: '⚡💥💣💨🌪💢🫁🌬🌀🌊', mood: '😊😮😤😈😐😇😠😅😴👍👎❤♥💔🙉🧠🫀😞', med: '🩺🚑🩹🩸🏥🤕🧊🤢🌧', gym: '🏠🏗🏢🏫🏛🏚🏘🔧🛠🌍🌇', work: '💼🤵👔', lock: '🔒🔑🐍', tv: '📺📱🎥📼📸', clock: '⏱⏳⌛⏩', warn: '⚠🚨💀🛑', ok: '✅', no: '❌🙅🚫', mail: '✉📨💌', bed: '🛌💤🥤' })) for (const c of v) EMI[c] = k;
+  const EMI = {}; for (const [k, v] of Object.entries({ mic: '🎤🎙📣🗣', doc: '📰📖📋📜📝✍📕📘📚📓📄🎓🧾✏✎📏⚖', mind: '🧠💡', glad: '😊👍❤♥😅😇🫀', calm: '😮😐😴🙉', cal: '📅📆🎂', star: '⭐🌟✨🧬🎗🎉💎🎆', show: '🎪🏟🎟🎬🎭', trophy: '🏆', medal: '🏅🎖🥇🥈🥉', flag: '🏁', up: '⬆', down: '⬇📉🤼', rank: '📈📊🔁🔄🪜', crown: '👑', train: '💪🏋🤸🏃', eye: '👀👁🔎🕵', glove: '🥊🥋👊⚔✊', aim: '🎯', shield: '🛡⚓🧱🪨', users: '👥🧒🤝🫂🧍👬👋🧓🧑👨🧢', cash: '💷💰🏦💸', flame: '🔥', bolt: '⚡💥💣💨🌪💢🫁🌬🌀🌊', mood: '😤😈😠👎💔😞', med: '🩺🚑🩹🩸🏥🤕🧊🤢🌧', gym: '🏠🏗🏢🏫🏛🏚🏘🔧🛠🌍🌇', work: '💼🤵👔', lock: '🔒🔑🐍', tv: '📺📱🎥📼📸', clock: '⏱⏳⌛⏩', warn: '⚠🚨💀🛑', ok: '✅', no: '❌🙅🚫', mail: '✉📨💌', bed: '🛌💤🥤' })) for (const c of v) EMI[c] = k;
   // emojis in the texts become the game's own icons: one we have no picture for is left out, unless it stands alone
   const RX = /(?:[\u{1F300}-\u{1FAFF}]|[\u23e9-\u23fa\u2600-\u2604\u2607-\u2712\u2716-\u2719\u271b-\u27bf\u2b00-\u2bff])\ufe0f?/u, MED = { '🥇': 'mg', '🥈': 'ms', '🥉': 'mb' };
   const swap = t => { const f = document.createDocumentFragment(); let s = t.data, m; const alone = !s.replace(new RegExp(RX.source, 'gu'), '').trim() && !(t.parentNode.childElementCount || /[a-z]/i.test(t.parentNode.textContent));

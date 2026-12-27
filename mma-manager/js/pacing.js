@@ -46,16 +46,16 @@
   // ---- 5) founding fighter ----
   const isFounder = f => f && G.founder === f.id;
   window.isFounder = isFounder;
+  function lift(f, tgt) { const fct = tgt / Math.max(1, ovr(f)); for (const [k] of ATTRS) { f.a[k] = clamp(f.a[k] * fct, 12, 90); f.pot[k] = Math.max(f.pot[k], f.a[k] + 14); } f._lift = 1; f.aH = null; }
+  // the six on the first screen show what they are really worth: the same lift the first fighter gets, before you choose, best to worst 45 to 39
+  window.liftPicks = () => { const L = (G.picks || []).filter(f => !f._lift && f.level !== 'youth'); if (!L.length) return; const o = L.map(f => ovr(f)), lo = Math.min(...o), hi = Math.max(...o, lo + 1); L.forEach((f, i) => lift(f, Math.round(39 + (o[i] - lo) / (hi - lo) * 6))); save(); };
   function founderWeek() {
     if (G.picks) return; // still choosing
     if (G.founder == null && G.fighters.length && G.t <= 4) {
       const f = G.fighters.find(x => x.level !== 'youth') || G.fighters[0]; G.founder = f.id;
       for (const [k] of ATTRS) f.pot[k] = Math.max(f.pot[k], Math.min(92, f.pot[k] + 6));
       f.talent = Math.min(1, (f.talent || .5) + .1);
-      if (f.level !== 'youth') { // start level with the amateur field (~40-46 OVR)
-        const tgt = 40 + Math.floor(Math.random() * 7), fct = tgt / Math.max(1, ovr(f));
-        for (const [k] of ATTRS) { f.a[k] = clamp(f.a[k] * fct, 12, 90); f.pot[k] = Math.max(f.pot[k], f.a[k] + 14); }
-      }
+      if (f.level !== 'youth' && !f._lift) lift(f, 40 + Math.floor(Math.random() * 7)); // start level with the amateur field (~40-46 OVR)
       log(`🏛️ ${fname(f)} is your founding fighter. Every gym has its first story — this is yours. (Higher ceiling)`, 'good');
     }
     const f = G.fighters.find(isFounder);

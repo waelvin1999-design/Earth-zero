@@ -122,7 +122,8 @@
   function read(m, o) {
     const hp = m.hp, st = m.st, A = m.tot[0], B = m.tot[1], out = B.ss > A.ss * 1.4 + 3;
     const mg = m.cards.reduce((t, c) => t + c[0] - c[1], 0), even = mg > 4 ? 'You are well ahead. Do nothing stupid.' : mg > 0 ? 'You are ahead. Keep doing what you are doing.' : mg < 0 ? 'You are behind. We need a big round.' : 'Even so far. Small adjustments win rounds.';
-    return { txt: B.td >= 2 && B.td > A.td ? 'He keeps taking you down. Sprawl and keep it standing.' : A.td >= 2 && hp[1] < hp[0] ? "He can't stop the takedown. Keep dragging him down." : out ? "You're getting outstruck. Close the distance or change levels." : A.ss > B.ss * 1.4 + 3 ? 'Your hands are the difference. Keep the jab in his face.' : st[1] < st[0] - 15 ? "He's tiring. Make him work." : hp[1] < 45 ? "He's hurt! Go get him." : even,
+    const T = [hp[1] < 38 && 'hurt', hp[0] < 38 && 'me', B.td >= 2 && B.td > A.td && 'td', st[0] < 34 && 'gas', A.td >= 2 && hp[1] < hp[0] && 'drag', out && 'out', A.ss > B.ss * 1.4 + 3 && 'hands', st[1] < st[0] - 15 && 'tired', mg > 4 ? 'well' : mg > 0 ? 'ahead' : mg < 0 ? 'behind' : 'even'].filter(Boolean); // everything that is true right now
+    return { txt: window.VAR ? VAR.corner(m, T) : even,
       rec: B.td >= 2 && B.td > A.td ? 'strike' : out ? (o.a.str > o.a.wre ? 'wrestle' : 'pressure') : hp[1] < 45 || st[1] < st[0] - 15 ? 'pressure' : m.plans[0] };
   }
   const cq = () => Math.min(1, Object.values((G && G.coaches) || {}).reduce((t, c) => t + (c.st || 2), 0) / 12);

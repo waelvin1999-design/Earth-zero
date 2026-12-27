@@ -117,8 +117,8 @@
     const strk = (h, r) => { let n = 0; for (const x of h) { if (x.res === r) n++; else break; } return n; };
     for (const [F, O] of [[A, B], [B, A]]) {
       const h = H(F), w = strk(h, 'W'), l = strk(h, 'L'), ko = h.filter(x => x.res === 'W' && /KO/.test(x.how || '')).length, sb = h.filter(x => x.res === 'W' && /Sub|choke|lock|bar|triangle|guillotine/i.test(x.how || '')).length;
-      if (!h.length) out.push(`This is ${fn(F)}'s debut — nobody knows how he handles the bright lights.`);
-      if (w >= 3) out.push(`${F.last} comes in riding a ${w}-fight win streak. Confidence is sky high.`);
+      if (!h.length && !(allRec(F).w + allRec(F).l)) out.push(`This is ${fn(F)}'s debut. Nobody knows how he handles the bright lights.`);
+      if (w >= 3) out.push(`${F.last} comes in riding ${/^(8|11|18)/.test(w) ? 'an' : 'a'} ${w}-fight win streak. Confidence is sky high.`);
       if (l >= 2) out.push(`${F.last} has dropped his last ${l}. Another loss and his career is in real trouble.`);
       if (ko >= 3) out.push(`${F.last} has ${ko} knockouts on his record — ${O.last} cannot afford to get careless.`);
       if (sb >= 2) out.push(`${F.last} has ${sb} submission wins. If this hits the mat, ${O.last} is in his world.`);
@@ -129,7 +129,7 @@
     try { if (typeof divRankTxt === 'function') { const ra = divRankTxt(A), rb = divRankTxt(B); if (ra !== 'UR' && rb !== 'UR') out.push(`In the rankings, ${A.last} comes in ${ra === 'Champion' ? 'as champion' : 'at ' + ra} and ${B.last} ${rb === 'Champion' ? 'is the champion' : 'at ' + rb}. A win here moves the ladder.`); } } catch (e) { }
     try { if (A.fight && A.fight.ppv) out.push(`This one's on pay-per-view tonight — a lot of people paid to see ${A.last}.`); } catch (e) { }
     for (const F of [A, B]) { if ((F.belts || []).length) out.push(`${F.last} carries ${F.belts.length > 1 ? F.belts.length + ' belts' : 'a belt'} into this cage — everyone wants a piece of him.`); if (F.traits && F.traits.includes && F.traits.includes('glassJaw')) out.push(`Questions about ${F.last}'s chin — he's been hurt before.`); if (F.traits && F.traits.includes && F.traits.includes('gasTank')) out.push(`${F.last} has a famous gas tank. If this goes long, it favours him.`); }
-    if (A.c && B.c && A.c !== B.c) out.push(`${A.c} versus ${B.c} — both sets of fans making themselves heard.`);
+    if (A.c && B.c && A.c !== B.c) out.push(`${COUNTRY_N[A.c] || A.c} versus ${COUNTRY_N[B.c] || B.c}. Both sets of fans make themselves heard.`);
     const ag = (typeof age === 'function' ? age(A) - age(B) : 0); if (Math.abs(ag) >= 7) out.push(`Big age gap tonight — ${ag > 0 ? A.last : B.last} is the veteran, ${ag > 0 ? B.last : A.last} the young gun.`);
     return out.sort(() => R() - .5);
   }

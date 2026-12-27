@@ -21,7 +21,21 @@ window.YOUTH = (() => {
       ['Keep it standing', 'Move, score, move', 'strong', 'quick', '{n} circles all bout and {o} never catches him.', '{o} is faster on his feet.'],
       ['Mix it up', 'Punch, then shoot', 'clever', 'tall', '{o} is still guessing when the bell goes.', 'The shots come from too far away.']] },
   };
-  const TR = { tall: ['Tall', 'He is a head taller, with long arms.'], strong: ['Strong', 'He is built like a small wardrobe.'], quick: ['Quick', 'He never stands still and he starts fast.'], clever: ['Clever', 'He watches and waits for a mistake.'] };
+  const TR = { tall: ['Tall', 'He is a head taller, with long arms.', 'His sleeves end at his elbows.', 'He looks down at the referee.', 'All arms and legs, and he uses both.'], strong: ['Strong', 'He is built like a small wardrobe.', 'He carried both bags in, his and his dad\'s.', 'His handshake hurts.', 'He already has a neck.'], quick: ['Quick', 'He never stands still and he starts fast.', 'He won his last bout before you found a seat.', 'He bounces on his toes and looks bored.', 'His coach keeps telling him to slow down.'], clever: ['Clever', 'He watches and waits for a mistake.', 'He has watched every bout today, with a pen.', 'He looks at your hands, then at your boy\'s feet.', 'He lets the others tire themselves out.'] };
+  // between two bouts something can happen. v: what it does to the next one, or a pair: how it goes well or badly
+  const INC = [
+    ['A nosebleed', '{n} has gone white. It is only a little blood, but it is his.', ['Cold water and a joke', .5, 'He laughs. The colour comes back.'], ['Straight back out', [.9, -.9], 'He forgets about it in ten seconds.', 'He keeps touching his nose.']],
+    ['The other boy is crying', '{n} has just beaten him, and does not know where to look.', ['Send him over', .2, 'They shake hands. {n} walks back a bit taller.', 4], ['Keep him warm', .5, 'He skips in the corner until his name is called.']],
+    ['A voice from the third row', 'It is his mum. She is louder than you.', ['Let her shout', [.9, -.7], 'He grins. She is right about the left hand, too.', 'He looks at the seats more than at the mat.'], ['Ask her to sit down', .3, 'She sits down. She is not happy about it.']],
+    ['He wants to go home', '"My stomach hurts," says {n}. It is not his stomach.', ['Tell him he can', [1, -.5], '"No," he says. "One more." And he means it.', 'He stays, but he is halfway home already.'], ['Tell him about your first bout', .5, 'You were sick in a bucket. He likes that story.']],
+    ['No mouthguard', 'It was in his bag. Now it is not in his bag.', ['Buy a new one', .2, 'It tastes of plastic. It works.'], ['Everybody looks for it', [.8, -.6], 'It was in his shoe. Everybody claps.', 'It takes twenty minutes. He is cold now.']],
+    ['A man with a notebook', 'He writes something down every time {n} moves.', ['Tell {n}', [1, -.8], 'He wants to give him something to write about.', 'Now he moves like a boy who is being watched.'], ['Say nothing', .2, '{n} has not even seen him.']],
+    ['He tells everybody he will win', 'Loudly. The next boy is standing right there.', ['Let him', [.9, -.9], 'Then he has to do it, he says. Fair.', 'The other boy has gone very quiet. Not in a good way.'], ['A quiet word', .4, 'He goes red, and then he goes to warm up.']],
+    ['A whole bag of sweets', '{n} ate them between the bouts. All of them.', ['Make him run', .3, 'Three times round the hall. Better.'], ['Hope for the best', [1.1, -.9], 'He is unstoppable for about four minutes. It is enough.', 'He comes down in the middle of the bout.']],
+    ['His rival is watching', 'A boy he lost to once has come to sit in the front.', ['"Show him"', [.8, -.6], '{n} does not take his eyes off the mat again.', 'He looks over. Twice.'], ['Turn him round', .4, 'You talk about lunch. It works.']],
+  ];
+  const GOOD = ['{n} does exactly what you said, and it works.', 'You could not have drawn it better on the board.', '{o} has no idea what to do about it.', '{n} looks over at you once, to check that you saw it.'], BADL = ['{o} seems to have been waiting for just that.', 'It is the wrong plan for this boy.', '{n} tries it three times. Three times it goes wrong.', '{o} smiles when he sees it coming.'], WINL = ['{n} does as he is told and it is enough.', 'It is close, and {n} wants it more.', '{n} finds something in the last ten seconds.', 'Not pretty, but it counts.'], LOSL = ['It is close, but the other boy does a bit more.', '{n} starts well and runs out of ideas.', 'One mistake, and {o} was waiting for it.', 'He did a lot right today. Not enough of it.'];
+  const DONE = [[], ['Best of the day. He sleeps with it round his neck.', 'He is still wearing it at the petrol station.', 'He wants to know when the next one is.', 'His photo goes up in the gym by Monday.'], ['One bout from gold. He wants to go again next month.', 'He holds it like it is heavy. Next time, he says.', 'So close. He does not say much in the car.', 'Second of a whole hall full. He will see it tomorrow.'], ['A medal to take to school on Monday.', 'Third. He asks if bronze is a real metal.', 'It hangs on his door by the evening.', 'He lost one, and he can tell you exactly why.'], ['Out in the first bout. He asks what he should work on.', 'A long drive for four minutes. He wants to come again.', 'He cries a little, and then he eats two burgers.', 'You both know what to train next week.']], rp = a => a[Math.floor(Math.random() * a.length)];
   const BO = ['First bout', 'Semi-final', 'Final'], ME = ['', 'Gold', 'Silver', 'Bronze', 'No medal'], MI = ['', '🥇', '🥈', '🥉', '🎽'];
   const evOf = f => EV[f.fight && f.fight.pid] || EV.jr, yrs = f => (G.t - f.born) / 52;
   const rate = (f, v) => Object.entries(v.w).reduce((s, [k, w]) => s + f.a[k] * w, 0) + (f.morale - 65) * .04 - f.fatigue * .05;
@@ -42,20 +56,25 @@ window.YOUTH = (() => {
     const fi = f.fight, p = promoById(fi.pid), v = evOf(f), F = foes(f), say = (t, o) => E(t.replace(/\{n\}/g, f.last).replace(/\{o\}/g, o.last));
     const dots = (b, end) => `<span class="yb">${BO.map((n, i) => `<i class="${i < b ? 'w' : i === b ? (end ? 'l' : 'on') : ''}">${n}</i>`).join('')}</span>`;
     const head = (b, end) => `<div class="yh"><b>${v.ic} ${E(p.n)}</b>${dots(b, end)}</div>`;
-    const step = (b, said) => {
-      const o = F[b];
-      modal(`<div class="yw">${head(b)}${said ? `<p class="yl">${said}</p>` : ''}<div class="yv"><div>${cv('me', 84)}<b>${E(f.last)}</b><small>${age(f)}, ${f.wt} lb</small></div><p><b>${TR[o.tr][0]}</b>${TR[o.tr][1]}<br>What do you tell ${E(f.last)}?</p><div>${cv('op', 84)}<b>${E(o.last)}</b><small>${o.kid}${f.jr && f.jr.rv && f.jr.rv.id === o.id && JUN.vs(f) ? `<br>${JUN.vs(f)}` : ''}</small></div></div>
+    const inc = (b, said) => {
+      const I = rp(INC.filter(x => x[0] !== G.jrI)); G.jrI = I[0]; INBOX.lock();
+      modal(`<div class="yw">${head(b)}<p class="yl">${said}</p><div class="yv one"><div>${cv('me', 84)}<b>${E(f.last)}</b><small>${age(f)}, ${f.wt} lb</small></div><p><b>${I[0]}</b>${say(I[1], F[b])}</p></div><div class="yp">${[I[2], I[3]].map((c, i) => `<button data-yi="${i}"><b>${say(c[0], F[b])}</b><small>${Array.isArray(c[1]) ? 'Could go either way' : c[3] > 0 ? 'Good for his morale' : c[1] < .3 ? 'Nothing lost' : 'Helps a little'}</small></button>`).join('')}</div></div>`); paint({ me: f });
+      document.querySelectorAll('[data-yi]').forEach(x => x.onclick = ev => { ev.stopPropagation(); const c = I[2 + +x.dataset.yi], two = Array.isArray(c[1]), ok = !two || R() < .55; pl2 = two ? c[1][ok ? 0 : 1] : c[1]; if (c[3] > 0) f.morale = clamp(f.morale + c[3], 0, 100); step(b, say(two && !ok ? c[3] : c[2], F[b]), 1); });
+    }; let pl2 = 0;
+    const step = (b, said, seen) => {
+      if (b && !seen && R() < .4) return inc(b, said); const o = F[b], hint = TR[o.tr][1 + (o.hi == null ? (o.hi = Math.floor(R() * (TR[o.tr].length - 1))) : o.hi)];
+      modal(`<div class="yw">${head(b)}${said ? `<p class="yl">${said}</p>` : ''}<div class="yv"><div>${cv('me', 84)}<b>${E(f.last)}</b><small>${age(f)}, ${f.wt} lb</small></div><p><b>${TR[o.tr][0]}</b>${hint}<br>What do you tell ${E(f.last)}?</p><div>${cv('op', 84)}<b>${E(o.last)}</b><small>${o.kid}${f.jr && f.jr.rv && f.jr.rv.id === o.id && JUN.vs(f) ? `<br>${JUN.vs(f)}` : ''}</small></div></div>
       <div class="yp">${v.m.map((m, i) => `<button data-yp="${i}"><b>${m[0]}</b><small>${m[1]}</small></button>`).join('')}</div></div>`);
       paint({ me: f, op: o });
       document.querySelectorAll('[data-yp]').forEach(x => x.onclick = ev => {
-        ev.stopPropagation(); INBOX.lock(); const m = v.m[+x.dataset.yp], g = m[2] === o.tr ? 1 : m[3] === o.tr ? -1 : 0, w = R() < chance(f, v, b, g);
-        const t = `${g > 0 ? say(m[4], o) : g < 0 ? say(m[5], o) : w ? `${E(f.last)} does as he is told and it is enough.` : 'It is close, but the other boy does a bit more.'} <b class="${w ? 'g' : 'r'}">${w ? `${E(f.last)} wins${g < 0 ? ' anyway' : ''}, ${ri(3, 7)}-${ri(0, 2)}` : `${E(o.last)} wins, ${ri(3, 6)}-${ri(0, 2)}`}.</b>`;
+        ev.stopPropagation(); INBOX.lock(); const m = v.m[+x.dataset.yp], g = m[2] === o.tr ? 1 : m[3] === o.tr ? -1 : 0, w = R() < chance(f, v, b, g + pl2); pl2 = 0;
+        const t = `${g > 0 ? say(R() < .5 ? m[4] : rp(GOOD), o) : g < 0 ? say(R() < .5 ? m[5] : rp(BADL), o) : say(rp(w ? WINL : LOSL), o)} <b class="${w ? 'g' : 'r'}">${w ? `${E(f.last)} wins${g < 0 ? ' anyway' : ''}, ${ri(3, 7)}-${ri(0, 2)}` : `${E(o.last)} wins, ${ri(3, 6)}-${ri(0, 2)}`}.</b>`;
         if (w && b < 2) return step(b + 1, t); over(w ? 1 : 4 - b, b, t);
       });
     };
     const over = (pl_, b, t) => {
       const a0 = { ...f.a }; finish(f, pl_); const up = v.gain.filter(k => f.a[k] - a0[k] > .1).map(k => (ATTRS.find(a => a[0] === k) || [k, k])[1]), j = J(f);
-      modal(`<div class="yw">${head(pl_ === 1 ? 3 : b, pl_ > 1)}<p class="yl">${t}</p><div class="ye"><div class="yc1 ${pl_ < 4 ? 'm' + pl_ : ''}">${cv('me', 116)}</div><div><h2>${MI[pl_]} ${ME[pl_]}</h2><p>${['', `Best of the day. He sleeps with it round his neck.`, `One bout from gold. He wants to go again next month.`, `A medal to take to school on Monday.`, `Out in the first bout. He asks what he should work on.`][pl_]}</p><small>${up.length ? `Better at: ${up.join(', ')}. ` : ''}Junior record ${j.w}-${j.l}${med(f) ? `, ${med(f)}` : ''}</small></div></div><div class="row"><span class="sp"></span><button class="pri" id="ydone">Done</button></div></div>`);
+      modal(`<div class="yw">${head(pl_ === 1 ? 3 : b, pl_ > 1)}<p class="yl">${t}</p><div class="ye"><div class="yc1 ${pl_ < 4 ? 'm' + pl_ : ''}">${cv('me', 116)}</div><div><h2>${MI[pl_]} ${ME[pl_]}</h2><p>${rp(DONE[pl_])}</p><small>${up.length ? `Better at: ${up.join(', ')}. ` : ''}Junior record ${j.w}-${j.l}${med(f) ? `, ${med(f)}` : ''}</small></div></div><div class="row"><span class="sp"></span><button class="pri" id="ydone">Done</button></div></div>`);
       paint({ me: f }); $q('#ydone').onclick = ev => { ev.stopPropagation(); closeModal(); done(); };
     };
     step(0);
@@ -100,7 +119,7 @@ window.YOUTH = (() => {
       addFighter(f, signCost(f).stip); if (a < 16) { G.jrT = G.t; JUN.start(f, a, mid); }
       log(a < 16 ? `🧒 ${fname(f)}, ${a}, joins the juniors at ${G.gymName}.` : `🧬 ${fname(f)} is the first fighter of ${G.gymName}.`, 'good'); closeModal();
       if (!mid && a < 16) { save(); UIH.render(); return UIH.picker(); } // now an adult who can fight while he grows up
-      G.picks = null; adultFirst(f); save(); UIH.render(); UIH.toast(mid ? `${f.last} has joined the juniors` : 'Choose his training, then advance the week');
+      G.picks = null; adultFirst(f); save(); UIH.render(); let s = mid; try { s = s || localStorage.getItem('mmaHtp'); } catch (e) { } if (s) UIH.toast(mid ? `${f.last} has joined the juniors` : 'Choose his training, then advance the week');
     };
   };
   function adultFirst(f) { if (kid(f) || !kid(G.fighters[0])) return; G.fighters = [f, ...G.fighters.filter(x => x !== f)]; }

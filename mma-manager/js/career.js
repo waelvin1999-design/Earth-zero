@@ -52,7 +52,7 @@ function scoutWeek() {
     const yth = s.type === 'youth' && facLvl('youth') > 0, abr = s.type === 'abroad' && worldScout();
     const f = capOvr(genFighter({ age: yth ? ri(12, 17) : s.type === 'shows' ? ri(17, 26) : ri(17, 30), quality: clamp(.08 + s.st * .09 + gauss() * .13 + (abr ? .08 : 0), 0, 1), local: !abr }), 58);
     const noise = [16, 12, 8, 5, 2][s.st - 1];
-    f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), 20, 99); f.scoutErr = noise;
+    f.scoutPot = clamp(Math.round(potOvr(f) + gauss() * noise), Math.min(98, ovr(f) + 1), 99); f.scoutErr = noise;
     const ask = Math.round(signCost(f).fee * rf(.8, 1.3) * (abr ? 1.4 : 1) / 50) * 50;
     G.leads.push({ id: 'l' + G.nextId++, f, ask, where: pick(WHERE[yth ? 'youth' : s.type === 'youth' || (s.type === 'abroad' && !abr) ? 'gyms' : s.type]), by: s.name, exp: 5 });
     log(`🔎 ${s.name} spotted ${fname(f)} ${G.leads[G.leads.length - 1].where}.`, 'good');

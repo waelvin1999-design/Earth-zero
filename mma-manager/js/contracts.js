@@ -7,7 +7,9 @@ function amateurize(f) { if (f && isAmLvl(f) && !(f.contract && f.contract.am)) 
 function demand(f) {
   const o = ovr(f), h = f.hype || 0, pro = f.level === 'pro';
   // pro wages follow skill more than fame: any pro is a real cost, but famous ones pay it back in purses and merch
-  const stip = Math.round(((pro ? 330 : 25) + Math.max(o - 38, 0) * (pro ? 7 : 3.5) + h * 3) / 5) * 5;
+  // a famous man and a rich gym: from 100,000 fans his wage follows his name, and above 80 it follows what is in your bank
+  const star = pro ? Math.pow(Math.max(0, (f.fans || 0) - 1e5), .75) * .12 + Math.pow(Math.max(0, o - 80), 2) * 12 * clamp((G.money - 1e6) / 9e6, 0, 1.5) : 0;
+  const stip = Math.round(((pro ? 330 : 25) + Math.max(o - 38, 0) * (pro ? 7 : 3.5) + h * 3 + star) / 5) * 5;
   const cut = clamp(Math.round((pro ? 22 : 25) - h / 8 - (o - 50) / 8 + ((f.bond || 50) - 50) / 12), 8, 30);
   const wk = f.amb === 'money' || f.pers === 'greedy' ? 52 : f.pers === 'loyal' ? 156 : 104;
   return { stip, cut, wk };

@@ -40,7 +40,7 @@ function drkOf(f) {
   const d = DIV[f.level] || DIV.amateur;
   if (f.drk && f.drkL === f.level && f._dwc === f.wc) { const m = occM(f.level, f.wc); if (m[f.drk] === f.id) return f.drk; if (occFree(m, f.drk)) { m[f.drk] = f.id; return f.drk; } return placeAt(f, f.drk); }
   const keep = f.drk && f.drkL === f.level ? f.drk : null; unplace(f);
-  const want = keep || (mineF(f) ? (f.rp ? d.S * Math.exp(-f.rp / d.k) : rankFor(f.level, ovr(f) - 6)) : d.S * Math.exp(-estRp(f) / d.k)); // a new man starts a little below where his skill says, not in last place against beginners
+  const want = keep || (mineF(f) ? (f.rp ? d.S * Math.exp(-f.rp / d.k) : Math.max(d.S * .15, rankFor(f.level, ovr(f) - 6))) : d.S * Math.exp(-estRp(f) / d.k)); // a new man starts a little below where his skill says, not in last place against beginners
   return placeAt(f, want);
 }
 const onRoster = (f, op) => !!(f && op && f.promo && G.ranks[f.promo.id] && (G.ranks[f.promo.id][f.wc] || []).includes(op.id));
@@ -49,7 +49,7 @@ function seedOpp(f, op) { // place a booked opponent near your fighter, by skill
   if (op.pool && op.drk && op.drkL === f.level) return; // circuit regulars keep their own rank and rating
   if (op.drk && op.drkL === f.level && op._dwc === op.wc) { const t = ovrAt(f.level, op.drk); if (Math.abs(ovr(op) - t) > 4) fitOvr(op, t + gauss() * 1.5); return; }
   const dr = divRank(f), isCh = !!dr && dr.r === 0; op.level = f.level; unplace(op);
-  if (isCh) { const r = placeAt(op, 1 + Math.floor(Math.random() * 10)); fitOvr(op, ovrAt(f.level, r) + gauss()); return; } // champions only face top-10 contenders
+  if (isCh) { const r = placeAt(op, 1 + Math.floor(Math.random() * 10)); fitOvr(op, ovrAt(f.level, r) + gauss()); recFit(op, f.level, r); return; } // champions only face top-10 contenders
   const me = (dr && dr.r) || drkOf(f);
   // opponents sit near your rank, and their rating matches their rank (higher rank = better fighter)
   const d = DIV[f.level] || DIV.amateur, want = clamp(Math.round(me * Math.exp(gauss() * .3) * ((f.streak || 0) >= 2 ? Math.max(.6, 1 - .07 * f.streak) : (f.streak || 0) <= -2 ? Math.min(1.8, 1 - .15 * f.streak) : 1)), 1, d.S); // win streaks draw higher-ranked names
@@ -83,9 +83,10 @@ if (typeof applyResult === 'function' && !applyResult._rk) {
           if (win) { // every win is a real climb: bigger jumps lower down, finishes and streaks add more
             const fin = res.method && res.method !== 'Decision', gain = Math.max(3, Math.round(me * (.12 + (fin ? .04 : 0) + Math.min(4, f.streak || 0) * .015)));
             const qual = them > me ? Math.max(.4, 1 - (them - me) / (me + 40)) : 1; // a much weaker opponent is worth a bit less
-            moveTo(f, Math.min(them < me ? them : me, me - Math.max(2, Math.round(gain * qual))));
+            const r = lrec(f), fair = fairR(f.level, r.w, r.l), to = me - Math.max(2, Math.round(gain * qual * (fair > me ? .5 : 1))); // a man ranked above his record climbs slower, a man ranked below it catches up
+            moveTo(f, Math.min(them < me ? them : me, fair < to ? to - Math.round((to - fair) * .25) : to));
           }
-          else { const drop = them < me ? (me - them > 20 ? 1 : 2) : clamp(3 + Math.round((them - me) / 8), 3, 8); if (op && them > me) moveTo(op, Math.max(1, them - drop)); moveTo(f, drkOf(f) + drop); }
+          else { const drop = them < me ? (me - them > 20 ? 1 : 2) : clamp(3 + Math.round((them - me) / 8), 3, 8); if (op && them > me) moveTo(op, Math.max(1, them - drop)); const r = lrec(f), fair = fairR(f.level, r.w, r.l); moveTo(f, drkOf(f) + drop + Math.max(0, Math.round((fair - me) * .15))); }
         }
         const after = divRank(f);
         if (before && after && after.r > 0 && before.r > 0 && after.r > before.r) log(`📉 ${fname(f)} drops to #${after.r} (was #${before.r}).`, 'bad');
@@ -113,7 +114,7 @@ function pChamp(p, wc, make) { // who holds this promotion's belt: an NPC, one o
   if (!o && make) { o = genFighter({ age: ri(22, 32), target: Math.round(CHAMPO[p.id] + gauss()), wc }); o.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } }; crownNew(o, p, wc); fitOvr(o, CHAMPO[p.id] + gauss()); recFit(o, p.lvl, 1, 1); }
   return o || null;
 }
-{ const _cf = careerFix; careerFix = function () { const r = _cf.apply(this, arguments); try { champFix(); } catch (e) { console.error(e); } return r; }; }
+{ const _cf = careerFix; careerFix = function () { const r = _cf.apply(this, arguments); try { champFix(); rkOnce(); } catch (e) { console.error(e); } return r; }; }
 // Every league keeps its standard. Without this the strong men aged out, their replacements all started at the bottom, and the best league in the world got easier every year.
 const lgAt = (p, i) => i ? p.opp[1] - (p.opp[1] - p.opp[0]) * Math.min(1, i / 13) : p.opp[1] + 3; // the champion stands out
 function leagueWeek() {
@@ -129,13 +130,21 @@ function champWeek() { // belts change hands without you now and then: champions
 }
 function crownNew(o, p, wc) { G.pch = G.pch || {}; const k = p.id + '|' + wc, old = getF(G.pch[k]); if (old && old !== o) { delete old.champP; if (!mineF(old)) old.temp = true; } o.level = p.lvl; o.wc = wc; o.temp = false; o.champP = p.id; G.npc[o.id] = o; G.pch[k] = o.id; unplace(o); placeAt(o, rankFor(p.lvl, ovr(o))); }
 function crownOpp(f, op, o) { const p = o && promoById(o.pid); if (!p || !CHAMPO[p.id]) return; const c = pChamp(p, f.wc, 1); if (c && c !== op && !mineF(c)) { if (op && op.temp) delete G.npc[op.id]; o.opp = c.id; } }
+// rank and record speak the same language. rq: how good a rank is, 0 (last) to 1 (first). cq: the same for a record. fairR: the rank a record deserves
+const rq = (lv, r) => { const S = (DIV[lv] || DIV.amateur).S; return .5 * (1 - Math.log(Math.max(1, r)) / Math.log(S)) + .5 * (1 - r / S); };
+const cq = (w, l) => { const n = w + l; return clamp(((w + 2) / (n + 4) - .33) / .52, 0, 1) * (.35 + .65 * Math.min(1, n / 12)); };
+function fairR(lv, w, l) { const S = (DIV[lv] || DIV.amateur).S, q = cq(w, l); let a = 1, b = S; while (a < b) { const m = (a + b) >> 1; if (rq(lv, m) > q) a = m + 1; else b = m; } return a; }
+const lrec = f => f.rec[f.level === 'pro' ? 'pro' : f.level === 'semipro' ? 'semi' : 'am'];
+function rkOnce() { // saves from before v5.02: give the strangers on the ladders a record that fits their number. Men your fighters have met keep theirs
+  if (G.rkv === 2 || !G.npc) return; G.rkv = 2; const met = new Set(); for (const f of G.fighters) for (const h of f.hist || []) met.add(h.opp);
+  for (const id in G.npc) { const o = G.npc[id]; if (!o || !o.rec || !o.drk || o.ex || o.promo || !DIV[o.level] || o.drkL !== o.level || met.has(fname(o))) continue; delete o._rf; recFit(o, o.level, o.drk, !!o.champP); }
+}
 // a ranked fighter's record matches where he sits: higher = more fights and a better win rate (with some luck)
 function recFit(op, lv, r, champ) {
   if (!op || !op.rec || (op._rf === lv && !champ) || mineF(op)) return; op._rf = lv;
-  const d = DIV[lv] || DIV.amateur, q = 1 - Math.log(Math.max(1, r)) / Math.log(d.S), b = lv === 'pro' ? 'pro' : lv === 'semipro' ? 'semi' : 'am';
-  const n = Math.max(1, Math.round(q * (lv === 'amateur' ? 14 : lv === 'semipro' ? 11 : 18) + 1 + Math.random() * 4));
-  const wr = clamp(.32 + q * .55 + gauss() * .08 + (champ ? .08 : 0), .2, .97), w = Math.round(n * wr), dr = Math.random() < .12 ? 1 : 0;
-  op.rec[b] = { w, l: Math.max(0, n - w - dr), d: dr };
+  const q = clamp(rq(lv, r) + gauss() * .05 + (champ ? .05 : 0), .02, 1), b = lv === 'pro' ? 'pro' : lv === 'semipro' ? 'semi' : 'am';
+  const n = Math.max(1, Math.round(q * (lv === 'amateur' ? 13 : lv === 'semipro' ? 11 : 17) + 1.5 + Math.random() * 4)); let w = 0; for (let k = 1; k <= n; k++) if (Math.abs(cq(k, n - k) - q) <= Math.abs(cq(w, n - w) - q)) w = k;
+  op.rec[b] = { w, l: n - w, d: Math.random() < .1 ? 1 : 0 };
 }
 function ranksSeed() {
   for (const o of G.offers || []) if (o.opp != null && !o._sd) { const f = G.fighters.find(x => x.id === o.fid), op = getF(o.opp); if (!f || !op || f.level === 'youth') continue; o._sd = 1;
