@@ -539,7 +539,7 @@ Asked for: "Show me watch mode". Filmed real fights in the real game, sent the f
 - **Analyst lines** only live in his bar, so the newest fight line is always the big one. Long lines get two rows. Position label sits top right, the KO stamp below the faces.
 - **Champions who outgrow their league** leave the week after the win (`f.gb`, `BELT` week), not in the middle of the result: the defence count was reset to 1 and the result said "Champion → #10".
 - **Beaten champions** drop to #3 or #4 (before: below the man who beat him, #6 to #13). The ranking line on the result only compares inside one league; if the deal is over it says so.
-- Checked: 6 staged screens at 780x360, 640x360, 740x340, 915x412; about 2,000 random taps on four saves; `t39.js` prints `[]`; package files identical.
+- Checked: 8 staged screens at 780x360, 640x360, 740x340, 915x412; about 2,000 random taps on five saves; `t39.js` prints `[]`; package files identical.
 
 ## v5.02 (136): the 30-year review fixed
 User: "Fix all of them" (2026-12-27), after "Play 30 years and review". All ten points of the review below are done.
