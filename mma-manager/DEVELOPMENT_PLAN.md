@@ -529,9 +529,15 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
-## New look for the gym mode: samples sent, waiting for a pick (2026-12-27)
-User: "Yes, show me the sample pictures". Three looks sent (`design/looks/`): A Iron Gym (like the app icon, the room behind the fighter follows the gym level), B Fight Night (red against blue, arena), C Champion (black leather, gold, the user's belts). Same layout as today. Nothing in the game changed. Do not build one before the user picks.
-Rejected before: flat dark cards with silhouettes (v4.66), flat broadcast and light poster looks (v4.78). What works for this user: real places, real faces, bold colour, the layout of their own mock-up, no text on portraits, no 3D figures.
+## v5.01 (135): the gym mode in the Fight Night look
+User picked sample B (2026-12-27): "Can make it like this". Samples stay in `design/looks/`. Rejected before: dark cards with silhouettes (v4.66), flat broadcast and light poster looks (v4.78). What works for this user: real places, real faces, bold colour, the layout of their own mock-up, no text on portraits, no 3D figures.
+- **`css/look.css` is loaded last and holds the look** (red against blue, yellow main buttons, navy panels, slanted buttons, fonts Kanit and Roboto Condensed in `css/fonts/`). `js/look.js` sets `--z`: home, top bar, side menu, panel and Advance are drawn for a screen 412 px high and scaled; pop-ups and fights are not. The old colours and emboss effects in the other style sheets were removed once, do not run that again.
+- **Portraits**: all 780 sharpened (Real-ESRGAN) and cut out (BiRefNet), `img/f/<n>.webp`, 384 px, 10.5 MB. `bust.js` draws them with `o.cut` and `o.rim`, keeps the last hundred in memory and falls back to `img/faces.jpg`. `img/faces_old.jpg` is for Legacy only.
+- **Icons**: `HQ.icon(emoji)` and `deco()` in `hq.js` turn every emoji in the gym mode into one of our own line icons. New emoji: add it to `EMI`, otherwise it is dropped.
+- **Redrawn**: home, offers as posters, signing and scouting cards, "Negotiate a fight" list with faces, tale of the tape, key moments, watch mode with corner and scorecards, result page, week and year reports, junior events, gym night, own league, tutorial, start menu, all pop-ups. Belts are pictures (`beltImg(p)`, `img/belt1..5.webp`).
+- **Legacy (`#lfm`) keeps its old look on purpose.** `lcss.js` compares the styles of every Legacy element with an older version. Rules without a parent in `look.css` must not hit `[data-lf]`.
+- Still to do in this look: Legacy mode, store pictures.
+- Still waiting for a yes from the user: "One Loss" mode, Google review box, report button, faster first fight, new store pictures and text.
 
 ## v5.00 (134): both reviews fixed, and a late game
 User: "Fix all of them" (2026-12-27), after the 25-year review of v4.99 and the "rate it" review.
@@ -542,7 +548,6 @@ User: "Fix all of them" (2026-12-27), after the 25-year review of v4.99 and the 
 - **Late game**: own fight league (`league.js`, `league.css`, state `G.lg`, opens with 90 reputation and 750k, number 1 about year 19 to 23), chapters 7 to 12, 27 more goals with progress bars, training rooms to level 8 (1M, 5M, 20M; `fc.top`, `facEf`), a permanent bonus with every prestige (`late.js`, `G.bq` 'pg'). "Host a fight night" has a fixed price and asks first.
 - **Small phones**: contract window fits and its sliders follow the finger, plan tab and records no longer cut, show report in three columns.
 - Checks: `late5.js` (13 more years on three careers), `lgsim.js` (league money), `lgown.js` (own fighter as headliner), `skp.js`, `mk5.js` (random taps, finds windows whose buttons are out of view), `drg.js` (slider drag), `prs.js` (how often each story asks).
-- Still waiting for a yes from the user: "One Loss" mode, Google review box, report button, bigger home text, faster first fight, new store pictures, look of the gym mode.
 
 ## v4.99 (133): social media, bigger pay-per-views, gym prestige
 - **Social** (`social.js`, `SOC`, sheet `social`, opened from Fighters, the profile and a Home row): one post a week per fighter of 16 or over. Clip, photo or fight talk. Hype x3 in fight week down to x.25 with nothing booked, at most 20 from posts per camp (`f.smh`), 70% of it gone after the fight. Viral 1% / 4% / 8% (under 10k / under 50k / from 50k).

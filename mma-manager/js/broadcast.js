@@ -251,7 +251,7 @@
       if (e.k === 'strike' && e.land && e.kd) out.push([5, t, `${N[a]} scores a knockdown (${(KIND[e.kind] || 'strike').toLowerCase()})`, a]);
       else if (e.k === 'strike' && e.land && e.crit) out.push([3, t, `${N[a]} lands a big ${(KIND[e.kind] || 'strike').toLowerCase()}`, a]);
       else if (e.k === 'td' && e.ok) out.push([2, t, `${N[a]} takedown${e.cl ? ' from the clinch' : ''}`, a]);
-      else if (e.k === 'sub' && !e.ok) out.push([3, t, `${N[a]} threatens a ${e.sub}`, a]);
+      else if (e.k === 'sub' && !e.ok) out.push([3, t, `${N[a]} threatens ${/^[aeiou]/i.test(e.sub) ? 'an' : 'a'} ${e.sub}`, a]);
       else if (e.k === 'ko' || (e.k === 'sub' && e.ok)) out.push([9, t, e.k === 'sub' ? `${N[a]} finishes with ${aN(e.sub)}` : `${N[a]} finishes it — ${(KIND[e.kind] || 'strikes').toLowerCase()}`, a]);
       else if (e.k === 'ctrl' && (e.gp === 'mount' || e.gp === 'back')) out.push([2, t, `${N[a]} takes ${GPN[e.gp]}`, a]);
     }

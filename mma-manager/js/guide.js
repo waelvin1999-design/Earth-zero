@@ -20,7 +20,7 @@ function tutShow(i) {
   document.body.classList.toggle('tipon', i != null);
   if (i == null) { if (el) el.style.display = 'none'; return; }
   if (!el) { el = document.createElement('div'); el.id = 'tutc'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target.dataset.tx) { G.tut = 99; tutShow(null); try { save(); } catch (er) { } } }); }
-  if (el._i !== i) { el._i = i; el.innerHTML = `<span class="tn">TIP ${i + 1}/${TUT.length}</span>${TUT[i].t}<button data-tx="1" title="Hide tips">✕</button>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+  if (el._i !== i) { el._i = i; el.innerHTML = `<span class="tn">TIP ${i + 1}/${TUT.length}</span><p>${TUT[i].t}</p><button data-tx="1" title="Hide tips">✕</button>`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
   el.style.display = '';
   const c = document.body.classList.contains('home') && document.querySelector('#hq .hq-cal'), r = c && c.getBoundingClientRect(), k = r && r.width > 150 ? [r.left, r.top, r.width, r.height].map(Math.round) : null; el.classList.toggle('tipc', !!k); if (k) { el.style.left = k[0] + 'px'; el.style.top = k[1] + 'px'; el.style.width = k[2] + 'px'; el.style.height = k[3] + 'px'; } else el.style.left = el.style.top = el.style.width = el.style.height = '';
 }

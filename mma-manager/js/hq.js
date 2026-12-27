@@ -19,6 +19,7 @@
   const IC = {
     glove: sv('<path d="M6 10a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v3a7 7 0 0 1-7 7h-1a5 5 0 0 1-5-5z"/><path d="M9 7V5.5a2 2 0 0 1 4 0V7M6 13h7"/>'),
     med: sv('<path d="M12 5v14M5 12h14"/>'),
+    gear: sv('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/>'),
     doc: sv('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>'),
     cash: sv('<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="2.5"/>'),
     warn: sv('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'),
@@ -333,7 +334,7 @@
     fresh.forEach(richSlot);
     tp.classList.toggle('hq-cont', !!tp.querySelector('.hq-slot') && !tp.querySelector('.slots'));
     const tm = $('#tmenu'); if (tm && !tm.dataset.hq) {
-      const ICM = { cont: IC.flame, new: IC.star, load: IC.doc, set: IC.gym, help: IC.eye };
+      const ICM = { cont: IC.flame, new: IC.gym, life: IC.glove, tour: IC.flag, load: IC.doc, set: IC.gear, help: IC.eye };
       tm.querySelectorAll('button[data-tm]').forEach((b, i) => { if (!b.querySelector('.tmi')) b.insertAdjacentHTML('afterbegin', `<i class="tmi">${ICM[b.dataset.tm] || IC.star}</i>`); b.style.setProperty('--i', i); });
       tm.dataset.hq = '1';
     }

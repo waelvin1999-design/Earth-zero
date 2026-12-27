@@ -175,7 +175,7 @@ function divTable(lvl, wc) {
   const rows = names.map((n, i) => ({ r: i + 1, n: occN(i + 1) || n, me: mineF(getF(m[i + 1]) || {}) ? 1 : 0 })).concat(mine.filter(o => o.x.r > 15 || o.x.r === 0).map(o => ({ r: o.x.r, n: fname(o.f), me: 1 })));
   rows.sort((a, b) => a.r - b.r || (b.me || 0) - (a.me || 0));
   let last = 0; const out = [];
-  for (const row of rows) { if (row.r > last + 1 && last >= 15) out.push(`<tr><td colspan="2" class="mut">…</td></tr>`); out.push(`<tr class="${row.me ? 'me' : ''}"><td>${row.r === 0 ? '👑' : '#' + row.r}</td><td>${esc(row.n)}${row.me ? ' ★' : ''}</td></tr>`); last = Math.max(last, row.r); }
+  for (const row of rows) { if (row.r > last + 1 && last >= 15) out.push(`<tr><td colspan="2" class="mut">…</td></tr>`); out.push(`<tr class="${row.me ? 'me' : ''}"><td>${row.r === 0 ? '<b class="chc">C</b>' : '#' + row.r}</td><td>${esc(row.n)}${row.me ? ' ★' : ''}</td></tr>`); last = Math.max(last, row.r); }
   if (last < d.S) out.push(`<tr><td colspan="2" class="mut">… ${d.S} ranked fighters in this division</td></tr>`);
   return `<div class="card"><h3>${d.n} ${wcById(wc).name} rankings</h3><table><tr><th>Rank</th><th>Fighter</th></tr>${out.join('')}</table><p class="mut" style="margin-top:6px">Wins climb the ladder (finishes faster). Losses drop you. Ranking resets when a fighter moves up a level.</p></div>`;
 }
