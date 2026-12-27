@@ -11,7 +11,7 @@
   const KIND = { jab: 'Jab', cross: 'Straight right', hook: 'Left hook', upper: 'Uppercut', leg: 'Leg kick', body: 'Body kick', head: 'Head kick', sbk: 'Spinning back kick', shk: 'Spinning heel kick', sbf: 'Spinning back fist', knee: 'Knee', gnp: 'Ground & pound', cut: 'Doctor stoppage' };
   const GPN = { guard: 'full guard', half: 'half guard', side: 'side control', mount: 'full mount', back: 'the back' };
   const PLN = { balanced: 'well-rounded', strike: 'striker', wrestle: 'wrestler', grapple: 'submission hunter', pressure: 'pressure fighter', counter: 'counter-puncher' };
-  const BELT = `<svg class="bcbelt" viewBox="0 0 120 44"><defs><linearGradient id="bcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#e8b53a"/><stop offset="1" stop-color="#8a5a10"/></linearGradient></defs><rect x="2" y="14" width="116" height="16" rx="4" fill="#1a1410" stroke="#6b4a12"/><rect x="8" y="16" width="14" height="12" rx="2" fill="url(#bcg)"/><rect x="98" y="16" width="14" height="12" rx="2" fill="url(#bcg)"/><ellipse cx="60" cy="22" rx="27" ry="20" fill="url(#bcg)" stroke="#5a3a08" stroke-width="1.5"/><ellipse cx="60" cy="22" rx="19" ry="13" fill="#b3261e" stroke="#fff3b0" stroke-width="1"/><path d="M60 13l2.6 5.6 6 .6-4.6 4 1.4 6-5.4-3.2-5.4 3.2 1.4-6-4.6-4 6-.6z" fill="#fff3b0"/></svg>`;
+  const BELT = p => `<img class="bcbelt" src="${window.beltImg && p && p.lvl ? beltImg(p) : 'img/belt4.webp'}" alt="">`;
   const on = () => localStorage.getItem('mmaBC') !== '0';
   let last = null, S = null; // last: newest player fight {A,B,opt,m,res}; S: live broadcast state
 
@@ -20,7 +20,7 @@
   window.makeFight = function (A, B, opt) {
     const m = _mf.apply(this, arguments);
     if (opt && opt.mine && opt.mine[0]) {
-      const L = last = { A, B, opt, m, res: null }; const _fin = m.finish;
+      const L = last = { A, B, opt, m, res: null, p: typeof promoById === 'function' && promoById((A.fight || {}).pid) }; const _fin = m.finish;
       m.finish = function () { const r = _fin.apply(this, arguments); L.res = r; return r; };
     }
     return m;
@@ -31,7 +31,7 @@
   window.animEvent = function (v, e) { const r = _ae.apply(this, arguments); if (S && v === S.v) try { onEv(e); } catch (x) { console.warn('BC', x); } return r; };
   if (typeof R3D !== 'undefined' && R3D) { const _rp = R3D.replaying; R3D.replaying = () => !!(S && S.hold && q('#fs #fightc')) || !!(_rp && _rp()); }
   // quick-result screen: offer the analysis panel
-  new MutationObserver(() => { const r = q('#modal #fs.rscr .result'); if (r && !q('.bcqa', r) && last && last.res && on()) { const b = document.createElement('button'); b.className = 'sm bcqa'; b.textContent = 'Fight analysis ▸'; b.onclick = () => post(last, last.res, q('#fs.rscr'), true); r.insertBefore(b, q('.rbtn', r) || q('#cont', r)); } }).observe(document.getElementById('modal') || document.body, { childList: true });
+  new MutationObserver(() => { const r = q('#modal #fs.rscr .result'); if (r && !q('.bcqa', r) && last && last.res && on()) { const b = document.createElement('button'); b.className = 'sm bcqa'; b.textContent = 'Fight analysis'; b.onclick = () => post(last, last.res, q('#fs.rscr'), true); r.insertBefore(b, q('.rbtn', r) || q('#cont', r)); } }).observe(document.getElementById('modal') || document.body, { childList: true });
 
   // ---------- helpers ----------
   const rec2 = F => { try { return rec(F.level === 'pro' || (F.rec.pro.w + F.rec.pro.l) ? F.rec.pro : allRec(F)); } catch (e) { return '—'; } };
@@ -43,9 +43,9 @@
   const ctl = t => mmss((t.ctl || 0) * 10);
   const cl = o => o.map(t => ({ ...t }));
   const portrait = (F, flip) => {
-    const c = document.createElement('canvas'); c.width = c.height = 160; c.className = 'bcpt';
-    try { if (typeof R3D !== 'undefined' && R3D.ok && R3D.portrait) { const s = R3D.portrait(F); const x = c.getContext('2d'); if (flip) { x.translate(160, 0); x.scale(-1, 1); } x.drawImage(s, 0, 0, 160, 160); } else if (typeof drawBust === 'function') drawBust(c.getContext('2d'), 160, 160, F, { flip }); } catch (e) { }
-    let n = 0; const iv = setInterval(() => { try { if (++n > 25 || !c.isConnected && n > 3) return clearInterval(iv); if (typeof drawBust === 'function' && !(typeof R3D !== 'undefined' && R3D.ok)) drawBust(c.getContext('2d'), 160, 160, F, { flip }); } catch (e) { clearInterval(iv); } }, 200);
+    const c = document.createElement('canvas'); c.width = c.height = 360; c.className = 'bcpt';
+    try { if (typeof R3D !== 'undefined' && R3D.ok && R3D.portrait) { const s = R3D.portrait(F); const x = c.getContext('2d'); if (flip) { x.translate(160, 0); x.scale(-1, 1); } x.drawImage(s, 0, 0, 160, 160); } else if (typeof drawBust === 'function') drawBust(c.getContext('2d'), 360, 360, F, { flip, cut: 1, rim: 1 }); } catch (e) { }
+    let n = 0; const iv = setInterval(() => { try { if (++n > 25 || !c.isConnected && n > 3) return clearInterval(iv); if (typeof drawBust === 'function' && !(typeof R3D !== 'undefined' && R3D.ok)) drawBust(c.getContext('2d'), 360, 360, F, { flip, cut: 1, rim: 1 }); } catch (e) { clearInterval(iv); } }, 200);
     return c;
   };
   const layer = () => { let b = q('#fs #bc'); if (!b && q('#fs')) { q('#fs').insertAdjacentHTML('beforeend', '<div id="bc"></div>'); b = q('#fs #bc'); } return b; };
@@ -133,7 +133,7 @@
     const ag = (typeof age === 'function' ? age(A) - age(B) : 0); if (Math.abs(ag) >= 7) out.push(`Big age gap tonight — ${ag > 0 ? A.last : B.last} is the veteran, ${ag > 0 ? B.last : A.last} the young gun.`);
     return out.sort(() => R() - .5);
   }
-  function sayRaw(txt) { if (!S || !txt) return; S.sayT = performance.now(); const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>ANALYST</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = '🎙 ' + txt; cl.prepend(d); } }
+  function sayRaw(txt) { if (!S || !txt) return; S.sayT = performance.now(); const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>Analyst</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = txt; cl.prepend(d); } }
   function say(key, c, imp) {
     if (!S) return; const now = performance.now();
     if (!imp && now - S.sayT < 4500) return;
@@ -141,7 +141,7 @@
     const opts = L.map((_, i) => i).filter(i => !S.used.includes(key + i)); const i = opts.length ? pk(opts) : pk(L.map((_, i) => i));
     S.used.push(key + i); if (S.used.length > 14) S.used.shift();
     let txt; try { txt = L[i](c); } catch (e) { return; }
-    S.sayT = now; const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>ANALYST</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } { const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = '🎙 ' + txt; cl.prepend(d); } }
+    S.sayT = now; const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>Analyst</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } { const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = txt; cl.prepend(d); } }
   }
   const ctxOf = e => { const a = e.a ?? 0, N = S.N; return { a: N[a], d: N[1 - a], A: N[0], B: N[1], k: KIND[e.kind] || 'shot', gp: e.gp, sub: e.sub || 'submission', td: S.m.tot[a].td, tdn: S.m.tot[a].td, ctl: ctl(S.m.tot[a]) }; };
 
@@ -205,7 +205,6 @@
       if (!S || S.v !== v) return obs.disconnect();
       const ti = q('#intro .tott', fs); if (ti && !S.tape) tape();
       if (!q('#intro', fs)) { S.tape = true; const o = q('.bctape', fs) || q('.bctape'); if (o && !S.post) o.click(); } // intro skipped: the screen before the fight already showed it
-      const af = q('#after .result', fs); if (af && !S.post) { S.post = true; S.hold = false; setTimeout(() => S && post(L, L.res, fs), 50); }
     });
     obs.observe(fs, { childList: true, subtree: true });
     const iv = setInterval(() => {
@@ -224,10 +223,10 @@
     const A = S.A, B = S.B, o = S.odds, pid = (A.fight || {}).pid, pl = S.opt.plans || [];
     const row = (l, a, b, hi) => `<tr><td class="${hi === 0 ? 'hi' : ''}">${a}</td><th>${l}</th><td class="${hi === 1 ? 'hi' : ''}">${b}</td></tr>`;
     const cm = (a, b) => a > b ? 0 : b > a ? 1 : -1;
-    const head = S.title ? `<div class="bctitle">${BELT}<div><small>${E(S.p.n)}</small><b>${E(wcN(A))} ${S.def ? 'Title Defence' : 'Championship'}</b></div>${BELT}</div>` : `<div class="bchead"><small>${E(S.p.n)}</small><b>${E(wcN(A))} bout · ${S.opt.rounds || 3} rounds</b></div>`;
-    const c = card('bctape', `${head}<div class="bcgrid"><div class="bcside a"><div class="bcpf"></div><div class="nm"><small>${E(A.first)}</small>${E(A.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b style="color:#f5c04a">C · CHAMPION</b>' : t)(rankTxt(A, pid))}</div></div>
+    const head = S.title ? `<div class="bctitle">${BELT(S.p)}<div><b>${E(wcN(A))} ${S.def ? 'Title Defence' : 'Championship'}</b><small>${E(S.p.n)}, ${S.opt.rounds || 3} rounds</small></div></div>` : `<div class="bctitle"><div><b>${E(wcN(A))} bout</b><small>${E(S.p.n)}, ${S.opt.rounds || 3} rounds</small></div></div>`;
+    const c = card('bctape', `${head}<div class="bcgrid"><div class="bcside a"><div class="bcpf"></div><div class="nm"><small>${E(A.first)}</small>${E(A.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b class="ch">Champion</b>' : t)(rankTxt(A, pid))}</div></div>
       <table>${row('Record', rec2(A), rec2(B))}${row('Age', age(A), age(B), cm(age(B), age(A)))}${row('Height', ft(A.h), ft(B.h), cm(A.h, B.h))}${row('Reach', A.reach + '"', B.reach + '"', cm(A.reach, B.reach))}${row('Style', E(PLN[pl[0]] || '—'), E(PLN[pl[1]] || '—'))}${row('Stance', E(A.stance || '—'), E(B.stance || '—'))}${row('Odds', o[0], o[1], o[2] >= .5 ? 0 : 1)}</table>
-      <div class="bcside b"><div class="bcpf"></div><div class="nm"><small>${E(B.first)}</small>${E(B.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b style="color:#f5c04a">C · CHAMPION</b>' : t)(rankTxt(B, pid))}</div></div></div><div class="bcfoot">${NET} · TALE OF THE TAPE<span>Tap to continue ›</span></div>`, 11000, () => { if (!S) return; S.hold = false; if (S.v && !q('#intro')) S.v.banner = { t: 'FIGHT!', life: 1.2 }; });
+      <div class="bcside b"><div class="bcpf"></div><div class="nm"><small>${E(B.first)}</small>${E(B.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b class="ch">Champion</b>' : t)(rankTxt(B, pid))}</div></div></div><div class="bcfoot"><span>Tap to continue ›</span></div>`, 11000, () => { if (!S) return; S.hold = false; if (S.v && !q('#intro')) S.v.banner = { t: 'FIGHT!', life: 1.2 }; });
     if (!c) { S.hold = false; return; }
     q('.bcside.a .bcpf', c.d).appendChild(portrait(A)); q('.bcside.b .bcpf', c.d).appendChild(portrait(B, 1));
   }
@@ -238,8 +237,8 @@
     const sc = rs.length ? (rs.find(x => (x[0] > x[1]) === (w === 0)) || rs[0]) : null;
     const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
     S.hold = true; q('#fs').classList.add('bc-rc');
-    card('bcround', `<div class="bchead"><small>${NET}</small><b>End of Round ${e.r}</b></div>
-      <div class="bcnames"><span class="a">${E(S.N[0])}</span><span>ROUND ${e.r} STATS</span><span class="b">${E(S.N[1])}</span></div>
+    card('bcround', `<div class="bchead"><b>End of round ${e.r}</b></div>
+      <div class="bcnames"><span class="a">${E(S.N[0])}</span><span>This round</span><span class="b">${E(S.N[1])}</span></div>
       ${bar('Sig. strikes', D[0].ss, D[1].ss)}${bar('Sig. accuracy', D[0].sa ? D[0].ss / D[0].sa : 0, D[1].sa ? D[1].ss / D[1].sa : 0, pc(D[0].ss, D[0].sa), pc(D[1].ss, D[1].sa))}${bar('Takedowns', D[0].td, D[1].td, `${D[0].td}/${D[0].tda}`, `${D[1].td}/${D[1].tda}`)}${bar('Knockdowns', D[0].kd, D[1].kd)}${bar('Control', D[0].ctl, D[1].ctl, ctl(D[0]), ctl(D[1]))}
       ${sc ? `<div class="bcverd ${w ? 'b' : 'a'}">Broadcast scorecard <b>${Math.max(...sc)}–${Math.min(...sc)} ${E(S.N[w])}</b></div>` : ''}<div class="bcfoot"><span>Tap to continue ›</span></div>`, 6500, () => { if (S) S.hold = false; const f = q('#fs'); f && f.classList.remove('bc-rc'); });
   }
@@ -273,21 +272,16 @@
     fs.classList.add('bc-post');
     const done = () => { fs.classList.remove('bc-post'); fs.classList.add('bc-done'); const b = q('#bc', fs); if (b) b.innerHTML = ''; };
     const pages = [];
-    if (res.method === 'Decision' && res.rs && res.rs.length) {
+    if (!quick && res.method === 'Decision' && res.rs && res.rs.length) {
       const JN = ['M. Okafor', 'L. Brandt', 'S. Varga'], nr = res.rs.length;
-      pages.push(`<div class="bchead ${W < 0 ? '' : W ? 'b' : 'a'}"><small>${NET} · OFFICIAL SCORECARDS</small><b>${W < 0 ? 'Draw' : E(res.dec || '') + ' Decision'}</b></div>
+      pages.push(`<div class="bchead ${W < 0 ? '' : W ? 'b' : 'a'}"><b>${W < 0 ? 'Draw' : E(res.dec || '') + ' Decision'}</b></div>
         <table class="bcjt"><tr><th></th>${res.rs.map((_, r) => `<th>R${r + 1}</th>`).join('')}<th>TOTAL</th></tr>
         ${[0, 1, 2].map(j => { const c = res.cards[j]; return `<tr><td class="jn">${JN[j]}</td>${res.rs.map(r => `<td><i class="${r[j][0] > r[j][1] ? 'a' : 'b'}">${r[j][0]}–${r[j][1]}</i></td>`).join('')}<td class="tot ${c[0] > c[1] ? 'a' : c[1] > c[0] ? 'b' : ''}">${c[0]}–${c[1]}</td></tr>`; }).join('')}</table>
         <div class="bcjk"><span class="a">${E(N[0])}</span> first · <span class="b">${E(N[1])}</span> second${W >= 0 ? ` · Winner: <b class="${W ? 'b' : 'a'}">${E(F[W].first + ' ' + F[W].last)}</b>` : ''}</div>`);
-    } else if (W >= 0) {
-      const fe = (res.ev || []).slice().reverse().find(e => e.k === 'ko' || (e.k === 'sub' && e.ok)) || {};
-      const big = res.method === 'Submission' ? 'SUBMISSION' : res.method;
-      const how = fe.k === 'sub' ? fe.sub : fe.kind === 'cut' ? 'Doctor stoppage' : KIND[fe.kind] ? KIND[fe.kind] + (res.method === 'TKO' && fe.kind !== 'gnp' ? ' & follow-up' : '') : '';
-      pages.push(`<div class="bcstop ${W ? 'b' : 'a'}"><small>${NET} · OFFICIAL RESULT</small><div class="big">${big}</div><div class="who">${E(F[W].first)} <b>${E(F[W].last)}</b></div><div class="how">${E(how)}</div><div class="rt"><span>ROUND <b>${res.round}</b></span><span>TIME <b>${fe.kind === 'cut' && res.time === '0:00' ? 'B/R' : res.time}</b></span></div>${L.opt.title && W >= 0 ? `<div class="nc">${BELT}<b>${beltTxt(L.A, W)} CHAMPION</b></div>` : ''}</div>`);
     }
     const t = res.tot, pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—', mo = moments(res, N), rt = [rating(res, 0), rating(res, 1)];
-    pages.push(`<div class="bchead"><small>${NET} · POST-FIGHT ANALYSIS</small><b>${E(N[0])} vs ${E(N[1])}</b></div><div class="bcan">
-      <div class="col"><div class="bcnames"><span class="a">${E(N[0])}</span><span>FIGHT STATS</span><span class="b">${E(N[1])}</span></div>
+    if (quick) pages.push(`<div class="bchead"><b>${E(N[0])} vs ${E(N[1])}</b></div><div class="bcan">
+      <div class="col"><div class="bcnames"><span class="a">${E(N[0])}</span><span>Fight stats</span><span class="b">${E(N[1])}</span></div>
       ${bar('Sig. strikes', t[0].ss, t[1].ss)}${bar('Accuracy', t[0].sa ? t[0].ss / t[0].sa : 0, t[1].sa ? t[1].ss / t[1].sa : 0, pc(t[0].ss, t[0].sa), pc(t[1].ss, t[1].sa))}${bar('Takedowns', t[0].td, t[1].td, `${t[0].td}/${t[0].tda}`, `${t[1].td}/${t[1].tda}`)}${bar('Knockdowns', t[0].kd, t[1].kd)}${bar('Control', t[0].ctl, t[1].ctl, ctl(t[0]), ctl(t[1]))}${bar('Sub attempts', t[0].sub, t[1].sub)}</div>
       <div class="col"><h4>Key moments</h4><ol class="bcmo">${mo.length ? mo.map(x => `<li class="${x[3] ? 'b' : 'a'}"><em>${x[1]}</em>${E(x[2])}</li>`).join('') : '<li>A tactical, low-event contest.</li>'}</ol>
       <h4>Performance rating</h4><div class="bcrt">${[0, 1].map(i => `<div class="${i ? 'b' : 'a'}"><span>${E(N[i])}</span><b>${rt[i].toFixed(1)}</b><small>${grade(rt[i])}</small></div>`).join('')}</div></div></div>`);
@@ -295,12 +289,11 @@
     const show = () => {
       if (k >= pages.length) return done();
       const last2 = k === pages.length - 1;
-      const c = card('bcpost' + (S && S.title || L.opt.title ? ' gold' : ''), pages[k] + `<div class="bcfoot"><span>${last2 ? (quick ? 'Close ›' : 'Continue to results ›') : 'Next ›'}</span><button class="sm bcskip">Skip</button></div>`, 0, () => { k++; setTimeout(show, 120); });
+      const c = card('bcpost' + (S && S.title || L.opt.title ? ' gold' : ''), pages[k] + `<div class="bcfoot"><span>${last2 ? (quick ? 'Close ›' : 'See the result ›') : 'Next ›'}</span></div>`, 0, () => { k++; setTimeout(show, 120); });
       if (!c) return done();
-      q('.bcskip', c.d).onclick = ev => { ev.stopPropagation(); k = pages.length; c.close(); };
     };
     const L0 = q('#bc', fs); if (L0 !== layer()) { /* quick-result modal (#fs.rscr) */ }
     show();
   }
-  window.BC = { post: (res) => last && post(last, res || last.res, q('#fs'), true), get state() { return S; }, get last() { return last; }, _round: e => S && roundCard(e) };
+  window.BC = { cards: res => { try { last && res && res.method === 'Decision' && on() && post(last, res, q('#fs.rscr')); } catch (e) { console.warn('BC', e); } }, post: (res) => last && post(last, res || last.res, q('#fs'), true), get state() { return S; }, get last() { return last; }, _round: e => S && roundCard(e) };
 })();

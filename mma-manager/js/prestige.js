@@ -23,4 +23,4 @@
   };
   advanceWeek._pp2 = 1;
 })();
-function prestTxt() { return typeof G !== 'undefined' && G && G.pg ? ` <small style="color:#ffb02e">P${G.pg}</small>` : ''; }
+function prestTxt() { return typeof G !== 'undefined' && G && G.pg ? ` <small style="color:#ffd02e">P${G.pg}</small>` : ''; }

@@ -51,8 +51,29 @@ const drawBust = (() => {
     const h = hsh(f.id || f.last || 'x'), ord = cand.map(i => [hsh(h + ':' + i), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     L.fv = 2; return L.face = ord.find(i => !used.has(i)) ?? ord[0];
   }
+  // cut-out portraits: img/f/<n>.webp, framed exactly like the sheet above but large and without a background. The last hundred stay in memory
+  const CUT = new Map();
+  function cutOf(i, again) {
+    let im = CUT.get(i); if (im) { CUT.delete(i); CUT.set(i, im); } else {
+      im = new Image(); im.w = []; CUT.set(i, im); if (CUT.size > 100) CUT.delete(CUT.keys().next().value);
+      const end = ok => () => { im.st = ok; const w = im.w; im.w = []; w.forEach(g => { try { g(); } catch (e) { } }); }; im.onload = end(1); im.onerror = end(-1); im.src = `img/f/${i}.webp`;
+    }
+    if (!im.st && again) im.w.push(again); return im;
+  }
+  // a man in front of a colour of the page (o.cut), or with the red and blue light of the arena around him (o.rim)
+  function drawCut(c, W, H, f, o) {
+    const im = cutOf(faceOf(f), o.again); if (im.st === -1) return false;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); if (im.st !== 1) { c.restore(); return true; }
+    if (o.flip) { c.translate(W, 0); c.scale(-1, 1); } c.imageSmoothingQuality = 'high'; stand(c, W, H, o, (x, y) => c.drawImage(im, x, y, W, H)); c.restore(); return true;
+  }
+  function stand(c, W, H, o, put) {
+    if (!o.rim) return put(0, 0); const k = W / 270, D = W * 3; // only the shadow lands on the canvas
+    for (const [col, dx, b] of [['rgba(255,40,70,.85)', -3, 7], ['rgba(40,120,255,.95)', 4, 9]]) { c.shadowColor = col; c.shadowBlur = b * k; c.shadowOffsetX = dx * k + D; put(-D, 0); }
+    c.shadowColor = 'transparent'; c.shadowOffsetX = c.shadowBlur = 0; put(0, 0);
+    c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(.74, '#000'); g.addColorStop(.9, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
   function drawFace(c, W, H, f, o) {
-    if (!FM) return false;
+    if (!FM) return false; if (o.cut && drawCut(c, W, H, f, o)) return true;
     const i0 = faceOf(f); let i = i0, k = 0; while (k < FILES.length - 1 && i >= FILES[k][1]) i -= FILES[k++][1];
     const FIMG = FIMGS[k]; if (!FIMG || !FIMG.ok) return false;
     const px = FM.px, sx = (i % FM.cols) * px, sy = Math.floor(i / FM.cols) * px;
@@ -77,7 +98,8 @@ const drawBust = (() => {
   }
 
   return function drawBust(c, W, H, f, o = {}) {
-    if (window.KID && KID.is(f)) { if (f.look && f.born != null) f.look.face = null; return KID.draw(c, W, H, f, o); } // under 16: a cartoon, and a fresh adult photo at 16
+    if (window.KID && KID.is(f)) { if (f.look && f.born != null) f.look.face = null; if (!o.rim) return KID.draw(c, W, H, f, o);
+      const k = document.createElement('canvas'); k.width = W; k.height = H; KID.draw(k.getContext('2d'), W, H, f, { cut: 1 }); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); stand(c, W, H, o, (x, y) => c.drawImage(k, x, y, W, H)); c.restore(); return; } // under 16: a cartoon, and a fresh adult photo at 16
     if (drawFace(c, W, H, f, o)) return;
     const t = traits(f), s = Math.min(W, H) / 100;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);

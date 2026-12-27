@@ -16,8 +16,8 @@ window.KID = (() => {
     const s = Math.max(W, H) / 100; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); if (o.flip) { c.translate(W, 0); c.scale(-1, 1); } c.translate((W - 100 * s) / 2, (H - 100 * s) / 2); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
     const ink = (w, al = .9) => { c.strokeStyle = css(INK, al); c.lineWidth = w; c.stroke(); }, P = fn => { c.beginPath(); fn(); }, E = (x, y, rx, ry, r = 0) => P(() => c.ellipse(x, y, rx, ry, r, 0, 7)), fill = (cc, al = 1) => { c.fillStyle = css(cc, al); c.fill(); };
     // backdrop: a flat poster with rays in his colour
-    const bg = c.createRadialGradient(50, 44, 6, 50, 50, 74); bg.addColorStop(0, css(mix(col, [120, 170, 220], .45))); bg.addColorStop(1, css(mix(mul(col, .28), [18, 26, 44], .55))); c.fillStyle = bg; c.fillRect(-2, -2, 104, 104);
-    c.save(); c.translate(50, 46); for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); P(() => { c.moveTo(0, 0); c.lineTo(-9, -90); c.lineTo(9, -90); c.closePath(); }); fill([255, 255, 255], .045); } c.restore();
+    if (!o.cut) { const bg = c.createRadialGradient(50, 44, 6, 50, 50, 74); bg.addColorStop(0, css(mix(col, [120, 170, 220], .45))); bg.addColorStop(1, css(mix(mul(col, .28), [18, 26, 44], .55))); c.fillStyle = bg; c.fillRect(-2, -2, 104, 104);
+    c.save(); c.translate(50, 46); for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); P(() => { c.moveTo(0, 0); c.lineTo(-9, -90); c.lineTo(9, -90); c.closePath(); }); fill([255, 255, 255], .045); } c.restore(); }
     const cx = 50, cy = 45 - k * .8, hw = 24.5 - k * 2.3, up = 25 - k * .6, dn = 21 + k * 3.4, jw = hw * (.7 + k * .05), sh = mul(S, dark ? .7 : .78);
     // hair behind the head
     const big = st === 'afro' || st === 'curl' && v[2] > .5;

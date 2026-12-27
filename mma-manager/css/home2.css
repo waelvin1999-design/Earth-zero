@@ -1,69 +1,10 @@
-/* home2.css — polished home screen: card panels, chunky bars, glowing advance button */
-.hq-fight{border:1px solid rgba(255,80,60,.55)!important;border-radius:12px!important;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 40px rgba(255,59,43,.08)}
-.hq-fight.title{border-color:rgba(240,180,41,.65)!important}
-.hq-fight .hq-cd{border-radius:0 11px 11px 0}
-.hq-fin,.hq-urg,.hq-ros{background:linear-gradient(180deg,rgba(28,30,38,.78),rgba(16,17,22,.78));border:1px solid rgba(255,255,255,.1)!important;border-radius:12px;padding:7px 10px!important;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.hq-fin{border-top:1px solid rgba(255,255,255,.1)!important}
-.hq-u{border-radius:8px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);margin-bottom:4px;overflow:hidden}
-.hq-u.warn{border-left:3px solid var(--hq-amb,#f0b429)}.hq-u.crit{border-left:3px solid #ff5a46}
-.hq-u .ua{border-left:1px solid rgba(255,255,255,.1)}
-.hq-qa{border-radius:10px!important;overflow:hidden;border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.hq-qa button:first-child{background:linear-gradient(135deg,#e23b2b,#ff6a3a)!important;color:#fff}
-.hq-cal{background:rgba(255,255,255,.03);border-radius:8px;border-top:1px solid rgba(255,255,255,.1)!important}
-#hcard .ha{grid-template-columns:68px 1fr 20px 24px!important;font-size:11px!important;letter-spacing:.1px}
-#hcard .ha em{font-size:10.5px!important}
-#hcard .hdr,#hcard .hprg{font-size:11px;line-height:1.25}
-#hcard .hc2{grid-template-columns:50px 1fr;font-size:10.5px;letter-spacing:0}
-#hcard .hc2 i{height:4px}
-#hcard .hov small{font-size:8.5px}
-#hcard .hfame .fame{font-size:10.5px}
-#hcard .hvs{font-size:12.5px}
-#hcard .hvs span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-#hcard .hvs em{font-style:normal;font-weight:800;color:#ff8f70;flex:none}
-#hcard .ha i{height:6px!important;border-radius:3px!important}
-#hcard .ha u{background:linear-gradient(90deg,#e0641f,#ffb02e);border-radius:3px}
-#hcard .ha b{font-size:12px!important;font-weight:900}
-#hcard .hp{border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-#hcard .hov{background:linear-gradient(160deg,#ff4a35,#b31d12)!important;border-radius:8px!important;box-shadow:0 3px 10px rgba(255,50,30,.4)}
-#plate .tag{border-radius:6px;border:1px solid rgba(255,255,255,.25);padding:2px 9px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-#next{border-radius:12px!important;background:linear-gradient(135deg,#e8331f,#ff6a3a)!important;border:1px solid rgba(255,140,110,.7)!important;color:#fff!important;box-shadow:0 0 0 2px rgba(255,70,40,.35),0 0 22px rgba(255,60,30,.45)!important}
-#next .tri{background:#fff!important;color:#e8331f!important}
-/* visible buttons: orange */
-#sbody button.sm:not(.gold):not(.pri):not([disabled]),#modal button.sm:not(.gold):not(.pri):not([disabled]),[data-negf]:not([disabled]){background:linear-gradient(135deg,#ff6a1a,#ff3d2e)!important;color:#fff!important;border:0!important;font-weight:800;text-shadow:0 1px 1px rgba(0,0,0,.3)}
-#sbody button.gold:not([disabled]),#modal button.gold:not([disabled]){background:linear-gradient(135deg,#ffd666,#e08a1e)!important;color:#1a1300!important;border:0!important;font-weight:800;text-shadow:none!important}
-#sbody button.sm[disabled],#modal button.sm[disabled]{opacity:.45}
+/* home2.css: chips for traits */
+
 /* tiered signature traits */
-.chip.tt{border:0!important;font-weight:800;color:#1a1208!important;text-shadow:none}
-.chip.tt.t1{background:linear-gradient(135deg,#a8683a,#e0a070)!important}
+.chip.tt{border:0!important;font-weight:800;color:#0a122c!important;text-shadow:none}
+.chip.tt.t1{background:linear-gradient(135deg,#a8683a,#e3c06d)!important}
 .chip.tt.t2{background:linear-gradient(135deg,#9aa3ad,#e8edf2)!important}
 .chip.tt.t3{background:linear-gradient(135deg,#c9961a,#ffe27a)!important}
 /* basic traits */
-.pf-chips .chip.g{background:linear-gradient(135deg,#ff7a1a,#ff4d2e)!important;color:#fff!important;border:0!important;font-weight:800}
-.pf-chips .chip.b{background:#6e1f1a!important;color:#ffd6d0!important;border:0!important;font-weight:800}
-#hcard .hfame .fame{background:linear-gradient(135deg,#ff7a1a,#e8431f)!important;color:#fff!important;border:0!important;font-weight:800;padding:2px 8px;border-radius:6px}
-
-/* skip-to-next-event sits beside the advance button instead of over the squad panel */
-#advbox .skipah{display:flex!important;align-items:center;justify-content:center;padding:0!important;font-size:20px!important;border-radius:12px!important}
-.hq-cal{margin-right:276px!important}
-/* cool slate/navy theme like the mockup */
-body.home{background:radial-gradient(90% 80% at 72% 8%,#1c2738 0%,#111925 45%,#090d13 100%)!important}
-body.home #top{background:linear-gradient(180deg,rgba(16,22,32,.92),rgba(12,17,25,.85))!important;border-bottom:1px solid rgba(140,170,210,.12)!important}
-body.home #hero::before{content:"";position:absolute;inset:-80px 0 0 0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,rgba(26,36,52,.95) 0%,rgba(18,26,38,.9) 88%,transparent 88.3%),radial-gradient(60% 50% at 20% 95%,rgba(255,60,40,.22),transparent 70%)}
-body.home .hq-fin,body.home .hq-urg,body.home .hq-ros{background:linear-gradient(180deg,rgba(26,34,48,.85),rgba(16,22,32,.85))!important;border-color:rgba(140,170,210,.14)!important}
-body.home .hq-fight{background:linear-gradient(100deg,rgba(255,59,43,.28),rgba(24,22,30,.92) 45%,rgba(16,20,28,.95))!important}
-body.home .hq-qa,body.home .hq-cal{background:rgba(20,28,40,.8)!important;border-color:rgba(140,170,210,.14)!important}
-body.home .hq-u{background:rgba(30,40,56,.6)!important;border-color:rgba(140,170,210,.12)!important}
-#advbox .skipah{width:46px!important}
-.hq-cal{margin-right:262px!important}
-i.smooth{flex:1 1 auto!important;position:relative;height:7px!important;border-radius:4px!important;background:rgba(255,255,255,.1)!important;overflow:visible!important}
-i.smooth::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:4px;background:linear-gradient(90deg,#9fb3c8,#ffffff);box-shadow:0 0 10px rgba(200,225,255,.7)}
-svg.shld{flex:none;margin-left:6px;filter:drop-shadow(0 0 6px rgba(232,178,58,.6))}
-/* navy/slate theme across the whole game */
-:root{--tile:rgba(24,32,46,.72);--surf:rgba(26,34,48,.82);--surf2:rgba(140,170,210,.06);--line:rgba(140,170,210,.12);--line2:rgba(140,170,210,.2);--mut:#8f9bb0;
-  --pp-bg:#121a26;--pp-bg2:#182231;--pp-hair:rgba(140,170,210,.14);--pp-mut:#93a0b5;--ds-surf:rgba(140,170,210,.06);--ds-line:rgba(140,170,210,.12);--pz-surf:rgba(140,170,210,.06);--pz-line:rgba(140,170,210,.12);--hq-mut:#93a0b5}
-html,body{background:radial-gradient(90% 80% at 72% 8%,#1c2738 0%,#111925 45%,#090d13 100%)!important}
-#top{background:linear-gradient(180deg,rgba(16,22,32,.94),rgba(12,17,25,.88))!important;border-bottom:1px solid rgba(140,170,210,.12)!important}
-#sheet{background:linear-gradient(180deg,rgba(18,25,36,.95),rgba(12,17,25,.96))!important;border-left:1px solid rgba(140,170,210,.16)!important}
-#modal .dlg,#negm .ngb,.sg-card,#htp>div{background:linear-gradient(180deg,#172131,#111925)!important;border-color:rgba(140,170,210,.16)!important}
-.card,.tile,.sbar{background:linear-gradient(180deg,rgba(28,37,52,.8),rgba(18,25,36,.8))!important;border-color:rgba(140,170,210,.13)!important}
-.chip,.pill{border-color:rgba(140,170,210,.18)}
+.pf-chips .chip.g{background:linear-gradient(135deg,#ff7a1a,#ff2841)!important;color:#fff!important;border:0!important;font-weight:800}
+.pf-chips .chip.b{background:#6e1723!important;color:#ffd0d6!important;border:0!important;font-weight:800}

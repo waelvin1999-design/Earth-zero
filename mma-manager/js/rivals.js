@@ -96,7 +96,7 @@ if (typeof STORY === 'object') {
 // Rivals card + host button on the Legacy screen (ui.js calls rivalsCard)
 function rivalsCard() {
   rvInit(); const esc = UIH.esc, N = nemesis(), wait = 12 - (G.t - (G.lastShow || -99));
-  const riv = G.fighters.filter(f => f.rival && getF(f.rival)).map(f => { const o = getF(f.rival), h = (f.hist || []).filter(x => x.opp === fname(o)); const w = h.filter(x => x.res === 'W').length; return `<div class="row" style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="sp"><b>${esc(f.last)}</b> vs ${esc(fname(o))}${gymOf(o) ? ` <span class="mut">(${esc(gymOf(o).n)})</span>` : ''}</span><span>${h.length ? `${w}-${h.length - w}` : 'unfought'}</span></div>`; }).join('');
+  const riv = G.fighters.filter(f => f.rival && getF(f.rival)).map(f => { const o = getF(f.rival), h = (f.hist || []).filter(x => x.opp === fname(o)); const w = h.filter(x => x.res === 'W').length; return `<div class="row" style="padding:4px 0;border-bottom:1px solid rgba(130,172,255,.087)"><span class="sp"><b>${esc(f.last)}</b> vs ${esc(fname(o))}${gymOf(o) ? ` <span class="mut">(${esc(gymOf(o).n)})</span>` : ''}</span><span>${h.length ? `${w}-${h.length - w}` : 'unfought'}</span></div>`; }).join('');
   return `<div class="card"><h3>Rivals</h3>
     ${N ? `<p style="margin:2px 0 8px"><b style="color:${N.c}">🔥 Nemesis: ${esc(N.n)}</b></p>` : '<p class="mut">No nemesis yet — keep fighting rival gyms.</p>'}
     <table><tr><th>Gym</th><th>H2H</th><th>Heat</th></tr>${G.gyms.map((g, i) => `<tr><td><span style="color:${g.c}">${esc(g.n)}</span>${i === G.nem ? ' 🔥' : ''}</td><td>${g.hw}-${g.hl}</td><td>${'▮'.repeat(Math.min(8, Math.round(g.heat)))}</td></tr>`).join('')}</table>

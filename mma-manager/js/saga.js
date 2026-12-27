@@ -142,8 +142,8 @@ const CHAPTERS = [
     o: [['Hold 3 belts across the gym', () => G.fighters.reduce((s, f) => s + ((f.belts || []).length), 0) >= 3], ['3 successful title defences by one fighter', () => sgAny(f => (f.defs || 0) >= 3)], ['Put a fighter in the Hall of Fame', () => (G.hof || []).length >= 1]] },
 ];
 function sagaState() { G.saga = G.saga || { ch: 0, done: [], seen: -1 }; return G.saga; }
-function sagaChip() { const S = sagaState(), C = CHAPTERS[S.ch]; if (!C) return `<span class="sg-chip done" data-saga>👑 Story complete</span>`;
-  const n = C.o.filter((o, i) => S.done.includes(S.ch + ':' + i) || o[1]()).length; return `<span class="sg-chip" data-saga>CH ${S.ch + 1} · ${C.n.toUpperCase()} <b>${n}/${C.o.length}</b></span>`; }
+function sagaChip() { const S = sagaState(), C = CHAPTERS[S.ch]; if (!C) return '<span class="sg-chip done" data-saga>Story complete</span>';
+  const n = C.o.filter((o, i) => S.done.includes(S.ch + ':' + i) || o[1]()).length; return `<span class="sg-chip" data-saga>Chapter ${S.ch + 1}: ${C.n}, ${n} of ${C.o.length}</span>`; }
 function sagaCard(kind) { // kind: 'intro' | 'done' | 'view'
   const S = sagaState(), all = kind === 'view' && !CHAPTERS[S.ch], C = all ? { n: 'The story is told', s: `Every chapter is behind you.${window.KEEP ? ` ${KEEP.cnt()} of 9 belts are on the wall.` : ''}`, o: CHAPTERS.map(c => [c.n]) } : CHAPTERS[kind === 'done' ? S.ch - 1 : S.ch]; if (!C) return;
   const ci = kind === 'done' ? S.ch - 1 : S.ch;

@@ -36,6 +36,11 @@
     eye: sv('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'),
     star: sv('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
     belt: sv('<rect x="2" y="9" width="20" height="6" rx="1"/><circle cx="12" cy="12" r="3.6"/>'),
+    bed: sv('<path d="M3 18v-9M3 14h18v4M21 14v-1.5a3 3 0 0 0-3-3h-7V14"/><circle cx="7" cy="11" r="1.6"/>'),
+    aim: sv('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'),
+    bar: sv('<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>'),
+    mic: sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>'),
+    cal: sv('<rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
     flame: sv('<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/>'),
   };
 
@@ -74,7 +79,10 @@
     if (!fs.length) add(90, 'warn', 'scout', 'No fighters', 'Sign a prospect to start your gym', 'data-sheet="scout"', 'Scout');
     return U.sort((a, b) => b.pri - a.pri);
   }
-  const rowH = u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui ${u.em ? 'em' : ''}">${u.em || IC[u.ic] || IC.warn}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`;
+  // one icon set on the home screen: emojis from the inbox and the goals become the icon that fits, one without a match stays as it is
+  const EMI = { '🎤': 'mic', '🎙': 'mic', '📰': 'doc', '📖': 'doc', '📋': 'doc', '📜': 'doc', '📅': 'cal', '⬆': 'star', '⭐': 'star', '🌟': 'star', '🎪': 'show', '🏅': 'trophy', '🏆': 'trophy', '🏁': 'trophy', '👑': 'trophy', '💪': 'train', '🏋': 'train', '📈': 'rank', '👀': 'eye', '🥊': 'glove', '🥋': 'glove', '👊': 'glove', '🛡': 'users', '👥': 'users', '🧒': 'users', '🎂': 'star', '💷': 'cash', '💰': 'cash', '🏦': 'cash', '🤝': 'users', '🔥': 'flame', '⚡': 'bolt', '❤': 'mood', '😊': 'mood', '🩺': 'med', '🚑': 'med', '⚔': 'glove', '🥇': 'belt', '📣': 'mic', '📱': 'bolt', '🏟': 'show', '🏠': 'gym', '🏗': 'gym' };
+  const icon = (e, ic) => { const k = e && EMI[e.replace(/\ufe0f/g, '')]; return k ? [IC[k], ''] : e ? [e, 'em'] : [IC[ic] || IC.warn, '']; };
+  const rowH = u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui ${icon(u.em, u.ic)[1]}">${icon(u.em, u.ic)[0]}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`;
   // the whole list, on the News screen
   function listH() { const U = urgent(); return `<section class="ib">${U.length ? U.map(rowH).join('') : '<p class="mut">Nothing is waiting for you.</p>'}${lastP && lastP.t === G.t ? '<a class="ib-r" data-wkrep>Last week\'s report ›</a>' : ''}</section>`; }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-wkrep]') && lastP) { e.stopPropagation(); showWk(lastP); } }, true);
@@ -127,59 +135,42 @@
     if (!bc.contains('hqon')) bc.add('hqon');
     if (!home) return;
     hqInit();
-    const top = $('#top'); if (top) document.documentElement.style.setProperty('--hqtop', Math.round(top.getBoundingClientRect().bottom) + 'px');
     const el = ensureHQ(), fs = fighters();
     // next fights
     const booked = fs.filter(f => f.fight).sort((a, b) => a.fight.wk - b.fight.wk);
-    let fightH;
+    let fightH; const face = (id, c) => `<canvas class="${c}" data-fig="${id}" width="240" height="240"></canvas>`, V = (a, b, sub) => `<div class="fv" style="--n:${Math.max(a.length, b.length, 5)}"><span>${E(a)}</span><i>${sub}</i><span>${E(b)}</span></div>`;
     if (booked.length) {
-      const f = booked[0], fi = f.fight, o = (typeof getF === 'function' && getF(fi.opp)) || null, p = (typeof promoById === 'function' && promoById(fi.pid)) || { n: fi.type === 'tourney' ? 'Tournament' : 'Fight night' }, jrE = fi.type === 'tourney' && window.YOUTH && (YOUTH.EV[fi.pid] || YOUTH.EV.jr);
-      const wks = fi.wk - G.t, bk = fi.bk ?? fi.wk - 5, tot = Math.max(1, fi.wk - bk), prog = cl((G.t - bk) / tot, 0, 1);
-      const oRec = o && o.rec ? (() => { try { return rec(allRec(o)); } catch (e) { return ''; } })() : '';
-      const more = booked.slice(1, 3).filter((x, i, L) => !i || offTxt(L[0]).length + offTxt(x).length < 13).map(x => `<span data-open="${x.id}">${E(offTxt(x))} <em>${Math.max(0, x.fight.wk - G.t)}w</em></span>`).join('');
-      fightH = `<div class="hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}">
-        <div class="hq-k">${IC.glove}<span>${fi.title ? 'Title fight' : jrE ? 'Next up' : 'Next fight'}</span><small>${E(p.n)}${fi.rounds && !jrE && p.n.length < 17 ? ' · ' + fi.rounds + ' rds' : ''}</small></div>
-        <div class="hq-vs" style="--n:${f.last.length + (jrE ? jrE.t.length : o ? o.last.length : 7)}"><b>${E(f.last)}</b><i>${jrE ? 'at' : 'vs'}</i><b class="op">${E(jrE ? jrE.t : o ? o.last : 'TBA')}</b></div>
-        <div class="hq-fsub">${jrE ? 'Junior event, up to three bouts' : o ? `OVR ${ovr(f)} v ${ovr(o)}${oRec ? ' · opp ' + oRec : ''}` : 'OVR ' + ovr(f)}${fi.show ? ' · ' + SM(fi.show + (fi.win || 0)) : ''}</div>${window.HOOK && G.sea ? `<div class="hq-stk">${HOOK.stakes(f, o, 1)}</div>` : ''}
-        <div class="hq-camp"><i style="width:${Math.round(prog * 100)}%"></i></div>
-        <div class="hq-cd"><b class="${wks <= 0 ? 'now' : ''}">${wks <= 0 ? 'NOW' : wks}</b><span>${wks <= 0 ? (jrE ? 'Today' : 'Fight<br>week') : wks === 1 ? 'Week<br>to go' : 'Weeks<br>to go'}</span></div>
-        ${more ? `<div class="hq-more">Also booked ${more}</div>` : ''}</div>`;
+      const f = booked[0], fi = f.fight, o = (typeof getF === 'function' && getF(fi.opp)) || null, p = (typeof promoById === 'function' && promoById(fi.pid)) || { n: fi.type === 'tourney' ? 'Tournament' : 'Fight night' }, jrE = fi.type === 'tourney' && window.YOUTH && (YOUTH.EV[fi.pid] || YOUTH.EV.jr), wks = fi.wk - G.t;
+      const st = window.HOOK && G.sea && o ? HOOK.stakes(f, o, 1).replace(/^[^\w]+/, '') : '', pay = fi.show ? `<b>${SM(fi.show)}</b> to show, <b>${SM(fi.win || 0)}</b> to win` : `${E(p.n)}${fi.rounds && !jrE ? `, ${fi.rounds} rounds` : ''}`;
+      fightH = `<div class="hq-card hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}"><div class="hq-k">${fi.title ? IC.belt : IC.glove}<span>${fi.title ? 'Title fight' : jrE ? 'Next up' : 'Next fight'}</span><em>${wks <= 0 ? (jrE ? 'Today' : 'Fight week') : `<b>${wks}</b> week${wks > 1 ? 's' : ''} to go`}</em></div>
+        <div class="fo">${face(f.id, 'a')}${o ? face(o.id, 'b') : `<span class="em">${jrE ? jrE.ic || '🏅' : '🏆'}</span>`}${V(f.last, jrE ? jrE.t : o ? o.last : 'TBA', jrE ? 'at' : 'v')}</div><div class="fp">${st ? `<b>${st}</b>, ` : ''}${st && fi.show ? `${SM(fi.show + (fi.win || 0))} purse` : pay}</div></div>`;
     } else {
-      const n = (G.offers || []).filter(o => o.type !== 'renew').length;
-      fightH = `<div class="hq-fight none" data-sheet="offers"><div class="hq-k">${IC.glove}<span>Next fight</span></div><div class="hq-vs"><b style="flex:1 1 auto;max-width:none;overflow:visible;text-overflow:clip;white-space:normal;line-height:1;font-size:.78em">No fight booked</b></div><div class="hq-fsub">${n ? n + ' offer' + (n > 1 ? 's' : '') + ' waiting · tap to review' : 'Promoters call every week'}</div><div class="hq-cd"><b>${n}</b><span>${n === 1 ? 'Offer' : 'Offers'}</span></div></div>`;
+      const n = (G.offers || []).filter(o => o.type !== 'renew').length, f = fs.slice().sort((a, b) => ovr(b) - ovr(a))[0];
+      fightH = `<div class="hq-card hq-fight none" data-sheet="offers"><div class="hq-k">${IC.glove}<span>Next fight</span>${n ? `<em><b>${n}</b> offer${n > 1 ? 's' : ''}</em>` : ''}</div><div class="fo">${f ? face(f.id, 'a') : ''}<span class="em q">?</span>${V('No fight', 'booked', '&nbsp;')}</div><div class="fp">${n ? 'Tap to choose his next opponent' : 'Promoters call every week'}</div></div>`;
     }
     // finances
     const net = weeklyNet(), hist = (G.hqHist || []).concat(G.hqHist && G.hqHist.length && G.hqHist[G.hqHist.length - 1].t === G.t ? [] : [{ t: G.t, m: Math.round(G.money) }]);
     const run = net < 0 ? Math.max(0, Math.floor(G.money / -net)) : null;
-    const d4 = hist.length > 1 ? G.money - hist[Math.max(0, hist.length - 5)].m : 0;
-    const finH = `<div class="hq-fin" data-sheet="money"><div class="hq-k">${IC.cash}<span>Bank</span><small>${hist.length > 1 ? 'last ' + hist.length + ' wks' : 'this week'}</small></div>
-      <div class="hq-cash ${G.money < 0 ? 'neg' : ''}">${SM(G.money)}</div>
-      <div class="hq-fl"><span class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${SM(net)}<small>/wk</small></span><span class="d4 ${d4 < 0 ? 'neg' : 'pos'}">${d4 >= 0 ? '+' : ''}${SM(d4)}<small> 4wk</small></span><span class="${run != null && run < 8 ? 'neg' : ''}">${run == null ? 'Profitable' : G.money < 0 ? Math.max(0, 8 + (G.grace || 0) - (G.debtWeeks || 0)) + '<small> wks left</small>' : run > 99 ? 'Steady' : run + '<small> wk runway</small>'}</span></div>
-      ${spark(hist.slice(-HMAX), 200, 40)}</div>`;
+    const wl = G.money < 0 ? Math.max(0, 8 + (G.grace || 0) - (G.debtWeeks || 0)) : run;
+    const finH = `<div class="hq-card hq-fin" data-sheet="money"><div class="hq-k">${IC.cash}<span>Bank</span><small>${hist.length > 1 ? 'last ' + Math.min(HMAX, hist.length) + ' weeks' : 'this week'}</small></div><div class="hq-cash ${G.money < 0 ? 'neg' : ''}">${SM(G.money)}</div>
+      <div class="hq-fl"><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${SM(net)}</b> a week${wl != null && wl < 60 ? `, <b class="${wl < 12 ? 'neg' : ''}">${wl} week${wl === 1 ? '' : 's'} left</b>` : ''}</div>${spark(hist.slice(-HMAX), 200, 40)}</div>`;
     // urgent
     const U = urgent();
-    const urgH = `<div class="hq-urg"><div class="hq-k" data-sheet="news">${IC.warn}<span>Decisions</span><small>${U.length ? U.length + ' waiting' : 'All clear'}</small></div><div class="hq-ul">${U.length ? U.map(rowH).join('') : window.HOOK && G.gl && G.gl.length ? '' : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}${window.HOOK ? HOOK.hqRows() : ''}</div></div>`;
+    const urgH = `<div class="hq-card hq-urg"><div class="hq-k" data-sheet="news">${IC.warn}<span>Decisions</span><small>${U.length ? U.length + ' waiting ›' : 'All clear ›'}</small></div><div class="hq-ul">${U.length ? U.map(rowH).join('') : window.HOOK && G.gl && G.gl.length ? '' : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}${window.HOOK ? HOOK.hqRows() : ''}</div></div>`;
     // roster condition
     let un = []; try { un = untrained(); } catch (e) { }
     const tr = fs.length ? fs.length - un.length : 0;
-    const rosH = `<div class="hq-ros"><div class="hq-k">${IC.users}<span>Squad</span><small>MOR · FAT</small></div><div class="hq-rl">${fs.length ? fs.slice().sort((a, b) => (b.fight ? 1 : 0) - (a.fight ? 1 : 0) || ovr(b) - ovr(a)).map(f => `<div class="hq-r" data-open="${f.id}"><span class="rn"><b>${E(f.last)}</b><em>${ovr(f)}</em>${gainOf[f.id] > .15 ? '<u>▲</u>' : ''}</span>${meter(f.morale)}${meter(f.fatigue, 1)}<span class="rs ${f.inj ? 'inj' : f.trained === G.t ? 'ok' : 'todo'}">${f.inj ? '<small>INJ </small>' + f.inj.wk + 'w' : f.trained === G.t ? '✓' : '•'}</span></div>`).join('') : '<div class="hq-ok">No fighters signed</div>'}</div></div>`;
+    const rosH = `<div class="hq-card hq-ros"><div class="hq-k" data-sheet="roster">${IC.users}<span>Squad</span><small>morale, energy</small></div>${fs.length ? `<div class="hq-rl">${fs.slice().sort((a, b) => (b.inj ? 1 : 0) - (a.inj ? 1 : 0) || (b.fight ? 1 : 0) - (a.fight ? 1 : 0) || ovr(b) - ovr(a)).slice(0, 5).map(f => `<div class="hq-r ${f.inj ? 'inj' : ''}" data-open="${f.id}" title="${E(f.last)}"><span class="fc">${face(f.id, '')}</span><b>${ovr(f)}</b>${meter(f.morale)}${meter(100 - f.fatigue)}</div>`).join('')}</div>` : '<div class="hq-ok">No fighters signed</div>'}</div>`;
     // quick actions
     const nOff = (G.offers || []).length;
-    const qa = [
-      [`data-trainall`, IC.train, un.length ? 'Train' : 'Trained', `<em class="tp"><i style="width:${fs.length ? Math.round(tr / fs.length * 100) : 0}%"></i></em><sup>${tr}/${fs.length}</sup>`, un.length ? 'hot' : 'done'],
-      [`data-restall`, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>', un.length ? 'Rest' : 'Rested', '', un.length ? 'rest' : 'done'],
-      [`data-sheet="offers"`, IC.mail, 'Offers', nOff ? `<sup class="n">${nOff}</sup>` : '', ''],
-      [`data-sheet="roster"`, IC.users, 'Squad', '', ''],
-      [`data-sheet="scout"`, IC.scout, 'Scout', (G.recruits || []).length ? `<sup>${G.recruits.length}</sup>` : '', ''],
-      [`data-sheet="fac"`, IC.gym, 'Gym', '', ''],
-            [`data-sheet="menu"`, IC.menu, 'More', '', ''],
-    ];
-    const fcM = innerWidth < 980 ? 2 : 3, fcs = (un.length ? un : fs).slice(0, fcM), fcH = fcs.length ? `<div class="hq-foc"><span class="hq-fl">🎯 Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${(un.length || fs.length) > fcM ? `<button data-sheet="train" class="mo">+${(un.length || fs.length) - fcM} more ›</button>` : ''}</div>` : '';
-    const qaH = `<div class="hq-qaw">${fcH}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${(a === 'data-trainall' || a === 'data-restall') && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div></div>`;
-    // calendar
-    const cal = calendar(8);
-    const calH = `<div class="hq-cal">${cal.map((c, i) => `<div class="hq-c ${i === 0 ? 'now' : ''} ${c.camp ? 'camp' : ''} ${c.ev.some(e => e.k === 'fight' || e.k === 'title') ? 'fn' : ''}"><span class="cw">${i === 0 ? 'NOW' : 'W' + wkOf(c.t)}</span><span class="ce">${c.ev.slice(0, 2).map(e => `<i class="k-${e.k}" title="${E(e.n || e.l)}">${IC[e.k === 'title' ? 'belt' : e.k === 'fight' ? 'glove' : e.k] || ''}</i>`).join('')}</span><span class="cl">${E((c.ev.find(e => e.k === 'fight' || e.k === 'title') || c.ev[0] || {}).l || (c.camp ? 'Camp' : ''))}</span></div>`).join('')}</div>`;
-    const html = `<div class="hq-head"><span class="hq-tier">${E(tierName(G))}</span><span class="hq-date">Week ${wkOf(G.t)} · Year ${yrOf(G.t)}</span>${typeof sagaChip === 'function' ? sagaChip() : ''}</div>${fightH}${finH}${urgH}${rosH}${qaH}${calH}`;
+    const qa = [[`data-trainall`, IC.train, un.length ? 'Train' : 'Trained', `<sup>${tr}/${fs.length}</sup>`, un.length ? 'hot' : 'done'], [`data-restall`, IC.bed, un.length ? 'Rest' : 'Rested', '', un.length ? 'rest' : 'done'], [`data-sheet="offers"`, IC.mail, 'Offers', nOff ? `<sup class="n">${nOff}</sup>` : '', ''], [`data-sheet="roster"`, IC.users, 'Squad', '', ''],
+      [`data-sheet="scout"`, IC.scout, 'Scout', '', ''], [`data-sheet="fac"`, IC.bar, 'Gym', '', ''], [`data-sheet="menu"`, IC.menu, 'More', '', '']];
+    const fcs = (un.length ? un : fs).slice(0, 2), rest = (un.length || fs.length) - fcs.length, foc = `<div class="hq-foc">${fcs.length ? `<span>${IC.aim}Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${rest > 0 ? `<button data-sheet="train" class="mo">+${rest} more</button>` : ''}` : ''}</div>`;
+    const qaH = `${foc}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${/all$/.test(a) && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div>`;
+    // the next eight weeks
+    const cal = calendar(8), RK = ['title', 'fight', 'show', 'mail', 'doc', 'med', 'cash', 'trophy', 'scout'];
+    const calH = `<div class="hq-cal">${cal.map((c, i) => { const ev = c.ev.sort((a, b) => RK.indexOf(a.k) - RK.indexOf(b.k)), k = (ev[0] || {}).k; return `<div class="hq-c ${i === 0 ? 'now' : ''} ${c.camp ? 'camp' : ''} ${k === 'fight' ? 'fn' : k === 'title' ? 'ti' : ''}"><span class="cw">${i === 0 ? 'Now' : 'W' + wkOf(c.t)}</span><span class="ce">${ev.slice(0, 1).map(e => `<i title="${E(e.n || e.l)}">${IC[e.k === 'title' ? 'belt' : e.k === 'fight' ? 'glove' : e.k] || ''}</i>`).join('')}</span></div>`; }).join('')}</div>`;
+    const html = `<div class="hq-head"><span class="hq-tier">${E(tierName(G))}</span><span class="hq-date">Week ${wkOf(G.t)}, Year ${yrOf(G.t)}</span>${typeof sagaChip === 'function' ? sagaChip() : ''}</div>${fightH}${finH}${urgH}${rosH}${qaH}${calH}`;
     if (html === lastSig && el.isConnected) { fitLists(el); return; }
     const fresh = !el.firstChild;
     lastSig = html; el.innerHTML = html; if (typeof drawPortraits === 'function') try { drawPortraits(el); } catch (e) { }
@@ -187,24 +178,8 @@
     fitLists(el);
   }
   function tierName(g) { try { return GYM_TIERS[g.tier || 0].n; } catch (e) { return 'Gym'; } }
-  // hide rows that don't fully fit and show a "+N" counter instead (no scrolling on HQ)
-  function fitLists(el) {
-    for (const [sel, row] of [['.hq-ul', '.hq-u'], ['.hq-rl', '.hq-r']]) {
-      const box = el.querySelector(sel); if (!box) continue;
-      const rows = [...box.querySelectorAll(row)]; rows.forEach(r => r.style.display = '');
-      const old = box.querySelector('.hq-plus'); old && old.remove();
-      const H = box.clientHeight; let hidden = 0;
-      for (const r of rows) if (r.offsetTop + r.offsetHeight > H + 1) { r.style.display = 'none'; if (!r.classList.contains('goal')) hidden++; }
-      if (hidden && sel === '.hq-ul') { const v = rows.filter(r => r.style.display !== 'none').pop(), sp = H - (v ? v.offsetTop + v.offsetHeight : 0); if (sp > 13) box.insertAdjacentHTML('beforeend', `<div class="hq-plus more" data-sheet="news" style="height:${Math.min(27, sp - 2)}px">${hidden} more ›</div>`); }
-      const k = box.parentNode.querySelector('.hq-k small');
-      if (k) { k.dataset.t = k.dataset.t || k.textContent; k.textContent = hidden ? k.dataset.t + ' · +' + hidden : k.dataset.t; }
-    }
-    // shrink the fight names until they fit
-    const vs = el.querySelector('.hq-vs');
-    if (vs) { const bs = vs.querySelectorAll('b'); let fz = parseFloat(getComputedStyle(bs[0]).fontSize); bs.forEach(b => b.style.fontSize = '');
-      fz = parseFloat(getComputedStyle(bs[0]).fontSize);
-      for (let i = 0; i < 8 && vs.scrollWidth > vs.clientWidth + 1 && fz > 15; i++) { fz -= 1.5; bs.forEach(b => b.style.fontSize = fz + 'px'); } }
-  }
+  // a row that would be cut in half is left out: the headline says how many wait
+  function fitLists(el) { const box = el.querySelector('.hq-ul'); if (!box) return; const rows = [...box.querySelectorAll('.hq-u')], H = box.clientHeight; rows.forEach(r => r.style.display = ''); for (const r of rows) if (r.offsetTop + r.offsetHeight > H + 1) r.style.display = 'none'; }
   function intro() {
     const el = hqEl; if (!el) return;
     el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
@@ -349,7 +324,6 @@
   // ---------------- wiring ----------------
   function boot() {
     wrapAdvance(); wrapSave();
-    const hub = $('#hub'); if (hub) new MutationObserver(schedule).observe(hub, { childList: true });
     const top = $('#top'); if (top) new MutationObserver(schedule).observe(top, { childList: true });
     new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     const tp = $('#tpanel'); if (tp) new MutationObserver(enhanceTitle).observe(tp, { childList: true });
@@ -358,6 +332,6 @@
     addEventListener('resize', () => { lastSig = ''; schedule(); });
     enhanceTitle(); schedule();
   }
-  window.HQ = { get n() { return nR; }, render: () => { lastSig = ''; renderHQ(); }, wrap: showWk, hideWrap: () => hideWk(true), urgent: () => urgent(), listH, calendar: n => calendar(n || 8) };
+  window.HQ = { get n() { return nR; }, render: () => { lastSig = ''; renderHQ(); }, wrap: showWk, hideWrap: () => hideWk(true), urgent: () => urgent(), icon, listH, calendar: n => calendar(n || 8) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
