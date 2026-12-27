@@ -28,6 +28,8 @@ function worldWeek() {
         L.splice(i, 1); worldDrop(n.id, refs); G.worldRet++; L.push(worldNew(p, w.id).id);
       }
     }
+    { const n = G.npc[L[0]], ag = n && !isMine(L[0]) ? age(n) : 0; // champions stay on longer, but not for ever
+      if (ag >= 36 && !refs.has(String(n.id)) && R() < .006 * (ag - 34)) { L.shift(); worldDrop(n.id, refs); G.worldRet++; L.push(worldNew(p, w.id).id); const h = BELT.heir(p, w.id); news.unshift(`📰 ${p.n}: ${w.name} champion ${fname(n)} retires at ${ag} (${rec(allRec(n))}).${h ? ` ${fname(h)} takes the belt.` : ''}`); } }
     // new blood: the bottom of the division is cut and a debutant signs
     if (R() < .1 && L.length > 4) { const id = L[L.length - 1]; if (!isMine(id)) { L.pop(); worldDrop(id, refs); G.worldRet++; L.push(worldNew(p, w.id).id); } }
   }

@@ -22,7 +22,7 @@ function orgWeek() {
   // income: merch from fan base, seminars by belt holders
   const amen = typeof facLvl === 'function' ? facLvl('amen') : 0;
   let merch = 0, sem = 0;
-  for (const f of G.fighters) { merch += fanMerch(f) * (1 + amen * .1); if (f.belts && f.belts.length) sem += f.level === 'pro' ? 140 : f.level === 'semipro' ? 60 : 25; }
+  for (const f of G.fighters) { merch += fanMerch(f) * (1 + amen * .1); if (allBelts(f).length) sem += f.level === 'pro' ? 140 : f.level === 'semipro' ? 60 : 25; }
   merch = Math.round(merch); G.orgFin = { merch, sem };
   if (merch + sem > 0) { G.money += merch + sem; for (const w of new Set([G.weekFin, G.lastWeek])) if (w) w.merch = merch + sem; }
   // rival gyms try to lure in-form 4-5 star coaches

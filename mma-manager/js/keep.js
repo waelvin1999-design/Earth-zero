@@ -158,7 +158,7 @@
     pow: ['👊', 'Heavy bags', '+3 power on fight night'], car: ['🫁', 'The hill run', '+3 cardio on fight night'], eye: ['🔎', 'Eye for talent', 'New free agents have more potential'], loyal: ['🤝', 'Loyal gym', 'Fighters ask for 7% less pay'], bank: ['🏦', 'Patient bank', '3 more weeks in debt before the bank acts'],
   };
   const has1 = k => !!(G && G.bk && G.bk[k]), won = id => G.bw && G.bw[id], cnt = () => G.bw ? BW.filter(won).length : 0;
-  function init() { if (!G || !G.fighters || G.bw) return; G.bw = {}; G.bk = {}; G.bq = []; const add = (n, b, t) => { const id = BW.find(k => String(b).startsWith(promoById(k).n)); if (id && !G.bw[id]) { G.bw[id] = { n, t }; G.bq.push(id); } }; for (const f of G.fighters) for (const b of f.belts || []) add(f.last, b, G.t); for (const h of G.hof || []) for (const b of h.belts || []) add(String(h.n).split(' ').pop(), b, G.t); }
+  function init() { if (!G || !G.fighters || G.bw) return; G.bw = {}; G.bk = {}; G.bq = []; const add = (n, b, t) => { const id = BW.find(k => String(b).startsWith(promoById(k).n)); if (id && !G.bw[id]) { G.bw[id] = { n, t }; G.bq.push(id); } }; for (const f of G.fighters) for (const b of allBelts(f)) add(f.last, b, G.t); for (const h of G.hof || []) for (const b of h.belts || []) add(String(h.n).split(' ').pop(), b, G.t); }
   const wc0 = p => { const f = G.fighters.filter(f => f.level === p.lvl).sort((a, b) => ((b.promoWins || {})[p.id] || 0) - ((a.promoWins || {})[p.id] || 0) || ovr(b) - ovr(a))[0] || G.fighters[0]; return f ? f.wc : 'lw'; };
   function champ(p, wc) { try { return p.roster ? getF(((G.ranks || {})[p.id] || {})[wc][0]) : pChamp(p, wc); } catch (e) { return null; } }
   function path(id) { // how close is this belt: [text, 0..1]

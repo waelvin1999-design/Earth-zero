@@ -187,5 +187,5 @@ document.addEventListener('click', e => {
   el.className = 'on';
   el.innerHTML = `<div class="ngb"><h3>Turn ${UIH.esc(f.last)} ${pro ? 'PRO' : 'SEMI-PRO'}?</h3><p class="mut">This can't be undone. ${pro ? 'Pro fights pay real purses but the opposition is much tougher' : 'Semi-pro fights pay small purses and the field is tougher'}. He'll start at the bottom of the ${pro ? 'pro' : 'semi-pro'} rankings and will want a paid contract.</p><p>Current: <b>${UIH.esc(divRankLong(f))}</b> · OVR ${ovr(f)}</p><div class="row"><button class="sm" data-pcx="no">Not yet</button><button class="sm pri" data-pcx="yes">Yes, turn ${pro ? 'pro' : 'semi-pro'}</button></div></div>`;
   el.querySelector('[data-pcx=no]').onclick = ev => { ev.stopPropagation(); el.className = ''; el.innerHTML = ''; };
-  el.querySelector('[data-pcx=yes]').onclick = ev => { ev.stopPropagation(); el.className = ''; el.innerHTML = ''; promote(f); toastG(`⬆ ${f.last} is now ${f.level === 'pro' ? 'PRO' : 'SEMI-PRO'}!`); rer(); };
+  el.querySelector('[data-pcx=yes]').onclick = ev => { ev.stopPropagation(); el.className = ''; el.innerHTML = ''; promote(f); toastG(`⬆ ${BELT.upTxt(f)}`); rer(); };
 }, true);

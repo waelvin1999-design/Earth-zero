@@ -2,7 +2,8 @@
 window.SF = (() => {
   const GAP = 22, alive = o => o && !(o.retired) && age(o) < 41, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
   const free = f => f.level === 'pro' && !f.fight && !f.inj && !(f.susp > 0) && !G.offers.some(o => o.fid === f.id && o.sf);
-  const rival = f => { const o = f.rival != null && getF(f.rival); return alive(o) && !mine(o) && !o.temp && o.level === 'pro' && near(f, o) ? o : null; };
+  const forBelt = (f, o) => { const L = f.promo && ((G.ranks || {})[f.promo.id] || {})[f.wc]; return !!L && L.includes(o.id) && (L[0] === o.id || L[0] === f.id); }; // same league, one of them champion: that is a title fight
+  const rival = f => { const o = f.rival != null && getF(f.rival); return alive(o) && !mine(o) && !o.temp && o.level === 'pro' && near(f, o) && !forBelt(f, o) ? o : null; };
   const wins = f => (f.rec.pro && f.rec.pro.w) || 0;
   function star(f) { const r = divRank(f); return isChamp(f) || (r && r.r > 0 && r.r <= 10 && wins(f) >= 5) || (f.hype || 0) >= 45 && wins(f) >= 6; }
   const ready = f => free(f) && (star(f) || rival(f) && wins(f) >= 5);

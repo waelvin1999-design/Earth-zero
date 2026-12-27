@@ -41,7 +41,7 @@ function legacyResult(f, res, fi, opp) {
   if (rec1('streak', f.streak, nm, `${f.streak} wins in a row`, (a, b) => a > b) && f.streak >= 3) log(`📕 GYM RECORD: ${nm} is on a ${f.streak}-fight win streak!`, 'good');
   rec1('wins', tw, nm, `${tw} career wins`, (a, b) => a > b);
   rec1('purse', fi.show + fi.win, nm, money(fi.show + fi.win) + ' purse', (a, b) => a > b);
-  rec1('belts', f.belts.length, nm, `${f.belts.length} belt${f.belts.length > 1 ? 's' : ''}`, (a, b) => a > b);
+  { const nb = allBelts(f).length; if (nb) rec1('belts', nb, nm, `${nb} belt${nb > 1 ? 's' : ''}`, (a, b) => a > b); }
   rec1('fans', f.fans || 0, nm, `${Math.round(f.fans || 0).toLocaleString()} fans`, (a, b) => a > b);
 }
 
@@ -81,9 +81,9 @@ function yearAwards() {
 function enshrine(f) {
   legacyInit();
   const r = allRec(f), pw = f.rec.pro.w;
-  if (!(f.belts.length || pw >= 8 || r.w >= 15)) return;
+  if (!(allBelts(f).length || pw >= 8 || r.w >= 15)) return;
   if (G.hof.some(h => h.id === f.id)) return;
-  G.hof.unshift({ id: f.id, n: fname(f), nick: f.nick, rec: `${r.w}-${r.l}-${r.d}`, belts: f.belts.slice(), awards: (f.awards || []).slice(), yr: Math.floor((G.t - 1) / 52) + 1, wc: wcById(f.wc).name });
+  G.hof.unshift({ id: f.id, n: fname(f), nick: f.nick, rec: `${r.w}-${r.l}-${r.d}`, belts: allBelts(f), awards: (f.awards || []).slice(), yr: Math.floor((G.t - 1) / 52) + 1, wc: wcById(f.wc).name });
   log(`🏛️ ${fname(f)} has been inducted into the gym Hall of Fame!`, 'good');
 }
 if (typeof retireToCoach === 'function' && !retireToCoach._lg) { const _rc = retireToCoach; retireToCoach = function (f) { try { enshrine(f); } catch (e) { console.error(e); } return _rc.apply(this, arguments); }; retireToCoach._lg = 1; }

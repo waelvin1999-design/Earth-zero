@@ -379,6 +379,7 @@ function removeFromRanks(id) { for (const p in G.ranks) for (const w in G.ranks[
 function rankOf(id, pid, wc) { const l = G.ranks[pid]?.[wc]; return l ? l.indexOf(id) : -1; }
 
 function churnRankings() {
+  const booked = worldRefs(); // a champion who is about to meet one of yours does not lose his belt before that
   for (const pid in G.ranks) for (const wc in G.ranks[pid]) {
     const L = G.ranks[pid][wc];
     if (R() < .35) { // an npc bout
@@ -390,9 +391,9 @@ function churnRankings() {
       win.rec.pro.w++; los.rec.pro.l++;
       if (win === b) { L[i] = b.id; L[j] = a.id; }
     }
-    if (R() < .02) { // title defense
+    if (R() < .035) { // title defense
       const c = getF(L[0]), ch = getF(L[1]);
-      if (c && ch && !isMine(c.id) && !isMine(ch.id)) {
+      if (c && ch && !isMine(c.id) && !isMine(ch.id) && !booked.has(String(c.id)) && !booked.has(String(ch.id))) {
         const pa = 1 / (1 + Math.exp(-(ovr(c) - ovr(ch)) / 6));
         if (R() > pa) { L[0] = ch.id; L[1] = c.id; ch.rec.pro.w++; c.rec.pro.l++; log(`📰 ${PROMOS.find(p => p.id === pid).n}: ${fname(ch)} won the ${wcById(wc).name} title!`, 'info'); }
         else { c.rec.pro.w++; ch.rec.pro.l++; }
@@ -456,11 +457,12 @@ function fightOffer(f, p, title) {
   let opp;
   if (p.roster && f.promo && f.promo.id === p.id) {
     const L = G.ranks[p.id][f.wc]; const my = L.indexOf(f.id);
-    if (title) opp = getF(L[0] === f.id ? pick(L.slice(1, 11).filter(id => !isMine(id))) || L[1] : L[0]);
+    const met = new Set((f.hist || []).slice(0, 6).map(h => h.opp)), fresh = a => { const b = a.filter(id => !met.has(fname(getF(id) || {}))); return b.length ? b : a; }; // somebody he has not just fought, if there is one
+    if (title) opp = getF(L[0] === f.id ? pick(fresh(L.slice(1, 11).filter(id => !isMine(id)))) || L[1] : L[0]);
     else {
       const lo = Math.max(1, my - 4), hi = Math.min(L.length - 1, my === 0 ? 10 : my + 3);
-      const cands = L.slice(lo, hi + 1).filter(id => id !== f.id && !isMine(id));
-      if (f.rival && L.includes(f.rival) && Math.abs(L.indexOf(f.rival) - my) <= (f.callout ? 12 : 6) && R() < (f.callout ? .9 : .4)) cands.splice(0, cands.length, f.rival);
+      const cands = fresh(L.slice(lo, hi + 1).filter(id => id !== f.id && !isMine(id)));
+      if (f.rival && L.includes(f.rival) && (L.indexOf(f.rival) > 0 || (my <= 10 && f.streak >= 1 + BELT.back(f, f.rival))) && Math.abs(L.indexOf(f.rival) - my) <= (f.callout ? 12 : 6) && R() < (f.callout ? .9 : .4)) cands.splice(0, cands.length, f.rival);
       if (!cands.length) return;
       opp = getF(pick(cands));
     }
@@ -523,6 +525,7 @@ function declineOffer(oid) {
 }
 
 // level progression
+const allBelts = f => [...new Set([...(f.oldB || []), ...(f.belts || [])])], proBelts = f => allBelts(f).filter(b => PROMOS.some(p => p.lvl === 'pro' && b.startsWith(p.n))); // held now or given back
 const needW = f => f.w3 ? 3 : 6; // w3: he was already close before fights came every week
 function canPromote(f) {
   const ag = age(f);
@@ -580,15 +583,17 @@ function applyResult(f, res) {
   if (p.roster && f.promo && f.promo.id === p.id) {
     const L = G.ranks[p.id][f.wc];
     const mi = L.indexOf(f.id), oi = L.indexOf(opp.id);
-    if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(oi, 0, f.id); }
-    else if (!win && !draw && mi >= 0) { const dr = 2 + Math.min(6, 2 * Math.max(0, -(f.streak || 0) - 1)) + (res.method !== 'Decision' ? 1 : 0); L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + dr), 0, f.id); } // losing streaks and stoppage losses fall further
+    const top = fi.title ? 0 : 1; // the first spot is the champion's, and only a title fight moves it
+    if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(Math.max(top, oi), 0, f.id); }
+    else if (!win && !draw && mi >= top) { const dr = 2 + Math.min(6, 2 * Math.max(0, -(f.streak || 0) - 1)) + (res.method !== 'Decision' ? 1 : 0); L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + dr), 0, f.id); } // losing streaks and stoppage losses fall further
     else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - Math.max(2 + Math.min(3, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0), Math.round(mi * .08))), 0, f.id); } // streaks and finishes climb faster
     if (fi.title && !win && !draw && fi.defense) { const oi2 = L.indexOf(opp.id); if (oi2 > 0) { L.splice(oi2, 1); L.unshift(opp.id); } }
     if (fi.title && win && fi.defense) { if (L[0] !== f.id) { const ci = L.indexOf(f.id); if (ci > 0) L.splice(ci, 1); if (L[0] !== f.id) L.unshift(f.id); } summary = ' 🏆 AND STILL CHAMPION!'; }
-    else if (fi.title && win) { const ci = L.indexOf(f.id); L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
+    else if (fi.title && win) { const ci = L.indexOf(f.id); if (ci >= 0) L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
     f.promo.fightsLeft--;
     if (f.streak <= (p.tier >= 4 ? -3 : -4)) { log(`✂️ ${p.n} cut ${fname(f)} after three straight losses.`, 'bad'); removeFromRanks(f.id); f.promo = null; }
-    else if (f.promo.fightsLeft <= 0) { log(`📄 ${fname(f)}'s ${p.n} contract is complete — he is a free agent.`, 'info'); if (L.indexOf(f.id) !== 0) removeFromRanks(f.id); else removeFromRanks(f.id); f.promo = null; }
+    else if (f.promo.fightsLeft <= 0 && L[0] === f.id) BELT.clause(f, p);
+    else if (f.promo.fightsLeft <= 0) { log(`📄 ${fname(f)}'s ${p.n} contract is complete — he is a free agent.`, 'info'); removeFromRanks(f.id); f.promo = null; }
   } else if (p.belt && win) {
     if (fi.title && fi.defense) summary = ' 🏆 AND STILL CHAMPION!';
     if (fi.title && !f.belts.some(b => b.startsWith(p.n))) { f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 Title won!'; }
@@ -611,7 +616,7 @@ function applyResult(f, res) {
   f.hist.unshift({ t: G.t, res: win ? 'W' : draw ? 'D' : 'L', opp: fname(opp), how: `${res.method}${res.method === 'Decision' ? ` (${res.dec})` : ` R${res.round} ${res.time}`}`, promo: p.n, pro: bucket === 'pro' });
   log(`${win ? '✅' : draw ? '➖' : '❌'} ${fname(f)} ${win ? 'def.' : draw ? 'drew with' : 'lost to'} ${fname(opp)} by ${res.method}${res.method === 'Decision' ? ' (' + res.dec + ')' : ' R' + res.round}. Gym earns ${money(gymCut)}.${summary}`, win ? 'good' : 'bad');
   // title shot offers for non-roster belt promos
-  if (p.belt && !p.roster && win && (f.promoWins[p.id] || 0) >= (circuit(f) ? 7 : 3) && !f.belts.some(b => b.startsWith(p.n))) {
+  if (p.belt && !p.roster && win && (f.promoWins[p.id] || 0) >= (circuit(f) ? Math.max(7, (f.tlp || {})[p.id] || 0) : 3) && !f.belts.some(b => b.startsWith(p.n))) {
     setTimeout(() => {}, 0); f.titleShot = p.id;
   }
   f.lastDepth = depthResult(f, res, fi, p, opp, win, draw, finish);
@@ -620,8 +625,8 @@ function applyResult(f, res) {
   // title offers for roster promos
   if (f.promo) {
     const L = G.ranks[f.promo.id][f.wc];
-    const r = L.indexOf(f.id);
-    if ((r === 1 && f.streak >= 2) || (r === 2 && f.streak >= 3) || (r >= 3 && r <= 4 && f.streak >= 5)) f.titleShot = f.promo.id;
+    const r = L.indexOf(f.id), x = BELT.back(f, L[0]); // he has to earn another go at a champion who has beaten him
+    if ((r === 1 && f.streak >= 2 + x) || (r === 2 && f.streak >= 3 + x) || (r >= 3 && r <= 4 && f.streak >= 5 + x)) f.titleShot = f.promo.id;
   }
   save();
 }

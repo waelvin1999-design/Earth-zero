@@ -15,7 +15,7 @@ function divRank(f) {
   if (f.level === 'pro' && !mineF(f)) for (const p of PROMOS) if (p.roster) { const L = G.ranks[p.id] && G.ranks[p.id][f.wc], r = L ? L.indexOf(f.id) : -1; if (r >= 0) return { r, of: L.length, lbl: `${p.n} ${wn}` }; } // roster fighters use their organisation's own ranking
   const d = DIV[f.level] || DIV.amateur;
   if (!mineF(f) && f.champP && (G.pch || {})[f.champP + '|' + f.wc] === f.id) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
-  if ((f.belts || []).some(b => b.includes(wn) && PROMOS.some(p => p.lvl === f.level && b.startsWith(p.n)))) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
+  if ((f.belts || []).some(b => PROMOS.some(p => p.lvl === f.level && b === `${p.n} ${wn} Champion`))) return { r: 0, of: d.S, lbl: `${d.n} ${wn}` };
   return { r: drkOf(f), of: d.S, lbl: `${d.n} ${wn}` };
 }
 // every fighter holds a numbered spot in his level's division
@@ -108,7 +108,7 @@ function champFix() { // saves from before v4.92: champions had been pushed up t
   for (const f of G.fighters) { const fi = f.fight, p = fi && promoById(fi.pid), o = fi && getF(fi.opp); if (o && fi.title && !fi.defense && CHAMPO[p.id] && ovr(o) > CHAMPO[p.id] + 3) fitOvr(o, CHAMPO[p.id]); }
 }
 function pChamp(p, wc, make) { // who holds this promotion's belt: an NPC, one of your fighters, or nobody yet
-  if (!p || !CHAMPO[p.id]) return null; G.pch = G.pch || {}; const k = p.id + '|' + wc, me = G.fighters.find(x => x.wc === wc && x.level === p.lvl && (x.belts || []).some(b => b.startsWith(p.n) && b.includes(wcById(wc).name))); if (me) return me;
+  if (!p || !CHAMPO[p.id]) return null; G.pch = G.pch || {}; const k = p.id + '|' + wc, me = G.fighters.find(x => x.wc === wc && x.level === p.lvl && (x.belts || []).some(b => b === `${p.n} ${wcById(wc).name} Champion`)); if (me) return me;
   let o = getF(G.pch[k]); if (o && (mineF(o) || o.wc !== wc || o.champP !== p.id)) o = null;
   if (!o && make) { o = genFighter({ age: ri(22, 32), target: Math.round(CHAMPO[p.id] + gauss()), wc }); o.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } }; crownNew(o, p, wc); fitOvr(o, CHAMPO[p.id] + gauss()); recFit(o, p.lvl, 1, 1); }
   return o || null;
@@ -161,7 +161,7 @@ if (typeof STORY === 'object') STORY.promoReady = {
     ? `${fname(f)} has done enough on the semi-pro circuit. Turning professional means real purses, promotion contracts, rankings and title belts — and much tougher opponents. Currently ${divRankLong(f)}.`
     : `${fname(f)} has proven himself as an amateur. Semi-pro means paid fights (small purses) and a tougher field. Currently ${divRankLong(f)}.`,
   choices: (f, e) => [{ t: `Turn ${e && e.to === 'pro' ? 'Pro' : 'Semi-Pro'} now`, d: 'Bigger purses, harder fights, a fresh ranking ladder' }, { t: 'Not yet', d: 'Keep building — you can promote any time from his profile or the home screen' }],
-  pick(f, i) { if (i) return `${f.last} stays at ${f.level === 'amateur' ? 'amateur' : 'semi-pro'} level for now.`; promote(f); return `${f.last} is now ${f.level === 'pro' ? 'a PROFESSIONAL' : 'semi-pro'}!`; },
+  pick(f, i) { if (i) return `${f.last} stays at ${f.level === 'amateur' ? 'amateur' : 'semi-pro'} level for now.`; promote(f); return `${BELT.upTxt(f)}`; },
 };
 
 // division ladder table for the Rankings screen (amateur / semi-pro)
@@ -181,7 +181,7 @@ function divTable(lvl, wc) {
 }
 
 // ---- belts belong to one promotion + weight class: champions defend them in every fight there, and lose them on a loss ----
-function beltOf(f, p) { if (!f || !p) return null; const wn = wcById(f.wc).name; return (f.belts || []).find(b => b.startsWith(p.n) && b.includes(wn)) || (p.roster && typeof champOf === 'function' && champOf(f) && f.promo.id === p.id ? `${p.n} ${wn} Champion` : null); }
+function beltOf(f, p) { if (!f || !p) return null; const wn = wcById(f.wc).name; return (f.belts || []).find(b => b === `${p.n} ${wn} Champion`) || (p.roster && typeof champOf === 'function' && champOf(f) && f.promo.id === p.id ? `${p.n} ${wn} Champion` : null); }
 // is this title fight a defence? Settled just before the fight, and remembered for the result screens (f.fight is gone by then)
 function setDef(f) { const fi = f && f.fight; if (fi && fi.type !== 'tourney') { if (fi.title && !fi.sf && beltOf(f, promoById(fi.pid))) fi.defense = true; f.wasDef = !!(fi.title && fi.defense); } return !!(f && f.wasDef); }
 const beltTxt = (f, w) => (w === 0) === !f.wasDef ? 'AND NEW' : 'AND STILL'; // w: 0 my man won, 1 the other
@@ -206,7 +206,7 @@ if (typeof applyResult === 'function' && !applyResult._belt) {
     const out = _ar2.apply(this, arguments);
     try {
       if (held && res.winner === 1) {
-        const wn = wcById(f.wc).name; f.belts = (f.belts || []).filter(b => !(b.startsWith(p.n) && b.includes(wn))); f.defs = 0;
+        const wn = wcById(f.wc).name; { const b = `${p.n} ${wn} Champion`; f.belts = (f.belts || []).filter(x => x !== b); if (!(f.oldB = f.oldB || []).includes(b)) f.oldB.push(b); } f.defs = 0;
         if (op && !G.fighters.includes(op) && CHAMPO[p.id]) crownNew(op, p, f.wc); // the man who took it is the champion now
         log(`💔 ${fname(f)} loses the ${p.n} ${wn} title${op ? ' to ' + fname(op) : ''}.`, 'bad');
       }

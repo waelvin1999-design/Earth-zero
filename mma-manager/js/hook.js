@@ -13,7 +13,7 @@
   };
   const lvl = k => (G.pk && G.pk[k]) || 0;
   // ---------- challenge careers ---------- id: [icon, name, rules, set up, won?, failed?]
-  const firstF = () => G.fighters.find(f => f.id === G.ch1), belts = f => (f && f.belts || []).length;
+  const firstF = () => G.fighters.find(f => f.id === G.ch1), belts = f => f ? allBelts(f).length : 0;
   const CH = {
     first: ['🧒', 'The first one', 'Win a belt with the fighter you start with.', 0, () => belts(firstF()) > 0, () => G.ch1 != null && !firstF()], debt: ['📉', 'Rescue job', 'You take over a gym that owes money. Get to 50,000 in the bank.', () => { G.money = -2500; G.members = 62; G.rep = 9; }, () => G.money >= 50000], sprint: ['⏱️', 'In a hurry', 'Reach 25 reputation within two years.', 0, () => G.rep >= 25, () => G.t > 104], ko: ['💥', 'Knockout gym', 'Win 20 fights by knockout within five years.', 0, () => st('ko') >= 20, () => G.t > 260],
     wall: ['🧱', 'The wall', 'Win 10 fights in a row as a gym.', 0, () => G.mo && G.mo.s >= 10], three: ['🏁', 'Three in a row', 'Finish first in three seasons running.', 0, () => G.sea && G.sea.h.slice(-3).length === 3 && G.sea.h.slice(-3).every(p => p === 1)], loan: ['🚫', 'No favours', 'Reach 75,000 in the bank without ever taking a loan.', 0, () => G.money >= 75000 && !G.hadLoan, () => !!G.hadLoan], small: ['🤝', 'Small and proud', 'Win a title with no more than three fighters in the gym, ever.', 0, () => (G.titles || 0) > 0, () => G.fighters.length > 3],

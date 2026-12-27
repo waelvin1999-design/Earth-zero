@@ -133,11 +133,11 @@ const CHAPTERS = [
   { n: 'Making Noise', s: 'People are starting to talk. The local circuit knows your colours now — and so do the gyms you are beating.', cash: 5000, rep: 3,
     o: [['Win 10 fights as a gym', () => sgW() >= 10], ['Upgrade any facility to level 2', () => FACS.some(x => facLvl(x.id) >= 2)], ['Hire 2 coaches', () => Object.keys(G.coaches || {}).length >= 2]] },
   { n: 'Regional Contender', s: 'The amateur days are behind you. Now the purses are real, and so are the punches.', cash: 8000, rep: 5,
-    o: [['Turn a fighter semi-pro or pro', () => sgAny(f => f.level === 'semipro' || f.level === 'pro')], ['Win a belt', () => sgAny(f => f.belts && f.belts.length)], ['Reach 150 members', () => G.members >= 150]] },
+    o: [['Turn a fighter semi-pro or pro', () => sgAny(f => f.level === 'semipro' || f.level === 'pro')], ['Win a belt', () => sgAny(f => allBelts(f).length)], ['Reach 150 members', () => G.members >= 150]] },
   { n: 'Going Pro', s: 'Contracts, managers, medicals, cameras. Welcome to the business of fighting.', cash: 14000, rep: 6,
     o: [['Sign a promotional contract', () => sgAny(f => !!f.promo)], ['Win 5 pro fights (gym total)', () => G.fighters.reduce((s, f) => s + ((f.rec && f.rec.pro && f.rec.pro.w) || 0), 0) >= 5], ['Have £50k in the bank', () => G.money >= 50000]] },
   { n: 'The Big Show', s: 'Bright lights. Global broadcast. One night can change a life — or end a career.', cash: 30000, rep: 8,
-    o: [['Get a fighter ranked top 5', () => sgAny(f => sgRank(f) <= 5)], ['Win a pro title', () => sgAny(f => f.level === 'pro' && f.belts && f.belts.length)], ['Reach 300 members', () => G.members >= 300]] },
+    o: [['Get a fighter ranked top 5', () => sgAny(f => sgRank(f) <= 5)], ['Win a pro title', () => sgAny(f => proBelts(f).length)], ['Reach 300 members', () => G.members >= 300]] },
   { n: 'Dynasty', s: 'They used to ask where your gym was. Now they ask how to get in.', cash: 80000, rep: 10,
     o: [['Hold 3 belts across the gym', () => G.fighters.reduce((s, f) => s + ((f.belts || []).length), 0) >= 3], ['3 successful title defences by one fighter', () => sgAny(f => (f.defs || 0) >= 3)], ['Put a fighter in the Hall of Fame', () => (G.hof || []).length >= 1]] },
 ];
