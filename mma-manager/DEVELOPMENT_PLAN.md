@@ -531,7 +531,7 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## Review of v5.01 after 30 years (2026-12-27): findings, nothing fixed yet
 
-Played: 26 careers of 30 years without the screen, about 930 weeks on the real screens (years 1-7, 12-13, 18-19, 24-25, 30), a few weeks by hand. No game errors. Tested on a copy only.
+Played: 20 careers of 30 years without the screen (4 went broke in years 2-5; 15 more careers for single questions), about 900 weeks on the real screens (years 1-7, 12-13, 18-19, 24-25, 30), a few weeks by hand. No game errors. Tested on a copy only.
 
 1. **Years 12-30 too easy.** Own pros average 90, their opponents 81; title fights 93 v 80. 80-86% of fights won, 80-100% of seasons won from year 14. Cause: challengers come from the whole top 10 and the world ladder tops out at 90 (`RCURVE` in `ranks.js`). Tested: lifting the top 6 of every ladder to the level of the player's best four brings seasons won down to about half; years 1-8 stay the same.
 2. **Merch runs away.** `fanMerch` in `org.js` grows with followers to the power 1.5: 2% of income in year 3, 54% in year 11, 75% in year 30 (about 155M a year). Wages are under 1% from year 17. Tested: `min(old, (n / 10000) ^ .8 * 420)` cuts the cash of year 30 from 318M to 131M (together with point 1).
