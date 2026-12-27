@@ -115,7 +115,7 @@
     const el = $q('#kmo'); if (!el) return cb({}); el.innerHTML = askH(D); el.classList.add('on'); const fsq = el.parentElement; if (fsq) fsq.classList.add('asking'); buzz(D.c === 'b' ? [35, 50, 35] : 25); const t0 = performance.now(); let used = 0;
     el.querySelectorAll('[data-km]').forEach(b => b.onclick = ev => { ev.stopPropagation(); if (used || performance.now() - t0 < 320) return; used = 1; const i = +b.dataset.km, shut = a => { if (el.isConnected) { el.classList.remove('on'); el.innerHTML = ''; } if (fsq) fsq.classList.remove('asking'); cb(a); };
       if (D.id === 'bell') return shut({ i }); const a = answer(m, D, i), p = D.o[i][2] * 100, at = a.ok ? 3 + Math.random() * Math.max(1, p - 6) : p + 3 + Math.random() * Math.max(1, 94 - p);
-      el.querySelectorAll('[data-km]').forEach(x => x.classList.toggle('no', x !== b)); b.classList.add('pick'); b.insertAdjacentHTML('beforeend', `<span class="kmr"><u style="width:${p}%"></u><s style="--at:${at}%"></s></span>`);
+      el.querySelectorAll('[data-km]').forEach(x => x.classList.toggle('no', x !== b)); b.classList.add('chz'); b.insertAdjacentHTML('beforeend', `<span class="kmr"><u style="width:${p}%"></u><s style="--at:${at}%"></s></span>`);
       setTimeout(() => { const k = el.querySelector('.km'); if (!k) return; k.classList.add(a.ok ? 'won' : 'lost'); k.querySelector('.kmh').innerHTML = `<i>${a.ok ? '✅' : '❌'}</i><div><h2>${E(a.ok ? D.o[i][3] : D.o[i][4])}</h2><p>${E(a.txt)}</p></div>`; buzz(a.ok ? [25, 40, 70] : 140); a.ok ? sfx('roar') : sfx('crowd', .8); let gone = 0; const f = () => { if (gone) return; gone = 1; shut(a); }; k.onclick = f; setTimeout(f, a.end ? 1500 : 1700); }, 720); });
   }
   // what the corner sees between rounds

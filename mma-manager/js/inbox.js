@@ -102,7 +102,7 @@
   const weekReady = () => window.LOOP && G.t > 1 && G.fighters.some(f => !f.inj) && G.t - (G._agL || -9) >= weekGap();
   function rows() {
     if (!G || G.picks || G.over) return []; const L = B().map(rowOf).filter(Boolean);
-    if (window.GROW) for (const f of G.fighters) if (GROW.due(f)) L.push({ pri: 76, sev: 'gold', em: '⬆️', head: `${f.last}: new skill`, txt: 'He has learned something. Pick it', act: `data-msg="bt${f.id}"`, lab: 'Pick' });
+    if (window.GROW) for (const f of G.fighters) if (GROW.due(f)) L.push({ pri: 76, sev: 'gold', em: '⬆️', head: `${f.last}: new skill`, txt: 'He has learned something', act: `data-msg="bt${f.id}"`, lab: 'Pick' });
     if (weekReady()) L.push({ pri: 47, sev: 'info', em: '📅', head: 'A free day', txt: 'Pick one thing for the gym to do', act: 'data-msg="week"', lab: 'Pick' });
     const S = G.saga, C = S && S.nw && window.SAGA && SAGA.CHAPTERS[S.ch]; if (C) L.push({ pri: 46, sev: 'info', em: '📖', head: `Chapter ${S.ch + 1}: ${C.n}`, txt: `${pl(C.o.length, 'goal')}, +${money(C.cash)}`, act: 'data-msg="chap"', lab: 'See' });
     return L;

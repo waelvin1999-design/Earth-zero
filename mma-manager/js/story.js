@@ -42,14 +42,14 @@ function storyWeek() {
 function pressFine(f) { const F = f.fight || {}; return Math.max(f.level === 'pro' ? 1000 : f.level === 'semipro' ? 300 : 100, Math.round((F.show || 0) * .15 / 50) * 50); }
 const STORY = {
   press: {
-    icon: '🎤', title: e => 'Press conference — the day before the fight',
-    text: (f, e) => { if (!f.fight) return 'Fight week.'; const o = getF(f.fight.opp); return `Fight week. The cameras are on ${f.last} and ${o ? o.last : 'his opponent'}${f.rival === f.fight.opp ? ' — and this time it\'s personal. The grudge match has the whole room buzzing.' : '.'} A reporter asks: "What happens on fight night?"`; },
+    icon: '🎤', title: e => 'Press conference',
+    text: (f, e) => { if (!f.fight) return 'Fight week.'; const o = getF(f.fight.opp); return `Fight week. The cameras are on ${f.last} and ${o ? o.last : 'his opponent'}${f.rival === f.fight.opp ? '. This time it is personal, and the whole room is buzzing.' : '.'} A reporter asks: "What happens on fight night?"`; },
     when: () => false,
     choices: f => [
       { t: 'Show respect', d: '+5 morale, +1 hype' },
       { t: 'Back yourself', d: '+3 hype' },
-      { t: 'Trash talk', d: '+6 hype, +10% purse — but it fires the opponent up' },
-      ...(f.a.iq >= 60 || persOf(f) === 'showman' ? [{ t: 'Mind games', d: 'Get in his head: the opponent fights rattled' }] : []),
+      { t: 'Trash talk', d: '+6 hype, +10% purse, but it fires him up' },
+      ...(f.a.iq >= 60 || persOf(f) === 'showman' ? [{ t: 'Mind games', d: 'Get in his head. He fights rattled' }] : []),
       { t: 'Skip it', d: `Fine ${money(pressFine(f))}, −3 hype, −1 rep`, skip: 1 },
     ],
     pick(f, i) {

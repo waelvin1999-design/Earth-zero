@@ -42,6 +42,18 @@
     mic: sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>'),
     cal: sv('<rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
     flame: sv('<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-3 5-3 8a6 6 0 0 0 6 6z"/>'),
+    shield: sv('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
+    up: sv('<path d="M12 20V5M6 11l6-6 6 6"/>'),
+    down: sv('<path d="M12 4v15M6 13l6 6 6-6"/>'),
+    crown: sv('<path d="M4 18h16M4 15L3 6l5 4 4-6 4 6 5-4-1 9z"/>'),
+    flag: sv('<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>'),
+    ok: sv('<path d="M4 13l5 5L20 6"/>'),
+    no: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
+    medal: sv('<circle cx="12" cy="15" r="5.5"/><path d="M9 10L6 3M15 10l3-7M12 13v4"/>'),
+    work: sv('<rect x="3" y="8" width="18" height="12" rx="1"/><path d="M9 8V5h6v3M3 13h18"/>'),
+    lock: sv('<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    tv: sv('<rect x="3" y="5" width="18" height="12" rx="1"/><path d="M8 21h8"/>'),
+    clock: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>')
   };
 
   // ---------------- data helpers ----------------
@@ -80,7 +92,19 @@
     return U.sort((a, b) => b.pri - a.pri);
   }
   // one icon set on the home screen: emojis from the inbox and the goals become the icon that fits, one without a match stays as it is
-  const EMI = { '🎤': 'mic', '🎙': 'mic', '📰': 'doc', '📖': 'doc', '📋': 'doc', '📜': 'doc', '📅': 'cal', '⬆': 'star', '⭐': 'star', '🌟': 'star', '🎪': 'show', '🏅': 'trophy', '🏆': 'trophy', '🏁': 'trophy', '👑': 'trophy', '💪': 'train', '🏋': 'train', '📈': 'rank', '👀': 'eye', '🥊': 'glove', '🥋': 'glove', '👊': 'glove', '🛡': 'users', '👥': 'users', '🧒': 'users', '🎂': 'star', '💷': 'cash', '💰': 'cash', '🏦': 'cash', '🤝': 'users', '🔥': 'flame', '⚡': 'bolt', '❤': 'mood', '😊': 'mood', '🩺': 'med', '🚑': 'med', '⚔': 'glove', '🥇': 'belt', '📣': 'mic', '📱': 'bolt', '🏟': 'show', '🏠': 'gym', '🏗': 'gym' };
+  const EMI = {}; for (const [k, v] of Object.entries({ mic: '🎤🎙📣🗣', doc: '📰📖📋📜📝✍📕📘📚📓📄🎓🧾✏✎📏⚖', cal: '📅📆🎂', star: '⭐🌟✨🧬🎗🎉💎🎆', show: '🎪🏟🎟🎬🎭', trophy: '🏆', medal: '🏅🎖🥇🥈🥉', flag: '🏁', up: '⬆', down: '⬇📉🤼', rank: '📈📊🔁🔄🪜', crown: '👑', train: '💪🏋🤸🏃', eye: '👀👁🔎🕵', glove: '🥊🥋👊⚔✊', aim: '🎯', shield: '🛡⚓🧱🪨', users: '👥🧒🤝🫂🧍👬👋🧓🧑👨🧢', cash: '💷💰🏦💸', flame: '🔥', bolt: '⚡💥💣💨🌪💢🫁🌬🌀🌊', mood: '😊😮😤😈😐😇😠😅😴👍👎❤♥💔🙉🧠🫀😞', med: '🩺🚑🩹🩸🏥🤕🧊🤢🌧', gym: '🏠🏗🏢🏫🏛🏚🏘🔧🛠🌍🌇', work: '💼🤵👔', lock: '🔒🔑🐍', tv: '📺📱🎥📼📸', clock: '⏱⏳⌛⏩', warn: '⚠🚨💀🛑', ok: '✅', no: '❌🙅🚫', mail: '✉📨💌', bed: '🛌💤🥤' })) for (const c of v) EMI[c] = k;
+  // emojis in the texts become the game's own icons: one we have no picture for is left out, unless it stands alone
+  const RX = /(?:[\u{1F300}-\u{1FAFF}]|[\u23e9-\u23fa\u2600-\u2604\u2607-\u2712\u2716-\u2719\u271b-\u27bf\u2b00-\u2bff])\ufe0f?/u, MED = { '🥇': 'mg', '🥈': 'ms', '🥉': 'mb' };
+  const swap = t => { const f = document.createDocumentFragment(); let s = t.data, m; const alone = !s.replace(new RegExp(RX.source, 'gu'), '').trim() && !(t.parentNode.childElementCount || /[a-z]/i.test(t.parentNode.textContent));
+    while ((m = RX.exec(s))) { if (m.index) f.append(s.slice(0, m.index)); const c = m[0].replace('\ufe0f', ''), k = EMI[c] || (alone ? 'star' : ''); if (k) { const x = document.createElement('g-i'); x.className = 'ei ' + k + (MED[c] ? ' ' + MED[c] : ''); x.innerHTML = IC[k]; f.append(x); } s = s.slice(m.index + m[0].length); if (!k) s = s.replace(/^\s+/, ''); }
+    if (s) f.append(s); t.replaceWith(f); };
+  function deco(n) {
+    if (n.nodeType === 3) { if (RX.test(n.data)) swap(n); return; }
+    if (n.nodeType !== 1 || /^(script|style|canvas|svg|textarea|input|img)$/i.test(n.nodeName)) return;
+    if (n.nodeName === 'OPTION') { if (RX.test(n.textContent)) n.textContent = n.textContent.replace(new RegExp(RX.source, 'gu'), '').trim(); return; }
+    for (let c = n.firstChild, x; c; c = x) { x = c.nextSibling; deco(c); }
+  }
+  if (typeof MutationObserver === 'function' && document.body) new MutationObserver(L => { for (const m of L) { const t = m.target; if (m.type === 'childList' && m.addedNodes.length && !(t.closest && t.closest('#lfm,#lfpick'))) for (const n of m.addedNodes) if (n.isConnected && !(n.id && /^lf/.test(n.id))) deco(n); } }).observe(document.body, { childList: true, subtree: true });
   const icon = (e, ic) => { const k = e && EMI[e.replace(/\ufe0f/g, '')]; return k ? [IC[k], ''] : e ? [e, 'em'] : [IC[ic] || IC.warn, '']; };
   const rowH = u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui ${icon(u.em, u.ic)[1]}">${icon(u.em, u.ic)[0]}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`;
   // the whole list, on the News screen

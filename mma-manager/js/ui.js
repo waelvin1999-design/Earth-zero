@@ -22,7 +22,6 @@ const ICON = {
   home: I('<path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/>'),
   menu: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
 };
-const FIST = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M6 9a2 2 0 0 1 2-2h9a3 3 0 0 1 3 3v4a7 7 0 0 1-7 7H10a4 4 0 0 1-4-4z"/><path d="M8 7V5.5a1.5 1.5 0 0 1 3 0V7M11 7V5a1.5 1.5 0 0 1 3 0v2M14 7V5.5a1.5 1.5 0 0 1 3 0V7" stroke="#fff" stroke-width="1"/></svg>';
 const SI = {
   cash: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fe0ac" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
   rep: '<svg viewBox="0 0 24 24" fill="#f0b429"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z"/></svg>',
@@ -69,23 +68,15 @@ function hud() {
   document.body.classList.toggle('home', mode === 'home'); document.body.classList.toggle('gymmode', mode === 'gym');
   const f = heroF();
   const net = G.lastWeek ? Object.values(G.lastWeek).reduce((s, v) => s + v, 0) : 0;
-  const nf = f && f.fight ? f : G.fighters.filter(x => x.fight && x.fight.type !== 'tourney').sort((a, b) => a.fight.wk - b.fight.wk)[0];
-  let lab, segs;
-  if (nf) {
-    const bk = nf.fight.bk ?? nf.fight.wk - 5, tot = clamp(nf.fight.wk - bk, 1, 10), cur = clamp(G.t - bk, 0, tot);
-    lab = `<span>Fight camp · ${esc(nf.last)}</span><span>${nf.fight.wk - G.t <= 0 ? 'Fight week!' : 'Week ' + (cur + 1) + ' of ' + tot}</span>`;
-    segs = [...Array(tot)].map((_, i) => `<i class="${i < cur ? 'on' : i === cur ? 'cur' : ''}"></i>`).join('') + FIST;
-  } else { const wk = ((G.t - 1) % 52) + 1; lab = `<span>No fight booked</span><span>Week ${wk} <small style="opacity:.55">/ 52</small></span>`; segs = `<i class="smooth" style="--p:${Math.round(wk / 52 * 100)}%"></i><svg class="shld" viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#e8b23a" stroke="#7a5510" stroke-width="1"/><path d="M12 7l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#fff6d6"/></svg>`; }
-  const opp = nf && getF(nf.fight.opp);
   $('#advbox').innerHTML = `<button class="skipah" data-skipahead title="Skip to the next event" ${G.over ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></button><button id="next" data-next ${G.over ? 'disabled' : ''}><span>Advance week</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg></button>`;
   const gw = esc(G.gymName || 'My Gym').split(' '), gl = gw.length > 1 ? gw.pop() : '';
   $('#top').innerHTML = `<div class="logo" style="--n:${(G.gymName || 'My Gym').length}">${gw.join(' ')}${gl ? ` <span>${gl}</span>` : ''}</div>
-  ${window.HOOK && G.fighters.length ? HOOK.top() : ''}${window.HOOK && G.sea && G.fighters.length ? '' : `<div class="tl"><div class="lab">${lab}</div><div class="segs">${segs}</div></div>`}
+  ${window.HOOK && G.sea && G.fighters.length ? HOOK.top() : '<div class="tl"></div>'}
   <div class="stats"><div class="st"><span>Week</span><b>${((G.t - 1) % 52) + 1}<small> Y${Math.floor((G.t - 1) / 52) + 1}</small></b></div><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Record</span><b>${G.clubRec.w}-${G.clubRec.l}</b></div><div class="st"><span>Rep</span><b>${G.rep >= 100 ? 100 : G.rep.toFixed(1)}${typeof prestTxt === 'function' ? prestTxt() : ''}</b></div><div class="st"><span>Members</span><b>${G.members}</b></div></div>`;
   window.KEEP && KEEP.cash();
   $('#crumb').innerHTML = `<button data-mode="home" class="${mode === 'home' ? 'on' : ''}">Home</button><button data-mode="gym" class="${mode === 'gym' ? 'on' : ''}">Gym view</button>${mode === 'gym' ? '<span class="mut" style="text-shadow:0 1px 3px #000">Tap a fighter to open him</span>' : ''}`;
   if (mode === 'home') {
-    const hc = $('#hcard'); if (hc) { hc.innerHTML = f ? heroH(f, nf) : '<div class="pl"><div class="nm" style="--n:11">No fighters</div><div class="bar"></div><div class="me">Sign somebody in Scouting</div></div>'; drawPortraits(hc);
+    const nf = f && f.fight ? f : G.fighters.filter(x => x.fight && x.fight.type !== 'tourney').sort((a, b) => a.fight.wk - b.fight.wk)[0], hc = $('#hcard'); if (hc) { hc.innerHTML = f ? heroH(f, nf) : '<div class="pl"><div class="nm" style="--n:11">No fighters</div><div class="bar"></div><div class="me">Sign somebody in Scouting</div></div>'; drawPortraits(hc);
       hc.onclick = e => { if (e && e.target.closest('button')) return; if (hc._sw) { hc._sw = 0; return; } if (!sheet && f) { selF = f.id; openSheet('fighter'); } };
       if (!hc._t) { hc._t = 1; let x0 = null; hc.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); hc.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40 && G.fighters.length > 1) { hc._sw = 1; heroIdx += dx < 0 ? 1 : -1; render(); setTimeout(() => hc._sw = 0, 400); } }); }
     }
@@ -249,10 +240,10 @@ function vOffers() {
     else if (o.type === 'contract') deal('Contract', esc(p.n), `<b>${o.fights} fights</b>`, `<p><b>${money(o.show)}</b> to show, <b>${money(o.win)}</b> to win. He fights for nobody else until it is done.</p>`);
     else if (o.type === 'tourney') deal('Tournament', esc(p.n), o.wkIn > 1 ? `In ${o.wkIn} weeks` : 'Next week', `<p>Up to three bouts, and you are in his corner. Entry ${money(p.fee)}.</p>`);
     else {
-      const op = getF(o.opp), ti = o.title || o.defense, G2 = o.card != null && G.gyms && G.gyms[o.card], T = [o.sf ? ['sf', 'Superfight'] : 0, ti ? ['y', o.defense ? 'Title defence' : 'Title fight'] : 0, o.ppv && !o.sf ? ['y', 'PPV'] : 0, o.hot ? ['w', 'Streak bonus'] : 0, G2 ? ['r', 'Rival gym'] : 0, o.ex ? ['r', 'Former fighter'] : o.rematch ? ['r', 'Rematch'] : 0, o.agent ? ['', 'Agent deal'] : 0].filter(Boolean), show = T.slice(0, 2), more = T.slice(2).map(t => t[1]).concat(G2 ? [G2.n] : []);
+      const op = getF(o.opp), ti = o.title || o.defense, G2 = o.card != null && G.gyms && G.gyms[o.card], T = [o.sf ? ['sf', 'Superfight'] : 0, ti ? ['y', o.defense ? 'Title defence' : 'Title fight'] : 0, o.ppv && !o.sf ? ['y', 'PPV'] : 0, o.hot ? ['w', 'Streak bonus'] : 0, G2 ? ['r', 'Rival gym'] : 0, o.ex ? ['r', 'Former fighter'] : o.rematch ? ['r', 'Rematch'] : 0, o.agent ? ['', 'Agent deal'] : 0].filter(Boolean), nt = ti && !o.ppv ? 1 : 2, show = T.slice(0, nt), more = T.slice(nt).map(t => t[1]).concat(G2 ? [G2.n] : []);
       const ranks = typeof divRankTxt === 'function' && f.level !== 'youth' && p.lvl !== 'bk' ? `, ${rk(divRankTxt(f), 1)} v ${rk(divRankTxt(op))}` : '';
       po = `<div class="po ${ti ? 'tf' : ''}">${face(f, 'a')}${face(op, 'b')}<div class="hd"><b>${esc(p.n)}</b><small>${left}</small></div>${show.length ? `<div class="tg">${show.map(([c, t]) => `<span class="${c}">${t}</span>`).join('')}</div>` : ''}${ti ? `<img class="belt" src="${beltImg(p)}" alt="">` : show.length < 2 ? `<div class="vs ${show.length ? 'lo' : ''}">VS</div>` : ''}</div>`;
-      tx = `<div class="nm">${side(f, ovr(f))}${side(op, oppOvrTxt(op))}</div><p>${o.wkIn > 1 ? `In ${o.wkIn} weeks` : 'Next week'}, ${o.rounds} rounds${ranks}</p><p>${o.show || o.win ? `Purse <b>${money(o.show)}</b> to show, <b>${money(o.win)}</b> to win` : 'No purse, he is an amateur'}</p><p class="sm">Camp ${money(p.fee)}, he is ${age(op)}${o.show ? `, your cut ${f.contract.cut}%` : ''}${more.length ? `. <b>${esc(more.join(', '))}</b>` : ''}</p>${KEEP.tag(o, f, p) || (o.sf ? `<p class="oft">${esc(o.sfw || '')} No belt on the line.</p>` : '')}`;
+      tx = `<div class="nm">${side(f, ovr(f))}${side(op, oppOvrTxt(op))}</div><p>${o.wkIn > 1 ? `In ${o.wkIn} weeks` : 'Next week'}, ${o.rounds} rounds${ranks}${o.sf ? `, camp ${money(p.fee)}` : ''}</p><p>${o.show || o.win ? `Purse <b>${money(o.show)}</b> to show, <b>${money(o.win)}</b> to win` : 'No purse, he is an amateur'}</p>${o.sf ? `<p class="oft">${esc(o.sfw || 'No belt on the line.')}</p>` : `<p class="sm">Camp ${money(p.fee)}, he is ${age(op)}${o.show ? `, your cut ${f.contract.cut}%` : ''}${more.length ? `. <b>${esc(more.join(', '))}</b>` : ''}</p>${KEEP.tag(o, f, p) || ''}`}`;
     }
     return `<div class="card off">${po}<div class="tx">${tx}</div><div class="bt"><button class="no" data-decline="${o.id}">${o.type === 'surgery' ? 'Rehab' : 'Decline'}</button>${!o.neg && o.type !== 'surgery' && o.type !== 'tourney' && (o.show || o.pay || o.stip) ? `<button class="ne" data-neg="${o.id}">Negotiate</button>` : ''}<button class="ye" data-accept="${o.id}">${o.type === 'surgery' ? 'Surgery' : 'Accept'}</button></div></div>`;
   }).join('') + `</div>`;
@@ -339,7 +330,7 @@ function vLegacy() {
 const goalBar = g => { const [a, z] = g.p(), q = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : Math.max(0, Math.round(n)).toLocaleString('en-GB'); return `<div class="gpb"><i style="width:${clamp(a / z * 100, 0, 100)}%"></i><span>${q(Math.min(a, z))} of ${q(z)}</span></div>`; };
 function vGoals() {
   const done = G.goals || [];
-  return `<p class="mut">${done.length}/${GOALS.length} milestones complete. Each pays cash and/or reputation.</p><div class="grid">${GOALS.slice().sort((a, b) => done.includes(a.id) - done.includes(b.id)).map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp"><span class="gk ${done.includes(g.id) ? 'on' : ''}">${done.includes(g.id) ? '✓' : ''}</span>${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p>${g.p && !done.includes(g.id) ? goalBar(g) : ''}</div>`).join('')}</div>`;
+  return `<div class="grid gls">${GOALS.slice().sort((a, b) => done.includes(a.id) - done.includes(b.id)).map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp"><span class="gk ${done.includes(g.id) ? 'on' : ''}">${done.includes(g.id) ? '✓' : ''}</span>${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p>${g.p && !done.includes(g.id) ? goalBar(g) : ''}</div>`).join('')}</div>`;
 }
 function vMenu() {
   return `<div class="mgrid">
@@ -453,7 +444,7 @@ function openEvent(then) { // the first event in the queue, then carry on
   if (e.type === 'keep') return KEEP.event(e, then); // the last stand
   if (e.type === 'story') {
     const d = storyModalData(e); if (!d) { G.events.shift(); return then(); }
-    modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${d.S.pic ? d.S.pic(e) : fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p>${d.S.pic ? '' : `<span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span>`}</div></div><div class="evc">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);
+    modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${d.S.pic ? d.S.pic(e) : fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p>${d.S.pic ? '' : `<span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span>`}</div></div><div class="evc${d.choices.length > 4 ? ' c3' : ''}">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);
     document.querySelectorAll('[data-evi]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const msg = storyAnswer(+b.dataset.evi); closeModal(); if (msg) toast(msg); render(); then(); });
     return;
   }

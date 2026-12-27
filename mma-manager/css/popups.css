@@ -22,6 +22,14 @@
 #modal button,#negm button,#htp button{border-radius:0!important;font:800 italic 13px var(--cond)!important;text-transform:uppercase;border:0!important;background:linear-gradient(180deg,#3a56a8,#22367c)!important;box-shadow:none!important;color:#fff;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 #modal button.pri,#negm button.pri,#htp button.pri,#modal button.gold,#modal button.ne{background:linear-gradient(180deg,#ffe65a,#ffb000)!important;color:#0a0f24!important;font-size:14px!important}
 #modal .x{clip-path:none!important;background:#22397f!important}
+/* the small print inside a button is never in capitals */
+#modal button small,#modal button span,#modal button q,#modal button em,#modal button p{text-transform:none}
+#modal .evc.c3{grid-template-columns:repeat(3,minmax(0,1fr))}#modal .dlg:has(.evc.c3){width:min(700px,96vw)}
+#modal button.mx{clip-path:none!important;border:0!important;border-radius:0!important;background:#22397f!important;font-style:normal!important}
+/* skill cards and season plans */
+#modal .gcard{clip-path:none!important;border:0!important;border-top:4px solid var(--c)!important;border-radius:0!important;min-height:132px;gap:3px;padding:8px 9px 9px;background:#14224f!important;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#14224f),#0b1333 75%)!important}
+#modal .gcard b{font:900 italic 16.5px/1.1 var(--cond);text-transform:uppercase}#modal .gcard small{font:800 italic 12px var(--cond)}#modal .gcard span{font:700 13px/1.25 var(--cond)}#modal .gcard q{font:500 12px/1.25 var(--cond);color:#a9b8d8}#modal .gcard em{font:700 12px var(--cond)}#modal .gcard i{font-size:22px}#modal .gcard i .ei{margin:0;color:var(--c)}
+#modal .gd{border-radius:0;background:#1b2c66}
 /* chips */
 #modal .chip{border-radius:0!important;font:700 11.5px/1.3 var(--cond)!important}
 /* celebration popups keep the centred layout, but sleeker */
@@ -32,7 +40,7 @@
 #htp .hpd i{border-radius:1px!important;width:14px!important;height:3px!important}#htp .hpr{justify-content:flex-end!important}
 /* chapter cards: centre panel instead of floating text */
 .sg-card{background:rgba(7,11,30,.82)!important;}
-.sg-in{background:linear-gradient(180deg,var(--pp-bg2),var(--pp-bg));border:1px solid var(--pp-hair);border-top:3px solid var(--pp-red);border-radius:3px;padding:18px 22px;box-shadow:0 24px 60px rgba(3,6,20,.65);text-align:left!important}
+.sg-in{background:linear-gradient(90deg,#ff1f3d 50%,#1f73ff 50%) 0 0/100% 3px no-repeat,linear-gradient(165deg,#14224f,#070c22);border:1px solid var(--pp-hair);border-top:0;border-radius:3px;padding:18px 22px;box-shadow:0 24px 60px rgba(3,6,20,.65);text-align:left!important}
 .sg-in h1{font-size:clamp(26px,5vw,40px)!important;text-align:left;background:none!important;-webkit-text-fill-color:#fff!important;color:#fff!important;margin:2px 0 6px!important}
 .sg-in .sg-k{}.sg-in p{text-align:left;color:#d9d4ce;margin-left:0!important;max-width:none!important}
 .sg-in li{border-radius:3px!important;border-left:3px solid rgba(130,172,255,.203)}

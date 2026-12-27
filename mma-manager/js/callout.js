@@ -30,12 +30,21 @@
     return { p, L: null, me, out, open: 1 };
   }
   window.calloutBtn = f => { const c = coList(f); return c && c.out.length ? `<button class="sm" data-callout="${f.id}">🤝 Negotiate a fight</button>` : ''; };
+  // one line of the list: face, rank, name, rating, button. Faces further down are drawn when they scroll into view
+  const row = (f, rk, sub, btn, i) => `<div class="cor${rk === 'C' ? ' c' : ''}"><canvas data-${i < 9 ? 'fig' : 'lfig'}="${f.id}" width="92" height="92"></canvas><i>${rk}</i><div><b>${esc(fname(f))}</b><span>${sub}</span></div><em>${Math.round(ovr(f))}</em>${btn}</div>`;
+  function show(t, p, rows) {
+    modal(`<button class="mx" data-cox="1" aria-label="Close">×</button><h2 class="coh">${t}</h2><p class="cop">${p}</p><div class="cors">${rows}</div>`);
+    const d = document.querySelector('#modal .dlg'); if (!d) return; d.classList.add('co-dlg'); d.style.animation = 'none'; d.style.opacity = '1';
+    const L = d.querySelectorAll('[data-lfig]'), go = c => { c.dataset.fig = c.dataset.lfig; c.removeAttribute('data-lfig'); drawPortraits(c.parentNode); };
+    if (!window.IntersectionObserver) return L.forEach(go);
+    const io = new IntersectionObserver(E => E.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); go(x.target); } }), { root: d.querySelector('.cors'), rootMargin: '120px' }); L.forEach(c => io.observe(c));
+  }
   function openCO(f) {
     const c = coList(f); if (!c) return;
-    const wait = (f._co || -99) + (circuit(f) ? 1 : 4) - G.t, rest = Math.max(0, (f.lastFight || -99) + restWk(f) - G.t), why = f.inj ? 'Injured' : f.fight ? 'Already booked' : f.susp > 0 ? 'Suspended' : rest > 0 ? `Resting — ${rest} more week${rest > 1 ? 's' : ''}` : wait > 0 ? `Can negotiate again in ${wait} week${wait > 1 ? 's' : ''}` : '', busy = !!why;
-    const rows = c.out.map(x => { const rk = f.level === 'pro' ? 'pro' : f.level === 'semipro' ? 'semi' : 'am', rr = x.o.rec && x.o.rec[rk], rec = rr ? `${rr.w}-${rr.l}` : '';
-      return `<div class="row" style="gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(130,172,255,.102)"><b style="min-width:44px;${x.champ ? 'color:#e8c547' : ''}">${x.champ ? 'C' : '#' + x.r}</b><span style="flex:1">${esc(fname(x.o))} <span class="mut">${rec} · OVR ${Math.round(ovr(x.o))}</span></span><button class="sm${x.champ ? ' gold' : ''}" data-co="${f.id}|${x.id}" ${busy ? 'disabled' : ''}>${x.champ ? 'Title shot' : 'Offer fight'}</button></div>`; }).join('');
-    modal(`<h3>🤝 Negotiate a fight — ${c.open ? esc(divRank(f).lbl) + ' rankings' : esc(c.p.n) + ' roster'}</h3><p class="mut" style="margin:2px 0 6px;font-size:13px">${esc(fname(f))} is ${c.me ? '#' + c.me : 'the champion'}. ${c.me ? `You can challenge anyone within 40 ranks${c.me <= 15 ? ', and the champion' : ' (the champion needs you in the top 15)'}. Higher-ranked fighters may turn the fight down.` : 'Whoever he fights in this league fights for his belt.'}${why ? `<br><b style="color:#ffc93c">${why}.</b>` : ''}</p><div style="max-height:min(52vh,calc(100vh - 170px));overflow:auto">${rows}</div><div class="row" style="margin-top:8px"><span class="sp"></span><button data-cox="1">Close</button></div>`); { const d = document.querySelector('#modal .dlg'); if (d) { d.classList.add('co-dlg'); d.style.animation = 'none'; d.style.opacity = '1'; } }
+    const wait = (f._co || -99) + (circuit(f) ? 1 : 4) - G.t, rest = Math.max(0, (f.lastFight || -99) + restWk(f) - G.t), why = f.inj ? 'Injured' : f.fight ? 'Already booked' : f.susp > 0 ? 'Suspended' : rest > 0 ? `Resting for ${rest} more week${rest > 1 ? 's' : ''}` : wait > 0 ? `Can negotiate again in ${wait} week${wait > 1 ? 's' : ''}` : '', busy = !!why;
+    const rows = c.out.map((x, i) => { const rk = f.level === 'pro' ? 'pro' : f.level === 'semipro' ? 'semi' : 'am', rr = x.o.rec && x.o.rec[rk];
+      return row(x.o, x.champ ? 'C' : '#' + x.r, `${rr ? `${rr.w}-${rr.l}, ` : ''}${age(x.o)} years old`, `<button class="sm${x.champ ? ' gold' : ''}" data-co="${f.id}|${x.id}" ${busy ? 'disabled' : ''}>${x.champ ? 'Title shot' : 'Offer fight'}</button>`, i); }).join('');
+    show(`${c.open ? esc(divRank(f).lbl) : esc(c.p.n)}`, `${esc(fname(f))} is ${c.me ? '#' + c.me : 'the champion'}. ${c.me ? `Challenge anyone within 40 ranks${c.me <= 15 ? ', or the champion' : '; the champion needs you in the top 15'}. Higher-ranked fighters may say no.` : 'Whoever he fights in this league fights for his belt.'}${why ? ` <b>${why}.</b>` : ''}`, rows);
   }
   function doCO(fid, oid) {
     const f = G.fighters.find(x => String(x.id) === fid), c = coList(f); if (!c) return; const x = c.out.find(y => String(y.id) === oid); if (!x) return;
@@ -53,7 +62,7 @@
   const elig = () => G.fighters.filter(f => { const c = coList(f); return c && c.out.length; });
   function pickF() { const fs = elig(); if (fs.length === 1) return openCO(fs[0]);
     if (!fs.length) { const why = G.fighters.map(f => `<li><b>${esc(fname(f))}</b> — ${f.level === 'youth' ? 'juniors cannot negotiate fights until 16' : 'no opponents in range right now'}</li>`).join(''); modal(`<h3>🤝 Negotiate a fight</h3><p class="mut">Nobody can negotiate right now.</p><ul style="margin:6px 0 10px 18px">${why || '<li>Sign a fighter first.</li>'}</ul><div class="row"><span class="sp"></span><button data-cox="1">Close</button></div>`); return; }
-    modal(`<h3>🤝 Negotiate a fight</h3><p class="mut">Choose a fighter.</p>${fs.map(f => { const c = coList(f); return `<div class="row" style="gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(130,172,255,.102)"><span style="flex:1"><b>${esc(fname(f))}</b> <span class="mut">${c.me ? '#' + c.me : 'Champion'} · ${c.open ? esc(divRank(f).lbl) : esc(c.p.n)}</span></span><button class="sm" data-callout="${f.id}">Choose</button></div>`; }).join('')}<div class="row" style="margin-top:8px"><span class="sp"></span><button data-cox="1">Close</button></div>`); { const d = document.querySelector('#modal .dlg'); if (d) { d.classList.add('co-dlg'); d.style.animation = 'none'; d.style.opacity = '1'; } } }
+    show('Negotiate a fight', 'Who do you want to book?', fs.map((f, i) => { const c = coList(f); return row(f, c.me ? '#' + c.me : 'C', c.open ? esc(divRank(f).lbl) : esc(c.p.n), `<button class="sm" data-callout="${f.id}">Choose</button>`, i); }).join('')); }
   window.negBar = () => `<div class="nbar"><button class="ne" data-negf="1">Negotiate a fight</button>${SF.btn()}</div>`;
   document.addEventListener('click', e => {
     if (e.target.id === 'modal' && document.querySelector('#modal .co-dlg')) { e.stopPropagation(); return closeModal(); } // tap outside closes
