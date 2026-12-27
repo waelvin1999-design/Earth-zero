@@ -142,13 +142,13 @@ const CHAPTERS = [
     o: [['Hold 3 belts across the gym', () => G.fighters.reduce((s, f) => s + ((f.belts || []).length), 0) >= 3], ['3 successful title defences by one fighter', () => sgAny(f => (f.defs || 0) >= 3)], ['Put a fighter in the Hall of Fame', () => (G.hof || []).length >= 1]] },
 ];
 function sagaState() { G.saga = G.saga || { ch: 0, done: [], seen: -1 }; return G.saga; }
-function sagaChip() { const S = sagaState(), C = CHAPTERS[S.ch]; if (!C) return `<span class="sg-chip done" data-saga>👑 Dynasty complete</span>`;
+function sagaChip() { const S = sagaState(), C = CHAPTERS[S.ch]; if (!C) return `<span class="sg-chip done" data-saga>👑 Story complete</span>`;
   const n = C.o.filter((o, i) => S.done.includes(S.ch + ':' + i) || o[1]()).length; return `<span class="sg-chip" data-saga>CH ${S.ch + 1} · ${C.n.toUpperCase()} <b>${n}/${C.o.length}</b></span>`; }
 function sagaCard(kind) { // kind: 'intro' | 'done' | 'view'
-  const S = sagaState(), all = kind === 'view' && !CHAPTERS[S.ch], C = all ? { n: 'Dynasty complete', s: `Every chapter is behind you.${window.KEEP ? ` ${KEEP.cnt()} of 9 belts are on the wall.` : ''}`, o: CHAPTERS.map(c => [c.n]) } : CHAPTERS[kind === 'done' ? S.ch - 1 : S.ch]; if (!C) return;
+  const S = sagaState(), all = kind === 'view' && !CHAPTERS[S.ch], C = all ? { n: 'The story is told', s: `Every chapter is behind you.${window.KEEP ? ` ${KEEP.cnt()} of 9 belts are on the wall.` : ''}`, o: CHAPTERS.map(c => [c.n]) } : CHAPTERS[kind === 'done' ? S.ch - 1 : S.ch]; if (!C) return;
   const ci = kind === 'done' ? S.ch - 1 : S.ch;
   const rows = C.o.map((o, i) => { const ok = all || S.done.includes(ci + ':' + i) || kind === 'done'; return `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i>${o[0]}</li>`; }).join('');
-  const d = document.createElement('div'); d.className = 'sg-card ' + kind;
+  const d = document.createElement('div'); d.className = 'sg-card ' + kind + (all ? ' all' : '');
   d.innerHTML = `<div class="sg-in"><div class="sg-k">${all ? 'THE WHOLE STORY' : kind === 'done' ? 'CHAPTER COMPLETE' : 'CHAPTER ' + (ci + 1)}</div><h1>${C.n}</h1><p>${kind === 'done' ? `Reward: <b>${money(C.cash)}</b> · <b>+${C.rep} rep</b>` : C.s}</p><ul>${rows}</ul><button class="pri">${kind === 'done' ? (CHAPTERS[S.ch] ? 'NEXT CHAPTER ›' : 'CONTINUE') : all ? 'CONTINUE' : 'LET\'S GO ›'}</button></div>`;
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
   d.querySelector('button').onclick = () => { d.remove(); if (kind === 'done' && CHAPTERS[S.ch]) { S.seen = S.ch; setTimeout(() => sagaCard('intro'), 250); } };

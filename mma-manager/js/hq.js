@@ -26,6 +26,7 @@
     mood: sv('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 16c2-2 5-2 7 0M9 10h.01M15 10h.01"/>'),
     mail: sv('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/>'),
     train: sv('<path d="M3 12h3M18 12h3M6 8v8M18 8v8M9 10v4h6v-4z"/>'),
+    show: sv('<ellipse cx="12" cy="9" rx="9" ry="3.6"/><path d="M3 9v6.6c0 2 4 3.8 9 3.8s9-1.8 9-3.8V9"/><path d="M8.4 12.4v6.6M15.6 12.4v6.6M12 5.4V2l3 1.1-3 1.1"/>'),
     trophy: sv('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>'),
     scout: sv('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'),
     users: sv('<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/>'),
@@ -68,6 +69,7 @@
       if (!f.fight && !f.inj && f.level !== 'youth' && idleOf(f) > 8) add(48 + Math.min(10, idleOf(f) / 4), 'info', 'glove', `${offTxt(f)} unbooked`, idleOf(f) > 60 ? 'Has not fought yet' : `${idleOf(f)} weeks since last fight`, 'data-sheet="offers"', 'Book');
     }
     if (window.SOC) { const s = SOC.row(); if (s) add(50, 'info', 'bolt', s[0], s[1], 'data-sheet="social"', 'Post'); }
+    if (window.LEAGUE) { const l = LEAGUE.row(); if (l) U.push({ ...l, act: 'data-sheet="league"' }); }
     if (window.INBOX) try { U.push(...INBOX.rows()); } catch (e) { console.warn('hq box', e); }
     if (!fs.length) add(90, 'warn', 'scout', 'No fighters', 'Sign a prospect to start your gym', 'data-sheet="scout"', 'Scout');
     return U.sort((a, b) => b.pri - a.pri);
@@ -86,6 +88,7 @@
       if (f.inj) at(G.t + f.inj.wk, { k: 'med', l: 'Fit', n: offTxt(f) });
       if (f.contract && f.contract.weeks <= n) at(G.t + f.contract.weeks, { k: 'doc', l: 'Deal', n: offTxt(f) });
     }
+    if (G.lg && G.lg.sh && !G.lg.sh.o.own) at(G.lg.sh.t, { k: 'show', l: 'Show', n: 'Your own show' });
     for (const o of G.offers || []) if (o.exp <= n) at(G.t + o.exp - 1, { k: 'mail', l: 'Offer' });
     for (const c of out) {
       if (c.t > G.t && c.t % 4 === 0) c.ev.push({ k: 'scout', l: 'Scout' });

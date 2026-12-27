@@ -13,7 +13,7 @@ const ft = inch => { const r = Math.round(inch); return `${Math.floor(r / 12)}'$
 let G = null; // game state
 const now = () => G.t; // absolute week counter
 const wcById = id => WCS.find(w => w.id === id);
-const promoById = id => PROMOS.find(p => p.id === id);
+const promoById = id => id === 'own' && window.LEAGUE ? LEAGUE.promo() : PROMOS.find(p => p.id === id); // 'own': the player's own league, league.js
 const facLvl = id => G.fac[id] || 0;
 const age = f => Math.floor((G.t - f.born) / 52);
 const ovr = f => Math.round(ATTRS.reduce((s, [k]) => s + f.a[k] * OVR_W[k], 0));
@@ -183,7 +183,9 @@ function refreshCoaches() { G.coachPool = COACH_ROLES.flatMap(r => [genCoach(r.i
 // ---------- Equipment upgrades (15 per facility, +1% each) & coach perks ----------
 const EQ_FACS = ['mats', 'bags', 'cage', 'weights', 'cardio', 'ice', 'sauna', 'medical', 'kitchen'];
 const eqLvl = id => (G.eq && G.eq[id]) || 0;
-const eqCap = id => { const fc = FACS.find(x => x.id === id); return Math.ceil(15 * facLvl(id) / (fc.max || 5)); };
+const eqCap = id => { const fc = FACS.find(x => x.id === id); return Math.min(15, Math.ceil(15 * facLvl(id) / (fc.max || 5))); };
+const facTop = fc => facLvl(fc.id) >= (fc.max || 5) && fc.top || fc.max || 5; // levels 6 to 8 show up once a room is at 5
+const facEf = id => { const l = facLvl(id); return l > 5 ? 5 + (l - 5) * .65 : l; }; // and they give a little less each
 const eqCost = id => { const fc = FACS.find(x => x.id === id); return Math.round(Math.max(800, fc.cost[1]) * .4 * Math.pow(1.22, eqLvl(id)) / 100) * 100; };
 function upgradeEq(id) {
   if (!EQ_FACS.includes(id)) return 'No equipment for this';
@@ -198,7 +200,7 @@ const coachSt = id => { const c = G.coaches && G.coaches[id]; return c ? (c.st |
 function coachPerks() { return { dmg: coachSt('striking') * .01, td: coachSt('wrestling') * .02, sub: coachSt('bjj') * .03, rec: coachSt('sc') * 1.5 }; }
 function facMul(k) {
   let m = 1 + coachSt('head') * .01;
-  for (const fc of FACS) if (fc.aff && fc.aff[k]) m += facLvl(fc.id) * 0.09 * fc.aff[k] + eqLvl(fc.id) * .01 * fc.aff[k];
+  for (const fc of FACS) if (fc.aff && fc.aff[k]) m += facEf(fc.id) * 0.09 * fc.aff[k] + eqLvl(fc.id) * .01 * fc.aff[k];
   for (const r of COACH_ROLES) { const c = G.coaches[r.id]; if (c && r.aff[k]) m += (c.q / 100) * 0.45 * r.aff[k]; if (c && c.sty && c.sty[k]) m += (c.q / 100) * .45 * c.sty[k]; }
   return m;
 }
@@ -240,7 +242,7 @@ function trainWeek(f) {
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
   if (has(f, 'injuryProne')) ir *= 1.7; if (has(f, 'durable')) ir *= .55;
-  ir *= (1 - facLvl('medical') * .1) * (1 - eqLvl('medical') * .01);
+  ir *= (1 - facEf('medical') * .1) * (1 - eqLvl('medical') * .01);
   if (ag < 16) ir *= .5;
   ir *= { hard: 1.4, light: .6 }[cp] || 1;
   if (R() < ir) injure(f, fo.inj > 1.5 ? 1.3 : 1);
@@ -250,12 +252,12 @@ function injure(f, sev = 1, forced) {
   const ij = forced || wpick(INJURIES, i => i.p);
   let wk = ri(ij.w[0], ij.w[1]) * sev;
   if (has(f, 'fastHealer')) wk *= .7;
-  wk *= 1 - facLvl('medical') * .07;
+  wk *= 1 - facEf('medical') * .07;
   wk = Math.max(1, Math.round(wk));
   if (f.inj && f.inj.wk >= wk) return;
   f.inj = { n: ij.n, wk };
   f.morale = clamp(f.morale - 8, 0, 100);
-  const bill = Math.round(wk * (60 + 40 * (f.level === 'pro' ? 2 : 1)) * (1 - facLvl('medical') * .1));
+  const bill = Math.round(wk * (60 + 40 * (f.level === 'pro' ? 2 : 1)) * (1 - facEf('medical') * .1));
   G.money -= bill; if (G.weekFin) G.weekFin.medical = (G.weekFin.medical || 0) - bill;
   log(`🚑 ${fname(f)} suffered a ${ij.n.toLowerCase()} — out ${wk} weeks (medical ${money(bill)}).`, 'bad');
   surgeryOffer(f, wk);
@@ -660,11 +662,11 @@ function titleShots() {
 
 // ---------- Gym actions ----------
 function upgradeFac(id) {
-  const fc = FACS.find(x => x.id === id); const l = facLvl(id); const max = fc.max || 5;
+  const fc = FACS.find(x => x.id === id); const l = facLvl(id); const max = facTop(fc);
   if (l >= max) return 'Maxed';
   const c = fc.cost[l + 1];
   if (G.money < c) return 'Not enough money';
-  G.money -= c; G.fac[id] = l + 1;
+  G.money -= c; G.fac[id] = l + 1; if (l >= 5 && G.weekFin) G.weekFin.invest = (G.weekFin.invest || 0) - c;
   log(id === 'size' ? `🏗️ Moved into a bigger space: ${SIZE[l + 1].n} (${money(c)}). Rent is now ${money(SIZE[l + 1].rent)}/wk.` : `🔧 Upgraded ${fc.n} to level ${l + 1} (${money(c)}).`, 'good');
   if (id === 'scout' || id === 'youth') refreshRecruits();
   save(); return null;

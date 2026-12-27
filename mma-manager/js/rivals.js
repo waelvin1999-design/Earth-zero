@@ -64,7 +64,7 @@ function rivalsWeek() {
 if (typeof careerWeek === 'function' && !careerWeek._rv) { const _cw = careerWeek; careerWeek = function () { const o = _cw.apply(this, arguments); try { rivalsWeek(); } catch (e) { console.error(e); } return o; }; careerWeek._rv = 1; }
 
 // host your own fight night (money sink with real upside)
-const showCost = () => 20000 + (G.tier || 0) * 15000 + Math.round(Math.max(0, G.money - 150000) * .08 / 1000) * 1000;
+const showCost = () => 20000 + (G.tier || 0) * 15000;
 function hostShow() {
   rvInit();
   if (G.t - (G.lastShow || -99) < 12) return `Next show possible in ${12 - (G.t - G.lastShow)} weeks.`;
@@ -101,8 +101,8 @@ function rivalsCard() {
     ${N ? `<p style="margin:2px 0 8px"><b style="color:${N.c}">🔥 Nemesis: ${esc(N.n)}</b></p>` : '<p class="mut">No nemesis yet — keep fighting rival gyms.</p>'}
     <table><tr><th>Gym</th><th>H2H</th><th>Heat</th></tr>${G.gyms.map((g, i) => `<tr><td><span style="color:${g.c}">${esc(g.n)}</span>${i === G.nem ? ' 🔥' : ''}</td><td>${g.hw}-${g.hl}</td><td>${'▮'.repeat(Math.min(8, Math.round(g.heat)))}</td></tr>`).join('')}</table>
     <h3 style="margin-top:10px">Fighter feuds</h3>${riv || '<p class="mut">None yet.</p>'}
-    <h3 style="margin-top:10px">Host a Fight Night</h3><p class="mut">Rep, members, hype for the roster; dents your nemesis. Every 12 weeks.</p>
-    <button class="pri" data-host="1" ${wait > 0 ? 'disabled' : ''}>${wait > 0 ? `Ready in ${wait} wk` : `Host for ${money(showCost())}`}</button></div>`;
+    <h3 style="margin-top:10px">Host a Fight Night</h3>${G.lg ? '<p class="mut">Your own league puts on the shows now.</p><button class="pri" data-nav="league">My league</button>' : `<p class="mut">A small show at your own gym: more members, and people talk about your fighters. Every 12 weeks.</p>
+    <button class="pri" data-host="1" ${wait > 0 ? 'disabled' : ''}>${wait > 0 ? `Ready in ${wait} wk` : `Host for ${money(showCost())}`}</button>`}</div>`;
 }
 
 // ===== Gym-vs-gym fight cards: a rival gym challenges your squad every ~10 weeks =====

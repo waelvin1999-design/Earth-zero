@@ -34,7 +34,7 @@
 .sg-card{background:rgba(6,6,8,.82)!important;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .sg-in{background:linear-gradient(180deg,var(--pp-bg2),var(--pp-bg));border:1px solid var(--pp-hair);border-left:3px solid var(--pp-red);border-radius:6px;padding:18px 22px;box-shadow:0 24px 60px rgba(0,0,0,.65);text-align:left!important}
 .sg-in h1{font-size:clamp(26px,5vw,40px)!important;text-align:left;background:none!important;-webkit-text-fill-color:#fff!important;color:#fff!important;margin:2px 0 6px!important}
-.sg-in .sg-k{letter-spacing:.3em}.sg-in p{text-align:left;color:#d9d4ce}
+.sg-in .sg-k{letter-spacing:.3em}.sg-in p{text-align:left;color:#d9d4ce;margin-left:0!important;max-width:none!important}
 .sg-in li{border-radius:3px!important;border-left:3px solid rgba(255,255,255,.14)}
 .sg-in button{border-radius:4px!important;letter-spacing:.1em;display:block;margin-left:auto}
 /* toasts: compact dark bar with coloured edge, like the HQ status pill */

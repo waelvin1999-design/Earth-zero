@@ -129,7 +129,7 @@ const PF = (() => {
       <div><label class="mut">Training focus</label><select data-set="focus">${Object.entries(FOCUS).map(([k, v]) => `<option value="${k}" ${f.focus === k ? 'selected' : ''}>${v.n}${v.inj > 1.5 ? ' (injury risk!)' : ''}</option>`).join('')}</select></div>
       <div><label class="mut">Diet</label><select data-set="diet">${DIETS.map(d => `<option value="${d.id}" ${f.diet === d.id ? 'selected' : ''}>${d.n} — ${money(d.cost)}/wk</option>`).join('')}</select></div>
       <div><label class="mut">Default gameplan</label><select data-set="plan">${Object.entries(PLANS).map(([k, v]) => `<option value="${k}" ${f.plan === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div><label class="mut">Division · cut ${ci.over.toFixed(1)}% (safe ≤${ci.allow}%)</label><select data-set="wc">${wcs.map(w => `<option value="${w.id}" ${f.wc === w.id ? 'selected' : ''}>${w.name} (${w.lim} lb)</option>`).join('')}</select></div></div>
+      <div><label class="mut">Division · ${Math.max(0, Math.round(ci.over))}% cut${ci.over > ci.allow ? ', too much' : ''}</label><select data-set="wc">${wcs.map(w => `<option value="${w.id}" ${f.wc === w.id ? 'selected' : ''}>${w.name} (${w.lim} lb)</option>`).join('')}</select></div></div>
       ${ci.pen > 0 ? `<p class="chip b">Brutal cut: −${Math.round(ci.pen)} cardio on fight night${ci.miss ? ', likely to MISS WEIGHT' : ''}</p>` : ''}
       ${eligibleLevel(f, promoById('bkb')) ? '<div class="pf-act"><button class="sm" data-bk>Find bare-knuckle fight</button></div>' : ''}</div>
       ${UIH.campCard(f)}</div>`;

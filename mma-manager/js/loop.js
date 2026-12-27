@@ -47,7 +47,7 @@
       for (; n < 12; n++) {
         try { autoTrain(); } catch (e) { }
         const m0 = G.money; due = advanceWeek() || [];
-        if (window.INBOX) INBOX.take(); if (due.some(f => f.fight && f.fight.type !== 'tourney') || (G.events && G.events.length) || (window.INBOX && INBOX.soon()) || G.money < 0 || G.fighters.some(f => f.fight && f.fight.type !== 'tourney' && f.fight.wk - G.t <= 1) || (m0 > 0 && G.money < m0 * .7)) { n++; break; } for (const f of due) if (window.YOUTH && f.fight) YOUTH.auto(f); // kids' days run by themselves while skipping
+        if (window.INBOX) INBOX.take(); if (due.some(f => f.fight && f.fight.type !== 'tourney') || (G.events && G.events.length) || (window.INBOX && INBOX.soon()) || (window.LEAGUE && LEAGUE.pending()) || G.money < 0 || G.fighters.some(f => f.fight && f.fight.type !== 'tourney' && f.fight.wk - G.t <= 1) || (m0 > 0 && G.money < m0 * .7)) { n++; break; } for (const f of due) if (window.YOUTH && f.fight) YOUTH.auto(f); // kids' days run by themselves while skipping
       }
     } finally { G._skipping = 0; }
     UIH.afterSkip(due);

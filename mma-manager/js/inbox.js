@@ -12,11 +12,11 @@
   const DEF = { trouble: 0, poach: 1, rest: 1, bid: 1, coachRaise: 1, flare: 0, family: 0, brawl: 2, burnout: 2, leak: 2, treadmill: 1, power: 1, junk: 1, tape: 1, sg_pullout: 0, sg_weighin: 1, sg_scare: 0, y_school: 2, y_lift: 2, y_idol: 1, y_exam: 1, y_shoes: 2, y_quit: 0, y_back: 1 };
   // the fighter it was about has left, or the prospect has signed elsewhere
   const ALLG = ['coachRaise', 'nemesis'], camp = e => e.type === 'story' && (e.key === 'press' || /^sg_/.test(e.key)); // about a booked fight
-  const gone = e => camp(e) ? !(who(e) && who(e).fight && (e.fo == null || e.fo === who(e).fight.opp)) : e.type === 'story' && e.fid != null && (e.key === 'bid' ? !(G.recruits || []).some(r => r.id === e.fid) : !(STORY[e.key] || {}).gym && !ALLG.includes(e.key) && !isMine(e.fid));
-  const defOf = (e, f, n) => e.key === 'press' ? Math.min(2, f._pressLast || 0) : e.key === 'line' ? n - 1 : DEF[e.key];
+  const gone = e => e.lg ? !(window.LEAGUE && LEAGUE.live(e)) : camp(e) ? !(who(e) && who(e).fight && (e.fo == null || e.fo === who(e).fight.opp)) : e.type === 'story' && e.fid != null && (e.key === 'bid' ? !(G.recruits || []).some(r => r.id === e.fid) : !(STORY[e.key] || {}).gym && !ALLG.includes(e.key) && !isMine(e.fid));
+  const defOf = (e, f, n) => e.key === 'press' ? Math.min(2, f._pressLast || 0) : e.key === 'line' ? n - 1 : (STORY[e.key] || {}).def != null ? STORY[e.key].def : DEF[e.key];
 
   function till(e) {
-    const f = who(e), F = f && f.fight;
+    const f = who(e), F = f && f.fight; if (e.x != null) return e.x;
     if (e.type === 'junior') return G.t;
     if (e.type === 'jplan' || e.type === 'sixteen') return G.t + 7;
     if (e.type === 'grow') return e.kind === 'night' ? G.t : G.sea ? G.sea.t0 + 25 : G.t + 20;

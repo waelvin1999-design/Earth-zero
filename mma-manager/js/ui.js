@@ -5,6 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 let sheet = null, selF = null, selPromo = 'ckr', selWc = 'LW', fightQueue = [], fightOn = false;
 const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICON = {
+  league: I('<ellipse cx="12" cy="9" rx="9" ry="3.6"/><path d="M3 9v6.6c0 2 4 3.8 9 3.8s9-1.8 9-3.8V9"/><path d="M8.4 12.4v6.6M15.6 12.4v6.6M12 5.4V2l3 1.1-3 1.1"/>'),
   train: I('<path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 11.5l3-3M18.5 21.5l3-3"/>'),
   trophies: I('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>'),
   legacy: I('<path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z"/>'),
@@ -28,7 +29,7 @@ const SI = {
   mem: '<svg viewBox="0 0 24 24" fill="#4aa3ff"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5zM14 20c0-2-.6-3.8-1.8-5 1.3-.9 2.6-1.3 4.3-1.3 3 0 5.5 2.3 5.5 6.3z"/></svg>',
   wk: '<svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
 };
-const TITLES = { social: 'Social Media', legacy: 'Legacy', trophies: 'Season & Trophies', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Decisions & News', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
+const TITLES = { social: 'Social Media', league: 'Your League', legacy: 'Legacy', trophies: 'Season & Trophies', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Decisions & News', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
 let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function fitHC() { // scale the home fighter card to the free space between the overall badge and the name plate
@@ -137,12 +138,13 @@ function render() {
   hud();
   const sh = $('#sheet');
   document.body.classList.toggle('sheet', !!sheet);
-  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
+  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ...(window.LEAGUE && (G.lg || LEAGUE.near()) ? [['league', 'My league']] : []), ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
   $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}"><span class="nic">${ICON[k === 'roster' ? 'fighter' : k] || ICON.menu}</span><span class="ntx">${n}</span>${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'news' && window.INBOX && INBOX.n() ? `<em>${INBOX.n()}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}>Advance week ›</button>`;
+  $('#snav').classList.toggle('n15', !!$('#snav [data-nav=league]'));
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); mountHero(); return; }
-  const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain, social: () => SOC.view() };
+  const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain, social: () => SOC.view(), league: () => LEAGUE.view() };
   const pff = sheet === 'fighter' && getF(selF);
-  $('#stitle').innerHTML = `${sheet === 'offers' && typeof negBar === 'function' ? negBar() : ''}<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : TITLES[sheet]}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + (pff.level === 'youth' ? '' : lvlName(pff.level) + ' · ') + wcn(pff) + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
+  $('#stitle').innerHTML = `${sheet === 'offers' && typeof negBar === 'function' ? negBar() : sheet === 'league' && G.lg ? LEAGUE.bar() : ''}<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : sheet === 'league' && G.lg ? esc(G.lg.n) : TITLES[sheet]}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + (pff.level === 'youth' ? '' : lvlName(pff.level) + ' · ') + wcn(pff) + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
   sh.dataset.k = sheet;
   $('#sbody').innerHTML = views[sheet]();
   enhanceSelects(sh);
@@ -160,7 +162,7 @@ function mountHero() {
 function feedN() { return ''; }
 function subTitle(k) {
   const unt = untrained().length, cf = (G.coaches && Object.values(G.coaches).filter(Boolean).length) || 0;
-  return ({ social: 'Posts build followers and hype', train: unt ? 'They train on their focus when you advance the week' : 'Everyone has trained this week',
+  return ({ social: 'Posts build followers and hype', league: G.lg ? LEAGUE.sub() : 'A big step for a big gym', train: unt ? 'They train on their focus when you advance the week' : 'Everyone has trained this week',
     roster: `${G.fighters.length} fighter${G.fighters.length === 1 ? '' : 's'} signed · no roster limit`, offers: G.offers.length ? `${G.offers.length} offer${G.offers.length > 1 ? 's' : ''} on the table` : 'No offers this week',
     scout: `${(G.scouts || []).length} scout${(G.scouts || []).length === 1 ? '' : 's'} on the road · ${(G.leads || []).length} report${(G.leads || []).length === 1 ? '' : 's'}`,
     fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: (worldInit(), `${Object.keys(G.npc).length} active · ${G.worldN.toLocaleString()} fighters have competed in this world`),
@@ -185,7 +187,7 @@ function openPicker(s) {
   const close = () => { ov.classList.remove('on'); setTimeout(() => ov.remove(), 180); };
   ov.onclick = e => { const t = e.target.closest('[data-pki]'); if (t) { s.selectedIndex = +t.dataset.pki; s._lab && s._lab(); s.dispatchEvent(new Event('change', { bubbles: true })); s.dispatchEvent(new Event('input', { bubbles: true })); close(); } else if (e.target === ov || e.target.closest('[data-pkx]')) close(); };
 }
-function drawPortraits(root) { if (window.YOUTH) YOUTH.demo(); root.querySelectorAll('canvas[data-fig]').forEach(c => { const id = c.dataset.fig, f = getF(id) || G.recruits.find(r => r.id === id) || (G.picks || []).find(r => r.id === id) || (G.leads || []).map(l => l.f).find(r => r.id === id) || (G.events || []).map(e => e.f).find(r => r && r.id === id) || (G.box || []).map(m => m.e.f).find(r => r && r.id === id); if (f) portrait(c, f); }); }
+function drawPortraits(root) { if (window.YOUTH) YOUTH.demo(); root.querySelectorAll('canvas[data-fig]').forEach(c => { const id = c.dataset.fig, f = getF(id) || G.recruits.find(r => r.id === id) || (G.picks || []).find(r => r.id === id) || (G.leads || []).map(l => l.f).find(r => r.id === id) || (G.events || []).map(e => e.f).find(r => r && r.id === id) || (G.box || []).map(m => m.e.f).find(r => r && r.id === id) || (window.LEAGUE && LEAGUE.star(id)); if (f) portrait(c, f); }); }
 function portrait(cv, f) { if (R3D.ok) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(R3D.portrait(f, cv.width > 150), 0, 0, cv.width, cv.height); return; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); drawBust(c, cv.width, cv.height, f); return; const big = cv.width > 150; drawFront(c, cv.width / 2, big ? cv.height * .98 : cv.height * 1.55, big ? cv.height * .9 / 118 : cv.height / 62, f.look, 0, { noShadow: !big }); }
 const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="${s * 2}" style="width:${s}px;height:${s}px"></canvas>`;
 // shared helpers for other modules (profile.js etc.) — ui.js consts are block-scoped, so expose them here
@@ -294,9 +296,9 @@ function eqRow(fc) {
 }
 function vFac() {
   return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
-    const l = facLvl(fc.id), max = fc.max || 5, c = fc.cost[l + 1];
-    return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
-  }).join('')}</div>${typeof branchCard === 'function' ? `<div style="margin-top:12px">${branchCard()}${prestCard()}</div>` : ''}`;
+    const l = facLvl(fc.id), max = facTop(fc), c = fc.cost[l + 1], big = max > 5;
+    return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips ${big ? 'big' : ''}">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${big && l < max && window.LATE ? LATE.what(fc) : fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
+  }).join('')}</div>${window.LATE ? LATE.first() : ''}${typeof branchCard === 'function' ? `<div style="margin-top:12px">${branchCard()}${prestCard()}</div>` : ''}`;
 }
 function coachPerkTxt(id, n) { return { head: `+${n}% all training`, striking: `+${n}% strike damage`, bjj: `+${n * 3}% submission chance`, wrestling: `+${n * 2}% takedown success`, sc: `+${n * 2}% recovery, +stamina between rounds` }[id] || ''; }
 function vStaff() {
@@ -358,9 +360,10 @@ function vLegacy() {
   <div class="card"><h3>Year-end awards</h3>${G.awards.slice(0, 5).map(y => `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)"><b>Year ${y.year}</b>${y.aw.map(a => `<div class="mut" style="font-size:12px">${a.rival ? '✗' : '🏆'} ${esc(a.k)}: <b style="color:${a.rival ? '#aaa' : '#fff'}">${esc(a.n)}</b> — ${esc(a.d)}</div>`).join('')}</div>`).join('') || '<p class="mut">Awards are handed out at the end of every year.</p>'}</div>
   </div>`;
 }
+const goalBar = g => { const [a, z] = g.p(), q = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : Math.max(0, Math.round(n)).toLocaleString('en-GB'); return `<div class="gpb"><i style="width:${clamp(a / z * 100, 0, 100)}%"></i><span>${q(Math.min(a, z))} of ${q(z)}</span></div>`; };
 function vGoals() {
   const done = G.goals || [];
-  return `<p class="mut">${done.length}/${GOALS.length} milestones complete. Each pays cash and/or reputation.</p><div class="grid">${GOALS.slice().sort((a, b) => done.includes(a.id) - done.includes(b.id)).map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp"><span class="gk ${done.includes(g.id) ? 'on' : ''}">${done.includes(g.id) ? '✓' : ''}</span>${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p></div>`).join('')}</div>`;
+  return `<p class="mut">${done.length}/${GOALS.length} milestones complete. Each pays cash and/or reputation.</p><div class="grid">${GOALS.slice().sort((a, b) => done.includes(a.id) - done.includes(b.id)).map(g => `<div class="card" style="${done.includes(g.id) ? 'opacity:.55' : ''}"><div class="row"><b class="sp"><span class="gk ${done.includes(g.id) ? 'on' : ''}">${done.includes(g.id) ? '✓' : ''}</span>${esc(g.n)}</b></div><p class="mut" style="margin:4px 0 0">${g.cash ? money(g.cash) : ''}${g.cash && g.rep ? ' · ' : ''}${g.rep ? '+' + g.rep + ' rep' : ''}</p>${g.p && !done.includes(g.id) ? goalBar(g) : ''}</div>`).join('')}</div>`;
 }
 function vMenu() {
   return `<div class="mgrid">
@@ -409,7 +412,7 @@ document.addEventListener('click', e => {
   if (d.neg) { const o = G.offers.find(x => x.id === +d.neg || x.id === d.neg); if (o && o.show && o.type !== 'renew') { negDlg(o); return; } toast(negotiate(d.neg)); save(); render(); return; }
   if (d.negask) { const pv = +$('#negp').value; closeModal(); toast(negotiatePct(G.offers.find(x => String(x.id) === d.negask)?.id, pv)); save(); render(); return; }
   if (d.perk || d.cap || d.campbuy) { const f = G.fighters.find(x => x.id === selF); if (!f) return; const err = d.perk ? buyPerk(f, d.perk) : d.cap ? raiseCap(f, d.cap) : setCamp(f, d.campbuy); if (err) toast(err); render(); return; }
-  if (d.host) { toast(hostShow()); render(); return; }
+  if (d.host) { const t = G.tier || 0, c = showCost(); if (G.money < c) return toast(`You need ${money(c)}`); confirmBox(`Put on a fight night at your gym for ${money(c)}? It brings about ${6 + t * 4} members and ${(1.5 + t * .6).toFixed(1)} reputation, and every fighter gets more hype and fans.`, () => { toast(hostShow()); render(); }); return; }
   if (d.sign) { const err = signRecruit(d.sign); if (err) toast(err); render(); return; }
   if (d.eq) { const err = upgradeEq(d.eq); if (err) toast(err); render(); return; }
   if (d.up) { const err = upgradeFac(d.up); if (err) toast(err); render(); return; }
@@ -474,7 +477,7 @@ function openEvent(then) { // the first event in the queue, then carry on
   if (e.type === 'keep') return KEEP.event(e, then); // the last stand
   if (e.type === 'story') {
     const d = storyModalData(e); if (!d) { G.events.shift(); return then(); }
-    modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p><span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span></div></div><div class="evc">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);
+    modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${d.S.pic ? d.S.pic(e) : fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p>${d.S.pic ? '' : `<span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span>`}</div></div><div class="evc">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);
     document.querySelectorAll('[data-evi]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const msg = storyAnswer(+b.dataset.evi); closeModal(); if (msg) toast(msg); render(); then(); });
     return;
   }
@@ -546,7 +549,7 @@ function quickAll(list) { // several fights in one week: every result on one scr
 }
 function runQueue() {
   const f = fightQueue.shift();
-  if (!f) { closeModal(); render(); if (INBOX.now() && GROW.pending()) return GROW.show(runQueue); if (KEEP.pending()) return KEEP.show(runQueue); if (G.over) { if (G.iron) { deleteSlot(G.slot || 1); NOSAVE = true; } modal(`<h2>Game over</h2>${HOOK.overH()}<div class="row"><button id="ovpk">Founder perks</button><span class="sp"></span><button class="pri" id="again">Start again</button></div>`); $('#again').onclick = () => { closeModal(); showTitle('new'); }; $('#ovpk').onclick = () => { closeModal(); showTitle('perk'); }; } return; }
+  if (!f) { closeModal(); render(); if (INBOX.now() && GROW.pending()) return GROW.show(runQueue); if (KEEP.pending()) return KEEP.show(runQueue); if (window.LEAGUE && LEAGUE.pending()) return LEAGUE.show(runQueue); if (G.over) { if (G.iron) { deleteSlot(G.slot || 1); NOSAVE = true; } modal(`<h2>Game over</h2>${HOOK.overH()}<div class="row"><button id="ovpk">Founder perks</button><span class="sp"></span><button class="pri" id="again">Start again</button></div>`); $('#again').onclick = () => { closeModal(); showTitle('new'); }; $('#ovpk').onclick = () => { closeModal(); showTitle('perk'); }; } return; }
   if (!f.fight || !G.fighters.includes(f)) return runQueue();
   const opp = getF(f.fight.opp); const p = promoById(f.fight.pid);
   if (f.fight.type === 'tourney') { if (window.YOUTH) return YOUTH.day(f, runQueue);
