@@ -764,7 +764,7 @@ function slotCard(n, act) {
 }
 function titlePanel(p) {
   const tp = $('#tpanel'); const last = +(localStorage.getItem('mmaLastSlot') || 1), cont = slotInfo(last);
-  $('#tmenu').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tm === p));
+  tp.dataset.p = p; $('#tmenu').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tm === p));
   if (p === 'new') tp.innerHTML = `<h3>New career</h3><label>Gym name</label><input id="tgn" value="Iron Will MMA" maxlength="28"><label>Country</label><select id="tgc">${CTY_OPTS('ENG')}</select><label>Difficulty</label><select id="tdf">${Object.entries(DIFF).map(([k, v]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${v.n} — ${money(v.cash)} start${v.opp ? (v.opp > 0 ? ', tougher' : ', weaker') + ' opponents' : ''}</option>`).join('')}</select><div class="tset"><span>Ironman mode<small>One life: no reloading, game over wipes the save</small></span><button class="tog" id="tir" data-tiron></button></div>${window.HOOK ? HOOK.newH() : ''}<label id="tslots">Save slot</label><div class="slots">${[1, 2, 3].map(n => slotCard(n, 'new')).join('')}</div><div class="tgo"><button data-tgo>${[1, 2, 3].some(n => !slotInfo(n)) ? 'Start career' : 'Choose a save slot'}</button></div>`;
   else if (p === 'perk') tp.innerHTML = HOOK.perkH();
   else if (p === 'load') tp.innerHTML = `<h3>Load career</h3><div class="slots">${[1, 2, 3].map(n => slotCard(n, 'load')).join('')}</div><p class="mut" style="margin-top:10px">Deleting a slot also deletes its backups.</p><div class="row">${[1, 2, 3].map(n => slotInfo(n) ? `<button class="sm" data-tdel="${n}">Delete slot ${n}</button>` : '').join('')}</div>`;

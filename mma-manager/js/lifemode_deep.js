@@ -66,7 +66,7 @@ window.LIFE_DEEP = X => {
   // honest odds: play the fight out in private and count
   const chM = new WeakMap(), chN = v => v >= 60 ? 'Good chance' : v >= 40 ? 'Even fight' : v >= 20 ? 'Underdog' : 'Very dangerous';
   function chance(o, tw, camp, plan, bk, n = 160) {
-    const L = L_(), key = JSON.stringify([L.sk, L.mv, Math.round(L.hap), Math.round(L.dis), L.inj, camp, plan, bk, L.star, !!tw]), c = chM.get(o) || {}; if (c[key]) return c[key]; const sw = L.starW; let w = 0;
+    camp = camp || 'normal'; plan = plan || ''; const L = L_(), key = JSON.stringify([L.sk, L.mv, Math.round(L.hap), Math.round(L.dis), L.inj, camp, plan, bk, L.star, !!tw]), c = chM.get(o) || {}; if (c[key]) return c[key]; const sw = L.starW; let w = 0;
     for (let i = 0; i < n; i++) { let b = bk ? startBK(o, plan || '', 0, bk) : startBout(o, camp || 'normal', plan || '', 0); if (tw) b = tw(b); while (!b.done) beat(b, R() < .3 ? pick(options(b)).id : auto(b)); if (b.done.w === 0) w++; }
     L.starW = sw; c[key] = cl(Math.round(w / n * 20) * 5, 5, 95); chM.set(o, c); return c[key];
   }
