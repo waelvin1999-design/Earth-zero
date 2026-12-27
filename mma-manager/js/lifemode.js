@@ -213,7 +213,7 @@
   const PX = window.LIFE_PICS({ get L() { return L; }, get DP() { return DP; }, esc, F1, face: f => face(f) });
   const ERA = window.LIFE_ERA({ get L() { return L; }, get DP() { return DP; }, get HK() { return HK; }, nos: () => NOS, worth: () => worth(), face: f => face(f), kidFace: a => kidFace(a), li: (...a) => DP.MN.li(...a), sfx: (...a) => sfx(...a), RIB, btn: (...a) => btn(...a), R, ri, pick, cl, cash, esc, say, fx, SK, SKN });
   let NOS = false, mpg = ''; const lives = () => { try { return JSON.parse(localStorage.getItem('mmaLives') || '[]'); } catch (e) { return []; } };
-  function store() { if (NOS || !L) return; try { localStorage.setItem('mmaLife', JSON.stringify(L)); } catch (e) { } }
+  function store() { if (NOS || !L) return; put('mmaLife', JSON.stringify(L)); }
   const peek = () => { try { const x = JSON.parse(localStorage.getItem('mmaLife')); return x && x.v === 1 && x.sk && x.log ? x : null; } catch (e) { return null; } }; // look at the saved life without opening it
   function restore() { try { const x = JSON.parse(localStorage.getItem('mmaLife')); if (x && x.v === 1 && x.sk && x.log) { L = x; DP.patch(x); return x; } } catch (e) { } return null; }
 

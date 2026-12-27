@@ -682,10 +682,11 @@ function takeLoan() {
 const SAVE_KEY = 'mmaManagerSave_v1';
 const slotKey = n => n > 1 ? 'mmaManagerSave_s' + n : SAVE_KEY;
 let NOSAVE = false;
-function save() { if (!G || NOSAVE) return; try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(G)); localStorage.setItem('mmaLastSlot', G.slot || 1); } catch (e) { } }
-function load(n) { n = n || +(localStorage.getItem('mmaLastSlot') || 1); try { const s = localStorage.getItem(slotKey(n)); if (s) { G = JSON.parse(s); G.slot = n; return true; } } catch (e) { } return false; }
+let saveBad = 0; // how many saves in a row found no room
+function save() { if (!G || NOSAVE) return true; const ok = put(slotKey(G.slot || 1), packG(G)) && put('mmaLastSlot', G.slot || 1); if (ok) saveBad = 0; else { saveBad++; if (typeof saveWarn === 'function') saveWarn(); } return ok; }
+function load(n) { n = n || +(localStorage.getItem('mmaLastSlot') || 1); try { const s = localStorage.getItem(slotKey(n)); if (s) { G = unpackG(s); G.slot = n; return true; } } catch (e) { } return false; }
 function slotInfo(n) { try { const s = localStorage.getItem(slotKey(n)); if (!s) return null; const g = JSON.parse(s); const best = (g.fighters || []).slice().sort((a, b) => ovr(b) - ovr(a))[0]; return { gym: g.gymName, t: g.t, money: g.money, cty: g.country, n: (g.fighters || []).length, best: best ? best.first + ' ' + best.last : '', rec: g.clubRec }; } catch (e) { return null; } }
-function deleteSlot(n) { localStorage.removeItem(slotKey(n)); }
+function deleteSlot(n) { localStorage.removeItem(slotKey(n)); for (const i of [1, 2]) localStorage.removeItem(`iwBak_${n}_${i}`); }
 function exportSave() { return btoa(unescape(encodeURIComponent(JSON.stringify(G)))); }
 function importSave(str) { const g = JSON.parse(decodeURIComponent(escape(atob(str.trim())))); if (!g.fighters) throw 0; const sl = G.slot || 1; G = g; G.slot = sl; save(); }
 const dateStr = t => `Year ${Math.floor((t - 1) / 52) + 1}, Week ${((t - 1) % 52) + 1}`;
