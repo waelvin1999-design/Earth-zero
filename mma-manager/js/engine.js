@@ -34,7 +34,7 @@ function genName(local) {
   for (let k = 0; k < 20; k++) {
     const c = G && G.country && NAMES[G.country] && (local || R() < .5) ? G.country : wpick(Object.keys(COUNTRY_W), k => COUNTRY_W[k]);
     const n = { c, first: pick(NAMES[c].f), last: pick(NAMES[c].l) };
-    if (!REAL.has((n.first + ' ' + n.last).toLowerCase()) && (k > 12 || !(G && G.fighters && G.fighters.some(f => f.last === n.last)))) return n; // no two gym-mates share a surname if avoidable
+    if (n.first !== n.last && !REAL.has((n.first + ' ' + n.last).toLowerCase()) && (k > 12 || !(G && G.fighters && G.fighters.some(f => f.last === n.last)))) return n; // no two gym-mates share a surname if avoidable
   }
   return { c: 'USA', first: 'Sam', last: 'Doyle' };
 }
@@ -116,14 +116,14 @@ function growUpdate(f) {
   f.h = Math.round(f.adultH * hg * 2) / 2;
   f.reach = Math.round((f.h + f.ape) * 2) / 2;
   f.wt = Math.round(f.adultW * wg * bodyW(f));
-  if (!f.wcLocked || WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === wcForWeight(f.wt)) - 1) f.wc = wcForWeight(f.wt);
+  if (!f.wcLocked || WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === wcForWeight(f.wt)) - 1) { const w = wcForWeight(f.wt); if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight
 }
 
 function signCost(f) {
   const o = ovr(f), p = f.talent;
   const ag = age(f);
   const youthDisc = ag < 18 ? .6 : 1;
-  const fee = Math.round((200 + Math.pow(Math.max(o - 25, 0), 1.9) * 2.2 + p * 1500) * youthDisc / 50) * 50;
+  const sp = f.scoutPot || 0, fee = Math.round((200 + Math.pow(Math.max(o - 25, 0), 1.9) * 2.2 + p * 700 + Math.pow(Math.max(sp - 55, 0), 1.6) * 5.5) * youthDisc / 50) * 50; // everybody can see that a boy like that is worth more
   const stip = Math.round((ag < 18 ? 25 : 40 + Math.max(o - 35, 0) * 4.5) / 5) * 5;
   return { fee, stip };
 }
@@ -274,6 +274,8 @@ function ageing(f, npc) {
 function weeklyUpkeep() { return FACS.reduce((s, fc) => s + facLvl(fc.id) * fc.up, 0); }
 const SIZE = [null, { n: 'Lock-up unit', spots: 6, roster: 3, rent: 250 }, { n: 'Small unit', spots: 12, roster: 5, rent: 420 }, { n: 'Warehouse', spots: 20, roster: 8, rent: 700 }, { n: 'Training centre', spots: 32, roster: 12, rent: 1100 }, { n: 'Performance institute', spots: 50, roster: 16, rent: 1800 }];
 const gymSize = () => SIZE[facLvl('size') || 1];
+const bigC = n => Math.round(n * (1 + Math.max(0, facLvl('size') - 2) * .9) * (1 + ((G.branches || []).length || 0) * .7) / 50) * 50; // a roof, a machine or a coach costs a big gym more
+const starC = (n, f) => Math.round(n * (1 + Math.max(0, ovr(f) - 58) / 11) / 50) * 50; // and a star does not learn from just anybody
 function memberCap() { return Math.round(gymSize().spots * 8 * (1 + facLvl('amen') * .12 + facLvl('cardio') * .04 + facLvl('bags') * .04) * (1 + (G.rep || 0) / 160)); } // a famous gym packs more people in (classes, waiting lists)
 function memberTarget() {
   const facQ = FACS.reduce((s, fc) => s + facLvl(fc.id), 0);
@@ -346,10 +348,13 @@ function advanceWeek() {
   if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log(`⚠️ You are in the red. ${8 + (G.grace || 0)} weeks in debt and the bank closes the gym.`, 'bad'); if (G.debtWeeks >= 8 + (G.grace || 0)) { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } }
   else G.debtWeeks = 0;
   // collect fights due
+  for (const f of G.fighters) if (f.inj && f.fight && f.fight.wk <= G.t) { // nobody fights hurt, or while he is at home with his family
+    if (f.fight.type === 'tourney') { log(`${fname(f)} has to sit out the ${promoById(f.fight.pid).n}.`, 'bad'); f.fight = null; }
+    else { f.fight.wk = G.t + f.inj.wk + 1; const q = getF(f.fight.opp); log(`📅 ${fname(f)} is not ready (${f.inj.n.toLowerCase()}), so the fight with ${q ? q.last : 'his opponent'} moves back ${f.inj.wk + 1} weeks.`, 'info'); } }
   const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);
   // running bills scale with members/facilities; profit is taxed (keeps cash meaningful)
   F.bills = -Math.round(G.members * 2.7 + facLvlSum() * 23); G.money += F.bills;
-  { const pre = Object.values(F).reduce((s, v) => s + (v || 0), 0); if (pre < 0) { G.lossC = (G.lossC || 0) - pre; F.tax = 0; } else { const off = Math.min(pre, G.lossC || 0); G.lossC = (G.lossC || 0) - off; const tx = pre - off; F.tax = tx > 150 ? -Math.round((tx - 150) * .25) : 0; } G.money += F.tax; } // 25% tax on profit; losing weeks carry forward and offset later profits
+  { const L = G.lastWeek || {}, pre = Object.values(F).reduce((s, v) => s + (v || 0), 0) + Math.max(0, (L.purses || 0) + (L.ppv || 0) - 2000); if (pre < 0) /* last fight night's money counts too, above a small allowance */ { G.lossC = (G.lossC || 0) - pre; F.tax = 0; } else { const off = Math.min(pre, G.lossC || 0); G.lossC = (G.lossC || 0) - off; const tx = pre - off; F.tax = tx > 150 ? -Math.round((tx - 150) * .25) : 0; } G.money += F.tax; } // 25% tax on profit; losing weeks carry forward and offset later profits
   const net = Object.values(F).reduce((s, v) => s + v, 0);
   G.fin.push({ t: G.t, net, money: G.money }); if (G.fin.length > 104) G.fin.shift();
   G.lastWeek = F;
@@ -377,6 +382,9 @@ function releaseFighter(f, quiet) {
   G.offers = G.offers.filter(o => o.fid !== f.id);
   if (f.promo) removeFromRanks(f.id);
   if (!quiet) log(`${fname(f)} was released from the gym.`, 'info');
+}
+function seedIn(f, L) { // a new man on a league's list: placed by skill instead of at the bottom, but never straight into the top three
+  const me = ovr(f), floor = (f.rec.pro ? f.rec.pro.w : 0) >= 8 ? 5 : Math.floor(L.length * .55); let at = L.findIndex((id, k) => k >= floor && ovr(getF(id) || { a: {} }) < me); if (at < 0) at = L.length; L.splice(at, 0, f.id);
 }
 function removeFromRanks(id) { for (const p in G.ranks) for (const w in G.ranks[p]) G.ranks[p][w] = G.ranks[p][w].filter(x => x !== id); }
 
@@ -506,8 +514,7 @@ function acceptOffer(oid) {
   } else if (o.type === 'contract') {
     f.promo = { id: p.id, fightsLeft: o.fights, show: o.show, win: o.win };
     removeFromRanks(f.id);
-    const L = G.ranks[p.id][f.wc], me = ovr(f); // seed by skill instead of the bottom; never straight into the top 3
-    const floor = (f.rec.pro ? f.rec.pro.w : 0) >= 8 ? 5 : Math.floor(L.length * .55); let at = L.findIndex((id, k) => k >= floor && ovr(getF(id) || { a: {} }) < me); if (at < 0) at = L.length; L.splice(at, 0, f.id);
+    seedIn(f, G.ranks[p.id][f.wc]);
     G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'contract' || x.type === 'fight')));
     log(`✍️ ${fname(f)} signed a ${o.fights}-fight deal with ${p.n} (${money(o.show)} + ${money(o.win)}).`, 'good');
     f.hype += 3;

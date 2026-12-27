@@ -19,7 +19,7 @@
       const out = _aw.apply(this, arguments);
       try { const F = G.weekFin || {}; let inc = 0, cost = 0;
         for (const b of list()) { const t = target(b); b.m = Math.round(b.m + (t - b.m) * .08 + (t > b.m ? 2 : 0)); b.m = clamp(b.m, 0, BR[b.i].cap); inc += b.m * fee(b); cost += run(b); }
-        if (inc || cost) { G.money += inc - cost; F.members = (F.members || 0) + inc; F.rent = (F.rent || 0) - cost; } } catch (e) { console.error('branches', e); }
+        if (inc || cost) { const net = inc - cost; G.money += net; F.gyms = (F.gyms || 0) + net; if (net > 0) { const tx = Math.round(net * .25); G.money -= tx; F.tax = (F.tax || 0) - tx; } } } catch (e) { console.error('branches', e); }
       return out;
     };
     advanceWeek._br = 1;
@@ -31,7 +31,7 @@
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-branch]'); if (!b) return; e.stopPropagation(); e.preventDefault();
     const L = list(), nx = BR[L.length]; if (!nx) return; if (G.money < nx.cost) { toast(`You need ${money(nx.cost)} to buy ${nx.loc} — ${money(nx.cost - G.money)} more.`); return; }
     confirmBox(`Open ${nx.loc} for ${money(nx.cost)}? Running costs ${money(Math.round(nx.cap * nx.fm * 3.5))}/wk start straight away; members build up over the next few months.`, () => {
-      if (G.money < nx.cost) return; G.money -= nx.cost; if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) - nx.cost; L.push({ i: L.length, m: 0, t: G.t });
+      if (G.money < nx.cost) return; G.money -= nx.cost; if (G.weekFin) G.weekFin.invest = (G.weekFin.invest || 0) - nx.cost; L.push({ i: L.length, m: 0, t: G.t });
       log(`🏢 ${G.gymName || 'The gym'} ${nx.loc} opens its doors!`, 'good'); toast(`🏢 ${nx.loc} is open!`); save(); UIH.render(); }); }, true);
   window.BRANCHES = BR;
 })();
@@ -46,6 +46,6 @@ const prestMul = () => 1 + .05 * ((typeof G !== 'undefined' && G && G.pg) || 0);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prest]'); if (!b) return; e.stopPropagation(); e.preventDefault(); const c = PRESTIGE_COST();
     if (G.money < c) { toast(`You need ${M(c - G.money)} more`); return; }
     confirmBox(`Pay ${M(c)} for Prestige ${(G.pg || 0) + 1}? All training becomes ${((G.pg || 0) + 1) * 5}% faster for good. The next one costs ${M(c * 2)}.`, () => {
-      if (G.money < c || PRESTIGE_COST() !== c) return; G.money -= c; if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) - c; G.pg = (G.pg || 0) + 1; for (const f of G.fighters) f.morale = clamp(f.morale + 15, 0, 100);
+      if (G.money < c || PRESTIGE_COST() !== c) return; G.money -= c; if (G.weekFin) G.weekFin.invest = (G.weekFin.invest || 0) - c; G.pg = (G.pg || 0) + 1; for (const f of G.fighters) f.morale = clamp(f.morale + 15, 0, 100);
       log(`⭐ PRESTIGE ${G.pg}! ${G.gymName} is in a class of its own. All training is ${G.pg * 5}% faster.`, 'good'); if (window.HOOK) HOOK.banner('⭐', `Prestige ${G.pg}`, `Training ${G.pg * 5}% faster`, 1); save(); UIH.render(); }); }, true);
 })();

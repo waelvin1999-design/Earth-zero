@@ -59,7 +59,7 @@
 
   // ---------- commentary ----------
   const T = {
-    open: [c => `${c.A} versus ${c.B}. One of these men leaves with a loss tonight — let's find out who.`, c => `Referee gives the final instructions. Lights down, crowd up — here we go!`, c => `Big night for both of these guys. A win here changes careers.`, c => `${c.A} the ${PLN[c.pa] || 'all-rounder'} against ${c.B} the ${PLN[c.pb] || 'all-rounder'} — contrasting styles tonight.`, c => `Both men touch gloves. ${c.fav} comes in as the betting favourite.`, c => `${c.A} has a ${c.reach} reach edge — watch how he uses that range.`, c => `Here we go! The crowd is on its feet for ${c.A} and ${c.B}.`],
+    open: [c => `${c.A} versus ${c.B}. One of these men leaves with a loss tonight — let's find out who.`, c => `Referee gives the final instructions. Lights down, crowd up — here we go!`, c => `Big night for both of these guys. A win here changes careers.`, c => (PLN[c.pa] || 1) === (PLN[c.pb] || 1) ? `${c.A} and ${c.B} fight the same way. Tonight we find out who does it better.` : `${c.A} the ${PLN[c.pa] || 'all-rounder'} against ${c.B} the ${PLN[c.pb] || 'all-rounder'}. Two very different men.`, c => `Both men touch gloves. ${c.fav} comes in as the betting favourite.`, c => `${c.A} has a ${c.reach} reach edge — watch how he uses that range.`, c => `Here we go! The crowd is on its feet for ${c.A} and ${c.B}.`],
     openWr: [c => `${c.W} will want this on the mat — ${c.S} has to keep it standing.`, c => `Classic striker versus grappler. Every takedown attempt matters here.`],
     rnd: [c => `Round ${c.r}. Corners have both told their man the same thing — win THIS round.`, c => `Here's round ${c.r}. ${c.tired} took longer to get off the stool.`, c => `Round ${c.r}. ${c.lead ? c.lead + ' edged the last one on our card.' : 'Too close to call so far.'}`, c => `Round ${c.r} underway. ${c.tired} looks the more tired of the two.`, c => `Into round ${c.r}. Corners have had their say — let's see the adjustments.`],
     champ: [c => `Championship rounds! This is where titles are won and lost.`, c => `Round ${c.r} — deep water now. Cardio decides this.`],
@@ -253,7 +253,7 @@
       else if (e.k === 'strike' && e.land && e.crit) out.push([3, t, `${N[a]} lands a big ${(KIND[e.kind] || 'strike').toLowerCase()}`, a]);
       else if (e.k === 'td' && e.ok) out.push([2, t, `${N[a]} takedown${e.cl ? ' from the clinch' : ''}`, a]);
       else if (e.k === 'sub' && !e.ok) out.push([3, t, `${N[a]} threatens a ${e.sub}`, a]);
-      else if (e.k === 'ko' || (e.k === 'sub' && e.ok)) out.push([9, t, e.k === 'sub' ? `${N[a]} finishes with a ${e.sub}` : `${N[a]} finishes it — ${(KIND[e.kind] || 'strikes').toLowerCase()}`, a]);
+      else if (e.k === 'ko' || (e.k === 'sub' && e.ok)) out.push([9, t, e.k === 'sub' ? `${N[a]} finishes with ${aN(e.sub)}` : `${N[a]} finishes it — ${(KIND[e.kind] || 'strikes').toLowerCase()}`, a]);
       else if (e.k === 'ctrl' && (e.gp === 'mount' || e.gp === 'back')) out.push([2, t, `${N[a]} takes ${GPN[e.gp]}`, a]);
     }
     const top = out.map((x, i) => [...x, i]).sort((x, y) => y[0] - x[0] || x[4] - y[4]).slice(0, 5).sort((x, y) => x[4] - y[4]);

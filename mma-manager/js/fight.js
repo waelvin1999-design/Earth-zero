@@ -236,8 +236,8 @@ function makeFight(A, B, opt) {
             tot[a].sub++;
             const p = gm.s * .8 * (sa.pk.subHunter ? 1.35 : 1) * (1 + .1 * (sa.tt.choke || 0)) * clamp(.014 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28) * (1 + mvB(sa, 'sub') + (sa.ck.sub || 0));
             sc[a] += 2; st[a] -= 2;
-            if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `${ln[a]} locks in a ${sub}... ${ln[d]} TAPS!` }, r, tick); break; }
-            push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} hunts a ${sub} but ${ln[d]} escapes.` }, r, tick);
+            if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `${ln[a]} locks in ${aN(sub)}... ${ln[d]} TAPS!` }, r, tick); break; }
+            push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} hunts ${aN(sub)} but ${ln[d]} escapes.` }, r, tick);
             if (R() < .25) { pos = 'stand'; top = -1; push({ k: 'up', a: d, txt: `They scramble back to the feet.` }, r, tick); }
           } else {
             sc[a] += 1; scG[a] += 1;
@@ -252,8 +252,8 @@ function makeFight(A, B, opt) {
             const sub = pick(['Triangle Choke', 'Armbar', 'Guillotine Choke', 'Kimura', 'Heel Hook']);
             const p = clamp(.012 + (sa.grp - sd.grp) / 320, .004, .18) * (1 + mvB(sa, 'sub') + (sa.ck.sub || 0));
             sc[a] += 1.5;
-            if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `From his back, ${ln[a]} snatches a ${sub}! TAP! What a reversal!` }, r, tick); break; }
-            push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} throws up a ${sub} off his back — no dice.` }, r, tick);
+            if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `From his back, ${ln[a]} snatches ${aN(sub)}! TAP! What a reversal!` }, r, tick); break; }
+            push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} throws up ${aN(sub)} off his back — no dice.` }, r, tick);
           } else {
             const p = gm.e * clamp(.22 + (on(a, 'survive') ? .15 : 0) + (sa.pk.scrambler ? .1 : 0) + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
             if ((gp === 'guard' || gp === 'half') && R() < p * .3 * (.6 + sa.grp / 120)) { top = a; gp = 'guard'; sc[a] += 3; scG[a] += 3; push({ k: 'ctrl', a, gp, sweep: true, txt: `${ln[a]} ${pick(['hits a beautiful sweep and comes up on top!', 'reverses the position — now HE is on top!', 'scissor sweep! The tables have turned.'])}` }, r, tick); }

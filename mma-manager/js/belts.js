@@ -4,8 +4,13 @@ window.BELT = (() => {
   const wn = f => wcById(f.wc).name, all = allBelts, r25 = v => Math.round(v / 25) * 25;
   const champ = (p, wc, make) => !p ? null : p.roster ? getF(((G.ranks[p.id] || {})[wc] || [])[0]) || null : pChamp(p, wc, make);
   const holds = (f, b) => { const p = beltPromo(b); return !!p && p.lvl === f.level && b === `${p.n} ${wn(f)} Champion` && (!p.roster || (!!f.promo && f.promo.id === p.id && champ(p, f.wc) === f)); };
+  // a signed man stands on his league's list once, in the division he fights in now (he may have grown out of the old one)
+  function seat(f) {
+    const p = f.promo && promoById(f.promo.id), W = p && p.roster && G.ranks[p.id]; if (!W || !W[f.wc]) return; const at = Object.keys(W).filter(w => W[w].includes(f.id)); if (at.length === 1 && at[0] === f.wc) return;
+    for (const w of at) if (w !== f.wc) { const top = W[w][0] === f.id; W[w] = W[w].filter(x => x !== f.id); if (top) heir(p, w); } if (!at.includes(f.wc)) seedIn(f, W[f.wc]);
+  }
   function sync(f) { // belts he no longer holds go to his record; a champion without his belt gets it (careers from before v5.00)
-    const have = [...new Set(f.belts || [])], gone = have.filter(b => !holds(f, b)); if (gone.length || have.length !== (f.belts || []).length) f.belts = have.filter(b => !gone.includes(b));
+    if (G.fighters.includes(f)) seat(f); const have = [...new Set(f.belts || [])], gone = have.filter(b => !holds(f, b)); if (gone.length || have.length !== (f.belts || []).length) f.belts = have.filter(b => !gone.includes(b));
     for (const b of gone) if (!(f.oldB = f.oldB || []).includes(b)) f.oldB.push(b); if (gone.length && !f.belts.length) f.defs = 0;
     const p = f.promo && promoById(f.promo.id), b = p && `${p.n} ${wn(f)} Champion`;
     if (p && p.roster && champ(p, f.wc) === f && !f.belts.includes(b)) { f.belts.push(b); G.titles = (G.titles || 0) + 1; if (G.bw && !G.bw[p.id]) { G.bw[p.id] = { n: f.last, t: G.t }; (G.bq = G.bq || []).push(p.id); } log(`🏆 ${fname(f)} is the ${p.n} champion, and now he has the belt to prove it.`, 'good'); }
@@ -56,7 +61,7 @@ window.BELT = (() => {
   // going up a level: not in the middle of a fight camp, and the belts of the old level stay behind
   { const _pr = promote; promote = function (f) { const c = canPromote(f); if (c.to && f.fight && f.fight.type !== 'tourney') { f.goUp = 1; log(`⬆️ ${fname(f)} turns ${c.to === 'pro' ? 'pro' : 'semi-pro'} as soon as this fight is over.`, 'good'); save(); return; } const out = _pr.apply(this, arguments); sync(f); return out; }; }
   const upTxt = f => f.goUp ? `${f.last} goes up a level after his next fight` : `${f.last} is now ${f.level === 'pro' ? 'PRO' : 'SEMI-PRO'}!`;
-  function week() { for (const f of G.fighters) { if (f.goUp && !f.fight) { delete f.goUp; if (canPromote(f).to) promote(f); } const g = sync(f); if (g.length) log(`🏆 ${fname(f)} no longer holds the ${g.join(' or the ')} title. It stays on his record.`, 'info'); } for (const o of G.offers) fix(o); }
+  function week() { for (const f of G.fighters) { if (f.wcL && !f.fight) growUpdate(f); if (f.goUp && !f.fight) { delete f.goUp; if (canPromote(f).to) promote(f); } const g = sync(f); if (g.length) log(`🏆 ${fname(f)} no longer holds the ${g.join(' or the ')} title. It stays on his record.`, 'info'); } for (const o of G.offers) fix(o); }
   { const _aw = advanceWeek; advanceWeek = function () { const t = G.t, out = _aw.apply(this, arguments); try { if (G.t !== t) week(); } catch (e) { console.error('belt', e); } return out; }; }
   { const _cf = careerFix; careerFix = function () { const out = _cf.apply(this, arguments); try { if (G && G.fighters && G.ranks) for (const f of G.fighters) sync(f); } catch (e) { console.error('belt', e); } return out; }; }
   return { champ, sync, vacate, clause, heir, back, lost, fix, real, upTxt };

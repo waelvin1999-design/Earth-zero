@@ -36,7 +36,7 @@
       icon: '🏠', title: () => 'Family emergency',
       when: f => adult(f) && R() < .1,
       text: f => `${f.first} ${f.last}'s mum is in hospital back home. He asks for time off${f.fight ? ' — right in the middle of camp' : ''}.`,
-      choices: f => [{ t: 'Go. Take 2 weeks', d: '+15 bond, +8 morale, misses training' }, { t: `Fly the family here (${money(1200)})`, d: '+10 bond, keeps training' }, { t: 'Ask him to stay', d: '−15 morale, −10 bond' }],
+      choices: f => [{ t: 'Go. Take 2 weeks', d: `+15 bond, +8 morale, misses training${f.fight && f.fight.type !== 'tourney' && f.fight.wk - G.t < 3 ? '. The fight moves back' : ''}` }, { t: `Fly the family here (${money(1200)})`, d: '+10 bond, keeps training' }, { t: 'Ask him to stay', d: '−15 morale, −10 bond' }],
       pick(f, i) {
         if (i === 0) { f.bond = clamp((f.bond || 50) + 15, 0, 100); mor(f, 8); f.inj = { n: 'Family leave', wk: 2 }; return `${f.last} won't forget this.`; }
         if (i === 1) { G.money -= 1200; f.bond = clamp((f.bond || 50) + 10, 0, 100); mor(f, 5); return 'The whole family sits in on Saturday sparring.'; }
@@ -56,13 +56,13 @@
     },
     legend: {
       icon: '🎖️', title: () => 'A retired champion visits',
-      when: f => adult(f) && ovr(f) >= 42 && !(G.arcs || []).some(a => a.key === 'legendEnd'),
+      when: f => adult(f) && ovr(f) >= 42 && (f.hist || []).some(h => G.t - h.t < 26) && !(G.arcs || []).some(a => a.key === 'legendEnd'),
       text: f => `A former world champion, now retired, saw ${f.last} fight and offers a private 4-week camp. "He has something. I can unlock it."`,
-      choices: () => [{ t: `Hire him (${money(600)}/wk × 4)`, d: 'Big skill boost at the end' }, { t: 'One session only', d: `${money(250)}, +1 IQ` }, { t: 'No thanks', d: '' }],
+      choices: f => [{ t: `Hire him (${money(starC(600, f))}/wk × 4)`, d: 'Big skill boost at the end' }, { t: 'One session only', d: `${money(starC(250, f))}, +1 IQ` }, { t: 'No thanks', d: '' }],
       pick(f, i) {
         if (i === 2) return 'He shrugs and leaves his number.';
-        if (i === 1) { G.money -= 250; bump(f, 'iq', 1); return 'One session. A few gems.'; }
-        f.legend = 4; arc('legendEnd', f.id, 4); return 'The legend moves into the spare room. Training gets serious.';
+        if (i === 1) { G.money -= starC(250, f); bump(f, 'iq', 1); return 'One session. A few gems.'; }
+        f.legC = starC(600, f); f.legend = 4; arc('legendEnd', f.id, 4); return 'The legend moves into the spare room. Training gets serious.';
       },
     },
     investor: {
@@ -119,10 +119,10 @@
       icon: '🌧️', title: () => 'The roof is leaking',
       gym: 1, when: () => (G.t || 0) > 4 && R() < .12,
       text: () => `Heavy rain and a bucket under the cage. Members are complaining.`,
-      choices: () => [{ t: `Proper repair (${money(1500)})`, d: 'Done for good' }, { t: `Patch it (${money(300)})`, d: '50%: it comes back' }, { t: 'Ignore it', d: '−6 members, −0.2 rep' }],
+      choices: () => [{ t: `Proper repair (${money(bigC(1500))})`, d: 'Done for good' }, { t: `Patch it (${money(bigC(300))})`, d: '50%: it comes back' }, { t: 'Ignore it', d: '−6 members, −0.2 rep' }],
       pick(f, i) {
-        if (i === 0) { G.money -= 1500; return 'New roof. Dry mats.'; }
-        if (i === 1) { G.money -= 300; if (R() < .5) arc('leakBack', 0, 6); return 'Tape and hope.'; }
+        if (i === 0) { G.money -= bigC(1500); return 'New roof. Dry mats.'; }
+        if (i === 1) { G.money -= bigC(300); if (R() < .5) arc('leakBack', 0, 6); return 'Tape and hope.'; }
         G.members = Math.max(0, G.members - 6); G.rep = Math.max(0, G.rep - .2); return 'A few members cancel.';
       },
     },
@@ -135,7 +135,7 @@
       pick(f) { delete f.legend; const ks = ['str', 'grp', 'wre', 'def', 'iq', 'pow', 'car']; const got = []; for (let n = 0; n < 3; n++) { const k = pick(ks.filter(x => !got.includes(x))); got.push(k); bump(f, k, 3); } mor(f, 8); return `+3 ${got.map(attrN).join(', +3 ')}.`; },
     },
     investorEnd: { icon: '💼', title: () => 'Investor deal ends', gym: 1, when: () => false, text: () => 'A year is up. The investor takes his last cut and shakes your hand.', choices: () => [{ t: 'Merch is ours again', d: '' }], pick() { delete G.investor; return 'Full merch income restored.'; } },
-    leakBack: { icon: '🌧️', title: () => 'The patch failed', gym: 1, when: () => false, text: () => 'The roof is leaking again. Worse this time.', choices: () => [{ t: `Proper repair (${money(1800)})`, d: '' }], pick() { G.money -= 1800; return 'Lesson learned.'; } },
+    leakBack: { icon: '🌧️', title: () => 'The patch failed', gym: 1, when: () => false, text: () => 'The roof is leaking again. Worse this time.', choices: () => [{ t: `Proper repair (${money(bigC(1800))})`, d: '' }], pick() { G.money -= bigC(1800); return 'Lesson learned.'; } },
   });
 
   const _aw = advanceWeek;
@@ -144,7 +144,7 @@
     try {
       for (const f of G.fighters) {
         if (f.deal) { G.money += f.deal.amt; if (G.weekFin) G.weekFin.sponsors = (G.weekFin.sponsors || 0) + f.deal.amt; f.fatigue = clamp(f.fatigue + f.deal.fat, 0, 100); }
-        if (f.legend) { G.money -= 600; f.fatigue = clamp(f.fatigue + 4, 0, 100); }
+        if (f.legend) { G.money -= f.legC || 600; f.fatigue = clamp(f.fatigue + 4, 0, 100); }
       }
       if (G.investor && G.lastWeek && G.lastWeek.merch) { const c = Math.round(G.lastWeek.merch * G.investor.cut); G.money -= c; }
       const due = (G.arcs || []).filter(a => a.at <= G.t);

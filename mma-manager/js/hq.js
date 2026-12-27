@@ -82,13 +82,13 @@
     const at = (t, o) => { const c = out[t - G.t]; if (c) c.ev.push(o); };
     for (const f of fighters()) {
       const fi = f.fight;
-      if (fi) { at(fi.wk, { k: fi.title ? 'title' : 'fight', l: offTxt(f) }); for (const c of out) if (c.t >= (fi.bk ?? fi.wk - 5) && c.t < fi.wk) c.camp = true; }
-      if (f.inj) at(G.t + f.inj.wk, { k: 'med', l: offTxt(f) });
-      if (f.contract && f.contract.weeks <= n) at(G.t + f.contract.weeks, { k: 'doc', l: offTxt(f) });
+      if (fi) { at(fi.wk, { k: fi.title ? 'title' : 'fight', l: fi.title ? 'Title' : 'Fight', n: offTxt(f) }); for (const c of out) if (c.t >= (fi.bk ?? fi.wk - 5) && c.t < fi.wk) c.camp = true; }
+      if (f.inj) at(G.t + f.inj.wk, { k: 'med', l: 'Fit', n: offTxt(f) });
+      if (f.contract && f.contract.weeks <= n) at(G.t + f.contract.weeks, { k: 'doc', l: 'Deal', n: offTxt(f) });
     }
     for (const o of G.offers || []) if (o.exp <= n) at(G.t + o.exp - 1, { k: 'mail', l: 'Offer' });
     for (const c of out) {
-      if (c.t > G.t && c.t % 4 === 0) c.ev.push({ k: 'scout', l: 'Prospects' });
+      if (c.t > G.t && c.t % 4 === 0) c.ev.push({ k: 'scout', l: 'Scout' });
       if (wkOf(c.t) === 52) c.ev.push({ k: 'trophy', l: 'Awards' });
       if (G.loan && G.loan.left && c.t === G.t + G.loan.left) c.ev.push({ k: 'cash', l: 'Loan end' });
     }
@@ -133,7 +133,7 @@
       const f = booked[0], fi = f.fight, o = (typeof getF === 'function' && getF(fi.opp)) || null, p = (typeof promoById === 'function' && promoById(fi.pid)) || { n: fi.type === 'tourney' ? 'Tournament' : 'Fight night' }, jrE = fi.type === 'tourney' && window.YOUTH && (YOUTH.EV[fi.pid] || YOUTH.EV.jr);
       const wks = fi.wk - G.t, bk = fi.bk ?? fi.wk - 5, tot = Math.max(1, fi.wk - bk), prog = cl((G.t - bk) / tot, 0, 1);
       const oRec = o && o.rec ? (() => { try { return rec(allRec(o)); } catch (e) { return ''; } })() : '';
-      const more = booked.slice(1, 3).map(x => `<span data-open="${x.id}">${E(offTxt(x))} <em>${Math.max(0, x.fight.wk - G.t)}w</em></span>`).join('');
+      const more = booked.slice(1, 3).filter((x, i, L) => !i || offTxt(L[0]).length + offTxt(x).length < 13).map(x => `<span data-open="${x.id}">${E(offTxt(x))} <em>${Math.max(0, x.fight.wk - G.t)}w</em></span>`).join('');
       fightH = `<div class="hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}">
         <div class="hq-k">${IC.glove}<span>${fi.title ? 'Title fight' : jrE ? 'Next up' : 'Next fight'}</span><small>${E(p.n)}${fi.rounds && !jrE ? ' · ' + fi.rounds + ' rds' : ''}</small></div>
         <div class="hq-vs" style="--n:${f.last.length + (jrE ? jrE.t.length : o ? o.last.length : 7)}"><b>${E(f.last)}</b><i>${jrE ? 'at' : 'vs'}</i><b class="op">${E(jrE ? jrE.t : o ? o.last : 'TBA')}</b></div>
@@ -175,7 +175,7 @@
     const qaH = `<div class="hq-qaw">${fcH}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${(a === 'data-trainall' || a === 'data-restall') && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div></div>`;
     // calendar
     const cal = calendar(8);
-    const calH = `<div class="hq-cal">${cal.map((c, i) => `<div class="hq-c ${i === 0 ? 'now' : ''} ${c.camp ? 'camp' : ''} ${c.ev.some(e => e.k === 'fight' || e.k === 'title') ? 'fn' : ''}"><span class="cw">${i === 0 ? 'NOW' : 'W' + wkOf(c.t)}</span><span class="ce">${c.ev.slice(0, 2).map(e => `<i class="k-${e.k}" title="${E(e.l)}">${IC[e.k === 'title' ? 'belt' : e.k === 'fight' ? 'glove' : e.k] || ''}</i>`).join('')}</span><span class="cl">${E((c.ev.find(e => e.k === 'fight' || e.k === 'title') || c.ev[0] || {}).l || (c.camp ? 'Camp' : ''))}</span></div>`).join('')}</div>`;
+    const calH = `<div class="hq-cal">${cal.map((c, i) => `<div class="hq-c ${i === 0 ? 'now' : ''} ${c.camp ? 'camp' : ''} ${c.ev.some(e => e.k === 'fight' || e.k === 'title') ? 'fn' : ''}"><span class="cw">${i === 0 ? 'NOW' : 'W' + wkOf(c.t)}</span><span class="ce">${c.ev.slice(0, 2).map(e => `<i class="k-${e.k}" title="${E(e.n || e.l)}">${IC[e.k === 'title' ? 'belt' : e.k === 'fight' ? 'glove' : e.k] || ''}</i>`).join('')}</span><span class="cl">${E((c.ev.find(e => e.k === 'fight' || e.k === 'title') || c.ev[0] || {}).l || (c.camp ? 'Camp' : ''))}</span></div>`).join('')}</div>`;
     const html = `<div class="hq-head"><span class="hq-tier">${E(tierName(G))}</span><span class="hq-date">Week ${wkOf(G.t)} · Year ${yrOf(G.t)}</span>${typeof sagaChip === 'function' ? sagaChip() : ''}</div>${fightH}${finH}${urgH}${rosH}${qaH}${calH}`;
     if (html === lastSig && el.isConnected) { fitLists(el); return; }
     const fresh = !el.firstChild;

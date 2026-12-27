@@ -74,7 +74,7 @@ function fameLv(f) { const s = fameScore(f); let k = 0; FAME_AT.forEach((t, i) =
 const POP = [[-60, '😈', 'Hated', '#d2453a'], [-20, '👎', 'Disliked', '#e8a53a'], [20, '😐', 'Neutral', '#9a9aa5'], [60, '👍', 'Liked', '#7fd18b'], [101, '😇', 'Loved', '#3fae6b']];
 function popOf(f) { const v = f.pop || 0; return POP.find(p => v < p[0]) || POP[4]; }
 function popAdj(f, d) { if (f) f.pop = clamp((f.pop || 0) + d, -100, 100); }
-function fameTag(f) { const k = fameLv(f), p = popOf(f); return `<span class="fame" style="color:${FAME[k][1]};border-color:${FAME[k][1]}55">${'★'.repeat(k) || '·'} ${FAME[k][0]}</span> <span class="fame" style="color:${p[3]};border-color:${p[3]}55" title="Public image">${p[1]} ${p[2]}</span>${G.founder === f.id ? ' <span class="fame" style="color:#e8c547;border-color:#e8c54755">🏛 Founder</span>' : ''}`; }
+function fameTag(f, short) { const k = fameLv(f), p = popOf(f); if (short) return `<span class="fame">${k > 3 ? '★' : '★'.repeat(k) || '·'} ${FAME[k][0]}</span>${/neutral/i.test(p[2]) ? '' : `<span class="fame">${p[1]} ${p[2]}</span>`}`; return `<span class="fame" style="color:${FAME[k][1]};border-color:${FAME[k][1]}55">${'★'.repeat(k) || '·'} ${FAME[k][0]}</span> <span class="fame" style="color:${p[3]};border-color:${p[3]}55" title="Public image">${p[1]} ${p[2]}</span>${G.founder === f.id ? ' <span class="fame" style="color:#e8c547;border-color:#e8c54755">🏛 Founder</span>' : ''}`; }
 // sponsors only chase success: 3+ win streak with a real shot at semi-pro (or already semi/pro), or a proven name
 function sponsorable(f) {
   if (!f || f.level === 'youth') return false;

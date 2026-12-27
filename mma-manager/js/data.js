@@ -133,6 +133,7 @@ const COACH_ROLES = [
   { id: 'sc', n: 'S&C Coach', aff: { car: 1, pow: .4, chn: .3 } },
 ];
 
+const aN = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
 const SUBS = ['Rear-Naked Choke', 'Guillotine Choke', 'Armbar', 'Triangle Choke', 'Kimura', 'Arm-Triangle Choke', 'Heel Hook', "D'Arce Choke", 'Anaconda Choke'];
 // weights per skin tone (same order as SKIN) so looks fit the fighter's country
 const SKINW = { IRL: [4,1,0,0,0,0,4], POL: [4,1,0,0,0,0,4], SWE: [4,1,0,0,0,0,4], RUS: [4,2,1,0,0,0,3], ENG: [4,3,1,1,1,1,2], AUS: [4,3,1,1,1,1,2], USA: [3,3,2,2,2,2,1], NZL: [3,3,3,2,0,0,1], NGA: [0,0,0,1,3,4,0], JPN: [3,3,1,0,0,0,3], KOR: [3,3,1,0,0,0,3], CHN: [3,3,1,0,0,0,3], MEX: [1,3,4,2,1,0,0], BRA: [1,3,4,2,2,1,0] };

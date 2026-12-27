@@ -36,7 +36,7 @@ function negDraw() {
   const net = Math.round(s * 52 / 1000 * 10) / 10;
   el.className = 'on';
   el.innerHTML = `<div class="ngb"><h3>${ttl}</h3>
-    <p class="mut">${esc(f.last)} wants about <b>${money(d.stip)}/wk</b>, a gym cut no higher than <b>${d.cut}%</b>, ${d.wk / 52} year${d.wk > 52 ? 's' : ''}. OVR ${ovr(f)} · morale ${Math.round(f.morale)}${NG.extra.fee ? ` · signing fee ${money(NG.extra.fee)}` : ''}</p>
+    <p class="mut">${esc(f.last)} wants about <b>${money(d.stip)}/wk</b>, a gym cut no higher than <b>${d.cut}%</b>, ${d.wk / 52} year${d.wk > 52 ? 's' : ''}. OVR ${ovr(f)} · morale ${Math.round(f.morale)}${NG.extra.fee ? ` · signing fee ${money(NG.extra.fee)}` : ''}${d.star ? `. <b style="color:#ffce5a">${STARPAY.why(f)}</b>` : ''}</p>
     <label>Stipend <b>${money(s)}/wk</b> <small class="mut">(~£${net}k/yr)</small><input type="range" data-ng="s" min="0" max="${Math.max(50, d.stip * 2)}" step="5" value="${s}"></label>
     <label>Gym cut of purses & sponsors <b>${c}%</b><input type="range" data-ng="c" min="5" max="40" step="1" value="${c}"></label>
     <label>Length <b>${w / 52} year${w > 52 ? 's' : ''}</b><input type="range" data-ng="w" min="52" max="156" step="52" value="${w}"></label>
@@ -96,7 +96,7 @@ promote = function (f) {
 renewalOffer = function (f) {
   if (f.contract && f.contract.am || G.offers.some(o => o.type === 'renew' && o.fid === f.id)) return;
   const d = demand(f); G.offers.push({ id: 'o' + G.nextId++, type: 'renew', fid: f.id, stip: d.stip, cut: d.cut, weeks: d.wk, exp: 4 });
-  log(`📝 ${fname(f)}'s contract is expiring. He wants ${money(d.stip)}/wk and at most a ${d.cut}% gym cut — negotiate in Offers.`, 'info');
+  log(`📝 ${fname(f)}'s contract is expiring. He wants ${money(d.stip)}/wk and at most a ${d.cut}% gym cut — negotiate in Offers.${d.star ? ' ' + STARPAY.why(f) : ''}`, 'info');
 };
 const _neg = negotiate;
 negotiate = function (oid) {

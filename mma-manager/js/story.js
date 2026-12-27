@@ -26,8 +26,8 @@ function storyWeek() {
     if (p === 'laidback') f.morale += (65 - f.morale) * .04;
     if (p === 'volatile') f.morale = clamp(f.morale + rf(-2, 2), 0, 100);
     // press conference the week before a fight
-    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && (f.level !== 'amateur' || f.fight.title || f.rival === f.fight.opp) && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !evHas(e => e.key === 'press' && e.fid === f.id)) { const main = f.fight.title || f.rival === f.fight.opp || f.fight.ppv || f.fight.callout || f._pressLast == null;
-      if (main) G.events.unshift({ type: 'story', key: 'press', fid: f.id }); else { const msg = STORY.press.pick(f, f._pressLast); log(`🎤 ${fname(f)} at the press conference: ${msg}`, 'info'); } }
+    if (f.fight && f.fight.type !== 'tourney' && !f.fight.press && (f.level !== 'amateur' || f.fight.title || f.rival === f.fight.opp) && f.fight.wk - G.t <= 1 && f.fight.wk > G.t && getF(f.fight.opp) && !evHas(e => e.key === 'press' && e.fid === f.id)) { const gap = G.t - (G.prT == null ? -99 : G.prT), main = f._pressLast == null || ((f.fight.title || f.fight.sf || f.rival === f.fight.opp || f.fight.callout) && gap >= 3) || (f.fight.ppv && gap >= 7); // the big ones: about one a month
+      if (main) { G.prT = G.t; G.events.unshift({ type: 'story', key: 'press', fid: f.id }); } else { const msg = STORY.press.pick(f, f._pressLast); log(`🎤 ${fname(f)} at the press conference: ${msg}`, 'info'); } }
   }
   if (evHas(e => e.type === 'story' && e.key !== 'press') || !G.fighters.length || R() > .24) return;
   const pool = [];
@@ -150,7 +150,7 @@ const STORY = {
   callout: {
     icon: '🔥', title: () => 'Called out!',
     when: f => f.rival && getF(f.rival) && !f.fight && !f.callout,
-    text: f => `${fname(getF(f.rival))} called out ${f.last} in a post-fight interview: "He got lucky. I want him again."`,
+    text: f => { const o = getF(f.rival), h = (f.hist || []).find(x => x.opp === fname(o)), m = !h ? 'He says he will fight anybody. So let him prove it.' : h.res === 'W' ? 'He got lucky. I want him again.' : h.res === 'L' ? 'I beat him once. It would be a pleasure to do it again.' : 'We never settled it. I want to finish it.'; return `${fname(o)} called out ${f.last} in a post-fight interview: "${m}"`; },
     choices: () => [{ t: 'Accept the callout', d: '+3 hype; promoters will push for the rematch' }, { t: 'Ignore him', d: '−1 hype' }],
     pick(f, i) { if (i) { f.hype = Math.max(0, f.hype - 1); return `${f.last} doesn't take the bait.`; } f.callout = 1; f.hype += 3 * hypeMul(f); return `"Any time, any place." The rematch is on the radar.`; },
   },
