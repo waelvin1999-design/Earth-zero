@@ -142,7 +142,7 @@ function restWeek(f) {
 }
 function restNow(f) { restWeek(f); f.fatigue = Math.max(0, f.fatigue - 8); f.morale = clamp(f.morale + 2, 0, 100); f.trained = G.t; f.restWk = G.t; }
 // whoever the player did not train by hand trains on his own focus; the tired ones, and tired men in fight week, rest
-function autoTrain() { for (const f of untrained()) f.fatigue >= 70 || f.fight && f.fight.wk - G.t <= 1 && f.fatigue > 40 ? restNow(f) : trainNow(f); }
+function autoTrain() { oneSave(() => { for (const f of untrained()) f.fatigue >= 70 || f.fight && f.fight.wk - G.t <= 1 && f.fatigue > 40 ? restNow(f) : trainNow(f); }); }
 const untrained = () => G.fighters.filter(f => !f.inj && f.trained !== G.t);
 
 // ---- Starting picks ----

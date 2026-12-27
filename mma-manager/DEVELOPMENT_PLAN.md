@@ -529,7 +529,26 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
-## Review of v5.01 after 30 years (2026-12-27): findings, nothing fixed yet
+## v5.02 (136): the 30-year review fixed
+User: "Fix all of them" (2026-12-27), after "Play 30 years and review". All ten points of the review below are done.
+- **Harder late game**: champions who outgrow a league move up (`belts.js` `goBig`), rivals can score several times a week and more is expected of a big gym (`hook.js`), famous fighters want real wages once the gym is rich (`contracts.js` `demand`), fines grow with the bank (`story.js`).
+- **Merch** (`org.js`): `n * .0012 + min(old, k ^ .84 * 420)`, k = followers / 10,000. Year 30: 16% of income, was 75%.
+- **World Gym Cup** (`worldcup.js`, `worldcup.css`, state `G.wc`): every year in week 40, eight gyms, three rounds, three fights each. From reputation 90 with three pros. `BASE` 84, `TOP` 11, +.42 a year, +1.2 for every cup won. Won about 1 time in 3 late, 1 in 8 early.
+- **All-time table** (`alltime.js`, `G.atg`): career points against 12 invented gyms. Chapters 13 to 16 and seven more goals (`late.js`). A 30-year career ends around place 6.
+- **Own league with risk** (`league.js`): two dearer venues, purses x1.45, TV deals end, rivals grow back. About 1 show in 8 loses money.
+- **Less repetition** (`variety.js`): 23 free days, 22 press questions with memory, corner lines never twice in a fight, more junior stories with choices (`youth.js`).
+- **Called-off fights** (`calledoff.js`): a Decision with three answers. Big fights always, others at most every 10 weeks. No answer: the fight stays off.
+- **Ranks fit records** (`ranks.js`): `rkOnce()` repairs old saves once (`G.rkv` 2). Fit between rank and record in new careers .87 to .94 (`rkfit.js`).
+- **Watch mode** (`arena.js`): both portraits in the cage. Distance, clinch, who is on top, hits, knockdowns, hurt and tired. `ARENA.on(e, m)` gets every fight event. The panel no longer repeats health and gas.
+- **Weekly number** (`weekly.js`): steady money plus the 8-week average of purses, one-off money left out. Reputation never above 100.
+- **First screen**: the six hopefuls show the rating they really start with (`liftPicks` in `pacing.js`); the old card said 23 and the fighter was 42 a moment later.
+- **Fewer offers late**: famous fighters get a sponsor call at most every 16 weeks, for longer and better deals (`depth.js`).
+- **Speed**: `oneSave(fn)` in `engine.js` turns all saves inside `fn` into one. Advance on a slowed-down phone 970 ms before, 200 ms now.
+- Look: junior result screen was squashed by a class name clash (`.ye`), toasts no longer cover the title of any window (`toastAt()`), long names and records fit, icons match the mood of the text.
+- Measured: careful play 0 of 4 broke in 30 years, first million in year 8 to 12, about half the seasons won, year 30 with 50M to 140M (v5.01: 318M). Careless play goes broke as often as before (12 of 24 against 11 of 24 in four years).
+- Tools (scratchpad): `cupx.js` (cup by assistant, cross, restart), `mk38.js` and `mknew.js` (make saves), `ofr.js` (what waits in Offers), `prof.js` and `prw.js` (where the time of a week goes).
+
+## Review of v5.01 after 30 years (2026-12-27): findings, all fixed in v5.02
 
 Played: 20 careers of 30 years without the screen (4 went broke in years 2-5; 15 more careers for single questions), about 900 weeks on the real screens (years 1-7, 12-13, 18-19, 24-25, 30), a few weeks by hand. No game errors. Tested on a copy only.
 

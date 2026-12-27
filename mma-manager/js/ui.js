@@ -36,7 +36,7 @@ function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = (
 let toastQ = []; // two at most on screen, the rest wait their turn
 // a message never sits on the title of a pop-up. a: there is room above and below it, b: a thin line at the bottom edge, '': nothing is open
 function toastAt() {
-  const m = $('#modal'), on = m.classList.contains('on'), d = on && m.querySelector('.dlg'), r = d && d.getBoundingClientRect(); document.body.dataset.tp = !on ? '' : r && r.top >= 34 ? 'a' : 'b';
+  const m = $('#modal'), nb = $('#negm.on .ngb'), on = !!nb || m.classList.contains('on'), d = nb || on && m.querySelector('.dlg'), r = d && d.getBoundingClientRect(); document.body.dataset.tp = !on ? '' : r && r.top >= 34 ? 'a' : 'b';
   if (on && $('#fs') && !$('#fs').classList.contains('rscr')) document.querySelectorAll('.toast').forEach(x => x.remove()); // a fight has started: what was said before it is over
 }
 function toast(t) {
@@ -435,8 +435,8 @@ $('#gymc').addEventListener('pointerup', e => {
 function nextWeek() {
   if (fightQueue.length || fightOn || G.over) return;
   if (G.picks) return showPicker();
-  if (window.INBOX) INBOX.clear(); autoTrain();
-  const was = new Set(G.offers.map(o => o.id)), m0 = G.money, due = advanceWeek();
+  if (window.INBOX) INBOX.clear();
+  const was = new Set(G.offers.map(o => o.id)), m0 = G.money, due = oneSave(() => { autoTrain(); return advanceWeek(); });
   fightQueue = due.slice();
   render();
   if (sheet && !due.length && !G.over) { const n = G.offers.filter(o => !was.has(o.id)).length, d = Math.round(G.money - m0); toast(`📅 Week ${(G.t - 1) % 52 + 1}. ${d < 0 ? '−' : '+'}${money(Math.abs(d))}${n ? `, ${n} new offer${n > 1 ? 's' : ''}` : ''}`); }

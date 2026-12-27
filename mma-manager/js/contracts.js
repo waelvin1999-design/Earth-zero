@@ -31,7 +31,7 @@ function negOpen(f, kind, extra) {
 function negDraw() {
   let el = document.getElementById('negm');
   if (!el) { el = document.createElement('div'); el.id = 'negm'; document.body.appendChild(el); el.addEventListener('click', negClick, true); el.addEventListener('input', negInput, true); }
-  if (!NG) { el.className = ''; el.innerHTML = ''; return; }
+  setTimeout(toastAt, 0); if (!NG) { el.className = ''; el.innerHTML = ''; return; }
   const { f, d, s, c, w } = NG, esc = UIH.esc, T = negTxt();
   const ttl = NG.kind === 'sign' ? `Sign ${esc(fname(f))}` : NG.kind === 'promo' ? `${esc(f.last)}'s first ${f.level === 'pro' ? 'PRO' : 'semi-pro'} contract` : NG.kind === 'reneg' ? `Renegotiate — ${esc(fname(f))}` : `Contract renewal — ${esc(fname(f))}`;
   const row = (k, min, max, step, v) => `<label><span data-ngt="${k}">${T[k]}</span><input type="range" data-ng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;

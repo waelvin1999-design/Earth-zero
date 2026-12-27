@@ -92,7 +92,7 @@ const PF = (() => {
     const tl = H.slice(0, 40).map(h => { const c = h.res === 'W' || h.res === 'GOLD' ? 'w' : h.res === 'L' ? 'l' : 'd';
       return `<div class="pf-tl ${c}"><span class="pf-tld">${h.t ? shortDate(h.t) : ''}</span><b class="hres ${c}">${esc(h.res)}</b><div class="sp"><b>${esc(h.opp)}</b><small>${esc(h.how || '')}${h.promo ? ' · ' + esc(h.promo) : ''}</small></div></div>`; }).join('');
     return `<div class="pf-cr"><div class="pf-crs">
-      <div class="pf-recs">${lv.map(([n, x]) => `<div><span>${n}</span><b>${rec(x)}</b></div>`).join('')}</div>
+      <div class="pf-recs">${lv.map(([n, x]) => `<div><span>${n}</span><b class="pfn" style="--n:${rec(x).length}">${rec(x)}</b></div>`).join('')}</div>
       <div class="pf-recs">${fact('Fin%', wins ? Math.round(fin / wins * 100) + '%' : '–')}${fact('Defs', f.defs || 0)}${fact('Rival', f.rival && getF(f.rival) ? esc(getF(f.rival).last) : '–')}</div>
       <h3 style="margin:10px 0 4px">Fight stats</h3><div class="pf-recs pf-fst">${fstats(f).map(([l, v]) => fact(l, v)).join('')}</div>
       ${belts.length ? `<div class="pf-belts">${belts.map(b => `<span class="pf-belt">${beltIcon(b, 'bimg big')} ${esc(b)}</span>`).join('')}</div>` : (f.oldB || []).length ? '' : '<p class="mut">No belts yet. Win a title fight to hang gold in the gym.</p>'}${(f.oldB || []).length ? `<h3>Former titles</h3><div class="pf-old">${f.oldB.map(b => `<span class="chip">${esc(b.replace(/ Champion$/, ''))}</span>`).join('')}</div>` : ''}

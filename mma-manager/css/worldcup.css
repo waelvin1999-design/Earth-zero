@@ -39,3 +39,5 @@ body[data-tp="b"]:not(:has(#fs.rscr)) .toast{top:auto!important;bottom:0!importa
 #fs:has(#corner .crn) #arena,#fs:has(.bccard) #arena,#fs.asking #arena,#fs:has(#intro *) #arena{visibility:hidden}
 @media (prefers-reduced-motion:reduce){#arena *{animation:none!important;transition:none!important}}
 .nw{white-space:nowrap}
+#modal .dlg:has(.gwrap.night){width:min(94vw,650px)!important;max-width:none!important}
+.pf-recs div:has(>.pfn){padding-left:6px!important;padding-right:2px!important}.pf-recs b.pfn{font-size:min(14px,calc(80px/var(--n)))!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
