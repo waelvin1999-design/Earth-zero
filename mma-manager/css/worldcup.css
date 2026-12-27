@@ -30,13 +30,19 @@ body[data-tp="b"]:not(:has(#fs.rscr)) .toast{top:auto!important;bottom:0!importa
 #arena .ax canvas{display:block;height:100%!important;width:auto!important;background:none!important;border:0!important}
 #arena .a{--k:1}#arena .b{--k:-1}
 #arena .ax b{position:absolute;left:50%;bottom:11%;transform:translateX(-50%) skewX(-10deg);font:800 italic 12px/18px var(--cond);text-transform:uppercase;padding:0 9px;background:#1f5fe0;color:#fff;white-space:nowrap}#arena .ax b:empty,#arena .axK b{display:none}#arena .ax b.atR{background:#e0122f}#arena .ax b.atY,#arena .ax b.atW{background:#ffd21f;color:#0a0f24}
-#arena .ap{position:absolute;left:50%;top:0;z-index:3;transform:translateX(-50%) skewX(-10deg);font:800 italic 12px/18px var(--cond);text-transform:uppercase;padding:0 10px;background:rgba(6,10,30,.88);color:#ffd21f;white-space:nowrap}#arena .ap:empty{display:none}
-#arena .ah{position:absolute;top:20%;z-index:3;width:19%;opacity:0;font:900 italic min(19px,2.5vw)/1.02 var(--cond);text-transform:uppercase;color:#fff;text-shadow:0 2px 0 rgba(3,6,20,.7),0 0 10px rgba(3,6,20,.9)}#arena .ahL{left:1.5%;text-align:right}#arena .ahO{right:1.5%;text-align:left}#arena .ahS{animation:ahit .9s both}#arena .ahR{color:#ff5a72}#arena .ahB{color:#7db4ff}#arena .ahN{color:#aebfe6;font-size:min(15px,2vw)}#arena .ahX{font-size:min(25px,3.1vw);color:#ffd21f}
+#arena .ap{position:absolute;right:1.5%;top:2px;z-index:3;transform:skewX(-10deg);font:800 italic 12px/18px var(--cond);text-transform:uppercase;padding:0 10px;background:rgba(6,10,30,.88);color:#ffd21f;white-space:nowrap}#arena .ap:empty{display:none}
+#arena .ah{position:absolute;top:28%;z-index:3;width:19%;opacity:0;font:900 italic min(19px,2.5vw)/1.02 var(--cond);text-transform:uppercase;color:#fff;text-shadow:0 2px 0 rgba(3,6,20,.7),0 0 10px rgba(3,6,20,.9)}#arena .ahL{left:1.5%;text-align:right}#arena .ahO{right:1.5%;text-align:left}#arena .ahS{animation:ahit .9s both}#arena .ahR{color:#ff5a72}#arena .ahB{color:#7db4ff}#arena .ahN{color:#aebfe6;font-size:min(15px,2vw)}#arena .ahX{font-size:min(25px,3.1vw);color:#ffd21f}
 @keyframes ahit{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 #arena .axG canvas{animation:axgo .26s}#arena .axH canvas{animation:axhit .32s}#arena .axH::after,#arena .axK::after{content:'';position:absolute;inset:4% 24% 36%;border-radius:50%;background:radial-gradient(circle,rgba(255,40,60,.7),rgba(255,40,60,0) 68%);animation:axred .32s both}
 @keyframes axgo{45%{transform:translateX(calc(var(--k) * 24px)) scale(1.04)}}@keyframes axhit{25%{transform:translateX(calc(var(--k) * -13px)) rotate(calc(var(--k) * -6deg))}60%{transform:translateX(calc(var(--k) * 4px))}}@keyframes axred{0%{opacity:1}100%{opacity:0}}
 #arena .axK canvas{transform:translateY(30%) rotate(calc(var(--k) * -18deg));transition:transform .22s}
-#fs:has(#corner .crn) #arena,#fs:has(.bccard) #arena,#fs.asking #arena,#fs:has(#intro *) #arena{visibility:hidden}
+#fs:has(#corner .crn) #arena,#fs:has(.bccard) #arena,#fs:has(#intro *) #arena{visibility:hidden}
+/* a decision: the two men stay in the cage above the card */
+#fs.wf.asking #cmtl,#fs.wf.asking #cst,#fs.wf.asking #calls{visibility:hidden}#fs.wf.asking #arena{right:0;top:5px;bottom:auto;height:112px;margin:0}#fs.wf.asking #arena .ax b{display:none}
+#fs.cm #cmtl .rd:first-child{font:900 italic 19px/1.25 var(--cond);color:#ffd21f}
+@media(max-height:350px){.bctape .bcfoot{margin-top:-8px!important;padding-top:0!important;border:0!important}#fs.wf.asking #arena{height:88px}#fs.cm #cst .cr{padding:0!important}.bctape td,.bctape th{padding:0 4px!important}}#fs.wf #kmo{background:linear-gradient(180deg,rgba(7,12,32,0) 38%,rgba(7,12,32,.86) 62%)}
+#fs.cm #cmtl div{animation:cmix .25s}@keyframes cmix{from{opacity:0;transform:translateX(-10px)}}#fs.cm #cmtl div:first-child{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#fs.cm .stamp{left:calc((100% - 262px)/2);top:76%}#fs.over #calls{visibility:hidden!important}#fs.cm #cmtl .rd{margin-top:0}#arena[data-p=wait],#fs:has(#arena[data-p=wait]) #calls{visibility:hidden}
 @media (prefers-reduced-motion:reduce){#arena *{animation:none!important;transition:none!important}}
 .nw{white-space:nowrap}
 #modal .dlg:has(.gwrap.night){width:min(94vw,650px)!important;max-width:none!important}

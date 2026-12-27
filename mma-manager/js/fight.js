@@ -101,7 +101,7 @@ function makeFight(A, B, opt) {
   const push = (o, r, tick) => { const sg = o.a === 0 ? 1 : -1;
     if (o.k === 'strike' && o.land) mo += sg * ((o.dmg || 0) * 1.6 + (o.crit ? 12 : 0) + (o.kd ? 22 : 0)); else if (o.k === 'td' && o.ok) mo += sg * 9; else if (o.k === 'gnp' && o.land) mo += sg * (o.dmg || 0) * 1.2; else if (o.k === 'sub') mo += sg * 3;
     mo = clamp(mo, -100, 100);
-    ev.push({ ...o, kind: o.kind, r, tm: fmtT(300 - tick * 10), hp: [...hp], st: [...st], pos, top, gp, mo, cuts: [...cuts] }); };
+    ev.push({ ...o, kind: o.kind, r, tm: fmtT(300 - tick * 10), hp: [...hp], st: [...st], pos, top, gp, mo, cuts: [...cuts], mt: method || undefined, tt: opt.snap ? tot.map(x => ({ ...x })) : undefined }); };
   const fmtT = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
   const reachD = (S[0].reach - S[1].reach);
   const roundStats = [];
@@ -211,7 +211,7 @@ function makeFight(A, B, opt) {
         } else if (c === 't') {
           tot[a].tda++; st[a] -= 2;
           const p = clamp(.3 + (sa.wre - sd.wre) / 140 + (st[a] - st[d]) / 300 + [0, .03, .05, .08][sa.tt.bulldozer || 0] - [0, .03, .05, .08][sd.tt.sprawl || 0], .06, .8) * (1 + mvB(sa, 'td') + (sa.ck.td || 0));
-          if (R() < p) { tot[a].td++; rtd[a]++; pos = 'ground'; top = a; gp = R() < .5 ? 'half' : 'guard'; sc[a] += 5; scG[a] += 5; push({ k: 'td', a, ok: true, cl: true, txt: `${ln[a]} ${pick(['hits a trip from the clinch!', 'drags him down off the fence', 'body-lock takedown — he is down!', 'outside trip puts him on the mat'])}` }, r, tick); }
+          if (R() < p) { tot[a].td++; rtd[a]++; pos = 'ground'; top = a; gp = R() < .5 ? 'half' : 'guard'; sc[a] += 5; scG[a] += 5; push({ k: 'td', a, ok: true, cl: true, txt: `${ln[a]} ${pick(['hits a trip from the clinch!', 'drags him down off the fence', 'locks his hands and takes him down!', 'gets the outside trip and lands on top'])}` }, r, tick); }
           else { sc[d] += 1; push({ k: 'td', a, ok: false, cl: true, txt: `${ln[a]} looks for the trip but ${ln[d]} ${pick(['balances on the fence', 'whizzers out of it', 'stays upright'])}.` }, r, tick); }
         } else if (c === 'c') { sc[a] += 1; scG[a] += 1; tot[a].ctl++; st[d] -= 1.2; push({ k: 'clinch', a, txt: `${ln[a]} ${pick(['grinds him against the cage', 'leans his weight on him at the fence', 'controls the wrists against the cage'])}.` }, r, tick); }
         else { pos = 'stand'; top = -1; push({ k: 'move', a, txt: `${ln[a]} ${pick(['breaks off the clinch', 'spins off the fence', 'separates with an elbow on the break'])}.` }, r, tick); }
@@ -256,7 +256,7 @@ function makeFight(A, B, opt) {
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} throws up ${aN(sub)} off his back — no dice.` }, r, tick);
           } else {
             const p = gm.e * clamp(.22 + (on(a, 'survive') ? .15 : 0) + (sa.pk.scrambler ? .1 : 0) + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
-            if ((gp === 'guard' || gp === 'half') && R() < p * .3 * (.6 + sa.grp / 120)) { top = a; gp = 'guard'; sc[a] += 3; scG[a] += 3; push({ k: 'ctrl', a, gp, sweep: true, txt: `${ln[a]} ${pick(['hits a beautiful sweep and comes up on top!', 'reverses the position — now HE is on top!', 'scissor sweep! The tables have turned.'])}` }, r, tick); }
+            if ((gp === 'guard' || gp === 'half') && R() < p * .3 * (.6 + sa.grp / 120)) { top = a; gp = 'guard'; sc[a] += 3; scG[a] += 3; push({ k: 'ctrl', a, gp, sweep: true, txt: `${ln[a]} ${pick(['hits a beautiful sweep and comes up on top!', 'reverses the position — now HE is on top!', 'hits a scissor sweep. The tables have turned.'])}` }, r, tick); }
             else if (R() < p) { pos = 'stand'; top = -1; sc[a] += 1; push({ k: 'up', a, txt: `${ln[a]} ${pick(['wall-walks back to his feet', 'hits a sweep and stands', 'explodes back up'])}.` }, r, tick); }
             else { sc[d] += .8; scG[d] += .8; push({ k: 'ctrl', a: d, gp, txt: `${ln[d]} ${pick(['keeps him pinned down', 'rides out the escape and stays on top', 'puts his weight back where it hurts', 'will not let him up', 'follows every turn'])}.` }, r, tick); }
           }
@@ -326,7 +326,7 @@ function makeFight(A, B, opt) {
     dec = winner === -1 ? 'Draw' : (v0 === 3 || v1 === 3) ? 'Unanimous' : (Math.min(v0, v1) === 1) ? 'Split' : 'Majority';
     fr = opt.rounds; ftm = '5:00';
     push({ k: 'end', txt: winner === -1 ? `It's a DRAW! (${cards.map(c => c.join('-')).join(', ')})` : `${ln[winner]} wins by ${dec} Decision (${cards.map(c => c[winner] + '-' + c[1 - winner]).join(', ')})`, winner }, fr, 30);
-  } else push({ k: 'end', txt: `${ln[winner]} wins by ${method}, Round ${fr} (${ftm})`, winner }, fr, 30);
+  } else { const [a, b] = ftm.split(':'); push({ k: 'end', txt: `${ln[winner]} wins by ${method}, Round ${fr} (${ftm})`, winner }, fr, (a * 60 + +b) / 10); }
   return { ev, winner, method, round: fr, time: ftm, dec, cards, hp: [...hp], tot, rs: roundStats };
   }
   return {

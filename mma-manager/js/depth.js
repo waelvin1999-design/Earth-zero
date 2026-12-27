@@ -247,7 +247,7 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   for (const s of f.spons || []) if (win) { const c = Math.round(s.wins * f.contract.cut / 100); G.money += c; if (G.weekFin) G.weekFin.sponsors += c; }
   if (f.streak <= -2) f.spons = (f.spons || []).filter(s => { if (s.cl === 'loss') { log(`💔 ${s.b} dropped ${fname(f)} after two straight losses.`, 'bad'); return false; } return true; });
   // title defense
-  if (fi.defense && win) { f.defs = (f.defs || 0) + 1; log(`🏆 ${fname(f)} defends his belt (${f.defs} defense${f.defs > 1 ? 's' : ''}).`, 'good'); }
+  if (fi.defense && win) { f.defs = (f.defs || 0) + 1; log(`🏆 ${fname(f)} defends his belt (${f.defs} defence${f.defs > 1 ? 's' : ''}).`, 'good'); }
   // rivalry
   if (opp && !opp.temp) {
     if (!win && !draw) { if (f.rival !== opp.id) log(`🔥 A rivalry is born: ${fname(f)} wants ${fname(opp)} back.`, 'info'); f.rival = opp.id; }

@@ -37,7 +37,7 @@
   const rec2 = F => { try { return rec(F.level === 'pro' || (F.rec.pro.w + F.rec.pro.l) ? F.rec.pro : allRec(F)); } catch (e) { return '—'; } };
   const wcN = F => { try { return wcById(F.wc).name; } catch (e) { return ''; } };
   const rankTxt = (F, pid) => { try { const k = rankOf(F.id, pid, F.wc); if (k < 0 && typeof divRankTxt === 'function') { const t = divRankTxt(F); return t === 'Champion' ? 'CHAMPION' : t === 'UR' ? 'UNRANKED' : t; } return k === 0 ? 'CHAMPION' : k > 0 ? '#' + k : 'UNRANKED'; } catch (e) { return '—'; } };
-  const odds = (A, B) => { const d = ovr(A) - ovr(B), pa = Math.min(.96, Math.max(.04, 1 / (1 + Math.exp(-d / 7)))); const am = x => x >= .5 ? '-' + Math.round(x / (1 - x) * 100) : '+' + Math.round((1 - x) / x * 100); return [am(pa), am(1 - pa), pa]; };
+  const odds = (A, B) => { const d = ovr(A) - ovr(B), pa = Math.min(.96, Math.max(.04, 1 / (1 + Math.exp(-d / 7)))); const am = x => Math.round(x * 100) + '%'; return [am(pa), am(1 - pa), pa]; };
   const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
   const left2el = tm => { const [a, b] = String(tm || '5:00').split(':').map(Number); return mmss(Math.max(0, 300 - (a * 60 + b))); };
   const ctl = t => mmss((t.ctl || 0) * 10);
@@ -59,7 +59,7 @@
 
   // ---------- commentary ----------
   const T = {
-    open: [c => `${c.A} versus ${c.B}. One of these men leaves with a loss tonight — let's find out who.`, c => `Referee gives the final instructions. Lights down, crowd up — here we go!`, c => `Big night for both of these guys. A win here changes careers.`, c => (PLN[c.pa] || 1) === (PLN[c.pb] || 1) ? `${c.A} and ${c.B} fight the same way. Tonight we find out who does it better.` : `${c.A} the ${PLN[c.pa] || 'all-rounder'} against ${c.B} the ${PLN[c.pb] || 'all-rounder'}. Two very different men.`, c => `Both men touch gloves. ${c.fav} comes in as the betting favourite.`, c => `${c.A} has a ${c.reach} reach edge — watch how he uses that range.`, c => `Here we go! The crowd is on its feet for ${c.A} and ${c.B}.`],
+    open: [c => `${c.A} versus ${c.B}. One of these men leaves with a loss tonight — let's find out who.`, c => `Referee gives the final instructions. Lights down, crowd up — here we go!`, c => `Big night for both of these guys. A win here changes careers.`, c => (PLN[c.pa] || 1) === (PLN[c.pb] || 1) ? `${c.A} and ${c.B} fight the same way. Tonight we find out who does it better.` : `${c.A} the ${PLN[c.pa] || 'all-rounder'} against ${c.B} the ${PLN[c.pb] || 'all-rounder'}. Two very different men.`, c => `Both men touch gloves. ${c.fav} comes in as the favourite.`, c => `${c.A} has a ${c.reach} reach edge — watch how he uses that range.`, c => `Here we go! The crowd is on its feet for ${c.A} and ${c.B}.`],
     openWr: [c => `${c.W} will want this on the mat — ${c.S} has to keep it standing.`, c => `Classic striker versus grappler. Every takedown attempt matters here.`],
     rnd: [c => `Round ${c.r}. Corners have both told their man the same thing — win THIS round.`, c => `Here's round ${c.r}. ${c.tired} took longer to get off the stool.`, c => `Round ${c.r}. ${c.lead ? c.lead + ' edged the last one on our card.' : 'Too close to call so far.'}`, c => `Round ${c.r} underway. ${c.tired} looks the more tired of the two.`, c => `Into round ${c.r}. Corners have had their say — let's see the adjustments.`],
     champ: [c => `Championship rounds! This is where titles are won and lost.`, c => `Round ${c.r} — deep water now. Cardio decides this.`],
@@ -109,7 +109,7 @@
     hurt: [c => `${c.d} is covering up — he's in real danger here!`, c => `${c.d} is wobbled and backing to the fence!`],
     gas: [c => `${c.d}'s mouth is wide open. The tank is running low.`, c => `${c.d} is slowing down — his punches have no snap left.`],
     fill: [c => `Neither man wants to make the first mistake.`, c => `Ring generalship from ${c.lead} — he's cutting the cage off nicely.`, c => `Corners shouting instructions. Too much respect in there right now.`, c => `Lots of feints, not much landing. Chess match.`],
-    bell: [c => `Bell goes. ${c.lead ? c.lead + ' edges that, for me.' : "Coin flip of a round."}`, c => `End of the round. ${c.lead ? c.lead + ' did the cleaner work.' : 'Hard to split them.'}`],
+    bell: [c => `Bell goes. ${c.lead ? c.lead + (c.big ? ' runs away with that one.' : ' takes that one, for me.') : "Coin flip of a round."}`, c => `End of the round. ${c.lead ? c.lead + ' did the cleaner work.' : 'Hard to split them.'}`],
     finish: [c => `OVER! ${c.a} gets the stoppage and climbs the cage!`, c => `What a finish! ${c.a} just made a lot of people sit up and take notice!`, c => `${c.a} gets it done! Pure class.`],
   }; for (const k in M) if (T[k]) T[k].push(...M[k]); }
   function histLines(A, B) {
@@ -133,7 +133,7 @@
     const ag = (typeof age === 'function' ? age(A) - age(B) : 0); if (Math.abs(ag) >= 7) out.push(`Big age gap tonight — ${ag > 0 ? A.last : B.last} is the veteran, ${ag > 0 ? B.last : A.last} the young gun.`);
     return out.sort(() => R() - .5);
   }
-  function sayRaw(txt) { if (!S || !txt) return; S.sayT = performance.now(); const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>Analyst</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = txt; cl.prepend(d); } }
+  function sayRaw(txt) { if (!S || !txt) return; S.sayT = performance.now(); const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>Analyst</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } }
   function say(key, c, imp) {
     if (!S) return; const now = performance.now();
     if (!imp && now - S.sayT < 4500) return;
@@ -141,7 +141,7 @@
     const opts = L.map((_, i) => i).filter(i => !S.used.includes(key + i)); const i = opts.length ? pk(opts) : pk(L.map((_, i) => i));
     S.used.push(key + i); if (S.used.length > 14) S.used.shift();
     let txt; try { txt = L[i](c); } catch (e) { return; }
-    S.sayT = now; const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>Analyst</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } { const cl = q('#cmtl'); if (cl) { const d = document.createElement('div'); d.className = 'an'; d.textContent = txt; cl.prepend(d); } }
+    S.sayT = now; const el = q('#bclt .an'); if (el) { el.innerHTML = `<span>Analyst</span>${E(txt)}`; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
   }
   const ctxOf = e => { const a = e.a ?? 0, N = S.N; return { a: N[a], d: N[1 - a], A: N[0], B: N[1], k: KIND[e.kind] || 'shot', gp: e.gp, sub: e.sub || 'submission', td: S.m.tot[a].td, tdn: S.m.tot[a].td, ctl: ctl(S.m.tot[a]) }; };
 
@@ -157,7 +157,7 @@
       else if (e.r >= 4) say('champ', { r: e.r }, 1);
       else { const rs = m.roundStats[e.r - 2] || [], w0 = rs.filter(x => x[0] > x[1]).length; say('rnd', { r: e.r, lead: rs.length ? S.N[w0 >= 2 ? 0 : 1] : '', tired: S.N[e.st[0] < e.st[1] ? 0 : 1] }, 1); }
       return; }
-    if (e.k === 'bell') { const rs = m.roundStats[e.r - 1] || [], w0 = rs.filter(x => x[0] > x[1]).length; say('bell', { r: e.r, lead: rs.length ? S.N[w0 >= 2 ? 0 : 1] : '' }, 1); roundCard(e); return; }
+    if (e.k === 'bell') { const rs = m.roundStats[e.r - 1] || [], w0 = rs.filter(x => x[0] > x[1]).length; say('bell', { r: e.r, lead: rs.length ? S.N[w0 >= 2 ? 0 : 1] : '', big: rs.some(x => Math.abs(x[0] - x[1]) > 1) }, 1); roundCard(e); return; }
     if (e.k === 'ko' || (e.k === 'sub' && e.ok)) { say(e.kind === 'towel' ? 'towel' : 'finish', c, 1); return; }
     if (e.k === 'end') return;
     if (/^0:/.test(e.tm || '') && e.tm !== '0:00' && !S.flag['late' + e.r]) { S.flag['late' + e.r] = 1; const rr = m.roundStats.length >= e.r ? null : null, sc0 = (S.rStart ? m.tot[0].ss - S.rStart[0].ss : 0) - (S.rStart ? m.tot[1].ss - S.rStart[1].ss : 0); const lead = sc0 > 3 ? S.N[0] : sc0 < -3 ? S.N[1] : '', trail = sc0 > 3 ? S.N[1] : sc0 < -3 ? S.N[0] : ''; return say(e.r >= (S.opt.rounds || 3) ? 'lateF' : 'late', { lead, trail }, 1); }
@@ -207,13 +207,13 @@
       if (!q('#intro', fs)) { S.tape = true; const o = q('.bctape', fs) || q('.bctape'); if (o && !S.post) o.click(); } // intro skipped: the screen before the fight already showed it
     });
     obs.observe(fs, { childList: true, subtree: true });
-    const iv = setInterval(() => {
+    const iv = setInterval(window.bcSync = () => {
       if (!S || S.v !== v || !q('#fs #fightc')) { clearInterval(iv); if (S && S.v === v) S = null; return; }
       const ck = q('#clk'); const mm = ck && /R(\d+)\s+(\S+)/.exec(ck.textContent);
       if (mm) { q('#bcr').textContent = 'R' + mm[1]; q('#bct').textContent = mm[2]; }
       const mo = S.m.mo || 0, w = Math.min(50, Math.abs(mo) / 2), bm = q('#bcm');
       if (bm) { bm.style.width = w + '%'; bm.style.left = mo > 0 ? (50 - w) + '%' : '50%'; bm.className = mo > 0 ? 'r' : 'b'; }
-      const t = S.m.tot;
+      const t = S.m.now || S.m.tot;
       for (let i = 0; i < 2; i++) { const el = q('#bcst' + i); if (el) el.innerHTML = `<span>SIG <b>${t[i].ss}</b></span><span>TD <b>${t[i].td}</b></span><span>CTRL <b>${ctl(t[i])}</b></span>`; }
     }, 300);
   }
@@ -222,11 +222,11 @@
     if (!S || S.tape) return; S.tape = true; S.hold = true;
     const A = S.A, B = S.B, o = S.odds, pid = (A.fight || {}).pid, pl = S.opt.plans || [];
     const row = (l, a, b, hi) => `<tr><td class="${hi === 0 ? 'hi' : ''}">${a}</td><th>${l}</th><td class="${hi === 1 ? 'hi' : ''}">${b}</td></tr>`;
-    const cm = (a, b) => a > b ? 0 : b > a ? 1 : -1;
+    const cm = (a, b) => a > b ? 0 : b > a ? 1 : -1, Cap = s => E(s[0].toUpperCase() + s.slice(1));
     const head = S.title ? `<div class="bctitle">${BELT(S.p)}<div><b>${E(wcN(A))} ${S.def ? 'Title Defence' : 'Championship'}</b><small>${E(S.p.n)}, ${S.opt.rounds || 3} rounds</small></div></div>` : `<div class="bctitle"><div><b>${E(wcN(A))} bout</b><small>${E(S.p.n)}, ${S.opt.rounds || 3} rounds</small></div></div>`;
     const c = card('bctape', `${head}<div class="bcgrid"><div class="bcside a"><div class="bcpf"></div><div class="nm"><small>${E(A.first)}</small>${E(A.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b class="ch">Champion</b>' : t)(rankTxt(A, pid))}</div></div>
-      <table>${row('Record', rec2(A), rec2(B))}${row('Age', age(A), age(B), cm(age(B), age(A)))}${row('Height', ft(A.h), ft(B.h), cm(A.h, B.h))}${row('Reach', A.reach + '"', B.reach + '"', cm(A.reach, B.reach))}${row('Style', E(PLN[pl[0]] || '—'), E(PLN[pl[1]] || '—'))}${row('Stance', E(A.stance || '—'), E(B.stance || '—'))}${row('Odds', o[0], o[1], o[2] >= .5 ? 0 : 1)}</table>
-      <div class="bcside b"><div class="bcpf"></div><div class="nm"><small>${E(B.first)}</small>${E(B.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b class="ch">Champion</b>' : t)(rankTxt(B, pid))}</div></div></div><div class="bcfoot"><span>Tap to continue ›</span></div>`, 11000, () => { if (!S) return; S.hold = false; if (S.v && !q('#intro')) S.v.banner = { t: 'FIGHT!', life: 1.2 }; });
+      <table>${row('Record', rec2(A), rec2(B))}${row('Age', age(A), age(B), cm(age(B), age(A)))}${row('Height', ft(A.h), ft(B.h), cm(A.h, B.h))}${row('Reach', A.reach + '"', B.reach + '"', cm(A.reach, B.reach))}${row('Style', Cap(PLN[pl[0]] || '—'), Cap(PLN[pl[1]] || '—'))}${row('Stance', E(A.stance || '—'), E(B.stance || '—'))}${row('Chance', o[0], o[1], o[2] >= .5 ? 0 : 1)}</table>
+      <div class="bcside b"><div class="bcpf"></div><div class="nm"><small>${E(B.first)}</small>${E(B.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b class="ch">Champion</b>' : t)(rankTxt(B, pid))}</div></div></div><div class="bcfoot"><span>Tap to continue ›</span></div>`, 11000, () => { if (!S) return; S.hold = false; const it = q('#intro'); if (it) it.click(); else if (S.v) S.v.banner = { t: 'FIGHT!', life: 1.2 }; }); // tape read: straight to round one
     if (!c) { S.hold = false; return; }
     q('.bcside.a .bcpf', c.d).appendChild(portrait(A)); q('.bcside.b .bcpf', c.d).appendChild(portrait(B, 1));
   }

@@ -555,7 +555,7 @@ function runQueue() {
   const go = watch => {
     pushedCut(f, ci); const opt = boutOpt(f, opp, p, $('#gp').value);
     if (watch === 'km') KEEP.play(f, opp, p.n, opt, res => finish(f, opp, p, res));
-    else if (watch) { const m = makeFight(f, opp, opt); m.tick(); watchFight(f, opp, p, m, opt); }
+    else if (watch) { opt.snap = 1; const m = makeFight(f, opp, opt); m.tick(); watchFight(f, opp, p, m, opt); }
     else finish(f, opp, p, simFight(f, opp, opt));
   };
   if (rest.length) $('#qall').onclick = () => { f.plan = $('#gp').value; quickAll([f, ...rest]); };
@@ -565,7 +565,7 @@ function sizeFight(cv) { const dpr = Math.min(2, window.devicePixelRatio || 1); 
 
 function watchFight(f, opp, p, m, opt) {
   if (typeof Music !== 'undefined') Music.walk();
-  let res = null; const evs = m.ev;
+  let res = null; const evs = m.ev; m.now = (evs[0] || {}).tt; // the numbers on screen belong to the moment on screen
   modal(`<div id="fs" class="wf"><canvas id="fightc"></canvas>
   <div class="fhud"><div>${fig(f, 60)}<div class="nm">${esc(f.last.toUpperCase())}<span class="cutb" id="c0"></span></div><div class="bar"><i id="h0" style="width:100%;background:var(--grn)"></i></div><div class="bar" style="height:5px"><i id="s0" style="width:100%;background:var(--blu)"></i></div></div>
   <div class="clock" id="clk">R1 5:00</div><div class="mom"><i id="mom"></i></div>
@@ -615,14 +615,14 @@ function watchFight(f, opp, p, m, opt) {
     if (e.cuts) for (let k = 0; k < 2; k++) $('#c' + k).textContent = e.cuts[k] ? ' ✚'.repeat(Math.min(3, e.cuts[k])) : '';
     lines.unshift(e.txt); lines.length = Math.min(lines.length, 2);
     $('#pbp').innerHTML = lines.map(l => `<div>${esc(l)}</div>`).join('');
-    cstU(e); ARENA.on(e, m);
+    m.now = e.tt; cstU(e); ARENA.on(e, m); if (window.bcSync) bcSync();
     cmtAdd(e.txt, e.k === 'round' || e.k === 'bell' ? 'rd' : (e.k === 'ko' || e.k === 'sub' || e.k === 'end' || e.k === 'kd') ? 'big' : '');
   };
-  const cstU = e => { const el = $('#cst'); if (!el) return; const A = m.tot[0], B = m.tot[1], pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', mm = x => `${Math.floor(x * 10 / 60)}:${String(x * 10 % 60).padStart(2, '0')}`;
+  const cstU = e => { const el = $('#cst'); if (!el) return; const [A, B] = e.tt || m.tot, pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', mm = x => `${Math.floor(x * 10 / 60)}:${String(x * 10 % 60).padStart(2, '0')}`;
     const row = (n, a, b, na = +a, nb = +b) => `<div class="cr"><b class="${na > nb ? 'w' : ''}">${a}</b><span>${n}</span><b class="${nb > na ? 'w' : ''}">${b}</b></div>`;
-    el.innerHTML = `<div class="cr h"><b>${esc(f.last)}</b><span>R${e.r || 1} · ${e.tm || ''}</span><b>${esc(opp.last)}</b></div>
+    el.innerHTML = `<div class="cr h"><b>${esc(f.last)}</b><span></span><b>${esc(opp.last)}</b></div>
       ${row('Sig. strikes', `${A.ss}/${A.sa}`, `${B.ss}/${B.sa}`, A.ss, B.ss)}${row('Accuracy', pc(A.ss, A.sa), pc(B.ss, B.sa), A.sa ? A.ss / A.sa : 0, B.sa ? B.ss / B.sa : 0)}${row('Takedowns', `${A.td}/${A.tda}`, `${B.td}/${B.tda}`, A.td, B.td)}${row('Knockdowns', A.kd, B.kd)}${row('Sub attempts', A.sub, B.sub)}${row('Control', mm(A.ctl), mm(B.ctl), A.ctl, B.ctl)}`; };
-  const cmtAdd = (t, c) => { const l = $('#cmtl'); if (!l || !t) return; const d = document.createElement('div'); if (c) d.className = c; d.textContent = t; l.prepend(d); while (l.children.length > 60) l.lastChild.remove(); };
+  const cmtAdd = (t, c) => { const l = $('#cmtl'); if (!l || !t) return; const d = document.createElement('div'); if (c) d.className = c; d.textContent = /[a-z0-9]$/i.test(t) && c !== 'rd' ? t + '.' : t; l.prepend(d); while (l.children.length > 60) l.lastChild.remove(); };
   const endWatch = () => { if (ended) return; ended = true; finish(f, opp, p, res, true); };
   let paused = true;
   const fin = () => { res = m.finish(); };
@@ -671,7 +671,7 @@ function watchFight(f, opp, p, m, opt) {
     if (!done && !paused && ts >= nextAt && i < evs.length) {
       const e = evs[i++]; hudU(e);
       if (e.k === 'round') R3D.sfx.bell(1);
-      if (e.k === 'ko' || (e.k === 'sub' && e.ok)) stamp(e.k === 'ko' ? (/TKO|doctor|stop/i.test(e.txt) ? 'TKO!' : 'KNOCKOUT!') : 'TAP OUT!');
+      if (e.k === 'ko' || (e.k === 'sub' && e.ok)) stamp(e.k === 'ko' ? (e.mt === 'KO' ? 'KNOCKOUT!' : 'TKO!') : 'TAP OUT!');
       if (e.k === 'end') { R3D.sfx.bell(3); if (e.winner >= 0) v.celebrate = { w: e.winner, title: !!f.fight.title }; }
       for (const [ms, fn] of animEvent(v, e)) setTimeout(fn, ms / speed);
       nextAt = ts + ({ move: 500, round: 1600, bell: 1400, end: 600, ko: 2200 }[e.k] || 900) / speed;
@@ -696,7 +696,7 @@ function watchFight(f, opp, p, m, opt) {
 }
 
 function stamp(t) {
-  const s = document.createElement('div'); s.className = 'stamp'; s.textContent = t; ($('#fs') || document.body).appendChild(s);
+  const s = document.createElement('div'); s.className = 'stamp'; s.textContent = t; const o = $('#fs'); if (o) o.classList.add('over'); (o || document.body).appendChild(s);
   R3D.sfx.roar(); setTimeout(() => s.remove(), 2600);
 }
 function boutStats(ev) {

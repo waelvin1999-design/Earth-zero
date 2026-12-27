@@ -529,6 +529,18 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.03 (137): watch mode, cleaned up after filming real fights
+
+Asked for: "Show me watch mode". Filmed real fights in the real game, sent the film, fixed what it showed.
+
+- **Decisions:** both men stay in the cage above the card (`#fs.wf.asking #arena`); before, the cage went dark.
+- **One clock, honest numbers:** every fight event carries its own copy of the totals (`tt`, only with `opt.snap`) and the method (`mt`); the top bar follows the event at once (`bcSync`). The clock stops at the finish instead of jumping to 0:00.
+- **Words that were wrong:** "You lose the round" for a decision that only costs points; KNOCKOUT! over a TKO; hooks in a full mount; "edges" for a 10-8; lines without a verb. Odds on the tape are a chance in % now.
+- **Analyst lines** only live in his bar, so the newest fight line is always the big one. Long lines get two rows. Position label sits top right, the KO stamp below the faces.
+- **Champions who outgrow their league** leave the week after the win (`f.gb`, `BELT` week), not in the middle of the result: the defence count was reset to 1 and the result said "Champion → #10".
+- **Beaten champions** drop to #3 or #4 (before: below the man who beat him, #6 to #13). The ranking line on the result only compares inside one league; if the deal is over it says so.
+- Checked: 6 staged screens at 780x360, 640x360, 740x340, 915x412; about 2,000 random taps on four saves; `t39.js` prints `[]`; package files identical.
+
 ## v5.02 (136): the 30-year review fixed
 User: "Fix all of them" (2026-12-27), after "Play 30 years and review". All ten points of the review below are done.
 - **Harder late game**: champions who outgrow a league move up (`belts.js` `goBig`), rivals can score several times a week and more is expected of a big gym (`hook.js`), famous fighters want real wages once the gym is rich (`contracts.js` `demand`), fines grow with the bank (`story.js`).

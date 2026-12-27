@@ -600,7 +600,7 @@ function applyResult(f, res) {
     const mi = L.indexOf(f.id), oi = L.indexOf(opp.id);
     const top = fi.title ? 0 : 1; // the first spot is the champion's, and only a title fight moves it
     if (win && oi >= 0 && oi < mi) { L.splice(mi, 1); L.splice(Math.max(top, oi), 0, f.id); }
-    else if (!win && !draw && mi >= top) { const dr = 2 + Math.min(6, 2 * Math.max(0, -(f.streak || 0) - 1)) + (res.method !== 'Decision' ? 1 : 0); L.splice(mi, 1); L.splice(Math.min(L.length, Math.max(mi, oi) + dr), 0, f.id); } // losing streaks and stoppage losses fall further
+    else if (!win && !draw && mi >= top) { const dr = 2 + Math.min(6, 2 * Math.max(0, -(f.streak || 0) - 1)) + (res.method !== 'Decision' ? 1 : 0); L.splice(mi, 1); L.splice(Math.min(L.length, mi === 0 && fi.defense ? res.method !== 'Decision' ? 3 : 2 : Math.max(mi, oi) + dr), 0, f.id); } // a beaten champion stays near the top; losing streaks and stoppage losses fall further
     else if (win && mi > 0) { L.splice(mi, 1); L.splice(Math.max(1, mi - Math.max(2 + Math.min(3, f.streak || 0) + (res.method !== 'Decision' ? 1 : 0), Math.round(mi * .08))), 0, f.id); } // streaks and finishes climb faster
     if (fi.title && !win && !draw && fi.defense) { const oi2 = L.indexOf(opp.id); if (oi2 > 0) { L.splice(oi2, 1); L.unshift(opp.id); } }
     if (fi.title && win && fi.defense) { if (L[0] !== f.id) { const ci = L.indexOf(f.id); if (ci > 0) L.splice(ci, 1); if (L[0] !== f.id) L.unshift(f.id); } summary = ' 🏆 AND STILL CHAMPION!'; }

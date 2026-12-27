@@ -89,7 +89,7 @@ window.VAR = (() => {
   // ---------- key moments: other words for the same trouble ----------
   const ALT = {
     hurtHim: x => ['He is holding on to the fence to stay up.', 'His eyes are somewhere else.', `${x.he} smiles. People only smile like that when it hurts.`], hurtMe: x => ['His legs are doing their own thing.', 'He looks at you, but he does not see you.', `He is on wobbly legs, and ${x.he} knows it.`],
-    myBack: x => [`${x.he} can only wait and defend now.`, 'Both hooks are in. Nothing but time.'], hisBack: x => ['This is the last place he wants to be.', 'Somebody in your corner has stopped breathing.'],
+    myBack: x => [`${x.he} can only wait and defend now.`, x.gp === 'mount' ? 'Knees high, both hands free. Nothing but time.' : 'Both hooks are in. Nothing but time.'], hisBack: x => ['This is the last place he wants to be.', 'Somebody in your corner has stopped breathing.'],
     late: x => [`${x.left} left, and it is this close.`, `You have ${x.left} to win it.`], ahead: x => [`He has it, if he does nothing silly for ${x.left}.`, `${x.left} between him and the win.`],
     cut: x => ['It runs into his eye every time he blinks.', 'The referee has looked twice. He will not look a third time.'], leg: x => ['He has stopped putting weight on it.', `Another one, same place. ${x.he} has done his homework.`],
     hisGas: x => ['He has put his hands on his knees for a second.', 'You can hear him breathing from here.', 'He has stopped moving his head.'], myGas: x => ['He is breathing through his mouth, and everybody can see it.', 'There is nothing left behind the punches.', 'He has spent it all, too early.'],
