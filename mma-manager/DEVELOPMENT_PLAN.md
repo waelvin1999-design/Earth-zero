@@ -529,6 +529,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## New look for the gym mode: samples sent, waiting for a pick (2026-12-27)
+User: "Yes, show me the sample pictures". Three looks sent (`design/looks/`): A Iron Gym (like the app icon, the room behind the fighter follows the gym level), B Fight Night (red against blue, arena), C Champion (black leather, gold, the user's belts). Same layout as today. Nothing in the game changed. Do not build one before the user picks.
+Rejected before: flat dark cards with silhouettes (v4.66), flat broadcast and light poster looks (v4.78). What works for this user: real places, real faces, bold colour, the layout of their own mock-up, no text on portraits, no 3D figures.
+
 ## v5.00 (134): both reviews fixed, and a late game
 User: "Fix all of them" (2026-12-27), after the 25-year review of v4.99 and the "rate it" review.
 - **Saves**: compact format (`savepack.js`), squeezed backups, warning box when a career cannot be stored (`savexfer.js` saveWarn).
