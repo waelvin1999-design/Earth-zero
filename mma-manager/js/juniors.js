@@ -4,7 +4,7 @@
 window.JUN = (() => {
   const E = s => UIH.esc(String(s)), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, $q = s => document.querySelector(s), kid = f => !!f && f.level === 'youth';
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }, both = (f, k, n) => { f.pot[k] = clamp(f.pot[k] + n, 5, 97); f.a[k] = Math.min(97, f.a[k] + n); };
-  const up = (f, k, n) => { if (f.a[k] < f.pot[k]) f.a[k] = Math.min(f.pot[k], f.a[k] + n); }, banner = (...a) => { if (window.HOOK) HOOK.banner(...a); };
+  const up = (f, k, n) => { const m = canReach(f, k); if (f.a[k] < m) f.a[k] = Math.min(m, f.a[k] + n); }, banner = (...a) => { if (window.HOOK) HOOK.banner(...a); };
 
   // ---------- what starting young gives him ----------
   const EARLY = { 12: [4, .18, 'Four years as a junior. The best odds of real talent, learns 2% faster for life, very loyal.'], 13: [3, .13, 'Three years as a junior. Good odds of real talent, learns 1.5% faster for life, loyal.'], 14: [2, .08, 'Two years as a junior. Slightly better odds, learns 1% faster for life.'], 15: [1, .05, 'One year as a junior. Learns half a percent faster for life.'] };

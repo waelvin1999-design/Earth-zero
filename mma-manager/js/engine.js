@@ -208,6 +208,11 @@ function ageMul(f) {
   if (has(f, 'late') && ag >= 27 && ag < 34) m += .3;
   return m;
 }
+// a body that is still growing holds him back: at 12 he can use less than half of what he may become, at 24 all of it
+const GROWN = [.44, .49, .54, .59, .65, .71, .77, .82, .87, .91, .95, .98, 1];
+const grownTo = f => { const x = clamp((G.t - f.born) / 52 - 12, 0, 12), i = Math.floor(x); return i >= 12 ? 1 : GROWN[i] + (GROWN[i + 1] - GROWN[i]) * (x - i); };
+const canReach = (f, k) => f.pot[k] * grownTo(f);
+const harder = p => clamp((100 - p) / 32, .1, 1); // a high ceiling is hard to push up any further
 function trainWeek(f) {
   const ag = age(f);
   if (f.inj) { f.fatigue = Math.max(0, f.fatigue - 20); return; }
@@ -221,7 +226,7 @@ function trainWeek(f) {
     const w = fo.w[k] || 0; if (!w) continue;
     let g = 0.44 * w * mul * facMul(k) * ttTrainMul(f, k);
     if (wtrait.wrestler === k && has(f, 'wrestler') || wtrait.bjj === k && has(f, 'bjj')) g *= 1.2;
-    const room = (f.pot[k] - f.a[k]);
+    const room = canReach(f, k) - f.a[k];
     g *= room > 0 ? clamp(room / 11, .12, 1) : .15 / (1 - room * .12); // past potential: tiny gains, never zero
     if (ag < 16 && (k === 'pow' || k === 'chn')) g *= .4; // kids don't build power fast
     f.a[k] = Math.min(99, f.a[k] + g * rf(.6, 1.4));
@@ -553,7 +558,7 @@ function applyResult(f, res) {
     G.rep += [0, .8, .4, .2, 0][place] || 0;
     f.morale = clamp(f.morale + [0, 15, 8, 2, -5][place], 0, 100);
     f.hype += place === 1 ? 2 : 0;
-    for (const k of (window.YOUTH && YOUTH.EV[p.id] || { gain: ['grp', 'wre', 'iq'] }).gain) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < f.pot[k] ? .5 : .02));
+    for (const k of (window.YOUTH && YOUTH.EV[p.id] || { gain: ['grp', 'wre', 'iq'] }).gain) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < canReach(f, k) ? .5 : .02));
     f.hist.unshift({ t: G.t, res: ['', 'GOLD', 'SILVER', 'BRONZE', 'OUT'][place], opp: 'Tournament', how: p.n, pro: false });
     log(`🏅 ${fname(f)} took ${['', 'GOLD 🥇', 'SILVER 🥈', 'BRONZE 🥉', 'an early exit'][place]} at the ${p.n}.`, place <= 2 ? 'good' : 'info');
     f.fight = null; f.lastFight = G.t; return;
@@ -607,10 +612,10 @@ function applyResult(f, res) {
   if (p.lvl === 'bk' && R() < .35) injure(f, 1, { n: pick(['Deep cut over the eye', 'Broken hand', 'Fractured orbital', 'Split lip & cuts']), w: [2, 6] });
   else if (R() < (circuit(f) ? dmg / 420 + .02 : dmg / 220 + .05)) injure(f, 1);
   // experience bonus
-  for (const k of ['iq', 'def']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < f.pot[k] ? .6 + (win ? .2 : .4) : .03));
+  for (const k of ['iq', 'def']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < Math.min(f.pot[k], canReach(f, k) + 6) ? .6 + (win ? .2 : .4) : .03));
   if (win && age(f) < 32) { // breakthrough: wins raise the ceiling (more for finishes)
     const ks = ATTRS.map(x => x[0]).sort(() => R() - .5).slice(0, res.method === 'Decision' ? 2 : 3);
-    for (const k of ks) f.pot[k] = Math.min(99, f.pot[k] + 1 + (res.method !== 'Decision' && R() < .5 ? 1 : 0));
+    for (const k of ks) f.pot[k] = Math.min(99, f.pot[k] + (1 + (res.method !== 'Decision' && R() < .5 ? 1 : 0)) * harder(f.pot[k]));
     if (res.method !== 'Decision') log(`📈 ${fname(f)}'s finish has the coaches excited — his ceiling just went up.`, 'good');
   }
   f.hist.unshift({ t: G.t, res: win ? 'W' : draw ? 'D' : 'L', opp: fname(opp), how: `${res.method}${res.method === 'Decision' ? ` (${res.dec})` : ` R${res.round} ${res.time}`}`, promo: p.n, pro: bucket === 'pro' });
