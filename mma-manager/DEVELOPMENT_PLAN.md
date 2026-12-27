@@ -529,6 +529,21 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## Review of v5.01 after 30 years (2026-12-27): findings, nothing fixed yet
+
+Played: 26 careers of 30 years without the screen, about 930 weeks on the real screens (years 1-7, 12-13, 18-19, 24-25, 30), a few weeks by hand. No game errors. Tested on a copy only.
+
+1. **Years 12-30 too easy.** Own pros average 90, their opponents 81; title fights 93 v 80. 80-86% of fights won, 80-100% of seasons won from year 14. Cause: challengers come from the whole top 10 and the world ladder tops out at 90 (`RCURVE` in `ranks.js`). Tested: lifting the top 6 of every ladder to the level of the player's best four brings seasons won down to about half; years 1-8 stay the same.
+2. **Merch runs away.** `fanMerch` in `org.js` grows with followers to the power 1.5: 2% of income in year 3, 54% in year 11, 75% in year 30 (about 155M a year). Wages are under 1% from year 17. Tested: `min(old, (n / 10000) ^ .8 * 420)` cuts the cash of year 30 from 318M to 131M (together with point 1).
+3. **Nothing new after about year 22:** league number 1 in years 21-25, goals 48 of 53, reputation stuck at 100 from years 4-7. The goal "2,500 club wins" needs about 45 years.
+4. **League without risk:** the screen picks the best venue and price itself. 5 of about 400 shows lost money.
+5. **Repeats:** gym night, free day, press conference and junior bouts are a third of all pop-ups. The corner has one line per situation (`keep.js` `txt:`), so the same words come back in the next round.
+6. **Called-off fights are only in the news list** (5 a year at first, 11-13 a year from year 3). Needs a row in Decisions.
+7. **Amateur and semi-pro ranks do not fit the records:** half of the higher-ranked opponents have a losing record and a worse one than the player's man (13-7 is #122, 2-5 is #94). Pros are fine.
+8. New look: messages cover the title of the next pop-up; a record with a draw (58-2-1) wraps over the stats on home; three tags run under the stats panel; "CHAMPIONSHIP/S" breaks in the contract offer.
+9. Small: 20% of free agents show a potential below today's rating (`scoutPot`); the gym size card does not say how many members and how much rent; home shows a one-off prize as "a week"; "suffered a bruised ribs"; "+6 experience. . Season plan"; sad face next to good news; reputation can read 100.8; sponsor meeting pays 3,600 in year 12.
+10. Watch mode shows an empty cage, only text tells the fight.
+
 ## v5.01 (135): the gym mode in the Fight Night look
 User picked sample B (2026-12-27): "Can make it like this". Samples stay in `design/looks/`. Rejected before: dark cards with silhouettes (v4.66), flat broadcast and light poster looks (v4.78). What works for this user: real places, real faces, bold colour, the layout of their own mock-up, no text on portraits, no 3D figures.
 - **`css/look.css` is loaded last and holds the look** (red against blue, yellow main buttons, navy panels, slanted buttons, fonts Kanit and Roboto Condensed in `css/fonts/`). `js/look.js` sets `--z`: home, top bar, side menu, panel and Advance are drawn for a screen 412 px high and scaled; pop-ups and fights are not. The old colours and emboss effects in the other style sheets were removed once, do not run that again.
