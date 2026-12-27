@@ -95,7 +95,7 @@ const PF = (() => {
       <div class="pf-recs">${lv.map(([n, x]) => `<div><span>${n}</span><b>${rec(x)}</b></div>`).join('')}</div>
       <div class="pf-recs">${fact('Fin%', wins ? Math.round(fin / wins * 100) + '%' : '–')}${fact('Defs', f.defs || 0)}${fact('Rival', f.rival && getF(f.rival) ? esc(getF(f.rival).last) : '–')}</div>
       <h3 style="margin:10px 0 4px">Fight stats</h3><div class="pf-recs pf-fst">${fstats(f).map(([l, v]) => fact(l, v)).join('')}</div>
-      ${belts.length ? `<div class="pf-belts">${belts.map(b => `<span class="pf-belt">${beltIcon(b, 'bimg big')} ${esc(b)}</span>`).join('')}</div>` : '<p class="mut">No belts yet — win a title fight to hang gold in the gym.</p>'}
+      ${belts.length ? `<div class="pf-belts">${belts.map(b => `<span class="pf-belt">${beltIcon(b, 'bimg big')} ${esc(b)}</span>`).join('')}</div>` : (f.oldB || []).length ? '' : '<p class="mut">No belts yet. Win a title fight to hang gold in the gym.</p>'}${(f.oldB || []).length ? `<h3>Former titles</h3><div class="pf-old">${f.oldB.map(b => `<span class="chip">${esc(b.replace(/ Champion$/, ''))}</span>`).join('')}</div>` : ''}
       <div class="pf-spons"><span class="ds-eyebrow">Sponsors</span>${(f.spons || []).length ? f.spons.map(s => `<div class="row"><b class="sp">${esc(s.b)}</b><span class="mut">${money(s.pay)}/wk · ${s.wk}w</span></div>`).join('') : '<p class="mut">No deals yet. Brands call fighters with hype and fans.</p>'}</div>
     </div><div class="pf-tlw">${tl ? `<span class="ds-eyebrow">Fight history · ${H.length}</span>${tl}` : UIH.emptyB('offers', 'No fights yet', 'Accept a fight offer to start building a record.')}</div></div>`;
   }

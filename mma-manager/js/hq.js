@@ -55,14 +55,14 @@
     if (G.over) add(100, 'crit', 'warn', 'Gym closed', 'The bank foreclosed on the gym', 'data-sheet="menu"', 'Menu');
     if (G.money < 0) add(95, 'crit', 'cash', 'In the red', `${8 + (G.grace || 0) - (G.debtWeeks || 0)} weeks before the bank closes the gym`, 'data-sheet="money"', 'Fix');
     else if (net < 0 && G.money / -net < 26) add(G.money / -net < 8 ? 70 : 62, 'warn', 'cash', 'Losing money', `About ${Math.max(1, Math.floor(G.money / -net))} weeks of runway at ${SM(net)}/wk`, 'data-sheet="money"', 'Review');
-    try { if (memberTarget() > memberCap() && G.members >= memberCap() - 3) add(57, 'warn', 'warn', 'Gym full', `Members capped at ${memberCap()} — upgrade Gym Size or amenities to grow`, 'data-sheet="fac"', 'Upgrade'); } catch (e) { }
+    try { if (memberTarget() > memberCap() && G.members >= memberCap() - 3) add(57, 'warn', 'warn', 'Gym full', `${memberCap()} members, no room for more`, 'data-sheet="fac"', 'Upgrade'); } catch (e) { }
     const offs = G.offers || [];
     for (const o of offs) if (o.type === 'renew') { const f = fs.find(x => x.id === o.fid); if (f) add(88, 'crit', 'doc', `${offTxt(f)} contract`, `Renewal on the table · ${f.contract ? f.contract.weeks : '?'} wks left`, 'data-sheet="offers"', 'Renew'); }
     const fo = offs.filter(o => o.type !== 'renew');
     if (fo.length) { const exp = fo.filter(o => o.exp <= 1).length; add(exp ? 80 : 60, exp ? 'warn' : 'info', 'mail', `${fo.length} offer${fo.length > 1 ? 's' : ''}`, exp ? `${exp} expire${exp > 1 ? '' : 's'} this week` : 'Waiting for a reply', 'data-sheet="offers"', 'Open'); }
     for (const f of fs) { const pc = typeof canPromote === 'function' ? canPromote(f) : {}; if (pc.to) add(80, 'info', 'trophy', offTxt(f), `Ready to turn ${pc.to === 'pro' ? 'pro' : 'semi-pro'}: bigger purses, tougher fights`, `data-promote="${f.id}"`, pc.to === 'pro' ? 'Turn Pro' : 'Go Semi-Pro'); }
     for (const f of fs) {
-      if (f.inj) add(75, 'warn', 'med', `${offTxt(f)} injured`, `${E(f.inj.n || f.inj.type || 'Out')} · back in ${f.inj.wk} wk${f.inj.wk === 1 ? '' : 's'}`, `data-open="${f.id}"`, 'View');
+      if (f.inj) add(75, 'warn', 'med', `${offTxt(f)} injured`, `${E(f.inj.n || f.inj.type || 'Out')}, ${f.inj.wk} wk${f.inj.wk === 1 ? '' : 's'}`, `data-open="${f.id}"`, 'View');
       else if (f.fatigue >= 70 && f.fight && f.fight.wk - G.t <= 2) add(66, 'warn', 'bolt', `${offTxt(f)} is tired`, `Fight ${f.fight.wk - G.t === 1 ? 'next week' : 'in 2 weeks'}, fatigue ${Math.round(f.fatigue)}`, `data-open="${f.id}"`, 'Rest');
       if (f.morale < 35) add(f.morale < 18 ? 78 : 58, f.morale < 18 ? 'crit' : 'warn', 'mood', `${offTxt(f)} unhappy`, `Morale ${Math.round(f.morale)} · may walk out`, `data-open="${f.id}"`, 'Talk');
       if (f.contract && f.contract.weeks <= 8 && !offs.some(o => o.type === 'renew' && o.fid === f.id)) add(52, 'info', 'doc', `${offTxt(f)} contract`, `Expires in ${f.contract.weeks} wks`, `data-open="${f.id}"`, 'View');
@@ -138,7 +138,7 @@
       const oRec = o && o.rec ? (() => { try { return rec(allRec(o)); } catch (e) { return ''; } })() : '';
       const more = booked.slice(1, 3).filter((x, i, L) => !i || offTxt(L[0]).length + offTxt(x).length < 13).map(x => `<span data-open="${x.id}">${E(offTxt(x))} <em>${Math.max(0, x.fight.wk - G.t)}w</em></span>`).join('');
       fightH = `<div class="hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}">
-        <div class="hq-k">${IC.glove}<span>${fi.title ? 'Title fight' : jrE ? 'Next up' : 'Next fight'}</span><small>${E(p.n)}${fi.rounds && !jrE ? ' · ' + fi.rounds + ' rds' : ''}</small></div>
+        <div class="hq-k">${IC.glove}<span>${fi.title ? 'Title fight' : jrE ? 'Next up' : 'Next fight'}</span><small>${E(p.n)}${fi.rounds && !jrE && p.n.length < 17 ? ' · ' + fi.rounds + ' rds' : ''}</small></div>
         <div class="hq-vs" style="--n:${f.last.length + (jrE ? jrE.t.length : o ? o.last.length : 7)}"><b>${E(f.last)}</b><i>${jrE ? 'at' : 'vs'}</i><b class="op">${E(jrE ? jrE.t : o ? o.last : 'TBA')}</b></div>
         <div class="hq-fsub">${jrE ? 'Junior event, up to three bouts' : o ? `OVR ${ovr(f)} v ${ovr(o)}${oRec ? ' · opp ' + oRec : ''}` : 'OVR ' + ovr(f)}${fi.show ? ' · ' + SM(fi.show + (fi.win || 0)) : ''}</div>${window.HOOK && G.sea ? `<div class="hq-stk">${HOOK.stakes(f, o, 1)}</div>` : ''}
         <div class="hq-camp"><i style="width:${Math.round(prog * 100)}%"></i></div>

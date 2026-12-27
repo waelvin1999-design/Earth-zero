@@ -30,20 +30,22 @@ function negDraw() {
   let el = document.getElementById('negm');
   if (!el) { el = document.createElement('div'); el.id = 'negm'; document.body.appendChild(el); el.addEventListener('click', negClick, true); el.addEventListener('input', negInput, true); }
   if (!NG) { el.className = ''; el.innerHTML = ''; return; }
-  const { f, d, s, c, w } = NG, p = signOdds(f, d, s, c, w), esc = UIH.esc;
+  const { f, d, s, c, w } = NG, esc = UIH.esc, T = negTxt();
   const ttl = NG.kind === 'sign' ? `Sign ${esc(fname(f))}` : NG.kind === 'promo' ? `${esc(f.last)}'s first ${f.level === 'pro' ? 'PRO' : 'semi-pro'} contract` : NG.kind === 'reneg' ? `Renegotiate — ${esc(fname(f))}` : `Contract renewal — ${esc(fname(f))}`;
-  const lbl = p > .75 ? ['Very likely', '#3fae6b'] : p > .45 ? ['Possible', '#e8c25a'] : p > .15 ? ['Unlikely', '#e8873a'] : ['No chance', '#d2453a'];
-  const net = Math.round(s * 52 / 1000 * 10) / 10;
+  const row = (k, min, max, step, v) => `<label><span data-ngt="${k}">${T[k]}</span><input type="range" data-ng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
   el.className = 'on';
   el.innerHTML = `<div class="ngb"><h3>${ttl}</h3>
     <p class="mut">${esc(f.last)} wants about <b>${money(d.stip)}/wk</b>, a gym cut no higher than <b>${d.cut}%</b>, ${d.wk / 52} year${d.wk > 52 ? 's' : ''}. OVR ${ovr(f)} · morale ${Math.round(f.morale)}${NG.extra.fee ? ` · signing fee ${money(NG.extra.fee)}` : ''}${d.star ? `. <b style="color:#ffce5a">${STARPAY.why(f)}</b>` : ''}</p>
-    <label>Stipend <b>${money(s)}/wk</b> <small class="mut">(~£${net}k/yr)</small><input type="range" data-ng="s" min="0" max="${Math.max(50, d.stip * 2)}" step="5" value="${s}"></label>
-    <label>Gym cut of purses & sponsors <b>${c}%</b><input type="range" data-ng="c" min="5" max="40" step="1" value="${c}"></label>
-    <label>Length <b>${w / 52} year${w > 52 ? 's' : ''}</b><input type="range" data-ng="w" min="52" max="156" step="52" value="${w}"></label>
-    <div class="ngp">Chance he signs: <b style="color:${lbl[1]}">${lbl[0]} (${Math.round(p * 100)}%)</b> · patience ${'●'.repeat(NG.pat)}${'○'.repeat(Math.max(0, 3 - NG.pat))}</div>
+    ${row('s', 0, Math.max(50, d.stip * 2), 5, s)}${row('c', 5, 40, 1, c)}${row('w', 52, 156, 52, w)}
+    <div class="ngp" data-ngt="p">${T.p}</div>
     <div class="row"><button class="sm" data-ngx="match">Meet his demands</button><button class="sm pri" data-ngx="offer">Make offer</button><button class="sm" data-ngx="close">${NG.kind === 'sign' || NG.kind === 'reneg' ? 'Walk away' : 'Later'}</button></div></div>`;
 }
-function negInput(e) { const k = e.target.dataset && e.target.dataset.ng; if (!k || !NG) return; NG[k] = +e.target.value; negDraw(); }
+function negTxt() { // the words next to the sliders
+  const { f, d, s, c, w } = NG, p = signOdds(f, d, s, c, w), lbl = p > .75 ? ['Very likely', '#3fae6b'] : p > .45 ? ['Possible', '#e8c25a'] : p > .15 ? ['Unlikely', '#e8873a'] : ['No chance', '#d2453a'], net = Math.round(s * 52 / 1000 * 10) / 10;
+  return { s: `Stipend <b>${money(s)}/wk</b> <small class="mut">(~£${net}k/yr)</small>`, c: `Gym cut of purses & sponsors <b>${c}%</b>`, w: `Length <b>${w / 52} year${w > 52 ? 's' : ''}</b>`, p: `Chance he signs: <b style="color:${lbl[1]}">${lbl[0]} (${Math.round(p * 100)}%)</b> · patience ${'●'.repeat(NG.pat)}${'○'.repeat(Math.max(0, 3 - NG.pat))}` };
+}
+// only the words change while a finger is on a slider: drawing the window again would drop the drag
+function negInput(e) { const k = e.target.dataset && e.target.dataset.ng; if (!k || !NG) return; NG[k] = +e.target.value; const T = negTxt(); for (const x of document.querySelectorAll('#negm [data-ngt]')) x.innerHTML = T[x.dataset.ngt]; }
 function negClick(e) {
   const b = e.target.closest('[data-ngx]'); if (e.target.id === 'negm') { NG = null; negDraw(); return; } if (!b || !NG) return;
   e.stopPropagation(); const a = b.dataset.ngx, { f, d } = NG;

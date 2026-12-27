@@ -529,6 +529,17 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.00 (134): both reviews fixed, and a late game
+User: "Fix all of them" (2026-12-27), after the 25-year review of v4.99 and the "rate it" review.
+- **Saves**: compact format (`savepack.js`), squeezed backups, warning box when a career cannot be stored (`savexfer.js` saveWarn).
+- **Belts** (`belts.js`): one rule for every league, a champion always holds his belt, old belts stay as former titles (`f.oldB`, profile > Career), no third title shot in a row at the same champion, stars ask for a fifth of what they earn (`starpay.js`).
+- **Juniors**: grow with their body, high ceilings harder to raise. Beginners improve faster in the first months.
+- **Legacy**: no dead relatives in stories (`here()`), more decisions at 12 to 17, a coach who finds a fight, one win chance everywhere.
+- **Late game**: own fight league (`league.js`, `league.css`, state `G.lg`, opens with 90 reputation and 750k, number 1 about year 19 to 23), chapters 7 to 12, 27 more goals with progress bars, training rooms to level 8 (1M, 5M, 20M; `fc.top`, `facEf`), a permanent bonus with every prestige (`late.js`, `G.bq` 'pg'). "Host a fight night" has a fixed price and asks first.
+- **Small phones**: contract window fits and its sliders follow the finger, plan tab and records no longer cut, show report in three columns.
+- Checks: `late5.js` (13 more years on three careers), `lgsim.js` (league money), `lgown.js` (own fighter as headliner), `skp.js`, `mk5.js` (random taps, finds windows whose buttons are out of view), `drg.js` (slider drag), `prs.js` (how often each story asks).
+- Still waiting for a yes from the user: "One Loss" mode, Google review box, report button, bigger home text, faster first fight, new store pictures, look of the gym mode.
+
 ## v4.99 (133): social media, bigger pay-per-views, gym prestige
 - **Social** (`social.js`, `SOC`, sheet `social`, opened from Fighters, the profile and a Home row): one post a week per fighter of 16 or over. Clip, photo or fight talk. Hype x3 in fight week down to x.25 with nothing booked, at most 20 from posts per camp (`f.smh`), 70% of it gone after the fight. Viral 1% / 4% / 8% (under 10k / under 50k / from 50k).
 - Followers are `f.fans`. `f.smr` is the share won by posting: it hardly counts for merch and sponsors, otherwise posting makes the gym rich by year 6. Above 1M followers a growing part drifts off each week.

@@ -798,7 +798,7 @@ function startCareer(slot) {
 }
 function loadCareer(n) { if (!load(n)) return; const lp = +localStorage.getItem('mmaHQlp' + n) || 0; NOSAVE = false; careerFix(); localStorage.setItem('mmaLastSlot', n); try { HOOK.init(); HOOK.deal(); } catch (e) { console.warn('hook', e); } hideTitle(); const wb = lp && HOOK.back(Date.now() - lp); if (wb) setTimeout(() => { if (titleOn || fightOn || $('#modal').classList.contains('on')) return; modal(wb); $('#hkb').onclick = () => closeModal(); }, 1400); if (G.picks) setTimeout(showPicker, 50); else resume(); }
 function resume() { // the app was closed half-way through a week: carry on from there
-  const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t), last = G.events.some(e => e.kind === 'last'); if (last) G.over = false; if (G.over || !(due.length || G.events.length || (window.KEEP && KEEP.pending()))) return;
+  const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t), last = G.events.some(e => e.kind === 'last'); if (last) G.over = false; if (G.over || !(due.length || G.events.length || (window.KEEP && KEEP.pending()) || (window.LEAGUE && LEAGUE.pending()))) return;
   const g = G; setTimeout(() => { if (titleOn || fightOn || G !== g || $('#modal').classList.contains('on')) return; UIH.afterSkip(due); }, 700); }
 document.addEventListener('click', e => {
   if (!titleOn) return;
