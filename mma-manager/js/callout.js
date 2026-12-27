@@ -44,7 +44,7 @@
     const wait = (f._co || -99) + (circuit(f) ? 1 : 4) - G.t, rest = Math.max(0, (f.lastFight || -99) + restWk(f) - G.t), why = f.inj ? 'Injured' : f.fight ? 'Already booked' : f.susp > 0 ? 'Suspended' : rest > 0 ? `Resting for ${rest} more week${rest > 1 ? 's' : ''}` : wait > 0 ? `Can negotiate again in ${wait} week${wait > 1 ? 's' : ''}` : '', busy = !!why;
     const rows = c.out.map((x, i) => { const rk = f.level === 'pro' ? 'pro' : f.level === 'semipro' ? 'semi' : 'am', rr = x.o.rec && x.o.rec[rk];
       return row(x.o, x.champ ? 'C' : '#' + x.r, `${rr ? `${rr.w}-${rr.l}, ` : ''}${age(x.o)} years old`, `<button class="sm${x.champ ? ' gold' : ''}" data-co="${f.id}|${x.id}" ${busy ? 'disabled' : ''}>${x.champ ? 'Title shot' : 'Offer fight'}</button>`, i); }).join('');
-    show(`${c.open ? esc(divRank(f).lbl) : esc(c.p.n)}`, `${esc(fname(f))} is ${c.me ? '#' + c.me : 'the champion'}. ${c.me ? `Challenge anyone within 40 ranks${c.me <= 15 ? ', or the champion' : '; the champion needs you in the top 15'}. Higher-ranked fighters may say no.` : 'Whoever he fights in this league fights for his belt.'}${why ? ` <b>${why}.</b>` : ''}`, rows);
+    show(`${c.open ? esc(divRank(f).lbl) : esc(c.p.n)}`, `${esc(f.last)} is ${c.me ? `#${c.me}, and can challenge 40 ranks up or down${c.me <= 15 ? ', or the champion' : '. The champion needs him in the top 15'}. Higher ranks may say no.` : 'the champion. Whoever he fights in this league fights for his belt.'}${why ? ` <b>${why}.</b>` : ''}`, rows);
   }
   function doCO(fid, oid) {
     const f = G.fighters.find(x => String(x.id) === fid), c = coList(f); if (!c) return; const x = c.out.find(y => String(y.id) === oid); if (!x) return;

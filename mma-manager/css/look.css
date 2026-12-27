@@ -283,9 +283,9 @@ button .ei,.chip .ei,.tag .ei{color:inherit}.chip.tt .ei{display:none}
 .cor canvas{width:46px;height:46px;display:block}.cor i{font:900 italic 18px var(--cond);color:#fff;text-align:center}.cor.c i{color:var(--ye);font-size:24px}.cor div{min-width:0}.cor b{display:block;font:900 italic 15.5px/1.1 var(--cond);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cor span{font:600 12.5px/1.2 var(--cond);color:var(--dim)}.cor em{font:900 italic 22px var(--cond);color:#fff;padding-right:4px}
 #modal .cor button{min-height:34px!important;padding:0 8px!important;margin-right:7px;font-size:13px!important}.pf-gold .ei,.y>.ei,.chip.y .ei,.bcgold .ei{color:var(--nk)!important}.cop{padding-right:44px}
 /* gym night */
-.night .gh h2{font-size:20px!important;white-space:nowrap}
+.night .gh{display:flex;align-items:flex-end;gap:16px}.night .gh>div:first-child{flex:1;min-width:0}.night .gh h2{font-size:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px 2px 0!important}
 .nrow{border:0!important;border-radius:0!important;min-height:42px!important;background:linear-gradient(100deg,rgba(224,20,47,.72) 0,rgba(120,8,28,.8) 49.6%,#fff 49.7%,#fff 50.2%,rgba(18,63,174,.8) 50.3%,rgba(31,115,255,.72) 100%)!important}.nrow.won{box-shadow:inset 5px 0 0 #2fe07f!important}.nrow.lost{box-shadow:inset 5px 0 0 #ff4d65!important}.nrow.cur{box-shadow:inset 5px 0 0 var(--ye)!important}
-.nrow .nm b{font:900 italic 17px/1.1 var(--cond);text-transform:uppercase}.nrow small{color:#e6edff}.nv{justify-self:center;background:rgba(5,8,22,.86);padding:3px 14px;min-width:96px}.nsc{font:900 italic 19px var(--cond)!important;text-transform:uppercase;color:var(--ye)!important}
+.nrow .nm b{font:900 italic 17px/1.1 var(--cond);text-transform:uppercase}.nrow small{color:#e6edff}.nv{justify-self:center;background:rgba(5,8,22,.86);padding:3px 14px;min-width:96px}.nsc{flex:none;font:900 italic 15px var(--cond)!important;text-transform:uppercase;color:var(--ye)!important}
 /* tablets, folded-out phones and old 16:9 phones: less width for the same height */
 @media (max-aspect-ratio:19/10){.hq-qa svg{display:none}.hq-c .cw{font-size:10px}#sbody .bt button{font-size:12px!important}.hq-fight .fv{font-size:min(18px,calc(170px/var(--n,8)))}.hq-fight canvas{max-width:31%}}
 #dbw{width:min(24vw,216px)!important}
