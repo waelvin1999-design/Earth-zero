@@ -529,6 +529,20 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.04: Legacy revamp (in progress, user 2026-12-27: "Hugely revamp legacy")
+
+What was weak (played at 780x360): flat web look with emojis, none of the Fight Night look; the depth sits in lists behind lists; a life is tapping "Age +1"; fights are a card with two thumbnails and eleven small buttons.
+
+Design (same layout idea as the gym mode home, which the user drew himself):
+1. **You are always on the left** (big cut-out portrait, yellow age tile, name in heavy italics, stat panel). **The right side is the stage**: the year, an event, its result all happen there. No dimmed pop-ups on top of each other. Fights take the whole screen.
+2. **Real places behind everything**: `img/life/*.jpg`, cut from Poly Haven panoramas (CC0, public domain, no credit needed). The place follows your age, tab and what happens (home, school, gym, hospital, prison, church, grave, pub, street, arena...).
+3. **No more "Age +1"**: each year offers 3 or 4 picture tiles, tapping one lives the year with that focus (fight, people, work or school, yourself, trouble), sometimes a rare gold one. The focus gives effects and steers which events come. Options are stored in the save, so reloading does not reroll.
+4. **Fights in the cage**: `js/arena.js` with both men, position, hits, big tactic buttons.
+5. **Start**: pick 1 of 3 births. **Chapters**: title cards. **End**: the whole life as one line.
+6. Icons instead of emojis (HQ icon set), Kanit italics, square skewed buttons, yellow = the thing to press.
+Rules that stay: realistic, hard, no gambling, no guilt timers, few pop-ups, no portrait behind text, nothing sexual, children: cartoons, mild.
+Code: new `js/lifemode_look.js` + `css/life2.css` (loaded last); `draw()`, `cardH()`, `menu()`, `grave()` in `js/lifemode.js` are the only places that build the frame. Test tools (scratchpad): `mklife.js` makes saves (lgx/L10,16,24,31,52), `lgt.js` clicks through screens, `lgs.js` plays from birth, `lifesim1.js` balance (before: titles for a keen player about 9.5%).
+
 ## v5.03 (137): watch mode, cleaned up after filming real fights
 
 Asked for: "Show me watch mode". Filmed real fights in the real game, sent the film, fixed what it showed.

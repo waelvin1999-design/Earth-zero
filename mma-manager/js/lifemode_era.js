@@ -31,6 +31,7 @@ window.LIFE_ERA = X => {
   function chip() { const L = L_(); if (L.age < 4) return ''; const c = cur(L), s = stars(L), b = bar(L), p = s > 2 ? 100 : cl((got(L) - (s ? b[s - 1] : 0)) / (b[s] - (s ? b[s - 1] : 0)) * 100); return `<span class="ch"><b>${CN[c.n]}</b>${st(s)}<s><u style="width:${Math.max(3, p)}%"></u></s></span>`; }
   const chEnd = () => { const L = L_(), c = cur(L), s = stars(L), d = s < 3 ? bar(L)[s] - got(L) : 0; return c.n < 9 && L.age + 1 === AT[c.n] ? `This chapter ends on your next birthday${d === 1 ? '. One more goal gets you another star' : ''}.` : ''; };
   const badge = () => { const L = L_(), c = cur(L); return L.sched.some(x => x.a <= L.age + 1) ? '<u class="nx">!</u>' : c.n < 9 && L.age + 1 === AT[c.n] ? '<u class="nx g">★</u>' : ''; }; // something is coming
+  const road = () => { const L = L_(), c = cur(L); return { n: c.n, name: CN[c.n], st: st(stars(L)), a: c.n ? AT[c.n - 1] : 0, b: c.n < 9 ? AT[c.n] : 90, up: L.sched.some(x => x.a <= L.age + 1) }; }; // the top bar: one mark per year of this chapter
   const auto = c => take(window.LF_CARD ? window.LF_CARD(c.c, L_()) : pick(c.c));
   const FT = ['fist', 'iron'], ODD = [[.86, .14, 0], [.64, .31, .05], [.4, .46, .14], [.3, .52, .18]];
   function deal(L, s) { // three cards. More stars, better cards. A path you have started comes up more often
@@ -97,5 +98,5 @@ window.LIFE_ERA = X => {
   const PAGE = { cds: cardsH, tree: treeH }, HUB = { cds: ['🃏', 'Chapters and cards'], tree: ['🌳', 'Family tree'] };
   const meRow = () => { const L = L_(); return X.li('sub', 'cds', '🃏', 'Chapters and cards', `${(L.cds || []).length} card${(L.cds || []).length === 1 ? '' : 's'}. ${CN[cur(L).n]}`, '›') + X.li('sub', 'tree', '🌳', 'Family tree', L.line.length ? `${L.line.length + 1} generations and the records to beat` : 'You, and the records to beat', '›'); };
   const H = (b, k, ui) => ({ cpick() { const c = ui.cur(); if (!c || c.t !== 'chp' || !c.c.includes(k)) return; take(k); sfx('cash'); ui.next(); }, pass() { const L = L_(); if (L.dead && L.cds.includes(k)) { L.pass = k; ui.draw(); } }, ftree() { ui.card({ t: 'tree' }); } });
-  return { cur, chip, chEnd, badge, auto, year, cards, add, note, scan, tried, fresh, albumH, albBtn, rare, rec, died, near, leaf, heir, graveH, PAGE, HUB, meRow, H, stars, total, recH };
+  return { cur, chip, chEnd, badge, road, auto, year, cards, add, note, scan, tried, fresh, albumH, albBtn, rare, rec, died, near, leaf, heir, graveH, PAGE, HUB, meRow, H, stars, total, recH };
 };

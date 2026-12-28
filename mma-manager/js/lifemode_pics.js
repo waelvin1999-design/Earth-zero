@@ -9,14 +9,14 @@ window.LIFE_PICS = X => {
   const girl = (k, p) => { const q = kind(k); return q === 'mum' ? 1 : q === 'dad' ? 0 : p.r ? (p.r === 'nan' ? 1 : p.r === 'gdad' || p.r === 'uncle' ? 0 : isF(p.n) ? 1 : 0) : p.g != null ? (p.g ? 1 : 0) : isF(p.n) ? 1 : 0; };
   // skin and hair are worked out once and then stay with the person
   function looks(k, p) { if (p.v) return p.v; const L = L_(), q = kind(k), h = hash(L.id + p.n), me = L.look || {}; let s, c = L.c, a = HR[h % 5]; if (KIN.includes(q)) { s = me.skin; a = h % 4 ? me.hair : a; if (q === 'kid' && L.ppl.partner && h % 2) { const v = looks('partner', L.ppl.partner); s = v.s; a = v.h; } } else { c = cOf(p.n) || L.c; s = typeof skinFor === 'function' ? skinFor(c) : me.skin; } return p.v = { s, h: a, c }; }
-  const cv = (d, cls = '') => `<canvas class="lf-cv ${cls}" width="${d.px || 168}" height="${d.px || 168}" data-lff='${esc(JSON.stringify(d))}'></canvas>`;
+  const cv = (d, cls = '') => `<canvas class="lf-cv ${cls}" width="${d.fk && d.fk.px || d.px || 168}" height="${d.fk && d.fk.px || d.px || 168}" data-lff='${esc(JSON.stringify(d))}'></canvas>`;
   const folk = (seed, g, age, v, o = {}) => cv({ fk: { seed, g, age, skin: v.s, hair: v.h, c: v.c, ...o } });
   function pic(k, p, o = {}) {
     if (!p) return ''; const L = L_(), q = kind(k), a = p.age == null ? 35 : p.age;
     if (q === 'rival' || (q === 'kid' && p.path === 'fight' && a > 19)) { const v = looks(k, p); if (a > 15) return X.face({ id: L.id + p.n, last: p.n.split(' ').pop(), c: v.c, look: { skin: v.s, hair: v.h, yf: 1 }, age: a }); }
     return folk(L.id + p.n, girl(k, p), a, looks(k, p), { ...(q === 'coach' ? { cap: 1 } : p.role === 'Boss' || o.tie ? { tie: 1 } : {}), mood: p.rel == null ? 0 : p.rel > 70 ? .5 : p.rel < 25 ? -.7 : 0 });
   }
-  const baby = (a, L = L_()) => folk(L.id, 0, a, { s: L.look.skin, h: L.look.hair, c: L.c }, { mood: L.hap > 55 ? .6 : L.hap < 25 ? -.6 : 0 });
+  const baby = (a, L = L_(), cut) => folk(L.id, 0, a, { s: L.look.skin, h: L.look.hair, c: L.c }, { mood: L.hap > 55 ? .6 : L.hap < 25 ? -.6 : 0, ...(cut ? { cut: 1, px: 520 } : {}) });
 
   // ---------- who is this card about ----------
   const TK = /\{(mum|dad|friend|partner|kid0?|coach|rival|kin|sib|mgr|phy|nut|psy|spa|cut|cell)\}/, TEAM = { mgr: 'Manager', phy: 'Physio', nut: 'Nutritionist', psy: 'Sports psychologist', spa: 'Sparring', cut: 'Cutman' };

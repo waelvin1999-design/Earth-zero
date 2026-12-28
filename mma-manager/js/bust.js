@@ -62,9 +62,17 @@ const drawBust = (() => {
   }
   // a man in front of a colour of the page (o.cut), or with the red and blue light of the arena around him (o.rim)
   function drawCut(c, W, H, f, o) {
-    const im = cutOf(faceOf(f), o.again); if (im.st === -1) return false;
+    const i0 = faceOf(f), im = cutOf(i0, o.again); if (im.st === -1) return false;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); if (im.st !== 1) { c.restore(); return true; }
-    if (o.flip) { c.translate(W, 0); c.scale(-1, 1); } c.imageSmoothingQuality = 'high'; stand(c, W, H, o, (x, y) => c.drawImage(im, x, y, W, H)); c.restore(); return true;
+    if (o.flip) { c.translate(W, 0); c.scale(-1, 1); } c.imageSmoothingQuality = 'high'; const src = f.mk || f.yrs > 31 && OLDN.has(i0) ? lived(f, i0, im, W) : im; stand(c, W, H, o, (x, y) => c.drawImage(src, x, y, W, H)); c.restore(); return true;
+  }
+  // the same man later in life or after a hard night, painted onto the cut-out so that nothing spills over the edge
+  const OFF = document.createElement('canvas');
+  function lived(f, i0, im, W) {
+    OFF.width = OFF.height = W; const c = OFF.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, W, W);
+    if (f.yrs > 31 && OLDN.has(i0) && oldImg()) { c.globalCompositeOperation = 'source-atop'; for (const [st, a] of [[0, ramp(f.yrs, 31, 54)], [1, ramp(f.yrs, 52, 78)]]) if (a > 0) { const n = OLDN.get(i0) + st * OLDN.size, px = FM.px; c.globalAlpha = a; c.drawImage(OLDI, (n % 20) * px, Math.floor(n / 20) * px, px, px, 0, 0, W, W); } }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; if (f.mk) { c.save(); c.scale(W / 112, W / 112); try { marks(c, f.mk); } catch (e) { } c.restore(); }
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0, W, W); return OFF;
   }
   function stand(c, W, H, o, put) {
     if (!o.rim) return put(0, 0); const k = W / 270, D = W * 3; // only the shadow lands on the canvas

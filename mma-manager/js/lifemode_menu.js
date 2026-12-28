@@ -49,7 +49,7 @@ window.LIFE_MENU = X => {
   const all = {}; for (const c in M) if (Array.isArray(M[c][5])) for (const i of M[c][5]) all[c + ':' + i[0]] = i; for (const i of docItems) all['doc:' + i[0]] = i;
   const okI = i => { const L = L_(); return L.age >= i[4] && L.age <= i[5] && (!i[7] || i[7](L)); }, used = k => L_().done['a_' + k];
   // big clickable list row
-  const li = (h, k, ic, t, s, r = '', off = 0) => `<button class="lf-li" data-lf="${h}" data-k="${k}" ${off ? 'disabled' : ''}><i>${ic}</i><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><em>${r}</em></button>`;
+  const li = (h, k, ic, t, s, r = '', off = 0) => `<button class="lf-li" data-lf="${h}" data-k="${k}" ${off ? 'disabled' : ''}>${h === 'sub' && X.pic(ic) || `<i>${ic}</i>`}<span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><em>${r}</em></button>`;
   const itemRow = (c, i) => { const k = c + ':' + i[0], u = used(k), L = L_(); return li('mdo', k, i[1], i[2], i[3], u ? '✓' : i[6] ? cash(i[6]) : '›', u || (i[6] && L.money < i[6]) || (c === 'fame' && (L.done.famn || 0) >= 2)); };
   const catOk = c => { const L = L_(), m = M[c]; return L.age >= m[3] && L.age <= m[4] && (c !== 'fame' || L.fam >= 10); };
   const SUBN = c => (M[c] || HUB[c] || DP().RL.HUB[c] || DP().MO.HUB[c] || DP().DE.HUB[c] || DP().PL.HUB[c] || DP().ERA.HUB[c] || [])[1];
