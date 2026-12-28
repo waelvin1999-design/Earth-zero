@@ -114,6 +114,10 @@ window.LIFE_YEAR = X => {
     second: ['beach', 'Start again by the sea', 40, 80, 0, .7, 'trip', 'hap+16 hea+7 partner+7', { tr: .85 }, ['You sell what you do not need, which is nearly everything. You wake up to the sound of water.'], { gold: A }],
   };
 
+  // every year belongs to one of the seven paths of the cards (LIFE_CARDS.P). What you live is what you are offered when the chapter ends
+  const PATH = { gym: 'fist', health: 'iron', cell: 'iron', school: 'mind', self: 'mind', love: 'heart', fam: 'heart', work: 'gold', money: 'gold', fame: 'star', pals: 'wild', street: 'wild', trip: 'wild' };
+  const PO = { abroad: 'fist', mount: 'fist', grab: 'wild', walk1: 'wild', climb: 'wild', bath: 'wild', bike: 'wild', pets: 'heart', give: 'heart', style: 'star', memoir: 'star', iron1: 'iron', cary: 'iron', chiny: 'iron', monk: 'iron', scout: 'mind', second: 'heart', seaold: 'heart', oldp: 'heart', bestf: 'heart', walkh: 'heart', choir: 'heart', readj: 'mind', crewj: 'wild', writej: 'heart' };
+  const path = id => PO[id] || PATH[Y[id][6]] || 'mind';
   // which event cards a kind of year brings
   const KIND = {
     gym: /\{coach\}|\bgym\b|\bspar|\bmats?\b|glove|\bcage\b|\btrain(ing)?\b|\bbelt\b|wrestl|weigh/i, love: /\{partner\}|\bdate\b|kiss|wedding|marry|flowers|romantic/i, fam: /\{(mum|dad|sib|kid0?)\}|\bnan\b|grandad|uncle|cousin|family|brother|sister/i,
@@ -152,12 +156,12 @@ window.LIFE_YEAR = X => {
   function live() { // called inside ageUp, right after the new year has begun
     const L = L_(), id = L.yk; L.yt = 0; tag = null; if (!id) return; delete L.yk; const o = Y[id]; if (!o) return; const z = o[10] || {}, c = cost(o); if (c) { L.money -= c; if (L.money < 0) { const d = Math.min(L.sav || 0, -L.money); L.sav -= d; L.money += d; } }
     let txt = pick(o[9]), f = o[7], ok = true; if (z.odds && R() > z.odds[0] + X.DP.add('luck') * .5) { ok = false; txt = pick(z.odds[1]); f = z.odds[2]; }
-    L.yt = trOf(o); tag = o[6]; L.yp = o[0]; (L.yl = L.yl || []).push(id); if (L.yl.length > 5) L.yl.shift(); if (z.gold) (L.yg = L.yg || []).push(id); const J = o[8] || {};
+    L.yt = trOf(o); (L.yh = L.yh || {})[L.age] = path(id); tag = o[6]; L.yp = o[0]; (L.yl = L.yl || []).push(id); if (L.yl.length > 5) L.yl.shift(); if (z.gold) (L.yg = L.yg || []).push(id); const J = o[8] || {};
     say(txt, z.gold ? 'gold' : 'big2'); const km = f.match(/\bkids([+-]\d+)/); f = f.replace(/\bkids[+-]\d+/, ''); const ch = c ? [[cash(-c), -1]] : []; const s0 = { ...L.sk }, c0 = { ...L.cap }, cf = fx(f.trim()); for (const k in SKN) { if (L.sk[k] > c0[k] + 1) L.sk[k] = Math.max(s0[k], c0[k] + 1); L.cap[k] = Math.max(c0[k], L.sk[k]); const z = cf.find(q => q[0] === SKN[k]); if (z && z[1] > 0) z[1] = Math.round(L.sk[k] - s0[k]); } ch.push(...cf.filter(q => q[1] !== 0)); if (km) { for (const k of L.kids) if (k.alive !== false) k.rel = cl(k.rel + +km[1]); ch.push(['Children', +km[1]]); }
     if (J.gb && L.jail > 1 && R() < J.gb) { L.jail--; ch.push(['Sentence shorter: 1 year', 1]); say('Good behaviour. They take a year off.', 'good'); } if (J.bb && L.jail && R() < J.bb) { L.jail++; ch.push(['Sentence longer: 1 year', -1]); say('They find something under your mattress. You get another year.', 'bad'); }
     res = { txt: X.fill(txt), chips: ch, ok, id, big: !!z.gold || /born|Together/.test(JSON.stringify(ch)), h: X.fill(o[1]) };
   }
   const took = () => { const r = res; res = null; tag = null; return r; }, tr = () => { const L = L_(); return L.yt || 1; }; // training this year
   const place = id => Y[id][0], title = id => X.fill(Y[id][1]), gold = id => !!(Y[id][10] && Y[id][10].gold), price = id => cost(Y[id]), kind = id => Y[id][6];
-  return { Y, opts, tips, go, live, took, tr, w, place, title, gold, price, kind, st };
+  return { path, Y, opts, tips, go, live, took, tr, w, place, title, gold, price, kind, st };
 };

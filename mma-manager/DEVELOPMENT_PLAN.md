@@ -529,19 +529,22 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
-## v5.04: Legacy revamp (in progress, user 2026-12-27: "Hugely revamp legacy")
+## v5.04 (138): Legacy, completely new (user 2026-12-27: "Hugely revamp legacy")
 
-What was weak (played at 780x360): flat web look with emojis, none of the Fight Night look; the depth sits in lists behind lists; a life is tapping "Age +1"; fights are a card with two thumbnails and eleven small buttons.
+What was weak (played at 780x360): flat web look with emojis, none of the Fight Night look; the depth sat in lists behind lists; a life was tapping "Age +1"; fights were a card with two thumbnails and eleven small buttons.
 
-Design (same layout idea as the gym mode home, which the user drew himself):
-1. **You are always on the left** (big cut-out portrait, yellow age tile, name in heavy italics, stat panel). **The right side is the stage**: the year, an event, its result all happen there. No dimmed pop-ups on top of each other. Fights take the whole screen.
-2. **Real places behind everything**: `img/life/*.jpg`, cut from Poly Haven panoramas (CC0, public domain, no credit needed). The place follows your age, tab and what happens (home, school, gym, hospital, prison, church, grave, pub, street, arena...).
-3. **No more "Age +1"**: each year offers 3 or 4 picture tiles, tapping one lives the year with that focus (fight, people, work or school, yourself, trouble), sometimes a rare gold one. The focus gives effects and steers which events come. Options are stored in the save, so reloading does not reroll.
-4. **Fights in the cage**: `js/arena.js` with both men, position, hits, big tactic buttons.
-5. **Start**: pick 1 of 3 births. **Chapters**: title cards. **End**: the whole life as one line.
-6. Icons instead of emojis (HQ icon set), Kanit italics, square skewed buttons, yellow = the thing to press.
-Rules that stay: realistic, hard, no gambling, no guilt timers, few pop-ups, no portrait behind text, nothing sexual, children: cartoons, mild.
-Code: new `js/lifemode_look.js` + `css/life2.css` (loaded last); `draw()`, `cardH()`, `menu()`, `grave()` in `js/lifemode.js` are the only places that build the frame. Test tools (scratchpad): `mklife.js` makes saves (lgx/L10,16,24,31,52), `lgt.js` clicks through screens, `lgs.js` plays from birth, `lifesim1.js` balance (before: titles for a keen player about 9.5%).
+What it is now (same idea as the gym mode home, which the user drew himself):
+1. **You are always on the left** (cut-out portrait with rim light, yellow age tile, stats), **the right side is the stage**: year, event and result all happen there, one thing at a time. Nothing is stacked on top of anything.
+2. **Real places behind everything**: `img/life/*.jpg` (30) and `img/life/t/*.jpg` (thumbs), cut from Poly Haven panoramas (CC0). `LK.where()` picks the place from age, tab, card and words in the text.
+3. **No more "Age +1"**: about 100 ways to spend a year in `js/lifemode_year.js`, four are offered (`YR.opts()`, saved, so a reload does not reroll), some rare gold ones. Tapping one plays a short "year moment" (`card yr`) that goes on by itself.
+4. **Every year has a colour**: the seven paths of the cards (`LIFE_CARDS.P`), `YR.path(id)`, stored in `L.yh[age]`. The mark bar on top, the chapter end, the cards page and the life summary show it. `ERA.deal()` offers cards that fit how you lived.
+5. **Fights in the cage** (`js/arena.js`): both men walk in, big tactic buttons with Good/Even/Risky, "Let it play out". Then the **verdict**: judge scores one by one, winner in colour, loser grey (`LK.verdict`).
+6. **Start**: continue, or pick 1 of 3 births. **End**: the road of the whole life, records, one card for the family.
+Rules that stay: realistic, hard, no gambling, no guilt timers, few pop-ups, no portrait behind text, nothing sexual, children are cartoons, mild.
+Files: `js/lifemode_look.js` (hero, stage, tiles, cage, verdict, births), `js/lifemode_year.js`, `css/legacy.css` (replaces lifemode.css and lifemode2.css; all sizes for a screen 412 high, `#lfw` is scaled). Class names must not be shared with gym mode (`.lgo` and `.cb` were, now `.lcont` and `.lfhp`).
+`js/bust.js`: aged and marked faces now work on the cut-out portrait (`lived()`).
+Balance (500 lives, keen player): title in 10 to 12% of lives when he always picks gym years, 9 to 10% with random years.
+Test tools (scratchpad): `lgall.js` random taps and one picture per kind of card, `pro.js` a pro fight from contract to verdict, `walk.js` a life with sensible taps, `rarec.js` forces rare cards, `lifesim2.js` balance, `lifeheir3.js` heirs.
 
 ## v5.03 (137): watch mode, cleaned up after filming real fights
 
