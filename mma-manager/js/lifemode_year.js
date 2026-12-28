@@ -41,12 +41,12 @@ window.LIFE_YEAR = X => {
     truth: ['roof', 'Work out who you are', 14, 21, 0, .8, 'self', 'hap+3 dis+3 sma+2', 0, ['You change your hair, your music and your walk. The walk you change back.', 'You spend a lot of time on roofs, thinking. It helps, a bit.']],
     // ---------- a fighter's years ----------
     twice: ['mat', 'Train twice a day', 18, 40, s => s.act, 2.6, 'gym', 'hap-3 hea-2 partner-3', { tr: 1.2 }, ['Six in the morning and six at night. In between you eat and lie down.', 'You are at the gym so often that the cleaner asks how your knee is.', 'You wash your kit every day and it is never quite dry.']],
-    wrey: ['mat', 'Wrestle every morning', 14, 38, s => s.act, 1.2, 'gym', 'wre+4 hea-2', { tr: 1.04 }, ['Your ears start to look like something from the bakery.', 'You get taken down a thousand times. Then nine hundred. Then you stop counting.']],
-    bjjy: ['mat', 'Roll with the black belts', 14, 40, s => s.act, 1.2, 'gym', 'bjj+4 hap-1', { tr: 1.04 }, ['A man of fifty ties you in a knot while asking about your holidays.', 'You tap forty times a week. In spring somebody taps to you.']],
-    stry: ['ring', 'Hit the bag till it splits', 14, 38, s => s.act, 1.2, 'gym', 'str+3 pow+1 hea-1', { tr: 1.04 }, ['The bag splits in October. {coach} tapes it up and points at it again.', 'Jab, cross, hook. You do it in your sleep. Your pillow has been in better shape.']],
-    cary: ['park', 'Run the hill every day', 14, 40, s => s.act, 1.1, 'gym', 'car+4 hea+1', { tr: 1.02 }, ['The hill does not get smaller. You get quicker.', 'By winter you race the bus to the top. The bus stops twice, so it counts.']],
+    wrey: ['mat', 'Wrestle every morning', 14, 38, s => s.act, 1.2, 'gym', 'wre+3 hea-2', { tr: 1.04 }, ['Your ears start to look like something from the bakery.', 'You get taken down a thousand times. Then nine hundred. Then you stop counting.']],
+    bjjy: ['mat', 'Roll with the black belts', 14, 40, s => s.act, 1.2, 'gym', 'bjj+3 hap-1', { tr: 1.04 }, ['A man of fifty ties you in a knot while asking about your holidays.', 'You tap forty times a week. In spring somebody taps to you.']],
+    stry: ['ring', 'Hit the bag till it splits', 14, 38, s => s.act, 1.2, 'gym', 'str+2 pow+1 hea-1', { tr: 1.04 }, ['The bag splits in October. {coach} tapes it up and points at it again.', 'Jab, cross, hook. You do it in your sleep. Your pillow has been in better shape.']],
+    cary: ['park', 'Run the hill every day', 14, 40, s => s.act, 1.1, 'gym', 'car+3 hea+1', { tr: 1.02 }, ['The hill does not get smaller. You get quicker.', 'By winter you race the bus to the top. The bus stops twice, so it counts.']],
     chiny: ['ring', 'Spar with the big men', 18, 34, s => s.act, .8, 'gym', 'chin+2 pow+2 hea-4 dmg+2', { tr: 1.06 }, ['You spar two weight classes up. You learn a lot about the ceiling.', 'They hit hard and buy you lunch after. Soup, usually.']],
-    weaky: ['iron', 'Fix your weakness', 16, 38, s => s.act, 1.3, 'gym', 'weak+5 hap-2 dis+2', 0, ['You spend a year doing the one thing you are worst at. Nobody films it.', '{coach} finds the hole in your game and makes you live in it.']],
+    weaky: ['iron', 'Fix your weakness', 16, 38, s => s.act, 1.3, 'gym', 'weak+3 hap-2 dis+2', 0, ['You spend a year doing the one thing you are worst at. Nobody films it.', '{coach} finds the hole in your game and makes you live in it.']],
     abroad: ['air', 'Train abroad', 18, 36, s => s.act, 1, 'trip', 'dis+4 hap+2 partner-7', { tr: 1.34 }, ['A camp on the other side of the world. Nobody there has heard of you. That is the point.', 'You sleep in a room with nine fighters and one fan. Everything you thought you knew gets sorted out.'], { cost: L => L.lvl === 'pro' ? 9500 : 3800 }],
     monk: ['flat', 'Live like a monk', 18, 40, s => s.act, 1, 'gym', 'dis+7 hea+4 hap-6 mon+1500 friend-5', { tr: 1.1 }, ['No drink, no late nights, no sugar. Your friends stop calling. Your body stops hurting.', 'You weigh your rice. You go to bed at nine. You have become this person.']],
     name: ['roof', 'Make a name for yourself', 18, 38, s => s.act, 1, 'fame', 'fam+6 hap+2 resp-2', { tr: .94 }, ['Interviews, clips, a haircut. {coach} asks if you still do any fighting.', 'You say yes to every camera. By December strangers know your walk.']],
@@ -140,23 +140,24 @@ window.LIFE_YEAR = X => {
   }
   const NM = { hap: 'Happiness', hea: 'Health', sma: 'Smarts', loo: 'Looks', fam: 'Fame', dis: 'Discipline', partner: 'Love', friend: 'Friends', kids: 'Children', sib: 'Family', coach: 'Coach', rival: 'Rival', perf: 'At work', heat: 'Police', crep: 'Street name', resp: 'Respect', cellr: 'Cellmate', kidt: 'Their talent' };
   function tips(id) { // the two or three things that matter most, up or down
-    const o = Y[id], out = [], yb = o[8] || {}; if (yb.tr) out.push(['Skills', yb.tr > 1 ? 1 : -1, Math.abs(yb.tr - 1) * 60]); let par = 0;
+    const o = Y[id], out = [], L = L_(), t0 = trOf(o); if (t0 !== 1 && L.gym && !L.ret && !L.jail) out.push(['Skills', t0 > 1 ? 1 : -1, Math.abs(t0 - 1) * 60]); let par = 0;
     for (const t of o[7].split(' ')) { if (t === 'newpartner') { out.push(['Love', 1, 30]); continue; } if (t === 'baby') { out.push(['A baby', 1, 40]); continue; } if (t === '#drv') { out.push(['Licence', 1, 30]); continue; } const m = t.match(/^([a-z]+)([+-]\d+)$/); if (!m) continue; const k = m[1], v = +m[2]; if (k === 'mum' || k === 'dad') { if (!par) out.push(['Parents', Math.sign(v), Math.abs(v)]); par = 1; continue; } if (k === 'mon' || k === 'monp') { out.push(['Money', Math.sign(v), k === 'monp' ? 10 : Math.min(26, 6 + Math.abs(v) / 500)]); continue; } if (k === 'weak') { out.push(['Weak spot', 1, 20]); continue; } if (k === 'dmg' || k === 'heat') { out.push([k === 'dmg' ? 'Damage' : 'Police', v > 0 ? -1 : 1, Math.abs(v) * 1.3]); continue; } const n = SKN[k] || NM[k]; if (n) out.push([n, Math.sign(v), Math.abs(v) * (SKN[k] ? 3 : 1)]); }
     out.sort((a, b) => b[2] - a[2]); const up = out.filter(z => z[1] > 0).slice(0, 2), dn = out.filter(z => z[1] < 0).slice(0, 1); return [...up, ...dn];
   }
 
   // ---------- living it ----------
+  const trOf = o => o[8] && o[8].tr || (o[6] === 'gym' || o[6] === 'cell' ? 1 : .86); // a year spent on something else costs you in the gym
   let res = null;
   const go = id => { const L = L_(); L.yk = id; res = null; };
   function live() { // called inside ageUp, right after the new year has begun
-    const L = L_(), id = L.yk; L.yb = null; tag = null; if (!id) return; delete L.yk; const o = Y[id]; if (!o) return; const z = o[10] || {}, c = cost(o); if (c) { L.money -= c; if (L.money < 0) { const d = Math.min(L.sav || 0, -L.money); L.sav -= d; L.money += d; } }
+    const L = L_(), id = L.yk; L.yt = 0; tag = null; if (!id) return; delete L.yk; const o = Y[id]; if (!o) return; const z = o[10] || {}, c = cost(o); if (c) { L.money -= c; if (L.money < 0) { const d = Math.min(L.sav || 0, -L.money); L.sav -= d; L.money += d; } }
     let txt = pick(o[9]), f = o[7], ok = true; if (z.odds && R() > z.odds[0] + X.DP.add('luck') * .5) { ok = false; txt = pick(z.odds[1]); f = z.odds[2]; }
-    L.yb = o[8] || null; tag = o[6]; L.yp = o[0]; (L.yl = L.yl || []).push(id); if (L.yl.length > 5) L.yl.shift(); if (z.gold) (L.yg = L.yg || []).push(id); const J = o[8] || {};
-    say(txt, z.gold ? 'gold' : 'big2'); const km = f.match(/\bkids([+-]\d+)/); f = f.replace(/\bkids[+-]\d+/, ''); const ch = c ? [[cash(-c), -1]] : []; ch.push(...fx(f.trim())); if (km) { for (const k of L.kids) if (k.alive !== false) k.rel = cl(k.rel + +km[1]); ch.push(['Children', +km[1]]); }
+    L.yt = trOf(o); tag = o[6]; L.yp = o[0]; (L.yl = L.yl || []).push(id); if (L.yl.length > 5) L.yl.shift(); if (z.gold) (L.yg = L.yg || []).push(id); const J = o[8] || {};
+    say(txt, z.gold ? 'gold' : 'big2'); const km = f.match(/\bkids([+-]\d+)/); f = f.replace(/\bkids[+-]\d+/, ''); const ch = c ? [[cash(-c), -1]] : []; const s0 = { ...L.sk }, c0 = { ...L.cap }, cf = fx(f.trim()); for (const k in SKN) { if (L.sk[k] > c0[k] + 1) L.sk[k] = Math.max(s0[k], c0[k] + 1); L.cap[k] = Math.max(c0[k], L.sk[k]); const z = cf.find(q => q[0] === SKN[k]); if (z && z[1] > 0) z[1] = Math.round(L.sk[k] - s0[k]); } ch.push(...cf.filter(q => q[1] !== 0)); if (km) { for (const k of L.kids) if (k.alive !== false) k.rel = cl(k.rel + +km[1]); ch.push(['Children', +km[1]]); }
     if (J.gb && L.jail > 1 && R() < J.gb) { L.jail--; ch.push(['Sentence shorter: 1 year', 1]); say('Good behaviour. They take a year off.', 'good'); } if (J.bb && L.jail && R() < J.bb) { L.jail++; ch.push(['Sentence longer: 1 year', -1]); say('They find something under your mattress. You get another year.', 'bad'); }
-    res = { txt, chips: ch, ok, id, big: !!z.gold || /born|Together/.test(JSON.stringify(ch)), h: X.fill(o[1]) };
+    res = { txt: X.fill(txt), chips: ch, ok, id, big: !!z.gold || /born|Together/.test(JSON.stringify(ch)), h: X.fill(o[1]) };
   }
-  const took = () => { const r = res; res = null; tag = null; return r; }, tr = () => { const b = L_().yb; return b && b.tr || 1; };
+  const took = () => { const r = res; res = null; tag = null; return r; }, tr = () => { const L = L_(); return L.yt || 1; }; // training this year
   const place = id => Y[id][0], title = id => X.fill(Y[id][1]), gold = id => !!(Y[id][10] && Y[id][10].gold), price = id => cost(Y[id]), kind = id => Y[id][6];
   return { Y, opts, tips, go, live, took, tr, w, place, title, gold, price, kind, st };
 };
