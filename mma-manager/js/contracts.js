@@ -121,6 +121,8 @@ function contractTxt(f) { amateurize(f); return f.contract.am ? (f.level === 'yo
 // ===== PPV: champions headline pay-per-view cards (amateur streams pay pennies, pros pay big) =====
 const PPV_PRICE = p => p.lvl === 'amateur' ? 2.99 : p.lvl === 'semipro' ? 4.99 : p.tier === 5 ? 19.99 : p.tier >= 4 ? 14.99 : 9.99;
 const PPV_SHARE = { amateur: .8, semipro: .6, pro: .2 }; // the fighter's part of the sales. The gym takes its cut of that
+// how often these two have met, and what that does for the sales: people pay to see it settled, but nobody needs a fourth one
+const metN = (f, o) => o ? (f.hist || []).filter(h => h.opp === fname(o)).length : 0, metMul = n => n === 1 ? 1.4 : n === 2 ? 1.6 : n > 2 ? 1.2 : 1;
 function isChamp(f) { return (f.belts || []).length > 0; }
 function ppvEst(f, fi) { // buys on an average night
   const p = fi && promoById(fi.pid), lv = p ? p.lvl : f.level, n = fanV(f.fans); if (!PPV_SHARE[lv]) return 0;
@@ -137,19 +139,19 @@ function ppvLuck() {
 if (!applyResult._ppv) {
   const _ar2 = applyResult;
   applyResult = function (f, res) {
-    const fi = f.fight ? { ...f.fight } : null, champ = isChamp(f);
+    const fi = f.fight ? { ...f.fight } : null, champ = isChamp(f), met = fi ? metN(f, getF(fi.opp)) : 0;
     const out = _ar2.apply(this, arguments);
     try {
       const p = fi && promoById(fi.pid);
-      if (fi && p && (fi.ppv || fi.title && p.tier >= 4) && fi.type !== 'tourney' && PPV_SHARE[p.lvl]) {
+      if (fi && p && (fi.ppv || fi.sf || fi.title && p.tier >= 4) && fi.type !== 'tourney' && PPV_SHARE[p.lvl]) {
         const win = res.winner === 0, op = getF(fi.opp), grudge = f.rival === fi.opp || (op && op.rival === f.id), fin = res.method && res.method !== 'Decision';
         // buys swing with both fighters' hype, grudges, titles, how it ends, and luck
-        const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1) * (window.SOC && SOC.hot(f) ? 1.25 : 1) * (fi.camp && fi.camp.media === 'trash' ? 1.15 : 1), luck = ppvLuck();
+        const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1) * metMul(met) * (window.SOC && SOC.hot(f) ? 1.25 : 1) * (fi.camp && fi.camp.media === 'trash' ? 1.15 : 1), luck = ppvLuck();
         const buys = Math.max(20, Math.round(ppvEst(f, fi) * mult * luck.m)), sales = buys * PPV_PRICE(p), tot = Math.round(sales * PPV_SHARE[p.lvl] * (fi.sf ? SF.PPV : 1));
         const cut = Math.round(tot * f.contract.cut / 100); if (f.lastDepth) Object.assign(f.lastDepth, { ppv: cut, buys, sales, ppvw: luck.w }); if (buys > ((G.ppvR || {}).n || 0)) G.ppvR = { n: buys, f: fname(f), t: G.t };
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
         f.morale = clamp(f.morale + 4, 0, 100);
-        log(`📺 PPV: ${fname(f)} headlined ${p.n}: ${buys.toLocaleString('en-GB')} buys, ${money(sales)} in sales${luck.w ? ` (${luck.w.slice(3)})` : grudge ? ' (the grudge match sold big)' : fi.title ? ' (title fight boost)' : ''}, ${f.last} is paid ${money(tot)}, the gym's ${f.contract.cut}% is ${money(cut)}.`, 'good');
+        log(`📺 PPV: ${fname(f)} headlined ${p.n}: ${buys.toLocaleString('en-GB')} buys, ${money(sales)} in sales${luck.w ? ` (${luck.w.slice(3)})` : met ? ` (${met === 1 ? 'the rematch' : met === 2 ? 'the third fight' : 'another rematch'} sold ${met < 3 ? 'big' : 'well'})` : grudge ? ' (the grudge match sold big)' : fi.title ? ' (title fight boost)' : ''}, ${f.last} is paid ${money(tot)}, the gym's ${f.contract.cut}% is ${money(cut)}.`, 'good');
       }
     } catch (e) { console.error(e); }
     return out;
@@ -163,7 +165,8 @@ function ppvMark() {
     if (o._pc || o.type === 'renew' || o.type === 'tourney' || !o.pid) continue; o._pc = 1;
     const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid); if (!f || !p || p.tier < 1 || p.lvl === 'bk') continue;
     const r = divRank(f), top = r && r.r > 0 && r.r <= 10, ch = isChamp(f);
-    const odds = (o.title || o.defense) && (ch || top) ? .9 : ch ? .45 : top ? .2 : 0;
+    const n = p.lvl === 'youth' ? 0 : metN(f, getF(o.opp)); if (n) o.rematch = true;
+    const odds = Math.min(.95, ((o.title || o.defense) && (ch || top) ? .9 : ch ? .45 : top ? .2 : 0) + (n ? .3 : 0)); // rematches get on pay-per-view more often
     if (R() < odds * (circuit(f) ? .3 : 1)) o.ppv = 1;
   }
 }

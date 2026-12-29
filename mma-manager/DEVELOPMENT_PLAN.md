@@ -529,6 +529,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.09 (143): superfights always say PPV, rematches sell more (2026-12-29)
+
+- Every superfight pays out as pay-per-view whatever happens to the booking (`fi.sf` in contracts.js), and its offer card shows the PPV tag.
+- Rematches: `metN(f, o)` counts earlier fights from his history, `metMul` gives 1.4x buys for the second fight, 1.6x for the third, 1.2x after that. Rematches get on pay-per-view 30 points more often and always carry the Rematch label (before: only against a marked rival).
+
 ## v5.08 (142): bigger superfights, 50 million followers (2026-12-29)
 
 - Superfights (superfight.js): purse about 3-4x as big (now 2-6x a title fight, was less than one), more with followers, and 1.75x the usual pay-per-view share (`SF.PPV`). The card says what the gym gets if he wins (`SF.gym`). Average for the gym in years 21-30: 2.1M (was 0.6M).
