@@ -143,10 +143,10 @@ if (!applyResult._ppv) {
     const out = _ar2.apply(this, arguments);
     try {
       const p = fi && promoById(fi.pid);
-      if (fi && p && (fi.ppv || fi.sf || fi.title && p.tier >= 4) && fi.type !== 'tourney' && PPV_SHARE[p.lvl]) {
+      if (fi && p && (fi.ppv || fi.sf || fi.title && p.tier >= 4 && fi.pid !== 'own') && fi.type !== 'tourney' && PPV_SHARE[p.lvl]) {
         const win = res.winner === 0, op = getF(fi.opp), grudge = f.rival === fi.opp || (op && op.rival === f.id), fin = res.method && res.method !== 'Decision';
         // buys swing with both fighters' hype, grudges, titles, how it ends, and luck
-        const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1) * metMul(met) * (window.SOC && SOC.hot(f) ? 1.25 : 1) * (fi.camp && fi.camp.media === 'trash' ? 1.15 : 1), luck = ppvLuck();
+        const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title && !fi.sf ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1) * metMul(met) * (window.SOC && SOC.hot(f) ? 1.25 : 1) * (fi.camp && fi.camp.media === 'trash' ? 1.15 : 1), luck = ppvLuck();
         const buys = Math.max(20, Math.round(ppvEst(f, fi) * mult * luck.m)), sales = buys * PPV_PRICE(p), tot = Math.round(sales * PPV_SHARE[p.lvl] * (fi.sf ? SF.PPV : 1));
         const cut = Math.round(tot * f.contract.cut / 100); if (f.lastDepth) Object.assign(f.lastDepth, { ppv: cut, buys, sales, ppvw: luck.w }); if (buys > ((G.ppvR || {}).n || 0)) G.ppvR = { n: buys, f: fname(f), t: G.t };
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;

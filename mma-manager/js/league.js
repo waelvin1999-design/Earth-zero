@@ -41,12 +41,12 @@ window.LEAGUE = (() => {
       if (c && c.own && c.f === F && W[0]) put({ k: 'title', own: 1, a: F.id, b: W[0].id, w: F.wc });
       else if (c && c.s && rested(c.s) && ((F.lgw || 0) > 0 || G.t % 3 === 0)) put({ k: 'title', own: 1, a: F.id, b: c.s.id, w: F.wc });
       else if (W.length) { const b = W.filter(s => !isC(s)).sort((x, y) => Math.abs(x.r - ovr(F)) - Math.abs(y.r - ovr(F)))[0]; if (b) put({ k: 'own', own: 1, a: F.id, b: b.id, w: F.wc }); }
-      else { if (!L.gs || L.gs.wc !== F.wc) L.gs = mk(ovr(F) + rf(-3, 5), F.wc, rf(25, 55)); put({ k: 'own', own: 1, a: F.id, b: L.gs.id, w: F.wc }); } }
+      else { if (!L.gs || L.gs.wc !== F.wc) L.gs = mk(ovr(F) + rf(-3, 5), F.wc, rf(25, 55)); put({ k: c && c.own && c.f === F ? 'title' : 'own', own: 1, a: F.id, b: L.gs.id, w: F.wc }); } }
     // titles: the champion who has waited longest first
     for (const w of [...L.wcs].sort((x, y) => (cc(x) && cc(x).s ? cc(x).s.lf : 0) - (cc(y) && cc(y).s ? cc(y).s.lf : 0))) { if (out.filter(o => o.k === 'title').length > 1) break;
       const c = cc(w), W = av.filter(s => s.wc === w && !(c && c.id === s.id)).sort(by); if (c && c.own) continue;
       if (!c) { if (W.length > 1) put({ k: 'title', vac: 1, a: W[0].id, b: W[1].id, w }); } else if (rested(c.s) && W[0]) put({ k: 'title', a: c.id, b: W[0].id, w }); }
-    for (const a of av) { const b = a.by && av.find(s => s.id === a.by && s.wc === a.wc); if (b && out.length < 5) put({ k: 'again', a: a.id, b: b.id, w: a.wc }); }
+    for (const a of av) { const b = a.by && av.find(s => s.id === a.by && s.wc === a.wc); if (b && out.length < 5) put({ k: isC(a) || isC(b) ? 'title' : 'again', a: a.id, b: b.id, w: a.wc }); }
     const R0 = [...av].sort((x, y) => y.p - x.p); for (const a of R0) { if (out.length > 5) break; const b = R0.find(s => s !== a && s.wc === a.wc && !seen.has(key(a.id, s.id)) && !(isC(a) || isC(s))); if (b) put({ k: Math.abs(a.r - b.r) > 6 ? 'test' : 'big', a: a.id, b: b.id, w: a.wc }); }
     const own = out.filter(o => o.own), rest = out.filter(o => !o.own), T = rest.filter(o => o.k === 'title').slice(0, 1), O = rest.filter(o => !T.includes(o)).sort((x, y) => drawO(y) - drawO(x));
     L.op = { t: G.t, l: [...own, ...T, ...O].slice(0, 3) }; return L.op.l;
@@ -71,7 +71,7 @@ window.LEAGUE = (() => {
     const L = L_(); if (!L || L.sh || !o || !valid(o) || !open(v)) return 0; const p = plan(o, v, t); if (G.money < p.cost) return 0;
     const S = L.sh = { no: (L.no || 0) + 1, t: date(), v, tx: t, P: p.P, o, m: 1, cap: p.cap, bk: G.t, x: 0 }; L.no = S.no; if (L.dare) { S.dare = 1; delete L.dare; } fin(-VEN[v][2]); S.x = 0; S.vc = VEN[v][2];
     if (o.own) { const f = G.fighters.find(x => x.id === o.a), s = st(o.b), q = genFighter({ age: clamp(ag(s), 18, 40), target: s.r, wc: s.wc }); Object.assign(q, { first: s.first, last: s.last, c: s.c, look: { ...s.look }, level: 'pro', temp: true }); q.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: s.w, l: s.l, d: 0 } }; G.npc[q.id] = q;
-      const pr = Math.round(pay(popF(f)) / 25) * 25; f.fight = { opp: q.id, pid: 'own', bk: G.t, wk: S.t, show: Math.round(pr * .6), win: Math.round(pr * .4), title: false, defense: false, rounds: 5, type: 'fight', camp: { int: 'normal', media: '' }, lt: o.k === 'title' ? 1 : 0 }; G.offers = G.offers.filter(z => !(z.fid === f.id && z.type === 'fight')); }
+      const pr = Math.round(pay(popF(f)) / 25) * 25; f.fight = { opp: q.id, pid: 'own', bk: G.t, wk: S.t, show: Math.round(pr * .6), win: Math.round(pr * .4), title: o.k === 'title', defense: o.k === 'title' && (L.ch[o.w] || {}).o === f.id, rounds: 5, type: 'fight', camp: { int: 'normal', media: '' }, lt: o.k === 'title' ? 1 : 0 }; G.offers = G.offers.filter(z => !(z.fid === f.id && z.type === 'fight')); }
     log(`🎪 ${L.n} ${S.no}: ${who(o.a).n} v ${who(o.b).n}, ${VEN[v][0].toLowerCase()}, in ${S.t - G.t} weeks.`, 'good'); L.op = null; if (!L.auto) S.dq = R() < .55 ? S.t - 2 : 0; save(); return 1;
   }
 

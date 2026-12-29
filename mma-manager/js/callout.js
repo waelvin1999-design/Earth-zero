@@ -54,7 +54,7 @@
     if (Math.random() > odds) { log(`🙅 ${fname(x.o)} turns down a fight with ${fname(f)}.${beat ? ' He has beaten him before, and wants a new name.' : ''}`, 'info'); closeModal(); toast(beat ? `${x.o.last} has beaten him already and wants a new name` : `${x.o.last} turned it down`); save(); return; }
     const n0 = G.offers.length; fightOffer(f, c.p, x.champ); const o = G.offers[n0]; if (!o) { closeModal(); return; }
     const tmp = G.npc[o.opp]; if (tmp && tmp.temp && o.opp !== x.id) delete G.npc[o.opp];
-    o.opp = x.id; o._sd = 1; o.exp = 4; o.callout = 1; if (x.champ) { o.title = true; o.rounds = 5; }
+    o.opp = x.id; o._sd = 1; o.exp = 4; o.callout = 1; if (x.champ) { o.title = true; o.rounds = 5; } BELT.fix(o);
     f.hype = (f.hype || 0) + (up > 0 ? 2 : 0);
     log(`🎯 ${fname(x.o)} agrees to fight ${fname(f)}${x.champ ? ' — TITLE FIGHT!' : ''}. Check Offers.`, 'good');
     closeModal(); toast(`${x.o.last} agreed! Fight added to Offers`); save(); if (typeof render === 'function') render();

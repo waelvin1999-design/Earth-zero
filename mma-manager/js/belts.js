@@ -1,4 +1,4 @@
-// belts.js: one rule for every belt. The man at the top of a league's list is its champion and has its belt. Whoever fights him there fights for it, only a
+// belts.js: every fight a champion takes is a title defence, whoever it is against and whichever league puts it on. One rule for every belt. The man at the top of a league's list is its champion and has its belt. Whoever fights him there fights for it, only a
 // title fight can move it, and a fighter who goes up a level, changes division or leaves the league gives it back. It stays on his record in f.oldB.
 window.BELT = (() => {
   const wn = f => wcById(f.wc).name, all = allBelts, r25 = v => Math.round(v / 25) * 25;
@@ -52,18 +52,34 @@ window.BELT = (() => {
 
   // ---- the same champion again and again: each title fight lost to him means a longer way back ----
   const lost = (f, id) => (f.tl || {})[id] || 0, back = (f, id) => Math.min(4, 2 * lost(f, id));
-  // an offer against a champion is for his belt; a title offer follows the belt if it has moved
+  // the league whose belt he defends when he fights in league p: that league's own if he has it, otherwise the biggest one he holds
+  const held = (f, p) => !f || f.level === 'youth' ? null : p && beltOf(f, p) ? p : PROMOS.filter(q => (q.roster || q.belt) && q.lvl === f.level && beltOf(f, q)).sort((a, b) => b.opp[1] - a.opp[1])[0] || null;
+  // what is on the line in x (an offer or a booked fight). x.db: his belt from another league. With x.defense off, it is champion against champion, for both belts
+  function stake(x, f, p, q) {
+    delete x.db; const L = held(f, p), him = !x.sf && !!(p.roster || p.belt) && !!q && champ(p, f.wc) === q; if (!L && !him) return false;
+    x.title = true; x.defense = !!L && !him; if (L && L !== p) x.db = L.id; return true;
+  }
+  const lg = x => promoById(x.defense && x.db || x.pid); // the league whose belt is shown
+  const mark = f => { const fi = f && f.fight, p = fi && fi.type !== 'tourney' && fi.pid !== 'own' && promoById(fi.pid), q = p && getF(fi.opp); if (q && held(f, p)) stake(fi, f, p, q); };
+  // the belt goes to the man who beat him
+  function lose(f, L, o) {
+    if (!o || mineF(o)) return; if (!L.roster) { if (CHAMPO[L.id]) crownNew(o, L, f.wc); return; } if (champ(L, f.wc) === o) return;
+    removeFromRanks(o.id); Object.assign(o, { wc: f.wc, level: L.lvl, temp: false }); G.npc[o.id] = o; const l = G.ranks[L.id][f.wc]; if (l[0] === f.id) l.splice(2, 0, l.shift()); l.unshift(o.id);
+  }
+  // a champion's offer is for his belt, an offer against a champion is for theirs, and a title offer follows the belt if it has moved
   function fix(o) {
-    if (o.type !== 'fight' || o.sf || o.opp == null) return; const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid), q = getF(o.opp); if (!f || !p || !q || !(p.roster || p.belt)) return;
-    const me = !!beltOf(f, p), c = champ(p, f.wc), him = !!c && c === q;
-    if (me || him) { if (!o.title) { o.title = true; o.show = (o.show || 0) * 2; o.win = (o.win || 0) * 2; } o.defense = me; o.rounds = 5; return; }
-    if (o.title) { if (c && !mineF(c)) { o.opp = c.id; o.defense = false; } else if (c) { o.title = o.defense = false; o.show = r25((o.show || 0) / 2); o.win = r25((o.win || 0) / 2); } }
+    if (o.type !== 'fight' || o.opp == null) return; const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid), q = getF(o.opp); if (!f || !p || !q) return;
+    const was = o.title, db = o.db, half = () => { o.title = o.defense = false; o.show = r25((o.show || 0) / 2); o.win = r25((o.win || 0) / 2); };
+    if (was && !db && !o.sf && (p.roster || p.belt) && !beltOf(f, p)) { const c = champ(p, f.wc, 1); if (c && c !== q && !mineF(c)) { if (q.temp) delete G.npc[q.id]; o.opp = c.id; } else if (c && c !== q && !held(f, p)) return half(); }
+    if (stake(o, f, p, getF(o.opp))) { if (!was && !o.sf) { o.show = (o.show || 0) * 2; o.win = (o.win || 0) * 2; } o.rounds = 5; return; }
+    if (was && o.sf) o.title = o.defense = false; else if (was && db) { half(); o.rounds = p.lvl === 'pro' ? 5 : 3; } // he has lost that belt since
   }
   // the night itself: what is really on the line
   function real(f) {
-    const fi = f && f.fight; if (!fi || fi.type === 'tourney') return; const p = promoById(fi.pid), q = getF(fi.opp); if (!p || !q || !(p.roster || p.belt)) return; if (fi.sf) { fi.title = fi.defense = false; return; }
-    const c = champ(p, f.wc); if (beltOf(f, p)) { fi.title = fi.defense = true; fi.rounds = 5; return; }
-    if (c === q) { if (!fi.title) log(`🏆 ${fname(q)} has won the ${p.n} belt since you signed. It is on the line tonight.`, 'info'); fi.title = true; fi.defense = false; fi.rounds = 5; return; }
+    const fi = f && f.fight; if (!fi || fi.type === 'tourney' || fi.pid === 'own') return; const p = promoById(fi.pid), q = getF(fi.opp); if (!p || !q) return;
+    const was = fi.title, db = fi.db, c = p.roster || p.belt ? champ(p, f.wc) : null;
+    if (stake(fi, f, p, q)) { if (!was && !fi.defense) log(`🏆 ${fname(q)} has won the ${p.n} belt since you signed. It is on the line tonight.`, 'info'); fi.rounds = 5; return; }
+    if (fi.sf || db || !(p.roster || p.belt)) { fi.title = fi.defense = false; return; }
     if (!fi.title) return; fi.defense = false;
     if (c && mineF(c)) { fi.title = false; log(`🏆 The ${p.n} belt already belongs to ${c.last}, so tonight it stays at home.`, 'info'); return; }
     if (p.roster) { const L = G.ranks[p.id][f.wc], i = L.indexOf(q.id); if (i > 0) L.splice(i, 1); if (i) L.unshift(q.id); } else crownNew(q, p, f.wc); // the belt moved before the night: this man took it
@@ -71,13 +87,13 @@ window.BELT = (() => {
   const _sd = setDef; setDef = function (f) { try { real(f); } catch (e) { console.error('belt', e); } return _sd.apply(this, arguments); };
   { const _ar = applyResult; applyResult = function (f, res) { const r0 = f && f.fight, id = r0 && r0.opp, out = _ar.apply(this, arguments);
     try { if (r0 && r0.title && !r0.defense && res.winner === 1) { f.tl = f.tl || {}; f.tl[id] = (f.tl[id] || 0) + 1; f.tlp = f.tlp || {}; f.tlp[r0.pid] = (f.promoWins[r0.pid] || 0) + 3 + 2 * f.tl[id]; } sync(f); const p = f.promo && promoById(f.promo.id); if (r0 && r0.title && res.winner === 0 && p && p.roster && champ(p, f.wc) === f && outgrown(f, p, 9)) f.gb = p.id; } catch (e) { console.error('belt', e); } return out; }; }
-  { const _ao = acceptOffer; acceptOffer = function (id) { const o = G.offers.find(x => x.id === id); if (o) fix(o); return _ao.apply(this, arguments); }; }
+  { const _ao = acceptOffer; acceptOffer = function (id) { const o = G.offers.find(x => x.id === id); if (o) fix(o); const f = o && G.fighters.find(x => x.id === o.fid), out = _ao.apply(this, arguments); if (o && o.db && f && f.fight && f.fight.opp === o.opp) f.fight.db = o.db; return out; }; }
   { const _rl = releaseFighter; releaseFighter = function (f) { try { vacate(f, 'leaves the gym, and leaves behind'); } catch (e) { } const out = _rl.apply(this, arguments); if (f && (f.belts || []).length) { f.oldB = all(f); f.belts = []; } return out; }; releaseFighter._ex = 1; }
   // going up a level: not in the middle of a fight camp, and the belts of the old level stay behind
   { const _pr = promote; promote = function (f) { const c = canPromote(f); if (c.to && f.fight && f.fight.type !== 'tourney') { f.goUp = 1; log(`⬆️ ${fname(f)} turns ${c.to === 'pro' ? 'pro' : 'semi-pro'} as soon as this fight is over.`, 'good'); save(); return; } const out = _pr.apply(this, arguments); sync(f); return out; }; }
   const upTxt = f => f.goUp ? `${f.last} goes up a level after his next fight` : `${f.last} is now ${f.level === 'pro' ? 'PRO' : 'SEMI-PRO'}!`;
-  function week() { for (const f of G.fighters) { if (f.gb) { const p = promoById(f.gb); delete f.gb; if (p && p.roster && !f.fight && f.promo && f.promo.id === p.id && champ(p, f.wc) === f && above(p).length) goBig(f, p); } if (f.wcL && !f.fight) growUpdate(f); if (f.goUp && !f.fight) { delete f.goUp; if (canPromote(f).to) promote(f); } const g = sync(f); if (g.length) log(`🏆 ${fname(f)} no longer holds the ${g.join(' or the ')} title. It stays on his record.`, 'info'); } for (const o of G.offers) fix(o); }
+  function week() { for (const f of G.fighters) { if (f.gb) { const p = promoById(f.gb); delete f.gb; if (p && p.roster && !f.fight && f.promo && f.promo.id === p.id && champ(p, f.wc) === f && above(p).length) goBig(f, p); } if (f.wcL && !f.fight) growUpdate(f); if (f.goUp && !f.fight) { delete f.goUp; if (canPromote(f).to) promote(f); } const g = sync(f); if (g.length) log(`🏆 ${fname(f)} no longer holds the ${g.join(' or the ')} title. It stays on his record.`, 'info'); } for (const o of G.offers) fix(o); G.fighters.forEach(mark); }
   { const _aw = advanceWeek; advanceWeek = function () { const t = G.t, out = _aw.apply(this, arguments); try { if (G.t !== t) week(); } catch (e) { console.error('belt', e); } return out; }; }
-  { const _cf = careerFix; careerFix = function () { const out = _cf.apply(this, arguments); try { if (G && G.fighters && G.ranks) for (const f of G.fighters) sync(f); } catch (e) { console.error('belt', e); } return out; }; }
-  return { champ, sync, vacate, clause, heir, back, lost, fix, real, upTxt };
+  { const _cf = careerFix; careerFix = function () { const out = _cf.apply(this, arguments); try { if (G && G.fighters && G.ranks) { for (const f of G.fighters) sync(f); for (const o of G.offers || []) fix(o); G.fighters.forEach(mark); } } catch (e) { console.error('belt', e); } return out; }; }
+  return { champ, sync, vacate, clause, heir, back, lost, fix, real, upTxt, held, lg, mark, lose };
 })();

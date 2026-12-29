@@ -17,7 +17,7 @@
     pick(f, i, e) {
       const m = mate(f, e), o = foe(e); if (!o) return 'The other side has already found somebody else.';
       if (!i) { if (f.fight) return `${f.last} already has another date.`; if (R() * 100 < wait(f, e)) { book(f, e, G.t + wks(f)); return `They will wait. New date: in ${pl(wks(f), 'week')}.`; } return `They will not wait. ${o.last} fights somebody else.`; }
-      if (i === 1 && m) { book(m, e, Math.max(G.t + 1, e.fi.wk), { show: r25(e.fi.show * .8), win: r25(e.fi.win * .8), title: false, defense: false, ppv: 0, camp: { int: 'normal', media: '' }, short: 1 }); return `${m.last} is already looking for his mouthguard. ${pl(m.fight.wk - G.t, 'week')} to go.`; }
+      if (i === 1 && m) { book(m, e, Math.max(G.t + 1, e.fi.wk), { show: r25(e.fi.show * .8), win: r25(e.fi.win * .8), title: false, defense: false, ppv: 0, camp: { int: 'normal', media: '' }, short: 1 }); BELT.mark(m); return `${m.last} is already looking for his mouthguard. ${pl(m.fight.wk - G.t, 'week')} to go.`; }
       return 'You make the phone call nobody likes to make.';
     },
   };

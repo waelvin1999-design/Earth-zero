@@ -170,7 +170,7 @@
     if (booked.length) {
       const f = booked[0], fi = f.fight, o = (typeof getF === 'function' && getF(fi.opp)) || null, p = (typeof promoById === 'function' && promoById(fi.pid)) || { n: fi.type === 'tourney' ? 'Tournament' : 'Fight night' }, jrE = fi.type === 'tourney' && window.YOUTH && (YOUTH.EV[fi.pid] || YOUTH.EV.jr), wks = fi.wk - G.t;
       const st = window.HOOK && G.sea && o ? HOOK.stakes(f, o, 1).replace(/^[^\w]+/, '') : '', pay = fi.show ? `<b>${SM(fi.show)}</b> to show, <b>${SM(fi.win || 0)}</b> to win` : `${E(p.n)}${fi.rounds && !jrE ? `, ${fi.rounds} rounds` : ''}`;
-      fightH = `<div class="hq-card hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}"><div class="hq-k">${fi.title ? IC.belt : IC.glove}<span>${fi.title ? 'Title fight' : jrE ? 'Next up' : 'Next fight'}</span><em>${wks <= 0 ? (jrE ? 'Today' : 'Fight week') : `<b>${wks}</b> week${wks > 1 ? 's' : ''} to go`}</em></div>
+      fightH = `<div class="hq-card hq-fight ${fi.title ? 'title' : ''}" data-open="${f.id}"><div class="hq-k">${fi.title ? IC.belt : IC.glove}<span>${fi.title ? fi.defense ? 'Title defence' : 'Title fight' : jrE ? 'Next up' : 'Next fight'}</span><em>${wks <= 0 ? (jrE ? 'Today' : 'Fight week') : `<b>${wks}</b> week${wks > 1 ? 's' : ''} to go`}</em></div>
         <div class="fo">${face(f.id, 'a')}${o ? face(o.id, 'b') : `<span class="em">${jrE ? jrE.ic || '🏅' : '🏆'}</span>`}${V(f.last, jrE ? jrE.t : o ? o.last : 'TBA', jrE ? 'at' : 'v')}</div><div class="fp">${st ? `<b>${st}</b>, ` : ''}${st && fi.show ? `${SM(fi.show + (fi.win || 0))} purse` : pay}</div></div>`;
     } else {
       const n = (G.offers || []).filter(o => o.type !== 'renew').length, f = fs.slice().sort((a, b) => ovr(b) - ovr(a))[0];

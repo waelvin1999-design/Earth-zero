@@ -187,7 +187,7 @@
   function start(L, v) {
     const fs = q('#fs'); if (!fs) return;
     const A = L.A, B = L.B, fi = A.fight || {}, p = (typeof promoById === 'function' && promoById(fi.pid)) || { n: 'Fight Night' };
-    S = { L, v, m: L.m, A, B, opt: L.opt, p, N: [A.last, B.last], title: !!(L.opt.title || fi.title), def: !!fi.defense, hold: false, used: [], sayT: 0, flag: {}, cuts: [0, 0], mo: 0, gp: '', r: 1, rStart: cl(L.m.tot), odds: odds(A, B), tape: false, post: false };
+    S = { L, v, m: L.m, A, B, opt: L.opt, p, N: [A.last, B.last], title: !!(L.opt.title || fi.title), def: !!fi.defense, lg: (fi.pid && window.BELT.lg(fi)) || p, hold: false, used: [], sayT: 0, flag: {}, cuts: [0, 0], mo: 0, gp: '', r: 1, rStart: cl(L.m.tot), odds: odds(A, B), tape: false, post: false };
     fs.classList.add('bc'); if (S.title) fs.classList.add('bc-title');
     try { S.hx = histLines(A, B); } catch (e) { S.hx = []; } S.hxU = 0;
     const hud = q('.fhud', fs);
@@ -223,7 +223,7 @@
     const A = S.A, B = S.B, o = S.odds, pid = (A.fight || {}).pid, pl = S.opt.plans || [];
     const row = (l, a, b, hi) => `<tr><td class="${hi === 0 ? 'hi' : ''}">${a}</td><th>${l}</th><td class="${hi === 1 ? 'hi' : ''}">${b}</td></tr>`;
     const cm = (a, b) => a > b ? 0 : b > a ? 1 : -1, Cap = s => E(s[0].toUpperCase() + s.slice(1));
-    const head = S.title ? `<div class="bctitle">${BELT(S.p)}<div><b>${E(wcN(A))} ${S.def ? 'Title Defence' : 'Championship'}</b><small>${E(S.p.n)}, ${S.opt.rounds || 3} rounds</small></div></div>` : `<div class="bctitle"><div><b>${E(wcN(A))} bout</b><small>${E(S.p.n)}, ${S.opt.rounds || 3} rounds</small></div></div>`;
+    const head = S.title ? `<div class="bctitle">${BELT(S.lg)}<div><b>${E(wcN(A))} ${S.def ? 'Title Defence' : 'Championship'}</b><small>${E(S.lg.n)}, ${S.opt.rounds || 3} rounds</small></div></div>` : `<div class="bctitle"><div><b>${E(wcN(A))} bout</b><small>${E(S.p.n)}, ${S.opt.rounds || 3} rounds</small></div></div>`;
     const c = card('bctape', `${head}<div class="bcgrid"><div class="bcside a"><div class="bcpf"></div><div class="nm"><small>${E(A.first)}</small>${E(A.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b class="ch">Champion</b>' : t)(rankTxt(A, pid))}</div></div>
       <table>${row('Record', rec2(A), rec2(B))}${row('Age', age(A), age(B), cm(age(B), age(A)))}${row('Height', ft(A.h), ft(B.h), cm(A.h, B.h))}${row('Reach', A.reach + '"', B.reach + '"', cm(A.reach, B.reach))}${row('Style', Cap(PLN[pl[0]] || '—'), Cap(PLN[pl[1]] || '—'))}${row('Stance', E(A.stance || '—'), E(B.stance || '—'))}${row('Chance', o[0], o[1], o[2] >= .5 ? 0 : 1)}</table>
       <div class="bcside b"><div class="bcpf"></div><div class="nm"><small>${E(B.first)}</small>${E(B.last)}</div><div class="rk">${(t => t === 'CHAMPION' ? '<b class="ch">Champion</b>' : t)(rankTxt(B, pid))}</div></div></div><div class="bcfoot"><span>Tap to continue ›</span></div>`, 11000, () => { if (!S) return; S.hold = false; const it = q('#intro'); if (it) it.click(); else if (S.v) S.v.banner = { t: 'FIGHT!', life: 1.2 }; }); // tape read: straight to round one

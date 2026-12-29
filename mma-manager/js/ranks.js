@@ -192,7 +192,7 @@ function divTable(lvl, wc) {
 // ---- belts belong to one promotion + weight class: champions defend them in every fight there, and lose them on a loss ----
 function beltOf(f, p) { if (!f || !p) return null; const wn = wcById(f.wc).name; return (f.belts || []).find(b => b === `${p.n} ${wn} Champion`) || (p.roster && typeof champOf === 'function' && champOf(f) && f.promo.id === p.id ? `${p.n} ${wn} Champion` : null); }
 // is this title fight a defence? Settled just before the fight, and remembered for the result screens (f.fight is gone by then)
-function setDef(f) { const fi = f && f.fight; if (fi && fi.type !== 'tourney') { if (fi.title && !fi.sf && beltOf(f, promoById(fi.pid))) fi.defense = true; f.wasDef = !!(fi.title && fi.defense); } return !!(f && f.wasDef); }
+function setDef(f) { const fi = f && f.fight; if (fi && fi.type !== 'tourney') { if (fi.title && beltOf(f, promoById(fi.pid))) fi.defense = true; f.wasDef = !!(fi.title && fi.defense); } return !!(f && f.wasDef); }
 const beltTxt = (f, w) => (w === 0) === !f.wasDef ? 'AND NEW' : 'AND STILL'; // w: 0 my man won, 1 the other
 if (typeof fightOffer === 'function' && !fightOffer._belt) {
   const _fo = fightOffer;
@@ -201,7 +201,7 @@ if (typeof fightOffer === 'function' && !fightOffer._belt) {
     if (o && f && o.show != null) { // purses swing fight to fight: hype, fame and luck of the negotiation
       const fame = typeof fameLv === 'function' ? fameLv(f) : 0, m = (.78 + Math.random() * .5) * (1 + fame * .06) * (f.promo ? 1 + (f.hype || 0) / 140 : 1);
       o.show = Math.max(0, Math.round(o.show * m / 25) * 25); o.win = Math.max(0, Math.round(o.win * (m + (Math.random() - .5) * .2) / 25) * 25); }
-    if (o && f && p && beltOf(f, p)) { if (!o.title) { o.show *= 2; o.win *= 2; } o.title = true; o.defense = true; o.rounds = 5; if (o.rematch) o.rematch = false; }
+    if (o && f && p && BELT.held(f, p)) { BELT.fix(o); if (o.defense && !o.db) o.rematch = false; } // a champion defends his belt in every fight
     return out;
   };
   fightOffer._belt = 1;
@@ -209,15 +209,15 @@ if (typeof fightOffer === 'function' && !fightOffer._belt) {
 if (typeof applyResult === 'function' && !applyResult._belt) {
   const _ar2 = applyResult;
   applyResult = function (f, res) {
-    const fi = f && f.fight ? { ...f.fight } : null, p = fi ? promoById(fi.pid) : null, held = fi && fi.type !== 'tourney' && !fi.sf ? beltOf(f, p) : null, op = fi && fi.opp != null ? getF(fi.opp) : null;
+    setDef(f); const fi = f && f.fight ? { ...f.fight } : null, p = fi ? promoById(fi.pid) : null, H = fi && fi.type !== 'tourney' && fi.pid !== 'own' ? BELT.held(f, p) : null, held = !!H, op = fi && fi.opp != null ? getF(fi.opp) : null;
     if (held && res.winner === 1 && op) op.temp = false; // the new champion stays in the world
-    if (fi && fi.title && !held && res.winner === 0 && op && op.champP) { delete (G.pch || {})[op.champP + '|' + op.wc]; delete op.champP; } // beaten champion
     const out = _ar2.apply(this, arguments);
+    if (fi && fi.title && !fi.defense && res.winner === 0 && op && op.champP && op.champP === fi.pid) { delete (G.pch || {})[op.champP + '|' + op.wc]; delete op.champP; } // beaten champion
     try {
       if (held && res.winner === 1) {
-        const wn = wcById(f.wc).name; { const b = `${p.n} ${wn} Champion`; f.belts = (f.belts || []).filter(x => x !== b); if (!(f.oldB = f.oldB || []).includes(b)) f.oldB.push(b); } f.defs = 0;
-        if (op && !G.fighters.includes(op) && CHAMPO[p.id]) crownNew(op, p, f.wc); // the man who took it is the champion now
-        log(`💔 ${fname(f)} loses the ${p.n} ${wn} title${op ? ' to ' + fname(op) : ''}.`, 'bad');
+        const wn = wcById(f.wc).name; { const b = `${H.n} ${wn} Champion`; f.belts = (f.belts || []).filter(x => x !== b); if (!(f.oldB = f.oldB || []).includes(b)) f.oldB.push(b); } f.defs = 0;
+        BELT.lose(f, H, op); // the man who took it is the champion now
+        log(`💔 ${fname(f)} loses the ${H.n} ${wn} title${op ? ' to ' + fname(op) : ''}.`, 'bad');
       }
     } catch (e) { console.error(e); }
     return out;

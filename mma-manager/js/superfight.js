@@ -1,4 +1,4 @@
-// superfight.js: rare, big pay-per-view fights with no belt on the line. Rivals first, then champions of other leagues and divisions.
+// superfight.js: rare, big pay-per-view fights. A champion puts his belt on the line here too (belts.js). Rivals first, then champions of other leagues and divisions.
 window.SF = (() => {
   const GAP = 22, PPV = 1.75, /* a bigger part of the pay-per-view than in a normal fight */ alive = o => o && !(o.retired) && age(o) < 41, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
   const free = f => f.level === 'pro' && !f.fight && !f.inj && !(f.susp > 0) && !G.offers.some(o => o.fid === f.id && o.sf);
@@ -17,7 +17,7 @@ window.SF = (() => {
   function make(f, o, why, riv) {
     const p = venue(f); if (!p) return null; const base = Math.max(p.show || 0, (f.promo && f.promo.show) || 0, 1200), m = (riv ? 1.25 : 1) * rf(7, 14) * (1 + (f.hype || 0) / 250), fame = fanV(f.fans) * .18 * (1 + (o.hype || 0) / 200), r5 = v => Math.round(v / 25) * 25;
     const of = { id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: o.id, wkIn: ri(6, 10), show: r5(base * m + fame * rf(.7, 1.3)), win: r5(base * m * rf(.6, 1.5) + fame * rf(.7, 1.3)), title: false, defense: false, rounds: 5, exp: 4, sf: 1, sfw: why, ppv: 1, rematch: metN(f, o) > 0, _pc: 1, _sd: 1, grudge: riv ? 1 : 0 };
-    G.offers.push(of); G.sfT = G.t;
+    G.offers.push(of); G.sfT = G.t; BELT.fix(of);
     log(`⭐ SUPERFIGHT: ${fname(f)} vs ${fname(o)}. ${why} ${money(of.show)} to show, ${money(of.win)} to win, plus pay-per-view. Check Offers.`, 'good');
     return of;
   }

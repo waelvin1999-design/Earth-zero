@@ -615,9 +615,9 @@ function applyResult(f, res) {
     if (f.streak <= (p.tier >= 4 ? -3 : -4)) { log(`✂️ ${p.n} cut ${fname(f)} after three straight losses.`, 'bad'); removeFromRanks(f.id); f.promo = null; }
     else if (f.promo.fightsLeft <= 0 && L[0] === f.id) BELT.clause(f, p);
     else if (f.promo.fightsLeft <= 0) { log(`📄 ${fname(f)}'s ${p.n} contract is complete — he is a free agent.`, 'info'); removeFromRanks(f.id); f.promo = null; }
-  } else if (p.belt && win) {
+  } else if ((p.belt || fi.db) && win) {
     if (fi.title && fi.defense) summary = ' 🏆 AND STILL CHAMPION!';
-    if (fi.title && !f.belts.some(b => b.startsWith(p.n))) { f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 Title won!'; }
+    if (fi.title && !fi.defense && !f.belts.some(b => b.startsWith(p.n))) { f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 Title won!'; }
   }
   // damage / injuries / suspensions
   const dmg = 100 - res.hp[0];
@@ -654,7 +654,7 @@ function applyResult(f, res) {
 
 // offers for title shots get priority each week
 function titleShots() {
-  for (const f of G.fighters) if (f.titleShot && available(f) && !G.offers.some(o => o.fid === f.id && o.title)) {
+  for (const f of G.fighters) if (f.titleShot && available(f) && !G.offers.some(o => o.fid === f.id && o.title && !o.defense)) {
     const p = promoById(f.titleShot); f.titleShot = null;
     if (!p) continue;
     if (p.roster && (!f.promo || f.promo.id !== p.id)) continue;

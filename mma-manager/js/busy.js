@@ -5,7 +5,7 @@ window.BUSY = (() => {
   const part = f => clamp((G.t - (f.lastFight == null ? -99 : f.lastFight)) / 8, .15, 1); // share of the usual reward
   const _ar = applyResult; applyResult = function (f, res) {
     const fi = f && f.fight, T = !fi || fi.type === 'tourney', c = !T && circuit(f), k = c ? part(f) : 1, S = G.sea, iq0 = f.a.iq, a = c && { rep: G.rep, hype: f.hype, fans: f.fans || 0, xp: f.xp2 || 0, ep: f.ep || 0, wear: f.wear, def: f.a.def, pot: { ...f.pot }, drk: f.drk, sp: S && S.p, wt: (G.winsT || []).length };
-    if (c && fi.title) f.tfT = G.t; const out = _ar.apply(this, arguments); if (T) return out;
+    if (c && fi.title && !fi.defense) f.tfT = G.t; const out = _ar.apply(this, arguments); if (T) return out;
     try {
       if (c && k < 1) { const cut = (n, o) => n > o ? o + (n - o) * k : n, luck = R() < k;
         G.rep = cut(G.rep, a.rep); f.hype = cut(f.hype, a.hype); f.fans = Math.round(cut(f.fans || 0, a.fans)); f.wear = cut(f.wear, a.wear); f.a.def = cut(f.a.def, a.def);
@@ -22,13 +22,13 @@ window.BUSY = (() => {
     } catch (e) { console.error('busy', e); }
     return out; };
   if (window.HOOK) { const _a = HOOK.after; HOOK.after = f => (f.iqg && f.iqg.t === G.t && f.iqg.n > 0 ? `<div class="hk-a"><div class="g"><i>🧠</i><span>Fight IQ +${f.iqg.n} (now ${Math.round(f.a.iq)})</span></div></div>` : '') + _a(f); }
-  // a belt is on the line at most once in ten weeks on the circuit. In between, a champion takes ordinary fights elsewhere
+  // on the circuit a man gets a shot at somebody else's belt at most once in ten weeks. His own is on the line every time he fights
   const TW = 10, rested = f => G.t - (f.tfT == null ? -99 : f.tfT) >= TW;
   { const _fo = fightOffer; fightOffer = function (f, p, title) {
-    if (f && p && circuit(f) && p.belt && !rested(f)) { if (title) { f.titleShot = p.id; return; } if (beltOf(f, p)) { const q = pick(near(f).filter(z => !beltOf(f, z))); if (!q) return; p = q; } }
+    if (f && p && title && circuit(f) && p.belt && !beltOf(f, p) && !rested(f)) { f.titleShot = p.id; return; }
     return _fo.call(this, f, p, title); }; }
   // there is always a small show somewhere
-  { const _go = genOffers; genOffers = function () { const out = _go.apply(this, arguments); try { for (const f of G.fighters) { if (f.w3 == null) f.w3 = 0; if (!adult(f) || !available(f) || G.offers.some(o => o.fid === f.id && o.type === 'fight')) continue; const p = pick(near(f).filter(z => rested(f) || !beltOf(f, z))); if (p) fightOffer(f, p); } } catch (e) { console.error('busy', e); } return out; }; }
+  { const _go = genOffers; genOffers = function () { const out = _go.apply(this, arguments); try { for (const f of G.fighters) { if (f.w3 == null) f.w3 = 0; if (!adult(f) || !available(f) || G.offers.some(o => o.fid === f.id && o.type === 'fight')) continue; const p = pick(near(f)); if (p) fightOffer(f, p); } } catch (e) { console.error('busy', e); } return out; }; }
   // from the result screen straight into next week's fight
   const can = f => G.fighters.includes(f) && adult(f) && !f.inj && !f.fight && !(f.susp > 0) && near(f).length;
   const btn = f => can(f) ? `<button class="agn" data-again="${f.id}" ${f.fatigue > 85 ? 'disabled' : ''}>${f.fatigue > 85 ? 'Too tired to fight next week' : `Fight again next week${f.fatigue > 60 ? ' (tired)' : ''}`}</button>` : '';
