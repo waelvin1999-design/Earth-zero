@@ -183,7 +183,7 @@ function statusChips(f) {
   if (f.inj) h += `<span class="chip b">Injured: ${esc(f.inj.n)} (${f.inj.wk}w)</span>`;
   if (f.fight) h += `<span class="chip r">${f.fight.wk - G.t <= 0 ? 'Fight week' : f.fight.wk - G.t === 1 ? 'Next week' : `In ${f.fight.wk - G.t} weeks`} v ${esc(getF(f.fight.opp)?.last || '?')}</span>`;
   if (f.susp > 0) h += `<span class="chip b">Suspended ${f.susp}w</span>`;
-  if (f.promo) h += `<span class="chip">${esc(promoById(f.promo.id).n)} (${f.promo.fightsLeft} left)</span>`;
+  if (f.promo) h += `<span class="chip">${esc(promoById(f.promo.id).n)} (${Math.max(0, f.promo.fightsLeft)} left)</span>`;
   for (const b of f.belts) h += `<span class="chip y blt">${esc(b)}</span>`;
   return h;
 }
@@ -250,7 +250,7 @@ function vOffers() {
     else if (o.type === 'gymsp') deal('Gym sponsor', esc(o.b), `<b>${money(o.pay)}</b> a week`, `<p>Straight to the gym for ${o.weeks} weeks. They pull out if your rep drops below ${o.min}.</p>`);
     else if (o.type === 'surgery') deal('Surgery', esc(f.inj ? f.inj.n : 'Injury'), `<b>${money(o.cost)}</b>`, `<p>Back <b>${o.save} weeks</b> sooner. If you say no he rests it, with a 30% chance it lingers for six months.</p>`);
     else if (o.type === 'renew') deal('New contract', `<b>${money(o.stip)}</b> a week`, `for ${(o.weeks || 104) / 52} year${(o.weeks || 104) > 52 ? 's' : ''}`, `<p>He is on ${money(f.contract.stip)} now, and wants the gym to take ${o.cut}% at most. ${window.STARPAY && STARPAY.share(f) >= o.stip * .95 && STARPAY.share(f) ? STARPAY.why(f) + ' ' : ''}Say no and he walks.</p>`);
-    else if (o.type === 'contract') deal('Contract', esc(p.n), `<b>${o.fights} fights</b>`, `<p><b>${money(o.show)}</b> to show, <b>${money(o.win)}</b> to win. He fights for nobody else until it is done.</p>`);
+    else if (o.type === 'contract') deal('Contract', esc(p.n), `<b>${o.fights} fights</b>`, `<p><b>${money(o.show)}</b> to show, <b>${money(o.win)}</b> to win. ${o.keep ? 'He keeps his belt. Say no and he gives it up.' : f.promo ? 'He gives up his belt and starts again there.' : 'He fights for nobody else until it is done.'}</p>`);
     else if (o.type === 'tourney') deal('Tournament', esc(p.n), o.wkIn > 1 ? `In ${o.wkIn} weeks` : 'Next week', `<p>Up to three bouts, and you are in his corner. Entry ${money(p.fee)}.</p>`);
     else {
       const op = getF(o.opp), ti = o.title || o.defense, G2 = o.card != null && G.gyms && G.gyms[o.card], T = [o.sf ? ['sf', 'Superfight'] : 0, ti ? ['y', o.defense ? 'Title defence' : 'Title fight'] : 0, o.ppv && !o.sf ? ['y', 'PPV'] : 0, o.hot ? ['w', 'Streak bonus'] : 0, G2 ? ['r', 'Rival gym'] : 0, o.ex ? ['r', 'Former fighter'] : o.rematch ? ['r', 'Rematch'] : 0, o.agent ? ['', 'Agent deal'] : 0].filter(Boolean), nt = ti && !o.ppv ? 1 : 2, show = T.slice(0, nt), more = T.slice(nt).map(t => t[1]).concat(G2 ? [G2.n] : []);
@@ -422,7 +422,7 @@ document.addEventListener('change', e => {
   const f = G.fighters.find(x => x.id === selF); if (!f) return;
   if (e.target.dataset.camp) { setCamp(f, e.target.dataset.camp, e.target.value); render(); return; }
   const s = e.target.dataset.set; if (!s) return;
-  f[s] = e.target.value; if (s === 'wc') f.wcLocked = true;
+  if (s === 'wc') DEALS.move(f, e.target.value); else f[s] = e.target.value;
   save(); render();
 });
 $('#gymc').addEventListener('pointerup', e => {

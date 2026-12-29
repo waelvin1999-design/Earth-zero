@@ -446,7 +446,7 @@ function genOffers() {
     for (const p of f.level === 'youth' ? [...PROMOS].sort(() => R() - .5) : PROMOS) {
       if (!eligibleLevel(f, p)) continue;
       if (p.lvl === 'youth' && G.offers.some(o => o.fid === f.id && o.type === 'tourney')) continue; // one junior event at a time
-      if (f.promo && f.promo.id !== p.id) continue; // exclusive contract
+      if (f.promo && (f.promo.id !== p.id || f.promo.fightsLeft <= 0)) continue; // exclusive contract, and no fights on one that is up
       if (p.req && !p.req(f) && !(f.promo && f.promo.id === p.id)) {
         continue;
       }

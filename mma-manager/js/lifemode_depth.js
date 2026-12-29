@@ -120,9 +120,13 @@
       return `<p class="lf-n"><b>${n.toLocaleString('en-GB')} people came.</b> ${end}</p>${sp.map(z => `<div class="lf-row"><i>${{ mum: '👩', dad: '👨', partner: '💞', friend: '🧑', coach: '🧢', rival: '😠', ex: '💔' }[z[0]] || '🧑'}</i><div><b>${esc(nmOf(z[0], z[1]))}</b><span>${esc(line(z))}</span></div></div>`).join('')}`;
     }
     // ---------- pages, cards, buttons ----------
-    const PAGE = { team: teamP, week: weekP, book: bookP }, HUB = { team: ['🧑‍🤝‍🧑', 'Your fight team'], week: ['🗓️', 'Your week'], book: ['📖', 'The story of your life'] };
+    // weight classes: one below the one you started in, up to three above it, one move a year
+    const wcCan = i => { const L = L_(), b = L.wcb == null ? L.wc : L.wcb; return L.gym && L.age >= 16 && !L.ret && !L.jail && !L.done.wcl && i !== L.wc && i >= Math.max(0, b - 1) && i <= Math.min(WCS.length - 1, b + 3); };
+    const wcRow = () => { const L = L_(); return L.gym && L.age >= 16 && !L.ret ? X.li('sub', 'wcl', '⚖️', 'Weight class', `${WCS[L.wc].name}. Move up or down`, '›') : ''; };
+    function wcP() { const L = L_(), b = L.wcb == null ? L.wc : L.wcb; return `<p class="lf-n">${L.done.wcl ? 'You have already changed class this year.' : 'You can change once a year.'}${L.champ ? ' If you move, you give up your title.' : L.lvl === 'pro' ? ' Your ranking drops, your contract stays.' : ''}</p>${WCS.map((w, i) => i < b - 1 || i > b + 3 ? '' : X.row(i === L.wc ? '📍' : i > L.wc ? '⬆️' : '⬇️', w.name, `Up to ${(w.lim / 2.205).toFixed(1)} kg. ${i === L.wc ? 'You fight here' : i > L.wc ? 'Bigger men, more energy' : 'Smaller men, a harder cut'}`, wcCan(i) ? btn('wcgo', 'Move', `data-k="${i}"`) : '')).join('')}`; }
+    const PAGE = { wcl: wcP, team: teamP, week: weekP, book: bookP }, HUB = { wcl: ['⚖️', 'Weight class'], team: ['🧑‍🤝‍🧑', 'Your fight team'], week: ['🗓️', 'Your week'], book: ['📖', 'The story of your life'] };
     const teamN = () => { const L = L_(), n = Object.values(L.team).filter(Boolean).length; return n ? `${n} of 6 hired, ${cash(Object.values(L.team).reduce((t, p) => t + (p ? p.fee : 0), 0))} a year` : 'Manager, physio, sparring team and more'; };
-    const fightRow = () => { const L = L_(); return has(L) ? `<div class="lf-lg one">${X.li('sub', 'team', '🧑‍🤝‍🧑', 'Your fight team', teamN(), '›')}</div>` : ''; };
+    const fightRow = () => { const L = L_(); const l = (has(L) ? X.li('sub', 'team', '🧑‍🤝‍🧑', 'Your fight team', teamN(), '›') : '') + wcRow(); return l ? `<div class="lf-lg${has(L) ? '' : ' one'}">${l}</div>` : ''; };
     const lifeRow = () => { const L = L_(); return L.age >= 10 ? X.li('sub', 'week', '🗓️', 'Your week', `${Object.entries(L.wk).filter(z => z[1] > 1).map(z => 'More ' + WK[z[0]][1].toLowerCase()).join(', ') || 'How you spend your free evenings'}`, '›') : ''; };
     const meRow = () => X.li('sub', 'book', '📖', 'The story of your life', `${L_().turn.length} choice${L_().turn.length === 1 ? '' : 's'} that mattered`, '›');
     function cards(c) {
@@ -135,6 +139,6 @@
       wkm() { const L = L_(); if (L.wk[k] > 0) L.wk[k]--; ui.draw(); }, wkp() { const L = L_(); if (sumW(L) < 6 && L.wk[k] < 3) L.wk[k]++; ui.draw(); }, fun() { ui.card({ t: 'fun' }); }, book() { ui.card({ t: 'book' }); },
     });
     function year() { teamYear(); weekYear(); others(); }
-    return { first, patch, extra, tag, made, memH, lifeH, recall, year, mul: tmul, bill, tok, name, PAGE, HUB, cards, H, fightRow, lifeRow, meRow, WHO, EX, TM };
+    return { wcCan, first, patch, extra, tag, made, memH, lifeH, recall, year, mul: tmul, bill, tok, name, PAGE, HUB, cards, H, fightRow, lifeRow, meRow, WHO, EX, TM };
   };
 })();

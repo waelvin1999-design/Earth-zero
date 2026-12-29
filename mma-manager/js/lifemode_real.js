@@ -104,5 +104,5 @@ window.LIFE_REAL = X => {
   ];
   const okAct = (id, k) => { const L = L_(); return id === 'movein' ? !L.coh : /^wed[rcb]$/.test(id) ? !!L.flags.engaged && !L.married : id === 'prop' ? !L.flags.engaged && !L.married : id === 'pren' ? !L.married : id === 'money2' ? !!L.coh : true; };
   const HUB = { home2: ['🏠', 'Where you live'], bills: ['🧾', 'Your bills'], loan: ['🏦', 'Loans and credit'], hab: ['🥗', 'Daily habits'], cv: ['🪪', 'About you'] };
-  return { patch, sync, bill, benefit, year, yearCards, weigh, scales, prep, after, judges, campX, askB, cards, H, IT, okAct, HUB, PAGE, subjects, jobRow, resit, passes, live, debt, credN, broke, freed, income, ECO, own, tax, split };
+  return { kg: () => { L_().kg = kilos(L_()); }, patch, sync, bill, benefit, year, yearCards, weigh, scales, prep, after, judges, campX, askB, cards, H, IT, okAct, HUB, PAGE, subjects, jobRow, resit, passes, live, debt, credN, broke, freed, income, ECO, own, tax, split };
 };

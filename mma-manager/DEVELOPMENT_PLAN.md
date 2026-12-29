@@ -529,6 +529,12 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.05 (139): contracts end, change weight class
+
+- **Bug (gym mode):** a champion's league deal renewed itself for three more fights every time, and deals had no end date. `js/deals.js` now: `promo.end` (weeks), a champion gets an offer (`keep:1`, 7 weeks, plus up to two from bigger leagues); no signature = belt and contract gone. No fight offers on a deal that is up.
+- **Weight class (gym):** button on the profile Overview, `DEALS.move()`; also used by the Plan tab select. Not with a fight booked, a champion gives up the belt, `BELT.sync` moves him to the new list.
+- **Legacy:** contracts also end after 3 years (`L.org.a`); weight class page (`wcl`, one below to three above `L.wcb`, once a year, ranking drops, title given up).
+
 ## v5.04 (138): Legacy, completely new (user 2026-12-27: "Hugely revamp legacy")
 
 What was weak (played at 780x360): flat web look with emojis, none of the Fight Night look; the depth sat in lists behind lists; a life was tapping "Age +1"; fights were a card with two thumbnails and eleven small buttons.

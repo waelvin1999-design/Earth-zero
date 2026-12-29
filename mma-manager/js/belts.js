@@ -25,8 +25,7 @@ window.BELT = (() => {
   // his deal is up while he is champion: the league pays to keep its belt
   const bigger = (f, p) => PROMOS.filter(q => q.roster && q.opp[1] > p.opp[1] && (!q.req || q.req(f))).sort((a, b) => b.opp[1] - a.opp[1]);
   function clause(f, p) {
-    if (outgrown(f, p, 5)) { f.gb = p.id; f.promo.fightsLeft = Math.max(1, f.promo.fightsLeft); return; } const P = f.promo, up = v => Math.min(p.show * 6, r25(v * 1.4)); P.fightsLeft = 3; P.show = Math.max(P.show, up(P.show)); P.win = Math.max(P.win, up(P.win));
-    log(`✍️ ${fname(f)}'s deal is up, but champions do not walk away. ${p.n} pay him ${money(P.show)} + ${money(P.win)} for three more fights.`, 'good'); if (bigger(f, p).length) (G.events = G.events || []).push({ type: 'story', key: 'champDeal', fid: f.id });
+    if (outgrown(f, p, 5)) { f.gb = p.id; f.promo.fightsLeft = Math.max(1, f.promo.fightsLeft); return; } DEALS.clause(f, p);
   }
   // a champion who is far better than anybody in his league has nobody left to fight there: the league lets him go, and bigger ones call.
   // Without this a man rated 93 defended the smallest belt in the country for ten years, against men rated 72.

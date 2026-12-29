@@ -47,3 +47,5 @@ body[data-tp="b"]:not(:has(#fs.rscr)) .toast{top:auto!important;bottom:0!importa
 .nw{white-space:nowrap}
 #modal .dlg:has(.gwrap.night){width:min(94vw,650px)!important;max-width:none!important}
 .pf-recs div:has(>.pfn){padding-left:6px!important;padding-right:2px!important}.pf-recs b.pfn{font-size:min(14px,calc(80px/var(--n)))!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
+.wcm{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:10px 0}#modal .wcm button{display:grid;gap:3px;justify-items:center;padding:12px 8px;height:auto}.wcm b{font-size:16px}.wcm small{font-size:12px;color:#cfd9f5;white-space:normal}.wcm small.g{color:#5dec9b}.wcm small.y{color:#ffd21f}.wcm small.r{color:#ff8494}.wcm em{font-weight:800}
+.wcb{margin:0 0 6px;width:100%}
