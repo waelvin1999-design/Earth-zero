@@ -1,17 +1,31 @@
 // ===== Career depth: sponsors, fans, bonuses, camps, perks, goals, rivalries =====
 const BRANDS = ['Ironclad Nutrition', 'Vortex Energy', 'Apex Apparel', 'Brawl Bros Gloves', 'Kinetic Watches', 'Redline Supplements', 'Northwind Fightwear', 'Titan Fuel', 'Grit Coffee Co.', 'Havoc Headphones', 'Summit Insurance', 'Bulldog Barbers', 'Stonewall Trucks', 'Lionheart Mouthguards', 'Pulse Hydration'];
+const PERK_G = { s: 'Striking', w: 'Wrestling and ground', t: 'Toughness', c: 'Big nights and career' };
 const PERKS = {
-  heavyHands: { n: 'Heavy Hands', d: '+6 power on fight night', c: 8 },
-  ironLungs: { n: 'Iron Lungs', d: '+8 cardio on fight night', c: 8 },
-  granite: { n: 'Granite Chin', d: '+8 chin on fight night', c: 10 },
-  tdMachine: { n: 'Takedown Machine', d: '+5 wrestling on fight night', c: 6 },
-  subHunter: { n: 'Submission Hunter', d: 'Submissions 35% more likely to finish', c: 8 },
-  counter: { n: 'Counter Striker', d: 'Punishes misses far more often', c: 6 },
-  killer: { n: 'Killer Instinct', d: 'Much more likely to finish a hurt opponent', c: 8 },
-  scrambler: { n: 'Scrambler', d: 'Escapes from the bottom more easily', c: 6 },
-  gnp: { n: 'Ground & Pound', d: 'Heavier shots from top position', c: 6 },
-  fastStart: { n: 'Fast Starter', d: 'Explodes out of the gate in round 1', c: 4 },
-  champHeart: { n: 'Heart of a Champion', d: '+4 to everything in title fights', c: 10 },
+  heavyHands: { n: 'Heavy Hands', d: '+10 power on fight night', c: 8, g: 's' },
+  ironLungs: { n: 'Iron Lungs', d: '+14 cardio on fight night', c: 8, g: 't' },
+  granite: { n: 'Granite Chin', d: '+14 chin on fight night', c: 10, g: 't' },
+  tdMachine: { n: 'Takedown Machine', d: '+5 wrestling on fight night', c: 6, g: 'w' },
+  subHunter: { n: 'Submission Hunter', d: 'Submissions 80% more likely to finish', c: 8, g: 'w' },
+  counter: { n: 'Counter Striker', d: 'Punishes misses far more often', c: 6, g: 's' },
+  killer: { n: 'Killer Instinct', d: 'Much more likely to finish a hurt opponent', c: 8, g: 's' },
+  scrambler: { n: 'Scrambler', d: 'Escapes from the bottom more easily', c: 6, g: 'w' },
+  gnp: { n: 'Ground & Pound', d: 'Throws more and heavier shots from the top', c: 6, g: 'w' },
+  fastStart: { n: 'Fast Starter', d: 'Explodes out of the gate in round 1', c: 4, g: 's' },
+  champHeart: { n: 'Heart of a Champion', d: '+4 to everything in title fights', c: 10, g: 'c' },
+  jab: { n: 'Long Jab', d: 'Jabs and straight punches land more often', c: 8, g: 's' },
+  liver: { n: 'Liver Hunter', d: 'Digs to the body twice as often, hurts more and drains twice the gas', c: 6, g: 's' },
+  legs: { n: 'Leg Kicker', d: 'Kicks the legs twice as often, hurts more and slows him down', c: 6, g: 's' },
+  brawl: { n: 'Born Brawler', d: 'On the Pressure & brawl plan: hits 6% harder and hardly gets tired', c: 8, g: 's' },
+  chain: { n: 'Chain Wrestler', d: 'More takedowns, and a stuffed one costs no extra gas', c: 8, g: 'w' },
+  hips: { n: 'Heavy on Top', d: 'Opponents get up far less often', c: 8, g: 'w' },
+  guard: { n: 'Dangerous Guard', d: 'Far more dangerous with submissions from his back', c: 6, g: 'w' },
+  cage: { n: 'Cage Worker', d: 'Ties up more, wins the clinch more and hits 60% harder there', c: 6, g: 'w' },
+  skin: { n: 'Thick Skin', d: 'Takes 8% less from strikes and cuts open half as often', c: 6, g: 't' },
+  wind: { n: 'Second Wind', d: 'Gets more gas and health back between rounds', c: 8, g: 't' },
+  fresh: { n: 'Fresh Legs', d: 'Training tires him less', c: 6, g: 't', own: 1 },
+  late: { n: 'Strong Finisher', d: '+5 striking, power, wrestling and BJJ from round 3', c: 8, g: 'c' },
+  crowd: { n: 'Crowd Favourite', d: 'Wins bring 50% more fans and extra hype', c: 6, g: 'c', own: 1 },
 };
 const CAMP = {
   int: { light: { n: 'Light camp', d: 'Fresher, fewer injuries, −1 all stats' }, normal: { n: 'Normal camp', d: 'Standard preparation' }, hard: { n: 'Hard camp', d: '+2 all stats, more fatigue & injuries' } },
@@ -231,9 +245,10 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   const camp = fi.camp || {};
   const tierM = [.2, .4, .7, 1, 2, 4][p.tier] || 1;
   // fans
-  let fg = (win ? 300 : 60) * tierM * (finish && win ? 1.8 : 1) * (fi.title ? 2.5 : 1) * (camp.media === 'trash' ? 1.4 : 1) * (has(f, 'showman') ? 1.4 : 1);
+  let fg = (win ? 300 : 60) * tierM * (finish && win ? 1.8 : 1) * (fi.title ? 2.5 : 1) * (camp.media === 'trash' ? 1.4 : 1) * (has(f, 'showman') ? 1.4 : 1), cf = win && (f.perks || []).includes('crowd');
+  if (cf) { fg *= 1.5; f.hype = (f.hype || 0) + 2; }
   if (!win && !draw) fg = -((f.fans || 0) * .04);
-  f.fans = Math.max(0, Math.round((f.fans || 0) + fg + (win ? (f.fans || 0) * .03 : 0)));
+  f.fans = Math.max(0, Math.round((f.fans || 0) + fg + (win ? (f.fans || 0) * (cf ? .045 : .03) : 0)));
   // media
   if (camp.media === 'respectful') { f.morale = clamp(f.morale + 5, 0, 100); f.hype += 1; }
   if (camp.media === 'confident') f.hype += 3;

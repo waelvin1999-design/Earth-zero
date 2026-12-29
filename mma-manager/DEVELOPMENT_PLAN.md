@@ -529,6 +529,14 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.10 (144): 13 new perks, balanced styles, loyal ex-fighter trainers (2026-12-29)
+
+- Perks (depth.js `PERKS`, groups in `PERK_G`): 24 instead of 11. New: jab, liver, legs, brawl, chain, hips, guard, cage, skin, wind, fresh, late, crowd (effects in fight.js by `pk.<id>`; `own: 1` = never given to opponents). Old weak ones made stronger (Heavy Hands +10, Iron Lungs +14, Granite Chin +14, Killer Instinct, Counter Striker, Scrambler, Submission Hunter +80%, Ground & Pound). Each is worth roughly 1-5 points of win rate, Heart of a Champion 12 in title fights.
+- Styles (fight.js): takedowns land more and cost less gas, control scores more, ground shots and submissions a little stronger, brawl plan costs less gas. Win rate per plan between equal men 44-51% (was 42-57%), per build 45-53% (was 41-60%).
+- Trainers who fought for the gym (`isExF`, name ends in "(ex-fighter)") are never poached and never walk out over pay, and wait in the staff room (best three per job) until hired. "Step back" is free and he stays available.
+- Offer cards: Negotiate fits its button (look.css).
+- Meta measured on this version (equal men, 50% = even): full camp 63%, plus suggested plan 70%, plus Recover between rounds 74% (78% over five rounds). Balanced training gives most: +4.8 OVR in 40 weeks, single focuses +1 to +3.
+
 ## v5.09 (143): superfights always say PPV, rematches sell more (2026-12-29)
 
 - Every superfight pays out as pay-per-view whatever happens to the booking (`fi.sf` in contracts.js), and its offer card shows the PPV tag.

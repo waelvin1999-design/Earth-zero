@@ -116,7 +116,7 @@ body.home:not(.sheet) #hq{display:grid}#hq [data-open],#hq [data-sheet],#hq [dat
 .po .bg{position:absolute;left:118px;right:10px;top:30px;bottom:10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;text-align:right}.po .bg>b{font:900 italic 21px/1 var(--cond);text-transform:uppercase;overflow-wrap:anywhere;text-shadow:0 2px 0 rgba(0,0,0,.5)}.po .bg span{margin-top:6px;font-size:14px}.po .bg span b{font-size:16px;color:var(--ye)}
 .off .tx{flex:1;padding:7px 11px 8px}.off .nm{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}.off .nm>div{min-width:0}.off .nm>div+div{text-align:right}.off .nm b{display:block;font:900 italic 19px/1.05 var(--cond);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:2px}.off .nm small{font-size:12px;color:#c2cad5;white-space:nowrap}
 #sbody .off p{margin:0;font-size:12.5px;line-height:1.42;color:#fff}.card.off p b{color:var(--ye)}#sbody .off p.sm{color:var(--dim)}#sbody .off .oft{color:var(--ye)}
-.off .bt{flex:none;display:flex;gap:4px;padding:0 9px 9px}.off .bt button{flex:1 1 0;padding:0 4px!important}.off .bt .no{flex:.85 1 0}.off .bt .ye{flex:1.15 1 0}
+.off .bt{flex:none;display:flex;gap:4px;padding:0 9px 9px}.off .bt button{flex:1 1 0;padding:0 4px!important;font-size:12.5px!important}.off .bt .no{flex:.95 1 0}.off .bt .ne{flex:1.25 1 0}
 
 /* ---------- every other screen: the same panels, buttons, chips and bars ---------- */
 #sbody .card,#modal .dlg .card,.card,.tile,.sbar{background:linear-gradient(160deg,rgba(24,38,86,.92),rgba(9,15,40,.95))!important;border:1px solid rgba(96,150,255,.34)!important;border-radius:3px!important;box-shadow:none!important}

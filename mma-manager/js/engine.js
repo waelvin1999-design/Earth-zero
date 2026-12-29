@@ -177,7 +177,9 @@ function genCoach(roleId) {
   const q = clamp(Math.round(35 + G.rep * .35 + gauss() * 14 + R() * 10), 25, 95);
   return { id: 'c' + (G.nextId++), role: roleId, name: `${nm.first} ${nm.last}`, q, wage: Math.round((60 + Math.pow(q - 20, 1.75) * 1.1) / 10) * 10, hire: Math.round(q * q * .6 / 50) * 50 };
 }
-function refreshCoaches() { G.coachPool = COACH_ROLES.flatMap(r => [genCoach(r.id), genCoach(r.id)]); }
+// a man who fought for you never leaves: no rival gym gets him, and he waits in the staff room until there is a job (the best three for each job)
+const isExF = c => !!c && / \(ex-fighter\)$/.test(c.name || '');
+function refreshCoaches() { const old = (G.coachPool || []).filter(isExF); G.coachPool = COACH_ROLES.flatMap(r => [...old.filter(c => c.role === r.id).sort((a, b) => b.q - a.q).slice(0, 3), genCoach(r.id), genCoach(r.id)]); }
 
 // ---------- Training ----------
 // ---------- Equipment upgrades (15 per facility, +1% each) & coach perks ----------
@@ -237,7 +239,7 @@ function trainWeek(f) {
   }
   // fatigue
   // training builds fatigue; ice baths / sauna / S&C coach / recovery trait cut how much each session adds, plus a small weekly bounce-back
-  const cut = Math.min(.55, facLvl('ice') * .10 + facLvl('sauna') * .05 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .03 + .1 * ttT(f, 'recovery'));
+  const cut = Math.min(.6, ((f.perks || []).includes('fresh') ? .15 : 0) + facLvl('ice') * .10 + facLvl('sauna') * .05 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .03 + .1 * ttT(f, 'recovery'));
   const recov = 5 + facLvl('ice') + facLvl('sauna') * .5 + diet.rec * .3;
   f.fatigue = clamp(f.fatigue + fo.fat * (1 - cut) - recov + ({ hard: 7, light: -5 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
@@ -691,10 +693,10 @@ function signRecruit(id) {
 function hireCoach(id) {
   const c = G.coachPool.find(x => x.id === id); if (!c) return 'Gone';
   if (G.money < c.hire) return 'Not enough money';
-  G.money -= c.hire; G.coaches[c.role] = c; G.coachPool = G.coachPool.filter(x => x !== c);
+  const was = G.coaches[c.role]; G.money -= c.hire; G.coaches[c.role] = c; G.coachPool = G.coachPool.filter(x => x !== c); if (isExF(was)) G.coachPool.unshift(was);
   log(`👔 Hired ${c.name} as ${COACH_ROLES.find(r => r.id === c.role).n}.`, 'good'); save(); return null;
 }
-function fireCoach(role) { const c = G.coaches[role]; if (!c) return; delete G.coaches[role]; G.money -= c.wage * 4; log(`${c.name} was let go (4 weeks severance).`, 'info'); save(); }
+function fireCoach(role) { const c = G.coaches[role]; if (!c) return; delete G.coaches[role]; if (isExF(c)) { G.coachPool.unshift(c); log(`${c.name} steps back. He is still around if you need him.`, 'info'); save(); return; } G.money -= c.wage * 4; log(`${c.name} was let go (4 weeks severance).`, 'info'); save(); }
 function takeLoan() {
   if (G.loan) return 'You already have a loan';
   const amt = 10000 + Math.round(G.rep) * 300;

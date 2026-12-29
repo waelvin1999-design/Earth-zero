@@ -27,7 +27,7 @@ function orgWeek() {
   merch = Math.round(merch); G.orgFin = { merch, sem };
   if (merch + sem > 0) { G.money += merch + sem; for (const w of new Set([G.weekFin, G.lastWeek])) if (w) w.merch = merch + sem; }
   // rival gyms try to lure in-form 4-5 star coaches
-  for (const c of coachList()) if (c.st >= 4 && (G.t - (c.raised || -99)) > 26 && Math.random() < .012 && G.events && !evHas(e => e.key === 'coachRaise')) {
+  for (const c of coachList()) if (!isExF(c) && c.st >= 4 && (G.t - (c.raised || -99)) > 26 && Math.random() < .012 && G.events && !evHas(e => e.key === 'coachRaise')) {
     const gy = G.gyms && G.gyms.length ? G.gyms[Math.floor(Math.random() * G.gyms.length)] : null;
     G.events.push({ type: 'story', key: 'coachRaise', fid: (G.fighters[0] || {}).id, cid: c.role, amt: Math.round(c.wage * 1.35 / 10) * 10, poach: gy ? (gy.n || gy.name) : 'A rival gym' }); break; }
 }
@@ -36,13 +36,13 @@ if (typeof STORY !== 'undefined') STORY.coachRaise = {
   text: (f, e) => { const c = G.coaches[e.cid]; if (!c) return 'Staff matter resolved.';
     return e.poach ? `${e.poach} has offered ${c.name} ${money(e.amt)}/wk to run their ${c.role === 'head' ? 'whole camp' : c.style + ' program'}. He's on ${money(c.wage)}/wk with you.`
       : `${c.name} (${c.st}★ ${c.style}) has grown with the gym and wants ${money(e.amt)}/wk, up from ${money(c.wage)}/wk.`; },
-  choices: (f, e) => { const c = G.coaches[e.cid]; return [{ t: `Pay ${money(e.amt)}/wk`, d: 'He stays and keeps improving' }, { t: 'Offer a smaller raise', d: `${money(Math.round(((c ? c.wage : 0) + e.amt) / 20) * 10)}/wk — he might accept` }, { t: 'Refuse', d: e.poach ? 'He leaves for the rival gym' : 'He may walk' }]; },
+  choices: (f, e) => { const c = G.coaches[e.cid]; return [{ t: `Pay ${money(e.amt)}/wk`, d: 'He stays and keeps improving' }, { t: 'Offer a smaller raise', d: `${money(Math.round(((c ? c.wage : 0) + e.amt) / 20) * 10)}/wk — he ${isExF(c) ? 'will' : 'might'} accept` }, { t: 'Refuse', d: isExF(c) ? 'He stays anyway. This is his gym' : e.poach ? 'He leaves for the rival gym' : 'He may walk' }]; },
   pick(f, i, e) {
     const c = G.coaches[e.cid]; if (!c) return 'Nothing to decide.'; c.raised = G.t;
     const leave = () => { delete G.coaches[e.cid]; log(`🚪 ${c.name} left the gym${e.poach ? ' for ' + e.poach : ''}.`, 'bad'); return `${c.name} clears out his locker.`; };
     if (i === 0) { c.wage = e.amt; return `${c.name} signs the new terms.`; }
-    if (i === 1) { const mid = Math.round((c.wage + e.amt) / 20) * 10; if (Math.random() < (e.poach ? .45 : .7)) { c.wage = mid; return `${c.name} accepts ${money(mid)}/wk.`; } return leave(); }
-    if (Math.random() < (e.poach ? 1 : .4)) return leave(); return `${c.name} grumbles but stays on his old wage.`;
+    if (i === 1) { const mid = Math.round((c.wage + e.amt) / 20) * 10; if (isExF(c) || Math.random() < (e.poach ? .45 : .7)) { c.wage = mid; return `${c.name} accepts ${money(mid)}/wk.`; } return leave(); }
+    if (!isExF(c) && Math.random() < (e.poach ? 1 : .4)) return leave(); return `${c.name} grumbles but stays on his old wage.`;
   },
 };
 (() => {

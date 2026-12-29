@@ -285,7 +285,7 @@ function coachPerkTxt(id, n) { return { head: `+${n}% all training`, striking: `
 function vStaff() {
   const cst = c => `<span style="color:var(--gold)">${'★'.repeat(c.st || starsOf(c.q))}<span style="opacity:.25">${'★'.repeat(5 - (c.st || starsOf(c.q)))}</span></span>`;
   const pw = c => `${money(c.wage)} a week`, stl = c => Object.entries(c.sty || {}).map(([k, v]) => ATTRS.find(a => a[0] === k)[1].toLowerCase()).join(', ');
-  return `<div class="grid stg">${COACH_ROLES.map(r => { const c = G.coaches[r.id]; return `<div class="card stc ${c ? '' : 'vac'}"><small>${r.n}</small>${c ? `<b>${esc(c.name)}</b>${cst(c)}<p>${esc(c.style || 'General')}, ${pw(c)}</p><p class="perk">${coachPerkTxt(r.id, c.st || starsOf(c.q))}</p><button class="sm" data-fire="${r.id}">Fire</button>` : '<b>Vacant</b><p>Hire somebody below.</p>'}</div>`; }).join('')}</div>
+  return `<div class="grid stg">${COACH_ROLES.map(r => { const c = G.coaches[r.id]; return `<div class="card stc ${c ? '' : 'vac'}"><small>${r.n}</small>${c ? `<b>${esc(c.name)}</b>${cst(c)}<p>${esc(c.style || 'General')}, ${pw(c)}</p><p class="perk">${coachPerkTxt(r.id, c.st || starsOf(c.q))}</p>${isExF(c) ? '<p>One of yours. He never leaves.</p>' : ''}<button class="sm" data-fire="${r.id}">${isExF(c) ? 'Step back' : 'Fire'}</button>` : '<b>Vacant</b><p>Hire somebody below.</p>'}</div>`; }).join('')}</div>
   <h3>Scouts, ${G.scouts.length} of ${maxScouts()}</h3><p class="mut">Scouts find prospects for you. Their reports are under Scouting. Upgrade the Scouting Office to employ more.</p>
   <div class="grid stg">${G.scouts.map(s => `<div class="card stc"><small>${SCOUT_TYPES[s.type].n}</small><b>${esc(s.name)}</b>${cst(s)}<p>${SCOUT_TYPES[s.type].d}</p><p>${pw(s)}</p><button class="sm" data-fscout="${s.id}">Fire</button></div>`).join('')}
   ${G.scoutPool.map(s => `<div class="card stc hire"><small>${SCOUT_TYPES[s.type].n}</small><b>${esc(s.name)}</b>${cst(s)}<p>${SCOUT_TYPES[s.type].d}</p><p>${pw(s)}</p><button class="sm pri" data-hscout="${s.id}">Hire, ${money(s.hire)}</button></div>`).join('')}</div>
@@ -325,7 +325,7 @@ function campCard(f) {
 function evoCard(f) {
   const have = f.perks || [];
   return `<div class="card"><h3>Evolution · ${f.ep || 0} pts</h3><p class="mut" style="font-size:11px;margin:0 0 4px">Earned every fight (win 2, finish +1, title +2, loss 1).</p>
-  ${Object.entries(PERKS).map(([k, p]) => `<div class="row" style="margin:2px 0"><span class="sp"><b>${p.n}</b> <span class="mut" style="font-size:11px">${p.d}</span></span>${have.includes(k) ? '<span class="chip g">✓</span>' : `<button class="sm ${(f.ep || 0) >= p.c ? 'pri' : ''}" data-perk="${k}">${p.c} pts</button>`}</div>`).join('')}
+  ${Object.keys(PERK_G).map(g => `<label class="mut pkg">${PERK_G[g]}</label>${Object.entries(PERKS).filter(([, p]) => p.g === g).map(([k, p]) => `<div class="row" style="margin:2px 0"><span class="sp"><b>${p.n}</b> <span class="mut" style="font-size:11px">${p.d}</span></span>${have.includes(k) ? '<span class="chip g">✓</span>' : `<button class="sm ${(f.ep || 0) >= p.c ? 'pri' : ''}" data-perk="${k}">${p.c} pts</button>`}</div>`).join('')}`).join('')}
   <label class="mut">Raise a ceiling (+3, 3 pts)</label><div class="row" style="flex-wrap:wrap;gap:4px">${ATTRS.map(([k, n]) => `<button class="sm" data-cap="${k}">${n.split(' ')[0]} ${Math.round(f.pot[k])}</button>`).join('')}</div></div>`;
 }
 function vLegacy() {
