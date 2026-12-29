@@ -5,6 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 let sheet = null, selF = null, selPromo = 'ckr', selWc = 'LW', fightQueue = [], fightOn = false;
 const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICON = {
+  social: I('<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 14.6c-2.6-1.6-3.4-2.8-3.4-4.2a1.8 1.8 0 0 1 3.4-.8 1.8 1.8 0 0 1 3.4.8c0 1.4-.8 2.6-3.4 4.2zM10.5 19h3"/>'),
   league: I('<ellipse cx="12" cy="9" rx="9" ry="3.6"/><path d="M3 9v6.6c0 2 4 3.8 9 3.8s9-1.8 9-3.8V9"/><path d="M8.4 12.4v6.6M15.6 12.4v6.6M12 5.4V2l3 1.1-3 1.1"/>'),
   train: I('<path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M2.5 11.5l3-3M18.5 21.5l3-3"/>'),
   trophies: I('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>'),
@@ -28,7 +29,7 @@ const SI = {
   mem: '<svg viewBox="0 0 24 24" fill="#4aa3ff"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5zM14 20c0-2-.6-3.8-1.8-5 1.3-.9 2.6-1.3 4.3-1.3 3 0 5.5 2.3 5.5 6.3z"/></svg>',
   wk: '<svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
 };
-const TITLES = { social: 'Social Media', league: 'Your League', legacy: 'Legacy', trophies: 'Season & Trophies', roster: 'Fighters', offers: 'Fight Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Decisions & News', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
+const TITLES = { social: 'Social Media', league: 'Your League', legacy: 'Legacy', trophies: 'Season & Trophies', roster: 'Fighters', offers: 'Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Decisions & News', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
 let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
@@ -104,7 +105,7 @@ function heroH(f, nf) {
   let w = 0; const tg = T.filter((t, i) => { const z = t.replace(/<[^>]*>/g, '').length * 6.5 + 24; return !i || w + z < 216 ? (w += z, 1) : 0; }), rcT = jr ? `${YOUTH.J(f).w}-${f.jr.l}` : rec(f.level === 'pro' ? f.rec.pro : allRec(f)), fm = form.slice(-Math.max(1, Math.min(5, Math.floor((94 - rcT.length * 8.2) / 12)))), bar = (n, v, c) => `${n}<u class="${c}"><s style="width:${clamp(v, 0, 100)}%"></s></u>`;
   return `<canvas class="bu" data-fig="${f.id}" data-rim="1" width="700" height="700"></canvas><div class="ov"><b>${ovr(f)}</b><small>OVR</small></div><div class="rk ${ch ? 'ch' : ''}"><b>${jr ? age(f) : ch ? 'C' : /^#/.test(rk) ? rk : 'NR'}</b><small>${jr ? 'Junior' : esc(org ? org.n.split(' ')[0] : lvlName(f.level))}</small></div>
   <div class="hst"><div class="rc"><b>${rcT}</b><span>${fm.map(h => `<i class="${h.res}">${h.res}</i>`).join('')}</span></div>${ATTRS.map(([k, n]) => { const v = Math.round(f.a[k] || 0), d = Math.round((f.a[k] || 0) - (base[k] || 0)); return `<div class="at ${v < 35 ? 'lo' : ''}"><span>${n === 'Defense' ? 'Defence' : n}</span><em class="${d < 0 ? 'dn' : ''}">${d > 0 ? '▴' + d : d < 0 ? '▾' + -d : ''}</em><b>${v}</b><u><s style="width:${Math.min(100, v)}%"></s></u></div>`; }).join('')}</div>
-  <div class="pl"><div class="tg">${tg.join('')}</div><div class="nm" style="--n:${(f.first + f.last).length + 1}">${esc(f.first)} ${esc(f.last)}</div><div class="bar"></div><div class="me">${jr ? `Junior, ${age(f)} years old, ${YOUTH.med(f) || 'no medals yet'}` : `${wcn(f)}, ${age(f)} years old, ${fansTxt(f.fans)} fans`}<i>${'★'.repeat(potStars(potOvr(f)))}</i></div><div class="co">${bar('Morale', f.morale, f.morale < 35 ? 'b' : f.morale < 50 ? 'a' : '')}${bar('Fatigue', f.fatigue, f.fatigue >= 70 ? 'b' : 'a')}</div></div>`;
+  <div class="pl"><div class="tg">${tg.join('')}</div><div class="nm" style="--n:${(f.first + f.last).length + 1}">${esc(f.first)} ${esc(f.last)}</div><div class="bar"></div><div class="me">${jr ? `Junior, ${age(f)} years old, ${YOUTH.med(f) || 'no medals yet'}` : `${wcn(f)}, ${age(f)} years old, ${fansTxt(f.fans)} fans`}<i>${'★'.repeat(potStars(potOvr(f)))}</i></div><div class="co">${bar('Morale', f.morale, f.morale < 35 ? 'b' : f.morale < 50 ? 'a' : '')}${bar('Fatigue', f.fatigue, f.fatigue >= 70 ? 'b' : 'a')}${window.SOC ? SOC.btn(f) : ''}</div></div>`;
 }
 
 // ---------- Sheet ----------
@@ -114,12 +115,12 @@ function render() {
   hud();
   const sh = $('#sheet');
   document.body.classList.toggle('sheet', !!sheet);
-  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ...(window.LEAGUE && (G.lg || LEAGUE.near()) ? [['league', 'My league']] : []), ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
-  $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}"><span class="nic">${ICON[k === 'roster' ? 'fighter' : k] || ICON.menu}</span><span class="ntx">${n}</span>${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'news' && window.INBOX && INBOX.n() ? `<em>${INBOX.n()}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}><span>Advance week</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg></button>`;
+  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['social', 'Social'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ...(window.LEAGUE && (G.lg || LEAGUE.near()) ? [['league', 'My league']] : []), ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
+  $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}"><span class="nic">${ICON[k === 'roster' ? 'fighter' : k] || ICON.menu}</span><span class="ntx">${n}</span>${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'news' && window.INBOX && INBOX.n() ? `<em>${INBOX.n()}</em>` : k === 'social' && window.SOC && SOC.due() ? `<em>${SOC.due()}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}><span>Advance week</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg></button>`;
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); mountHero(); return; }
   const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain, social: () => SOC.view(), league: () => LEAGUE.view() };
   const pff = sheet === 'fighter' && getF(selF);
-  $('#stitle').innerHTML = `${sheet === 'offers' && typeof negBar === 'function' ? negBar() : sheet === 'league' && G.lg ? LEAGUE.bar() : ''}<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : sheet === 'league' && G.lg ? esc(G.lg.n) : TITLES[sheet]}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + (pff.level === 'youth' ? '' : lvlName(pff.level) + ' · ') + wcn(pff) + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
+  $('#stitle').innerHTML = `${sheet === 'offers' && typeof negBar === 'function' ? negBar() : sheet === 'leagues' ? '<div class="nbar"><button class="ne" data-flf="1">Find a league</button></div>' : sheet === 'league' && G.lg ? LEAGUE.bar() : ''}<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : sheet === 'league' && G.lg ? esc(G.lg.n) : TITLES[sheet]}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + (pff.level === 'youth' ? '' : lvlName(pff.level) + ' · ') + wcn(pff) + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
   sh.dataset.k = sheet;
   $('#sbody').innerHTML = views[sheet]();
   enhanceSelects(sh);
@@ -175,7 +176,7 @@ const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="
 { let bad = 0; setInterval(() => { try { const m = $('#modal'), on = m && m.classList.contains('on');
   const dead = (on && !m.querySelector('button, [data-evi], .bccard, canvas, input, select, [onclick]')) || (!on && fightOn && !fightQueue.length);
   bad = dead ? bad + 1 : 0; if (bad >= 3) { bad = 0; console.warn('watchdog: unstuck'); closeModal(); fightQueue = []; fightOn = false; render(); } } catch (e) { } }, 1500); }
-window.UIH = { panel: p => titlePanel(p), event: then => openEvent(then), picker: () => showPicker(), toast: m => toast(m), render: () => render(), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potF, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
+window.UIH = { league: (p, w) => { selPromo = p; if (w) selWc = w; openSheet('leagues'); }, panel: p => titlePanel(p), event: then => openEvent(then), picker: () => showPicker(), toast: m => toast(m), render: () => render(), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potF, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
 
 function statusChips(f) {
   let h = `<span class="chip">${lvlName(f.level)}</span>`;
@@ -199,7 +200,7 @@ function fRow(f) {
 // ---------- Views ----------
 function vNews() { return `${window.HQ && HQ.listH ? HQ.listH() : ''}<div class="log">${G.log.slice(0, 80).map(l => `<div class="${l.type}"><span class="mut">${dateStr(l.t).replace('Year ', 'Y').replace(', Week ', ' W')}</span> ${esc(l.text)}</div>`).join('')}</div>`; }
 function vRoster() {
-  return `<div class="row" style="margin-bottom:8px"><button class="ne smgo" data-sheet="social">Social media${SOC.left().length ? ` (${SOC.left().length})` : ''}</button><span class="mut sp">Tap a fighter to set training, diet and gameplan.</span></div><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : emptyB('roster', 'Roster empty', 'Sign prospects from Scouting to build your team.', '<button class="pri sm" data-sheet="scout">Go to Scouting</button>')}`;
+  return `<div class="row" style="margin-bottom:8px"><button class="ne smgo" data-sheet="social">Social media${SOC.left().length ? ` (${SOC.left().length})` : ''}</button><span class="mut sp">Tap a fighter to set training, diet and gameplan.</span></div><div class="grid">${G.fighters.map(fRow).join('')}</div>${G.fighters.length ? '' : emptyB('roster', 'Roster empty', 'Sign prospects from Scouting to build your team.', '<button class="pri sm" data-sheet="scout">Go to Scouting</button>')}${window.BYE ? BYE.card() : ''}`;
 }
 function attrRows(f, showPot) {
   return ATTRS.map(([k, n]) => { const v = Math.round(f.a[k]), p = potShown(f.pot[k]); return `<div class="attr"><span>${n}</span><div class="bar">${showPot ? `<i style="width:${p}%;background:rgba(130,172,255,.189)"></i>` : ''}<i style="width:${v}%;background:${col(v)}"></i></div><b>${v}</b></div>`; }).join('');
@@ -457,6 +458,7 @@ function openEvent(then) { // the first event in the queue, then carry on
   if (e.type === 'grow') return GROW.event(e, then); // season plan, gym night
   if (e.type === 'cup') return WCUP.event(e, then); // the World Gym Cup
   if (e.type === 'keep') return KEEP.event(e, then); // the last stand
+  if (e.type === 'bye') return BYE.event(e, then); // somebody has left the gym
   if (e.type === 'story') {
     const d = storyModalData(e); if (!d) { G.events.shift(); return then(); }
     modal(`<h2>${d.S.icon} ${esc(d.title)}</h2><div class="frow">${d.S.pic ? d.S.pic(e) : fig(d.f, 90)}<div class="sp"><p>${esc(d.text)}</p>${d.S.pic ? '' : `<span class="chip">${esc(d.f.first)} ${esc(d.f.last)} · ${PERS[persOf(d.f)].n}</span>`}</div></div><div class="evc${d.choices.length > 4 ? ' c3' : ''}">${d.choices.map((c, i) => `<button class="evo" data-evi="${i}"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></button>`).join('')}</div>`);

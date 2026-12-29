@@ -529,6 +529,13 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.06 (140): find a league, social on the main screen, nobody leaves without a word (2026-12-29)
+
+- **`js/findleague.js`** (new, after deals.js): "Find a league" on Offers, Rankings and the fighter page. Lists every league with belt, rating range, pay, champion and the chance they say yes. Pros choose 2-6 fights and their price / +15 / +30 / +50% (yes, halfway or no; ask again after 4 weeks, `f._lgn`). Amateurs and semi-pros ask for a place on the next show. Other leagues talk to a contracted man from his last fight; his own league when 2 fights or less are left. Attributes are `data-fl*` (`data-lg*` belongs to league.js).
+- **Social:** pink Post button under the fighter's name on the main screen (`SOC.btn`, `SOC.quick`), Social in the bottom bar and the side menu (red number: fights within 3 weeks and not posted), Social tab on the fighter page (`SOC.pane`). A post no longer lowers hype that is above 100.
+- **`js/farewell.js`** (new): every fighter who leaves on his own gets a pop-up (`G.events` type `bye`, one a week, shared), and is listed under "Left the gym" on Fighters (`G.bye`, 24). `f._bye` = reason, set before `releaseFighter`. Decisions warns at 37 or body 12% and below. With a fight booked he has it first and retires afterwards (`f.lastOne`).
+- Bottom bar: 8 buttons, icons only on very wide screens. Offers screen is called "Offers".
+
 ## Review of v5.05 after 50 years (2026-12-29): findings, nothing changed yet (waiting for the user)
 
 Played: 7 gym careers of 50 years without the screen (0 errors, none went broke), 137 weeks on the real screens (years 1, 10, 20, 50), 3 Legacy lives by tapping to age 55-63 plus 3 to 45. Tools: `stat50.js`, `an.py`, `play12.js` (weeks = absolute target), `life50.js`.

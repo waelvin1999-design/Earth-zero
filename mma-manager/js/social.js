@@ -17,7 +17,7 @@ window.SOC = (() => {
   function post(f, k) {
     const D = K[k]; if (!can(f) || !D || !D[3](f) || done(f)) return null;
     f.smT = G.t; const n = n0(f), o = f.fight && getF(f.fight.opp), at = s => s.replace(/@/g, o ? o.last : 'him'), hm = (typeof hypeMul === 'function' ? hypeMul(f) : 1) * circ(f), h0 = f.hype || 0;
-    const hype = v => { const room = Math.max(0, CAP - (f.smh || 0)), g = Math.min(room, v); f.hype = clamp((f.hype || 0) + g, 0, 100); f.smh = (f.smh || 0) + g; };
+    const hype = v => { const room = Math.max(0, CAP - (f.smh || 0)), g = Math.min(room, v); f.hype = Math.max(f.hype || 0, Math.min(100, (f.hype || 0) + g)); f.smh = (f.smh || 0) + g; };
     if (k === 'clip') f.fatigue = clamp(f.fatigue + 3, 0, 100);
     const e = { t: G.t, id: f.id, n: fname(f), k }, viral = R() < odds(f);
     if (viral) {
@@ -39,18 +39,28 @@ window.SOC = (() => {
   function view() {
     const L = G.fighters.filter(can).sort((a, b) => (weeks(a) || 99) - (weeks(b) || 99) || n0(b) - n0(a)), F = feed(), l = left().length;
     if (!L.length) return UIH.emptyB('roster', 'Nobody to post', 'Fighters can post from the age of 16.');
-    const card = f => { const p = done(f) && F.find(e => e.id === f.id && e.t === G.t);
-      return `<div class="card smc"><div class="smh">${UIH.fig(f, 44)}<div class="sp"><b>${E(fname(f))}</b><span>${fansTxt(f.fans)} followers · hype ${Math.round(f.hype || 0)}</span></div><em>${Math.round(odds(f) * 100)}%<small>viral</small></em></div><div class="smw">${when(f)}</div>
-      ${done(f) ? `<p class="smd">${p ? (p.v ? 'Viral! ' : p.b ? 'It backfired. ' : 'Posted. ') + sg(p.f, 'followers') + (p.h ? ' ' + sg(p.h, 'hype') : '') : 'Posted this week.'}</p>` : `<div class="smb">${Object.entries(K).map(([k, D]) => `<button data-smp="${f.id}|${k}" ${D[3](f) ? '' : 'disabled'}><b>${D[1]}</b><small>${D[3](f) ? D[2] : k === 'talk' ? 'Needs a booked fight' : 'Not while injured'}</small></button>`).join('')}</div>`}</div>`; };
     return `<div class="row smt"><button class="pri" data-small ${l ? '' : 'disabled'}>${l ? `Post for everyone (${l})` : 'Everyone has posted this week'}</button><span class="mut">One post a week each. Hype grows as the fight gets closer. Going viral before a fight sells more pay-per-views.</span></div>
-    <div class="smg"><div class="sml">${L.map(card).join('')}</div><div class="card smf"><h3>Feed</h3>${F.length ? F.map(e => `<div class="sme ${e.v ? 'v' : e.b ? 'b' : ''}"><b>${E(e.n)} <span>${K[e.k][0]} ${e.t === G.t ? 'this week' : `${G.t - e.t}w ago`}</span></b><p>${E(e.x)}</p>${e.s ? `<small>${E(e.s)}</small>` : ''}<u>♥ ${fansTxt(e.l)} ${sg(e.f, 'followers')}</u></div>`).join('') : '<p class="mut">Nothing posted yet.</p>'}</div></div>`;
+    <div class="smg"><div class="sml">${L.map(f => card(f, F)).join('')}</div>${feedH(F)}</div>`;
   }
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-smp],[data-small]'); if (!b || b.disabled) return; e.stopPropagation(); e.preventDefault();
-    const y = document.querySelector('#sbody'), s = y ? y.scrollTop : 0; if (b.dataset.smp) { const [id, k] = b.dataset.smp.split('|'); post(G.fighters.find(f => String(f.id) === id), k); } else all(); save(); UIH.render(); if (y) y.scrollTop = s; }, true);
+  const feedH = F => `<div class="card smf"><h3>Feed</h3>${F.length ? F.map(e => `<div class="sme ${e.v ? 'v' : e.b ? 'b' : ''}"><b>${E(e.n)} <span>${K[e.k][0]} ${e.t === G.t ? 'this week' : `${G.t - e.t}w ago`}</span></b><p>${E(e.x)}</p>${e.s ? `<small>${E(e.s)}</small>` : ''}<u>♥ ${fansTxt(e.l)} ${sg(e.f, 'followers')}</u></div>`).join('') : '<p class="mut">Nothing posted yet.</p>'}</div>`;
+  // one fighter, on his own page
+  const pane = f => can(f) ? `<div class="smg"><div class="sml">${card(f, feed())}</div>${feedH(feed().filter(e => e.id === f.id))}</div>` : UIH.emptyB('roster', 'No account yet', 'Fighters can post from the age of 16.');
+  // on the main screen: a button under the fighter's name opens his posts right there
+  const btn = f => can(f) ? `<button class="hpost ${done(f) ? 'dn' : ''}" data-smq="${f.id}">${UIH.ICON.social}${done(f) ? 'Posted' : 'Post'}</button>` : '';
+  function quick(f) {
+    const l = left().filter(x => x !== f).length;
+    modal(`<h2>Social media</h2><div class="smqk">${card(f, feed())}</div><div class="byeb"><button data-smo>Open social</button><button data-small ${l ? '' : 'disabled'}>${l ? `Post for the other ${l}` : 'Everyone has posted'}</button><button class="pri" data-smx>Done</button></div>`); modal.f = f.id;
+  }
+  function card(f, F) { const p = done(f) && F.find(e => e.id === f.id && e.t === G.t);
+      return `<div class="card smc"><div class="smh">${UIH.fig(f, 44)}<div class="sp"><b>${E(fname(f))}</b><span>${fansTxt(f.fans)} followers · hype ${Math.round(f.hype || 0)}</span></div><em>${Math.round(odds(f) * 100)}%<small>viral</small></em></div><div class="smw">${when(f)}</div>
+      ${done(f) ? `<p class="smd">${p ? (p.v ? 'Viral! ' : p.b ? 'It backfired. ' : 'Posted. ') + sg(p.f, 'followers') + (p.h ? ' ' + sg(p.h, 'hype') : '') : 'Posted this week.'}</p>` : `<div class="smb">${Object.entries(K).map(([k, D]) => `<button data-smp="${f.id}|${k}" ${D[3](f) ? '' : 'disabled'}><b>${D[1]}</b><small>${D[3](f) ? D[2] : k === 'talk' ? 'Needs a booked fight' : 'Not while injured'}</small></button>`).join('')}</div>`}</div>`; }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-smp],[data-small],[data-smq],[data-smx],[data-smo]'); if (!b || b.disabled) return; e.stopPropagation(); e.preventDefault(); const d = b.dataset, inM = b.closest('#modal');
+    if (d.smq) return quick(getF(+d.smq) || G.fighters.find(f => String(f.id) === d.smq)); if ('smx' in d) return closeModal(); if ('smo' in d) { closeModal(); return openSheet('social'); }
+    const y = document.querySelector('#sbody'), s = y ? y.scrollTop : 0; if (b.dataset.smp) { const [id, k] = b.dataset.smp.split('|'); post(G.fighters.find(f => String(f.id) === id), k); } else all(); save(); UIH.render(); if (y) y.scrollTop = s; if (inM) { const f = getF(modal.f); if (f) quick(f); } }, true);
   // most of the hype from posts is gone once the fight is over
   { const _ar = applyResult; applyResult = function (f) { const T = !f.fight || f.fight.type === 'tourney', out = _ar.apply(this, arguments); if (!T && f.smh) { f.hype = clamp((f.hype || 0) - f.smh * .7, 0, 100); f.smh = 0; } return out; }; }
   // without a fight it fades slowly
   { const _aw = advanceWeek; advanceWeek = function () { const t = G.t, out = _aw.apply(this, arguments); try { if (G.t !== t) for (const f of G.fighters) if (f.smh > 0 && !f.fight) { const d = Math.min(f.smh, .4); f.smh -= d; f.hype = Math.max(0, f.hype - d); } } catch (e) { console.error('social', e); } return out; }; }
   const row = () => { const f = left().filter(x => weeks(x) && weeks(x) <= 3).sort((a, b) => weeks(a) - weeks(b))[0]; return f && [`${f.last}: post something`, `Fight ${weeks(f) === 1 ? 'next week' : `in ${weeks(f)} weeks`}, hype ×${near(f)}`]; };
-  return { post, all, view, left, row, odds, near, hot: f => f.viT != null && G.t - f.viT <= 8 };
+  return { post, all, view, btn, quick, left, row, odds, near, pane, due: () => left().filter(x => weeks(x) && weeks(x) <= 3).length, hot: f => f.viT != null && G.t - f.viT <= 8 };
 })();

@@ -30,7 +30,8 @@
     G.events = G.events || []; if (now()) return; const stay = [], st = [];
     for (const e of G.events.splice(0)) {
       if (e.type === 'cup' && lvl() !== '2') { G.popT = G.t; e.pop = 1; } // once a year, and nothing else opens that week
-      if (e.type === 'keep' || e.pop) { stay.push(e); continue; } // pop: the app was closed while it was open
+      if (e.type === 'bye' && lvl() === '2') { HOOK.banner('👋', e.L.length > 1 ? 'Fighters leave the gym' : 'A fighter leaves', BYE.short(e), 2); continue; }
+      if (e.type === 'keep' || e.type === 'bye' || e.pop) { stay.push(e); continue; } // pop: the app was closed while it was open
       if (e.type === 'story') {
         if (e.key === 'promoReady') continue; // "ready to turn pro" already has its own row
         const d = storyModalData(e); if (!d) continue;

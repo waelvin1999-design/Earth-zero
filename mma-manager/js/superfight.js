@@ -31,7 +31,7 @@ window.SF = (() => {
   }
   // the button in Offers: ask for one against a rival
   const cand = () => G.fighters.filter(f => ready(f) && rival(f)).sort((a, b) => (b.hype || 0) - (a.hype || 0))[0];
-  function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + 8 - G.t, (G.sfT == null ? -99 : G.sfT) + GAP - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight in ${w}w` : `Superfight v ${UIH.esc(o.last)}`}</button>`; }
+  function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + 8 - G.t, (G.sfT == null ? -99 : G.sfT) + GAP - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight in ${w}w` : "Superfight"}</button>`; }
   function ask(id) {
     const f = G.fighters.find(x => String(x.id) === String(id)), o = f && ready(f) && rival(f); if (!o) return; G.sfAsk = G.t;
     if (R() < Math.min(.85, .35 + (f.hype || 0) / 150 + (f.fans || 0) / 200000)) { make(f, o, whyR(f, o), o); toast(`⭐ ${o.last} said yes. It is in Offers`); }

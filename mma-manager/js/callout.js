@@ -39,6 +39,7 @@
     if (!window.IntersectionObserver) return L.forEach(go);
     const io = new IntersectionObserver(E => E.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); go(x.target); } }), { root: d.querySelector('.cors'), rootMargin: '120px' }); L.forEach(c => io.observe(c));
   }
+  window.CO = { show, row };
   function openCO(f) {
     const c = coList(f); if (!c) return;
     const wait = (f._co || -99) + (circuit(f) ? 1 : 4) - G.t, rest = Math.max(0, (f.lastFight || -99) + restWk(f) - G.t), why = f.inj ? 'Injured' : f.fight ? 'Already booked' : f.susp > 0 ? 'Suspended' : rest > 0 ? `Resting for ${rest} more week${rest > 1 ? 's' : ''}` : wait > 0 ? `Can negotiate again in ${wait} week${wait > 1 ? 's' : ''}` : '', busy = !!why;
@@ -63,7 +64,7 @@
   function pickF() { const fs = elig(); if (fs.length === 1) return openCO(fs[0]);
     if (!fs.length) { const why = G.fighters.map(f => `<li><b>${esc(fname(f))}</b> — ${f.level === 'youth' ? 'juniors cannot negotiate fights until 16' : 'no opponents in range right now'}</li>`).join(''); modal(`<h3>🤝 Negotiate a fight</h3><p class="mut">Nobody can negotiate right now.</p><ul style="margin:6px 0 10px 18px">${why || '<li>Sign a fighter first.</li>'}</ul><div class="row"><span class="sp"></span><button data-cox="1">Close</button></div>`); return; }
     show('Negotiate a fight', 'Who do you want to book?', fs.map((f, i) => { const c = coList(f); return row(f, c.me ? '#' + c.me : 'C', c.open ? esc(divRank(f).lbl) : esc(c.p.n), `<button class="sm" data-callout="${f.id}">Choose</button>`, i); }).join('')); }
-  window.negBar = () => `<div class="nbar"><button class="ne" data-negf="1">Negotiate a fight</button>${SF.btn()}</div>`;
+  window.negBar = () => `<div class="nbar"><button class="ne" data-negf="1">Negotiate a fight</button><button class="ne" data-flf="1">Find a league</button>${SF.btn()}</div>`;
   document.addEventListener('click', e => {
     if (e.target.id === 'modal' && document.querySelector('#modal .co-dlg')) { e.stopPropagation(); return closeModal(); } // tap outside closes
     const b = e.target.closest('[data-callout],[data-co],[data-cox],[data-negf]'); if (!b) return;

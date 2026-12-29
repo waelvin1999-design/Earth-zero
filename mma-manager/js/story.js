@@ -111,9 +111,9 @@ const STORY = {
       if (i === 1) {
         const ch = { loyal: .92, greedy: .25 }[persOf(f)] ?? (f.morale > 70 ? .65 : .45);
         if (R() < ch) { f.morale = clamp(f.morale + 5, 0, 100); return `${f.last}: "This gym made me. I'm staying."`; }
-        log(`💔 ${fname(f)} left for a rival gym.`, 'bad'); releaseFighter(f, true); return `${f.last} chose the money and left.`;
+        log(`💔 ${fname(f)} left for a rival gym.`, 'bad'); f._bye = 'poach'; releaseFighter(f, true); return `${f.last} chose the money and left.`;
       }
-      G.money += stipOf(f) * 20; log(`🤝 ${fname(f)} transferred to a rival gym for ${money(stipOf(f) * 20)}.`, 'info'); releaseFighter(f, true); return `Deal done. ${money(stipOf(f) * 20)} received.`;
+      G.money += stipOf(f) * 20; log(`🤝 ${fname(f)} transferred to a rival gym for ${money(stipOf(f) * 20)}.`, 'info'); f._bye = 'sold'; releaseFighter(f, true); return `Deal done. ${money(stipOf(f) * 20)} received.`;
     },
   },
   rest: {

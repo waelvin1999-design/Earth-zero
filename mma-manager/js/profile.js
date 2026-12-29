@@ -9,7 +9,7 @@ const PF = (() => {
   const AK = ATTRS.map(a => a[0]), AH_MAX = 60, AH_EVERY = 4, DELTA_WK = 12;
   const SC = { ovr: '#ff3b2b', str: '#ff8a3c', pow: '#f5c04a', grp: '#3ddc84', wre: '#4a8dff', car: '#22c3a6', chn: '#b49cff', spd: '#ff5fa2', iq: '#e8e3d8', def: '#8fa0c0' };
   const SN = { ovr: 'OVR', str: 'STR', pow: 'POW', grp: 'BJJ', wre: 'WRE', car: 'CAR', chn: 'CHN', spd: 'SPD', iq: 'IQ', def: 'DEF' };
-  const TABS = [['ov', 'Overview'], ['at', 'Attributes'], ['mv', 'Moves'], ['dv', 'Growth'], ['cr', 'Career'], ['pl', 'Plan']];
+  const TABS = [['ov', 'Overview'], ['at', 'Attributes'], ['mv', 'Moves'], ['dv', 'Growth'], ['cr', 'Career'], ['pl', 'Plan'], ['so', 'Social']];
   let tab = 'ov', series = null, seriesFor = null;
 
   // ---------- development snapshots ----------
@@ -119,7 +119,7 @@ const PF = (() => {
       ${window.GROW ? GROW.chip(f) : ''}<div class="card pf-biz"><div class="pf-kv">
         ${f.contract.am || (typeof amateurize === 'function' && (amateurize(f), f.contract.am)) ? `<div><span>Contract</span><b>Amateur</b></div><div><span>Wage</span><b>Unpaid</b></div><div><span>PPV/BK cut</span><b>${f.contract.cut}%</b></div>` : `<div><span>Contract</span><b>${f.contract.weeks}w</b></div>${f.level === 'pro' && typeof fanMerch === 'function' ? `<div><span>Merch</span><b>${money(Math.round(fanMerch(f)))}</b></div>` : ''}<div><span>Stipend</span><b>${money(f.contract.stip)}</b></div><div><span>Gym cut</span><b>${f.contract.cut}%</b></div>`}
         <div><span>Hype</span><b>${Math.round(f.hype)}</b></div><div data-sheet="social"><span>Followers</span><b>${fansTxt(f.fans)} 📱</b></div><div><span>Evo pts</span><b>${f.ep || 0}</b></div></div>
-        <div class="pf-act">${pr.to ? `<button class="gold sm" data-promote="${f.id}">Turn ${pr.to === 'pro' ? 'Pro' : 'Semi-Pro'}</button>` : `<span class="mut" title="${esc(pr.no)}">Next level: ${esc(pr.no)}</span>`}${f.contract.am ? '' : `<button class="sm" data-reneg="${f.id}">Renegotiate</button>`}${typeof dropBtn === 'function' ? dropBtn(f) : ''}${typeof agentBtn === 'function' ? agentBtn(f) : ''}<button class="sm" data-release="${f.id}">Release</button></div></div>
+        <div class="pf-act">${pr.to ? `<button class="gold sm" data-promote="${f.id}">Turn ${pr.to === 'pro' ? 'Pro' : 'Semi-Pro'}</button>` : `<span class="mut" title="${esc(pr.no)}">Next level: ${esc(pr.no)}</span>`}${f.level === 'youth' ? '' : `<button class="sm" data-flo="${f.id}">Find a league</button>`}${f.contract.am ? '' : `<button class="sm" data-reneg="${f.id}">Renegotiate</button>`}${typeof dropBtn === 'function' ? dropBtn(f) : ''}${typeof agentBtn === 'function' ? agentBtn(f) : ''}<button class="sm" data-release="${f.id}">Release</button></div></div>
     </div>`;
   }
 
@@ -139,7 +139,7 @@ const PF = (() => {
     const U = UIH;
     if (!f.ah || !f.ah.length) snap(f);
     const r = f.level === 'pro' ? f.rec.pro : allRec(f), belts = [...new Set(f.belts)], live = R3D.ok && !U.lowG(), rk = U.rankTxt(f);
-    const panes = { ov: overviewPane, at: attrPane, mv: f => `<div class="pf-mv">${movesCard(f)}${U.evoCard(f)}</div>`, dv: f => `<div class="pf-dev" id="pfdev">${graph(f)}</div>`, cr: careerPane, pl: planPane };
+    const panes = { ov: overviewPane, at: attrPane, mv: f => `<div class="pf-mv">${movesCard(f)}${U.evoCard(f)}</div>`, dv: f => `<div class="pf-dev" id="pfdev">${graph(f)}</div>`, cr: careerPane, pl: planPane, so: f => `<div class="pf-so">${SOC.pane(f)}</div>` };
     return `<div class="pf">
     <div class="pf-side"><div class="pf-stage ${belts.length ? 'champ' : ''}" id="pf3d">${live ? '' : U.fig(f, 150)}
       <div class="pf-ovr"><b>${ovr(f)}</b><small>OVR</small></div>

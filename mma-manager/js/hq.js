@@ -17,6 +17,7 @@
   const wkOf = t => ((t - 1) % 52) + 1, yrOf = t => Math.floor((t - 1) / 52) + 1;
   const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const IC = {
+    phone: sv('<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 14.6c-2.6-1.6-3.4-2.8-3.4-4.2a1.8 1.8 0 0 1 3.4-.8 1.8 1.8 0 0 1 3.4.8c0 1.4-.8 2.6-3.4 4.2zM10.5 19h3"/>'),
     glove: sv('<path d="M6 10a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v3a7 7 0 0 1-7 7h-1a5 5 0 0 1-5-5z"/><path d="M9 7V5.5a2 2 0 0 1 4 0V7M6 13h7"/>'),
     med: sv('<path d="M12 5v14M5 12h14"/>'),
     gear: sv('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/>'),
@@ -87,6 +88,7 @@
       if (f.contract && f.contract.weeks <= 8 && !offs.some(o => o.type === 'renew' && o.fid === f.id)) add(52, 'info', 'doc', `${offTxt(f)} contract`, `Expires in ${f.contract.weeks} wks`, `data-open="${f.id}"`, 'View');
       if (!f.fight && !f.inj && f.level !== 'youth' && idleOf(f) > 8) add(48 + Math.min(10, idleOf(f) / 4), 'info', 'glove', `${offTxt(f)} unbooked`, idleOf(f) > 60 ? 'Has not fought yet' : `${idleOf(f)} weeks since last fight`, 'data-sheet="offers"', 'Book');
     }
+    if (window.BYE) U.push(...BYE.rows());
     if (window.SOC) { const s = SOC.row(); if (s) add(50, 'info', 'bolt', s[0], s[1], 'data-sheet="social"', 'Post'); }
     if (window.LEAGUE) { const l = LEAGUE.row(); if (l) U.push({ ...l, act: 'data-sheet="league"' }); }
     if (window.INBOX) try { U.push(...INBOX.rows()); } catch (e) { console.warn('hq box', e); }
@@ -186,10 +188,10 @@
     // roster condition
     let un = []; try { un = untrained(); } catch (e) { }
     const tr = fs.length ? fs.length - un.length : 0;
-    const rosH = `<div class="hq-card hq-ros"><div class="hq-k" data-sheet="roster">${IC.users}<span>Squad</span><small>morale, energy</small></div>${fs.length ? `<div class="hq-rl">${fs.slice().sort((a, b) => (b.inj ? 1 : 0) - (a.inj ? 1 : 0) || (b.fight ? 1 : 0) - (a.fight ? 1 : 0) || ovr(b) - ovr(a)).slice(0, 5).map(f => `<div class="hq-r ${f.inj ? 'inj' : ''}" data-open="${f.id}" title="${E(f.last)}"><span class="fc">${face(f.id, '')}</span><b>${ovr(f)}</b>${meter(f.morale)}${meter(100 - f.fatigue)}</div>`).join('')}</div>` : '<div class="hq-ok">No fighters signed</div>'}</div>`;
+    const rosH = `<div class="hq-card hq-ros"><div class="hq-k" data-sheet="roster">${IC.users}<span>Squad</span><small>${fs.length > 5 ? `5 of ${fs.length} ›` : 'morale, energy'}</small></div>${fs.length ? `<div class="hq-rl">${fs.slice().sort((a, b) => (b.inj ? 1 : 0) - (a.inj ? 1 : 0) || (b.fight ? 1 : 0) - (a.fight ? 1 : 0) || ovr(b) - ovr(a)).slice(0, 5).map(f => `<div class="hq-r ${f.inj ? 'inj' : ''}" data-open="${f.id}" title="${E(f.last)}"><span class="fc">${face(f.id, '')}</span><b>${ovr(f)}</b>${meter(f.morale)}${meter(100 - f.fatigue)}</div>`).join('')}</div>` : '<div class="hq-ok">No fighters signed</div>'}</div>`;
     // quick actions
     const nOff = (G.offers || []).length;
-    const qa = [[`data-trainall`, IC.train, un.length ? 'Train' : 'Trained', `<sup>${tr}/${fs.length}</sup>`, un.length ? 'hot' : 'done'], [`data-restall`, IC.bed, un.length ? 'Rest' : 'Rested', '', un.length ? 'rest' : 'done'], [`data-sheet="offers"`, IC.mail, 'Offers', nOff ? `<sup class="n">${nOff}</sup>` : '', ''], [`data-sheet="roster"`, IC.users, 'Squad', '', ''],
+    const qa = [[`data-trainall`, IC.train, un.length ? 'Train' : 'Trained', `<sup>${tr}/${fs.length}</sup>`, un.length ? 'hot' : 'done'], [`data-restall`, IC.bed, un.length ? 'Rest' : 'Rested', '', un.length ? 'rest' : 'done'], [`data-sheet="offers"`, IC.mail, 'Offers', nOff ? `<sup class="n">${nOff}</sup>` : '', ''], [`data-sheet="roster"`, IC.users, 'Squad', '', ''], [`data-sheet="social"`, IC.phone, 'Social', window.SOC && SOC.due() ? `<sup class="n">${SOC.due()}</sup>` : '', ''],
       [`data-sheet="scout"`, IC.scout, 'Scout', '', ''], [`data-sheet="fac"`, IC.bar, 'Gym', '', ''], [`data-sheet="menu"`, IC.menu, 'More', '', '']];
     const fcs = (un.length ? un : fs).slice(0, 2), rest = (un.length || fs.length) - fcs.length, foc = `<div class="hq-foc">${fcs.length ? `<span>${IC.aim}Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${rest > 0 ? `<button data-sheet="train" class="mo">+${rest} more</button>` : ''}` : ''}</div>`;
     const qaH = `${foc}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${/all$/.test(a) && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div>`;

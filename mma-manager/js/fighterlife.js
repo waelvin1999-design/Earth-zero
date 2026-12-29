@@ -70,8 +70,8 @@ if (typeof STORY !== 'undefined') STORY.poach = {
     if (i === 0) { f.contract.stip = Math.max(f.contract.stip, amt); f.bond = Math.min(100, f.bond + 25); f.morale = Math.min(100, f.morale + 10); return `${f.last} signs the improved deal and stays put.`; }
     if (i === 1) { const p = .35 + (f.pers === 'loyal' ? .3 : 0) + Math.max(0, f._sat || 0) * .3 + (G.rep || 0) / 100;
       if (Math.random() < p) { f.bond = Math.min(100, f.bond + 15); return `A long talk after training. ${f.last} commits to the gym.`; }
-      releaseFighter(f, true); log(`💼 ${fname(f)} left for ${e && e.gym || 'a rival gym'}.`, 'bad'); return `${f.last} has made up his mind. He's gone.`; }
-    const fee = Math.max(500, ovr(f) * 120); G.money += fee; releaseFighter(f, true); log(`💼 ${fname(f)} moved to ${e && e.gym || 'a rival gym'} (release fee ${money(fee)}).`, 'info'); return `Business is business. ${money(fee)} received.`;
+      f._bye = 'poach'; releaseFighter(f, true); log(`💼 ${fname(f)} left for ${e && e.gym || 'a rival gym'}.`, 'bad'); return `${f.last} has made up his mind. He's gone.`; }
+    const fee = Math.max(500, ovr(f) * 120); G.money += fee; f._bye = 'sold'; releaseFighter(f, true); log(`💼 ${fname(f)} moved to ${e && e.gym || 'a rival gym'} (release fee ${money(fee)}).`, 'info'); return `Business is business. ${money(fee)} received.`;
   },
 };
 (() => {

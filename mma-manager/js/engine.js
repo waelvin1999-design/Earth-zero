@@ -331,9 +331,12 @@ function advanceWeek() {
     // contract
     f.contract.weeks--;
     if (f.contract.weeks === 4) renewalOffer(f);
-    if (f.contract.weeks <= 0) { const o = G.offers.find(o => o.type === 'renew' && o.fid === f.id); if (o) { log(`${fname(f)} let his contract expire and left the gym.`, 'bad'); releaseFighter(f, true); } else f.contract.weeks = 52; }
-    if (f.morale < (f.pers === 'loyal' ? 5 : 12) && R() < .08) { log(`😠 ${fname(f)} is miserable and walked out of the gym.`, 'bad'); releaseFighter(f, true); }
-    if (age(f) >= 37 && R() < .03 || f.wear > 95) { retireToCoach(f); log(`👋 ${fname(f)} announced his retirement (${rec(allRec(f))}).`, 'info'); releaseFighter(f, true); }
+    if (f.contract.weeks <= 0) { const o = G.offers.find(o => o.type === 'renew' && o.fid === f.id); if (o) { log(`${fname(f)} let his contract expire and left the gym.`, 'bad'); f._bye = 'expire'; releaseFighter(f, true); continue; } else f.contract.weeks = 52; }
+    if (f.morale < (f.pers === 'loyal' ? 5 : 12) && R() < .08) { log(`😠 ${fname(f)} is miserable and walked out of the gym.`, 'bad'); f._bye = 'walk'; releaseFighter(f, true); continue; }
+    if (f.lastOne ? !f.fight : age(f) >= 37 && R() < .03 || f.wear > 95) { // with a fight booked he has that one first
+      if (f.fight) { f.lastOne = 1; log(`👋 ${fname(f)} says his next fight is his last.`, 'info'); if (window.HOOK) HOOK.banner('👋', `${f.last}: one last fight`, 'He retires afterwards', 2); }
+      else { retireToCoach(f); log(`👋 ${fname(f)} announced his retirement (${rec(allRec(f))}).`, 'info'); f._bye = 'retire'; releaseFighter(f, true); }
+    }
   }
   // npc ageing occasionally + promotion churn
   if (G.t % 4 === 0) for (const id in G.npc) ageing(G.npc[id], true);
@@ -437,7 +440,7 @@ function eligibleLevel(f, p) {
 }
 const circuit = f => f.level === 'amateur' || f.level === 'semipro'; // here a man can fight week after week
 const restWk = f => circuit(f) ? 1 : 3;
-function available(f) { return !f.inj && !f.fight && f.susp <= 0 && G.t - f.lastFight >= restWk(f); }
+function available(f) { return !f.lastOne && !f.inj && !f.fight && f.susp <= 0 && G.t - f.lastFight >= restWk(f); }
 
 function genOffers() {
   for (const f of G.fighters) {
@@ -534,7 +537,7 @@ function acceptOffer(oid) {
 function declineOffer(oid) {
   const o = G.offers.find(x => x.id === oid);
   if (o) depthDecline(o, G.fighters.find(x => x.id === o.fid));
-  if (o && o.type === 'renew') { const f = G.fighters.find(x => x.id === o.fid); if (f) { log(`${fname(f)} leaves after you refused his terms.`, 'bad'); releaseFighter(f, true); } }
+  if (o && o.type === 'renew') { const f = G.fighters.find(x => x.id === o.fid); if (f) { log(`${fname(f)} leaves after you refused his terms.`, 'bad'); f._bye = 'refused'; releaseFighter(f, true); } }
   G.offers = G.offers.filter(x => x.id !== oid);
   save();
 }

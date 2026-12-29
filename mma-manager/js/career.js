@@ -92,12 +92,12 @@ function seekBareKnuckle(f) {
   const p = promoById('bkb');
   if (!eligibleLevel(f, p)) return 'Only 18+ amateurs & semi-pros';
   if (!available(f)) return 'Not available (injured, booked or just fought)';
-  if (G.offers.some(o => o.fid === f.id && o.pid === 'bkb')) return 'Already have an offer — check Fight Offers';
+  if (G.offers.some(o => o.fid === f.id && o.pid === 'bkb')) return 'Already have an offer — check Offers';
   if ((f.bkTry || 0) >= G.t) return 'Already asked around this week';
   f.bkTry = G.t;
   if (R() < .3) return 'Nobody needs an opponent this week';
   fightOffer(f, p); const o = G.offers[G.offers.length - 1]; o.exp = 2; save();
-  return 'Found a bare-knuckle fight — check Fight Offers';
+  return 'Found a bare-knuckle fight — check Offers';
 }
 
 // ---- Body types ----
