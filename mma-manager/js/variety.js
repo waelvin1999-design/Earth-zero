@@ -5,7 +5,7 @@ window.VAR = (() => {
 
   // ---------- free days ----------
   const fit = () => G.fighters.filter(f => !f.inj), grown = () => fit().filter(f => f.level !== 'youth'), kids = () => fit().filter(f => f.level === 'youth'), pro = () => G.fighters.some(f => f.level === 'pro');
-  const next = () => grown().filter(f => f.fight && f.fight.wk > G.t && f.fight.type !== 'tourney').sort((a, b) => a.fight.wk - b.fight.wk), crowd = () => G.fighters.reduce((s, f) => s + (f.fans || 0), 0);
+  const next = () => grown().filter(f => f.fight && f.fight.wk > G.t && f.fight.type !== 'tourney').sort((a, b) => a.fight.wk - b.fight.wk), crowd = () => G.fighters.reduce((s, f) => s + fanV(f.fans), 0);
   const learn = (f, k, n) => { f.a[k] = Math.max(f.a[k], Math.min((f.pot[k] || 99) + 3, f.a[k] + n)); }, mor = (f, n) => { f.morale = clamp(f.morale + n, 0, 100); }, tire = (f, n) => { f.fatigue = clamp(f.fatigue + n, 0, 100); }, bond = (f, n) => { f.bond = clamp((f.bond == null ? 50 : f.bond) + n, 0, 100); };
   const fee = k => up5(Math.max(pro() ? 500 : 150, crowd() * .012) * k), low = () => fit().slice().sort((a, b) => a.morale - b.morale)[0], star = () => fit().slice().sort((a, b) => (b.fans || 0) - (a.fans || 0))[0];
   const DAYS = [

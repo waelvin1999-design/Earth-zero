@@ -1,6 +1,6 @@
 // superfight.js: rare, big pay-per-view fights with no belt on the line. Rivals first, then champions of other leagues and divisions.
 window.SF = (() => {
-  const GAP = 22, alive = o => o && !(o.retired) && age(o) < 41, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
+  const GAP = 22, PPV = 1.75, /* a bigger part of the pay-per-view than in a normal fight */ alive = o => o && !(o.retired) && age(o) < 41, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
   const free = f => f.level === 'pro' && !f.fight && !f.inj && !(f.susp > 0) && !G.offers.some(o => o.fid === f.id && o.sf);
   const forBelt = (f, o) => { const L = f.promo && ((G.ranks || {})[f.promo.id] || {})[f.wc]; return !!L && L.includes(o.id) && (L[0] === o.id || L[0] === f.id); }; // same league, one of them champion: that is a title fight
   const rival = f => { const o = f.rival != null && getF(f.rival); return alive(o) && !mine(o) && !o.temp && o.level === 'pro' && near(f, o) && !forBelt(f, o) ? o : null; };
@@ -15,8 +15,8 @@ window.SF = (() => {
   }
   const venue = f => { const p = f.promo && promoById(f.promo.id); return p || [...PROMOS].filter(q => q.roster && (!q.req || q.req(f))).sort((a, b) => b.tier - a.tier)[0] || PROMOS.find(q => q.roster); };
   function make(f, o, why, riv) {
-    const p = venue(f); if (!p) return null; const base = Math.max(p.show || 0, (f.promo && f.promo.show) || 0, 1200), m = (riv ? 1.25 : 1) * rf(1.7, 4.4) * (1 + (f.hype || 0) / 250), r5 = v => Math.round(v / 25) * 25;
-    const of = { id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: o.id, wkIn: ri(6, 10), show: r5(base * m), win: r5(base * m * rf(.6, 1.5)), title: false, defense: false, rounds: 5, exp: 4, sf: 1, sfw: why, ppv: 1, _pc: 1, _sd: 1, grudge: riv ? 1 : 0 };
+    const p = venue(f); if (!p) return null; const base = Math.max(p.show || 0, (f.promo && f.promo.show) || 0, 1200), m = (riv ? 1.25 : 1) * rf(7, 14) * (1 + (f.hype || 0) / 250), fame = fanV(f.fans) * .18 * (1 + (o.hype || 0) / 200), r5 = v => Math.round(v / 25) * 25;
+    const of = { id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: o.id, wkIn: ri(6, 10), show: r5(base * m + fame * rf(.7, 1.3)), win: r5(base * m * rf(.6, 1.5) + fame * rf(.7, 1.3)), title: false, defense: false, rounds: 5, exp: 4, sf: 1, sfw: why, ppv: 1, _pc: 1, _sd: 1, grudge: riv ? 1 : 0 };
     G.offers.push(of); G.sfT = G.t;
     log(`⭐ SUPERFIGHT: ${fname(f)} vs ${fname(o)}. ${why} ${money(of.show)} to show, ${money(of.win)} to win, plus pay-per-view. Check Offers.`, 'good');
     return of;
@@ -29,6 +29,8 @@ window.SF = (() => {
     for (const f of L) { const r = rival(f); if (R() > (r ? .14 : .05)) continue; const x = r ? [r, null, whyR(f, r)] : pick(foes(f)); if (!x) continue;
       if (make(f, x[0], x[2], r) && window.HOOK) HOOK.banner('⭐', 'Superfight offer', `${f.last} v ${x[0].last}`, 1); return; }
   }
+  // what the gym may expect if he wins on an average night: its cut of the purse and of the pay-per-view
+  const gym = (o, f) => { const p = promoById(o.pid), q = getF(o.opp); return Math.round((o.show + o.win + ppvEst(f, o) * 1.7 * (1 + Math.min(80, (q && q.hype) || 0) / 160) * (o.grudge ? 1.5 : 1) * PPV_PRICE(p) * PPV_SHARE.pro * PPV) * f.contract.cut / 100); };
   // the button in Offers: ask for one against a rival
   const cand = () => G.fighters.filter(f => ready(f) && rival(f)).sort((a, b) => (b.hype || 0) - (a.hype || 0))[0];
   function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + 8 - G.t, (G.sfT == null ? -99 : G.sfT) + GAP - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight in ${w}w` : "Superfight"}</button>`; }
@@ -47,5 +49,5 @@ window.SF = (() => {
       log(w ? `⭐ ${fname(f)} wins the superfight. New fans everywhere.` : res.winner === 1 ? `⭐ ${fname(o)} wins the superfight. That one will hurt for a while.` : `⭐ The superfight ends in a draw. Everybody wants to see it again.`, w ? 'good' : 'bad'); save(); } catch (e) { console.error(e); }
     return out; }; }
   { const _aw = advanceWeek; advanceWeek = function () { const t = G.t, out = _aw.apply(this, arguments); try { if (G.t !== t) week(); } catch (e) { console.error(e); } return out; }; }
-  return { week, make, rival, foes, ready, btn, ask, whyR, tags: h => h ? `<div class="otags">${h}</div>` : '' };
+  return { PPV, gym, week, make, rival, foes, ready, btn, ask, whyR, tags: h => h ? `<div class="otags">${h}</div>` : '' };
 })();

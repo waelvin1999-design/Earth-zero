@@ -529,6 +529,13 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.08 (142): bigger superfights, 50 million followers (2026-12-29)
+
+- Superfights (superfight.js): purse about 3-4x as big (now 2-6x a title fight, was less than one), more with followers, and 1.75x the usual pay-per-view share (`SF.PPV`). The card says what the gym gets if he wins (`SF.gym`). Average for the gym in years 21-30: 2.1M (was 0.6M).
+- Followers (depth.js, social.js): the brake at 1M is gone. `fanReach(f)` sets how big an account can get from pro wins, belts, defences and superfight wins (he can reach about twice that), half for fighters who do not post. From 100,000 followers posts and viral posts grow with the account. 50M+ in 4 of 8 thirty-year careers that posted every week, usually after 8-13 pro years; best account was 3-5M before.
+- `fanV(n)`: followers above 2M are worth less and less in merch, wages, pay-per-view, sponsors and events. Gym money at year 30: 110M (was 104M).
+- Meta measured (scratch script, equal fighters, 50% = no edge): hard camp + sparring + scouting + US camp 64%, with the suggested plan 71%, and resting between rounds 76% (80% over five rounds). Standing plan 57%, wrestling/submission plans 42%, brawl 44%, "go for broke" 35%. Wrestling and pressure are weak: asked the user whether to balance it.
+
 ## v5.07 (141): the prestige training bonus can be felt (2026-12-29)
 
 - The 5% was applied, but fighters near their limit hardly gain anything, so it was lost: +0.02 to +0.19 rating points in two years. `prestLift()` in engine.js now also lets every fighter grow 2 points past his limit per prestige (`canReach`, max 99): +0.10 to +0.89 at Prestige 1, about double growth for veterans at Prestige 3. Counts for prestiges bought earlier too. Card, question and banner say so. Wins in years 31-50: 76-79% (was 72-78%).

@@ -8,7 +8,7 @@ function demand(f) {
   const o = ovr(f), h = f.hype || 0, pro = f.level === 'pro';
   // pro wages follow skill more than fame: any pro is a real cost, but famous ones pay it back in purses and merch
   // a famous man and a rich gym: from 100,000 fans his wage follows his name, and above 80 it follows what is in your bank
-  const star = pro ? Math.pow(Math.max(0, (f.fans || 0) - 1e5), .75) * .12 + Math.pow(Math.max(0, o - 80), 2) * 12 * clamp((G.money - 1e6) / 9e6, 0, 1.5) : 0;
+  const star = pro ? Math.pow(Math.max(0, fanV(f.fans) - 1e5), .75) * .12 + Math.pow(Math.max(0, o - 80), 2) * 12 * clamp((G.money - 1e6) / 9e6, 0, 1.5) : 0;
   const stip = Math.round(((pro ? 330 : 25) + Math.max(o - 38, 0) * (pro ? 7 : 3.5) + h * 3 + star) / 5) * 5;
   const cut = clamp(Math.round((pro ? 22 : 25) - h / 8 - (o - 50) / 8 + ((f.bond || 50) - 50) / 12), 8, 30);
   const wk = f.amb === 'money' || f.pers === 'greedy' ? 52 : f.pers === 'loyal' ? 156 : 104;
@@ -123,7 +123,7 @@ const PPV_PRICE = p => p.lvl === 'amateur' ? 2.99 : p.lvl === 'semipro' ? 4.99 :
 const PPV_SHARE = { amateur: .8, semipro: .6, pro: .2 }; // the fighter's part of the sales. The gym takes its cut of that
 function isChamp(f) { return (f.belts || []).length > 0; }
 function ppvEst(f, fi) { // buys on an average night
-  const p = fi && promoById(fi.pid), lv = p ? p.lvl : f.level, n = f.fans || 0; if (!PPV_SHARE[lv]) return 0;
+  const p = fi && promoById(fi.pid), lv = p ? p.lvl : f.level, n = fanV(f.fans); if (!PPV_SHARE[lv]) return 0;
   const base = lv === 'amateur' ? 150 + Math.min(n, 2e4) * .12 : lv === 'semipro' ? 500 + Math.min(n, 1e5) * .16 : 2500 + (n < 1e5 ? n * .4 : 4e4 * Math.pow(n / 1e5, .7));
   return base * (p && p.tier === 5 ? 2.2 : p && p.tier >= 4 ? 1.6 : 1) * (.75 + Math.min(80, f.hype || 0) / 130);
 }
@@ -145,7 +145,7 @@ if (!applyResult._ppv) {
         const win = res.winner === 0, op = getF(fi.opp), grudge = f.rival === fi.opp || (op && op.rival === f.id), fin = res.method && res.method !== 'Decision';
         // buys swing with both fighters' hype, grudges, titles, how it ends, and luck
         const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1) * (window.SOC && SOC.hot(f) ? 1.25 : 1) * (fi.camp && fi.camp.media === 'trash' ? 1.15 : 1), luck = ppvLuck();
-        const buys = Math.max(20, Math.round(ppvEst(f, fi) * mult * luck.m)), sales = buys * PPV_PRICE(p), tot = Math.round(sales * PPV_SHARE[p.lvl]);
+        const buys = Math.max(20, Math.round(ppvEst(f, fi) * mult * luck.m)), sales = buys * PPV_PRICE(p), tot = Math.round(sales * PPV_SHARE[p.lvl] * (fi.sf ? SF.PPV : 1));
         const cut = Math.round(tot * f.contract.cut / 100); if (f.lastDepth) Object.assign(f.lastDepth, { ppv: cut, buys, sales, ppvw: luck.w }); if (buys > ((G.ppvR || {}).n || 0)) G.ppvR = { n: buys, f: fname(f), t: G.t };
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
         f.morale = clamp(f.morale + 4, 0, 100);

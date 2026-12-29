@@ -68,7 +68,7 @@ const STORY = {
   viral: {
     icon: '📱', title: () => 'Highlight goes viral',
     when: f => f.lastFight >= G.t - 3 && f.streak > 0,
-    amt: f => Math.round((300 + f.hype * 40 + (f.fans || 0) * .05) / 50) * 50,
+    amt: f => Math.round((300 + f.hype * 40 + fanV(f.fans) * .05) / 50) * 50,
     text: (f, e) => `A clip of ${f.last}'s last win has millions of views. A sportswear brand wants a photo shoot this week for ${money(e.amt)}.`,
     choices: (f, e) => [{ t: `Do the shoot (+${money(e.amt)})`, d: '+12 fatigue' }, { t: 'Push it everywhere', d: '+4 hype, +15% fans' }, { t: 'Keep him focused', d: '+6 morale' }],
     pick(f, i, e) {

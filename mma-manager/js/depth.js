@@ -40,6 +40,10 @@ const GOALS = [
   { id: 'afcc', get n() { return promoById('afc').n.toUpperCase() + ' WORLD CHAMPION'; }, c: () => G.fighters.some(f => f.belts.some(b => b.startsWith(promoById('afc').n))), cash: 100000, rep: 10 },
   { id: 'r90', n: 'Legendary gym (rep 90)', c: () => G.rep >= 90, cash: 50000, rep: 0 },
 ];
+// what followers are worth in money: above 2 million every new one buys less, so 50 million do not break the bank (or the game)
+const fanV = n => n > 2e6 ? 2e6 * Math.pow(n / 2e6, .3) : n || 0;
+// how big a name he can be: wins, belts, defences and superfights. He can get to about twice this, 50 million is for the biggest stars. A quiet account stays half as big
+const fanReach = f => f.level === 'pro' ? (m => m > 2.5e7 ? Math.sqrt(m * 2.5e7) : m)(1e6 + ((f.rec.pro && f.rec.pro.w) || 0) * 2e5 + (f.belts || []).length * 3e6 + (f.defs || 0) * 1.2e6 + (f.sfw || 0) * 3e6) * (f.smT && G.t - f.smT <= 4 ? 1 : .5) : f.level === 'semipro' ? 4e5 : 1.5e5;
 const fansTxt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(Math.round(n || 0));
 const champOf = f => f.promo && G.ranks[f.promo.id]?.[f.wc]?.[0] === f.id;
 
@@ -55,7 +59,7 @@ function sponsorWeek(F) {
     for (const s of f.spons) F.sponsors += Math.round(s.pay * f.contract.cut / 100);
     // fans drift
     f.fans = Math.max(0, Math.round((f.fans || 0) * .996 + f.hype * (f.level === 'pro' ? 1.5 : .4)));
-    if (f.fans > 1e6) f.fans = Math.round(f.fans - (f.fans - 1e6) * Math.min(.1, .012 * Math.log2(f.fans / 1e6))); // nobody grows for ever: millions of casual fans drift off again
+    { const m = fanReach(f); if (f.fans > m) f.fans = Math.round(f.fans - (f.fans - m) * Math.min(.1, .02 * Math.log2(f.fans / m))); } // past that the casual fans drift off again
   }
   if (G.gymSp) {
     F.sponsors += G.gymSp.pay; G.gymSp.wk--;
@@ -92,7 +96,7 @@ function sponsorOffers() {
   for (const f of G.fighters) {
     if (!sponsorable(f) || (f.spons || []).length >= 3) continue;
     if (G.offers.some(o => o.type === 'spons' && o.fid === f.id)) continue;
-    const pull = f.hype - (f.smh || 0) * .8 + Math.sqrt((f.fans || 0) * (1 - .9 * (f.smr || 0))) / 8; // sponsors look past followers and hype that only came from posts
+    const pull = f.hype - (f.smh || 0) * .8 + Math.sqrt(fanV(f.fans) * (1 - .9 * (f.smr || 0))) / 8; // sponsors look past followers and hype that only came from posts
     const star = pull >= 40; if (G.t - (f._spT || -99) < (star ? 16 : 3)) continue; // famous men: fewer calls, longer and better deals
     if (pull < 6 || R() > .05 + pull / 500) continue; f._spT = G.t;
     const tierM = f.promo ? .6 + promoById(f.promo.id).tier * .2 : f.level === 'pro' ? .7 : .35;

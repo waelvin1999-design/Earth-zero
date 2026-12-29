@@ -5,7 +5,7 @@
   const fit = () => G.fighters.filter(f => !f.inj), adult = () => fit().filter(f => f.level !== 'youth'), proF = () => fit().filter(f => f.level === 'pro' || f.level === 'semipro');
   const booked = () => G.fighters.filter(f => f.fight && f.fight.wk > G.t);
   const LV = () => { const L = G.fighters.map(f => f.level); return L.includes('pro') ? 1.5 : L.includes('semipro') ? 1 : .6; };
-  const sponV = () => Math.max((400 + G.rep * 20) * LV(), G.fighters.reduce((s, f) => s + (f.fans || 0), 0) * .02); // a local deal, not a year's rent; a famous squad gets bigger names
+  const sponV = () => Math.max((400 + G.rep * 20) * LV(), G.fighters.reduce((s, f) => s + fanV(f.fans), 0) * .02); // a local deal, not a year's rent; a famous squad gets bigger names
   const pickF = (arr, k) => arr.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0))[0];
   const AG = [
     { k: 'media', ic: '🎙️', n: 'Media day', when: () => proF().length, d: () => `${proF().sort((a, b) => ovr(b) - ovr(a))[0]?.last || 'Your best'}: +${Math.round(5 * LV())} hype, +fans · +8 fatigue`,
