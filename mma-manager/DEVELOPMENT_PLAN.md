@@ -529,6 +529,17 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## Review of v5.05 after 50 years (2026-12-29): findings, nothing changed yet (waiting for the user)
+
+Played: 7 gym careers of 50 years without the screen (0 errors, none went broke), 137 weeks on the real screens (years 1, 10, 20, 50), 3 Legacy lives by tapping to age 55-63 plus 3 to 45. Tools: `stat50.js`, `an.py`, `play12.js` (weeks = absolute target), `life50.js`.
+1. Gym mode runs out: 40-44 of 64 goals by year 20, only 57-58 at year 50; own league #2 by year 25; cash 150-740M at year 50 with only prestige to spend it on. No career ends, not even the careless ones.
+2. Fight tape + result are half of all pop-ups; about 30 taps a week, the same in year 50 as in year 10.
+3. From year 11 own pros are about 6 points better than their opponents and win 70-78%.
+4. Legacy: after retiring at about 43 a year drops from about 50 taps to about 15. One story event a year.
+5. Legacy: "You can turn professional" at 18 is only a log line and a row in Fight; the first test bot stayed amateur to 45.
+6. Legacy ranks: a player who always takes the easiest man needs 76% wins just to stand still (loss x1.6, win x.86): 36-11 was #224.
+7. Good: 45-59 events per life, only 2-10 shared between two lives.
+
 ## v5.05 (139): contracts end, change weight class
 
 - **Bug (gym mode):** a champion's league deal renewed itself for three more fights every time, and deals had no end date. `js/deals.js` now: `promo.end` (weeks), a champion gets an offer (`keep:1`, 7 weeks, plus up to two from bigger leagues); no signature = belt and contract gone. No fight offers on a deal that is up.
