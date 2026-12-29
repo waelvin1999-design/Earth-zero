@@ -213,7 +213,8 @@ function ageMul(f) {
 // a body that is still growing holds him back: at 12 he can use less than half of what he may become, at 24 all of it
 const GROWN = [.44, .49, .54, .59, .65, .71, .77, .82, .87, .91, .95, .98, 1];
 const grownTo = f => { const x = clamp((G.t - f.born) / 52 - 12, 0, 12), i = Math.floor(x); return i >= 12 ? 1 : GROWN[i] + (GROWN[i + 1] - GROWN[i]) * (x - i); };
-const canReach = (f, k) => f.pot[k] * grownTo(f);
+const prestLift = () => typeof G !== 'undefined' && G && G.pg ? G.pg * 2 : 0; // each bought prestige: without it the faster training is lost on anyone near his limit
+const canReach = (f, k) => Math.max(f.pot[k] * grownTo(f), Math.min(99, f.pot[k] * grownTo(f) + prestLift()));
 const harder = p => clamp((100 - p) / 32, .1, 1); // a high ceiling is hard to push up any further
 function trainWeek(f) {
   const ag = age(f);

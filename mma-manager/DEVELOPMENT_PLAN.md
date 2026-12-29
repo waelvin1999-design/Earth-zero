@@ -529,6 +529,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.07 (141): the prestige training bonus can be felt (2026-12-29)
+
+- The 5% was applied, but fighters near their limit hardly gain anything, so it was lost: +0.02 to +0.19 rating points in two years. `prestLift()` in engine.js now also lets every fighter grow 2 points past his limit per prestige (`canReach`, max 99): +0.10 to +0.89 at Prestige 1, about double growth for veterans at Prestige 3. Counts for prestiges bought earlier too. Card, question and banner say so. Wins in years 31-50: 76-79% (was 72-78%).
+- The user wants only what he asks for here: no extra prestige rewards.
+
 ## v5.06 (140): find a league, social on the main screen, nobody leaves without a word (2026-12-29)
 
 - **`js/findleague.js`** (new, after deals.js): "Find a league" on Offers, Rankings and the fighter page. Lists every league with belt, rating range, pay, champion and the chance they say yes. Pros choose 2-6 fights and their price / +15 / +30 / +50% (yes, halfway or no; ask again after 4 weeks, `f._lgn`). Amateurs and semi-pros ask for a place on the next show. Other leagues talk to a contracted man from his last fight; his own league when 2 fights or less are left. Attributes are `data-fl*` (`data-lg*` belongs to league.js).
