@@ -120,7 +120,7 @@ function bodyWeek(f, trained) {
   const b = f.body, ag = age(f);
   const fd = { strength: [.012, -.003], cardio: [.001, -.015], rest: [-.002, .004], film: [-.002, .003] }[trained ? f.focus : 'rest'] || [.004, -.006];
   const dd = { basic: [0, .003], plan: [.001, -.002], nutri: [.002, -.004], elite: [.003, -.006] }[f.diet] || [0, 0];
-  b.mus = clamp(b.mus + fd[0] + dd[0] + (ag < 20 ? .003 : 0) - (ag > 32 ? .002 : 0) + gauss() * .002, .1, .95);
+  b.mus = clamp(b.mus + fd[0] + dd[0] + (ag < 20 ? .003 : 0) - (ag > PRIME ? .002 : 0) + gauss() * .002, .1, .95);
   b.fat = clamp(b.fat + fd[1] + dd[1] + (has(f, 'lazy') ? .002 : 0) + gauss() * .002, .03, .7);
   growUpdate(f);
 }

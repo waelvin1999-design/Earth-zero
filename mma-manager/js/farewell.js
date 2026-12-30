@@ -51,7 +51,7 @@ window.BYE = (() => {
   function rows() {
     const L = []; for (const f of G.fighters) { const o = f.fight && getF(f.fight.opp);
       if (f.lastOne) L.push({ pri: 64, sev: 'warn', ic: 'glove', head: `${f.last}: last fight`, txt: f.fight ? `He retires after ${o ? 'fighting ' + E(o.last) : 'this one'}` : 'He retires this week', act: `data-open="${f.id}"`, lab: 'View' });
-      else if (age(f) >= 37 || f.wear > 88) L.push({ pri: 46, sev: 'warn', ic: 'doc', head: `${f.last} may retire`, txt: f.wear > 88 ? `His body is at ${Math.max(0, Math.round(100 - f.wear))}%. At 5% he stops` : `He is ${age(f)}. Any week could be his last`, act: `data-open="${f.id}"`, lab: 'View' }); }
+      else if (age(f) >= MAXAGE - 1 || f.wear > 88) L.push({ pri: 46, sev: 'warn', ic: 'doc', head: `${f.last} ${f.wear > 88 ? 'may retire' : 'retires at ' + MAXAGE}`, txt: f.wear > 88 ? `His body is at ${Math.max(0, Math.round(100 - f.wear))}%. At 5% he stops` : `He is ${age(f)}, with ${toStop(f)} week${toStop(f) === 1 ? '' : 's'} left`, act: `data-open="${f.id}"`, lab: 'View' }); }
     return L;
   }
   const card = () => (G.bye || []).length ? `<div class="card byeh"><h3>Left the gym</h3>${G.bye.slice(0, 8).map(x => `<div><b>${E(x.n)}</b><span>${WORD[x.w] || 'left'}${x.d ? `, now at ${E(x.d)}` : ''}</span><i>${x.r} · aged ${x.a} · year ${yr(x.t)}</i></div>`).join('')}</div>` : '';

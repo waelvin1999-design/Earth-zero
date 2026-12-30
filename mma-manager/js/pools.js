@@ -30,7 +30,7 @@
       const out = _aw.apply(this, arguments);
       try { for (const k in (G.pools || {})) { const P = poolOf(k);
           for (const id of P.slice()) { const x = G.npc[id]; if (age(x) < 29) for (const [a] of ATTRS) if (x.a[a] < (x.pot[a] || 60)) x.a[a] = Math.min(x.pot[a] || 60, x.a[a] + .02);
-            if (G.t % 52 === 0 && Math.random() < .12 && !booked(id)) { P.splice(P.indexOf(id), 1); if (!(G.exes || []).includes(id)) x.temp = true; } } } } catch (e) { console.error(e); }
+            if ((G.t % 52 === 0 && Math.random() < .12 || age(x) >= MAXAGE) && !booked(id)) { P.splice(P.indexOf(id), 1); if (!(G.exes || []).includes(id)) x.temp = true; } } } } catch (e) { console.error(e); }
       return out;
     };
     advanceWeek._pool = 1;

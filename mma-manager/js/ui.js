@@ -407,7 +407,7 @@ document.addEventListener('click', e => {
   if (d.promote) { const f = G.fighters.find(f => String(f.id) === d.promote); const to = f && canPromote(f).to, need = to === 'pro' ? 62 : 48;
     if (to && ovr(f) < need && !d._ok) { confirmBox(`${f.last} is OVR ${ovr(f)}. Most ${to === 'pro' ? 'pros' : 'semi-pros'} are ${need}+ — he'll likely lose a lot and his hype will drop. Promote anyway?`, () => { promote(f); toast(`⬆ ${BELT.upTxt(f)}`); render(); }); return; }
     if (f && canPromote(f).to) { promote(f); toast(`⬆ ${BELT.upTxt(f)}`); } render(); return; }
-  if (d.release) { const f = G.fighters.find(x => x.id === d.release); confirmBox(`Release ${fname(f)}? He leaves for good.`, () => { releaseFighter(f); save(); openSheet('roster'); }); return; }
+  if (d.release) { const f = G.fighters.find(x => x.id === d.release); const old = age(f) > PRIME; confirmBox(`Release ${fname(f)}? ${old ? `He is ${age(f)}, so he stops fighting for good.` : 'He leaves for good.'}`, () => { if (old) { retireToCoach(f); f._bye = 'retire'; } releaseFighter(f); save(); openSheet('roster'); }); return; }
   if ('export' in d) { $('#savebox').value = exportSave(); return; }
   if ('copy' in d) { navigator.clipboard?.writeText($('#savebox').value).then(() => toast('Copied'), () => { $('#savebox').select(); toast('Select and copy manually'); }); return; }
   if ('import' in d) { try { importSave($('#savebox').value); toast('Save loaded'); closeSheet(); } catch (er) { toast('That code is not a valid save'); } return; }

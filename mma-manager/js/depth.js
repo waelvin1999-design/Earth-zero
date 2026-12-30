@@ -195,10 +195,10 @@ function surgeryOffer(f, wk) {
 
 // ---- Retired legends become coaches ----
 function retireToCoach(f) {
-  if (ovr(f) < 60 || !G.coachPool) return;
+  const o = Math.round((ovr(f) + Math.max(ovr(f), ...(f.ah || []).map(r => r[1] || 0))) / 2); if (o < 60 || !G.coachPool) return; // half what he is now, half his best years
   const a = f.a, best = [['striking', a.str + a.pow * .5], ['bjj', a.grp * 1.3], ['wrestling', a.wre * 1.3], ['sc', a.car + a.pow * .3], ['head', a.iq * 1.3]].sort((x, y) => y[1] - x[1])[0][0];
   const role = COACH_ROLES.some(r => r.id === best) ? best : COACH_ROLES[0].id;
-  const q = clamp(Math.round(ovr(f) + 5 + f.belts.length * 3), 40, 97);
+  const q = clamp(Math.round(o + 5 + f.belts.length * 3), 40, 97);
   G.coachPool.unshift({ id: 'c' + (G.nextId++), role, name: fname(f) + ' (ex-fighter)', q, wage: Math.round((60 + Math.pow(q - 20, 1.75) * .8) / 10) * 10, hire: Math.round(q * q * .25 / 50) * 50 });
   log(`🎓 ${fname(f)} would love to coach at the gym — check Staff.`, 'good');
 }

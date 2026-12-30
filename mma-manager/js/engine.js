@@ -48,7 +48,7 @@ function wcForWeight(w) { // walking weight -> class he'd cut to (≈8-12% cut)
 // opts: {age, quality(0..1), target(ovr for npc), wc}
 function genFighter(opts = {}) {
   const nm = genName(opts.local);
-  const ag = opts.age ?? ri(18, 30);
+  const ag = Math.min(opts.age ?? ri(18, 30), MAXAGE - 1);
   const q = opts.quality ?? 0.4;
   // talent: hidden natural ability, skewed low; quality shifts it
   const talent = clamp(0.12 + q * 0.5 + Math.abs(gauss()) * 0.26 * (R() < .5 ? 1 : -.5) + (R() < .06 ? .25 : 0), 0.03, 1);
@@ -267,12 +267,15 @@ function injure(f, sev = 1, forced) {
   if (f.fight) { log(`${fname(f)} withdraws from his bout vs ${fname(getF(f.fight.opp))}.`, 'bad'); f.fight = null; f.hype = Math.max(0, f.hype - 2); }
 }
 
+// a fighter is at his best until 35, then his stats go down a little faster every year. At 45 he has to stop
+const PRIME = 35, MAXAGE = 45, toStop = f => Math.max(0, f.born + MAXAGE * 52 - G.t); // weeks until then
 function ageing(f, npc) {
   const ag = age(f);
-  if (ag >= 31) {
-    const d = (ag - 30) * 0.018 * (has(f, 'late') ? .6 : 1) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
+  if (ag > PRIME) {
+    const d = (ag - PRIME) * 0.018 * (has(f, 'late') ? .6 : 1) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
     for (const k of ['spd', 'car', 'chn', 'pow']) f.a[k] = Math.max(10, f.a[k] - d * rf(.5, 1.5) * (k === 'chn' ? 1 + f.wear / 60 : 1));
     for (const k of ['spd', 'car', 'chn']) f.pot[k] = Math.max(f.a[k], f.pot[k] - d * .6);
+    for (const k of ['str', 'grp', 'wre', 'def']) f.a[k] = Math.max(10, f.a[k] - d * .35 * rf(.5, 1.5)); // skill goes more slowly than the body, and fight IQ stays
   }
 }
 
@@ -336,7 +339,7 @@ function advanceWeek() {
     if (f.contract.weeks === 4) renewalOffer(f);
     if (f.contract.weeks <= 0) { const o = G.offers.find(o => o.type === 'renew' && o.fid === f.id); if (o) { log(`${fname(f)} let his contract expire and left the gym.`, 'bad'); f._bye = 'expire'; releaseFighter(f, true); continue; } else f.contract.weeks = 52; }
     if (f.morale < (f.pers === 'loyal' ? 5 : 12) && R() < .08) { log(`😠 ${fname(f)} is miserable and walked out of the gym.`, 'bad'); f._bye = 'walk'; releaseFighter(f, true); continue; }
-    if (f.lastOne ? !f.fight : age(f) >= 37 && R() < .03 || f.wear > 95) { // with a fight booked he has that one first
+    if (f.lastOne ? !f.fight : age(f) >= MAXAGE || f.wear > 95) { // with a fight booked he has that one first
       if (f.fight) { f.lastOne = 1; log(`👋 ${fname(f)} says his next fight is his last.`, 'info'); if (window.HOOK) HOOK.banner('👋', `${f.last}: one last fight`, 'He retires afterwards', 2); }
       else { retireToCoach(f); log(`👋 ${fname(f)} announced his retirement (${rec(allRec(f))}).`, 'info'); f._bye = 'retire'; releaseFighter(f, true); }
     }

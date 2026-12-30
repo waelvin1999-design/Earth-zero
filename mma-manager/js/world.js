@@ -17,19 +17,19 @@ function worldWeek() {
     // ageing curve: young fighters improve, veterans slip (every 4 weeks)
     if (G.t % 4 === 0) for (const id of L) {
       const n = G.npc[id]; if (!n || isMine(id)) continue; const ag = age(n);
-      const d = ag < 27 ? rf(0, .35) : ag > 31 ? -(ag - 31) * rf(.05, .16) : rf(-.08, .08);
+      const d = ag < 27 ? rf(0, .35) : ag > PRIME ? -(ag - PRIME) * rf(.05, .16) : rf(-.08, .08);
       for (const [k] of ATTRS) n.a[k] = clamp(n.a[k] + d * rf(.5, 1.5), 15, Math.max(n.a[k], n.pot[k] || 99));
     }
     // veterans retire (champions hang on a little longer)
     for (let i = L.length - 1; i >= 1; i--) {
       const n = G.npc[L[i]]; if (!n || isMine(L[i])) continue; const ag = age(n);
-      if (ag >= 33 && R() < .005 * (ag - 32)) {
+      if (ag >= MAXAGE || ag >= 36 && R() < .004 * (ag - 35)) {
         if (i <= 5) news.push(`📰 ${p.n}: #${i} ${w.name} ${fname(n)} retires at ${ag} (${rec(allRec(n))}).`);
         L.splice(i, 1); worldDrop(n.id, refs); G.worldRet++; L.push(worldNew(p, w.id).id);
       }
     }
     { const n = G.npc[L[0]], ag = n && !isMine(L[0]) ? age(n) : 0; // champions stay on longer, but not for ever
-      if (ag >= 36 && !refs.has(String(n.id)) && R() < .006 * (ag - 34)) { L.shift(); worldDrop(n.id, refs); G.worldRet++; L.push(worldNew(p, w.id).id); const h = BELT.heir(p, w.id); news.unshift(`📰 ${p.n}: ${w.name} champion ${fname(n)} retires at ${ag} (${rec(allRec(n))}).${h ? ` ${fname(h)} takes the belt.` : ''}`); } }
+      if (ag >= 38 && !refs.has(String(n.id)) && (ag >= MAXAGE || R() < .006 * (ag - 37))) { L.shift(); worldDrop(n.id, refs); G.worldRet++; L.push(worldNew(p, w.id).id); const h = BELT.heir(p, w.id); news.unshift(`📰 ${p.n}: ${w.name} champion ${fname(n)} retires at ${ag} (${rec(allRec(n))}).${h ? ` ${fname(h)} takes the belt.` : ''}`); } }
     // new blood: the bottom of the division is cut and a debutant signs
     if (R() < .1 && L.length > 4) { const id = L[L.length - 1]; if (!isMine(id)) { L.pop(); worldDrop(id, refs); G.worldRet++; L.push(worldNew(p, w.id).id); } }
   }

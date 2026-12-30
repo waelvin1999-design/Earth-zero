@@ -139,7 +139,7 @@
     for (const k of SK) {
       const f = L.focus === 'all' ? 1 : L.focus === k ? 2.1 : .72, nat = a < 18 ? (24 - L.sk[k]) * .09 : 0, cap = L.cap[k] * (a < 14 ? .5 : a < 16 ? .62 : a < 18 ? .78 : 1);
       L.sk[k] = cl(L.sk[k] + Math.max(0, nat) + Math.max(0, cap - L.sk[k]) * .145 * q * f * (.8 + R() * .4), 1, 99);
-      const dec = { car: 1.3, pow: .9, chin: 1.1, str: .7, wre: .6, bjj: .25 }[k]; if (ag > 31) L.sk[k] = cl(L.sk[k] - dec * (ag - 31) * .22 * (act ? 1 : 1.3) - (k === 'chin' ? L.dmg * .02 : 0), 5);
+      const dec = { car: 1.3, pow: .9, chin: 1.1, str: .7, wre: .6, bjj: .25 }[k]; if (ag > 35) L.sk[k] = cl(L.sk[k] - dec * (ag - 35) * .4 * (act ? 1 : 1.3) - (k === 'chin' ? L.dmg * .02 : 0), 5);
       else if (!act && a > 20) L.sk[k] = cl(L.sk[k] - .8, 5);
     }
     if (act && L.inten === 2) { L.hea = cl(L.hea - 2); L.hap = cl(L.hap - 2); L.dis = cl(L.dis + 1); if (R() < .08 * DP.mul('inj') && !L.inj) { say(`You push too hard in training: ${DP.injure().toLowerCase()}.`, 'bad'); } }

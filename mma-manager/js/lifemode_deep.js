@@ -39,8 +39,8 @@ window.LIFE_DEEP = X => {
   const full = f => `${f.first} ${f.last}`;
   function worldYear() {
     const L = L_(), W = L.W; if (!W) return; const c0 = W[0].id;
-    for (const f of W) { f.age++; for (const k of SK) f.sk[k] = Math.round(cl(f.sk[k] + (f.age < 27 ? .9 : f.age < 32 ? 0 : -(f.age - 31) * .32) + gs() * .8, 5, 99)); if (R() < .8) { R() < .56 ? f.w++ : f.l++; } }
-    for (let i = W.length - 1; i >= 0; i--) if ((W[i].age > 36 && R() < .3) || W[i].age > 41) { const f = W.splice(i, 1)[0]; if (i < 6) news(`${full(f)} retires at ${f.age} with a record of ${f.w}-${f.l}.`); W.push(mkFighter(rankOvr(52) + ri(0, 9) + (R() < .1 ? 14 : 0), ri(19, 24))); }
+    for (const f of W) { f.age++; for (const k of SK) f.sk[k] = Math.round(cl(f.sk[k] + (f.age < 27 ? .9 : f.age < 36 ? 0 : -(f.age - 35) * .5) + gs() * .8, 5, 99)); if (R() < .8) { R() < .56 ? f.w++ : f.l++; } }
+    for (let i = W.length - 1; i >= 0; i--) if ((W[i].age > 38 && R() < .3) || W[i].age >= 45) { const f = W.splice(i, 1)[0]; if (i < 6) news(`${full(f)} retires at ${f.age} with a record of ${f.w}-${f.l}.`); W.push(mkFighter(rankOvr(52) + ri(0, 9) + (R() < .1 ? 14 : 0), ri(19, 24))); }
     for (let p = 0; p < 3; p++) for (let i = W.length - 1; i > (L.champ ? 1 : 0); i--) if (sum(W[i].sk) + gs() * 3 > sum(W[i - 1].sk) + (i === 1 ? 3 : 1)) { const t = W[i]; W[i] = W[i - 1]; W[i - 1] = t; }
     if (!L.champ && W[0].id !== c0) { L.champs.push([L.yr, full(W[0])]); news(`${full(W[0])} is the new ${WCS[L.wc].name} champion.`); if (!L.ret) say(`News: ${full(W[0])} becomes the ${WCS[L.wc].name} champion.`, 'q'); }
     const up = W[ri(8, 30)]; if (R() < .6) news(pick([`${full(up)} is on a tear. Remember the name.`, `${full(up)} calls out the whole top five.`, `${full(up)} misses weight by nine pounds and blames the scales.`, `${full(up)} opens a bakery. It is excellent.`]));

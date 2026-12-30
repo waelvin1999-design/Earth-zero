@@ -529,6 +529,14 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.12 (146): best until 35, stops at 45 (2026-12-30)
+
+- engine.js `PRIME = 35`, `MAXAGE = 45`, `toStop(f)` = weeks left. `ageing()` starts at 36: speed, cardio, chin and power fall fastest, striking, wrestling, BJJ and defence at about a third of that, fight IQ stays. A man rated 85 at 35 is about 81 at 40 and 67 at 45.
+- No more random retirement from 37. He stops at 45, or when his body is worn out (wear above 95, unchanged: about 50 fights with 9 knockout losses). Decisions warns from 44 with the weeks left.
+- Released at 36 or older = he retires (Hall of Fame, may coach). An ex-fighter's level as a trainer is halfway between what he is now and his best years.
+- Opponents, your own league, old rivals and Legacy follow the same ages.
+- Open question for the user: should bodies recover so that more men reach 45?
+
 ## v5.11 (145): every fight a champion takes is a title defence (2026-12-29)
 
 - belts.js: `held(f, p)` = the league whose belt is at stake, `stake()` sets title / defense / db on an offer or a booked fight (`db`: the belt comes from another league than the one that puts the fight on), `lose()` gives the belt to the man who won, `lg()` = the league whose belt is shown.

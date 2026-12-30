@@ -33,7 +33,7 @@
     advanceWeek._ex = 1;
   }
   function exWeek() {
-    G.exes = (G.exes || []).filter(id => { const x = G.npc[id]; return x && !G.fighters.includes(x) && age(x) < 38; });
+    G.exes = (G.exes || []).filter(id => { const x = G.npc[id]; return x && !G.fighters.includes(x) && age(x) < MAXAGE; });
     for (const id of G.exes) {
       const x = G.npc[id];
       if (age(x) < 30) for (const [k] of ATTRS) if (x.a[k] < (x.pot[k] || 60)) x.a[k] = Math.min(x.pot[k], x.a[k] + .04);

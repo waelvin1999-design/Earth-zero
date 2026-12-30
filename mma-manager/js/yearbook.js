@@ -26,7 +26,7 @@ window.YEAR = (() => {
   }
   function tip(r, F) {
     const cost = Object.entries(F).filter(x => x[1] < 0 && x[0] !== 'tax').sort((a, b) => a[1] - b[1])[0], idle = r.rows.filter(x => !x.y && !x.w && !x.l && x.a > 17 && !x.j)[0], c = cost ? NAME[cost[0]].toLowerCase() : 'rent', sh = cost ? Math.round(-cost[1] / Math.max(1, r.out) * 100) : 0;
-    const C = c.charAt(0).toUpperCase() + c.slice(1), was = G.yb.h[0] && G.yb.h[0].k, star = r.rows[0], old = G.fighters.filter(f => age(f) > 32)[0], big = Object.entries(F).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
+    const C = c.charAt(0).toUpperCase() + c.slice(1), was = G.yb.h[0] && G.yb.h[0].k, star = r.rows[0], old = G.fighters.filter(f => age(f) > PRIME).sort((a, b) => age(b) - age(a))[0], big = Object.entries(F).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
     const all = [ // the first that fits, but never the same advice two years running
       ['loss', r.p < 0, `You lost money. ${C} took ${sh}% of everything you spent, so start there.`],
       ['idle', idle, idle && `${idle.n} did not fight once this year. Find him something, or let him go.`],

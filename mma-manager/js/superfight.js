@@ -1,6 +1,6 @@
 // superfight.js: rare, big pay-per-view fights. A champion puts his belt on the line here too (belts.js). Rivals first, then champions of other leagues and divisions.
 window.SF = (() => {
-  const GAP = 22, PPV = 1.75, /* a bigger part of the pay-per-view than in a normal fight */ alive = o => o && !(o.retired) && age(o) < 41, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
+  const GAP = 22, PPV = 1.75, /* a bigger part of the pay-per-view than in a normal fight */ alive = o => o && !(o.retired) && age(o) < MAXAGE, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
   const free = f => f.level === 'pro' && !f.fight && !f.inj && !(f.susp > 0) && !G.offers.some(o => o.fid === f.id && o.sf);
   const forBelt = (f, o) => { const L = f.promo && ((G.ranks || {})[f.promo.id] || {})[f.wc]; return !!L && L.includes(o.id) && (L[0] === o.id || L[0] === f.id); }; // same league, one of them champion: that is a title fight
   const rival = f => { const o = f.rival != null && getF(f.rival); return alive(o) && !mine(o) && !o.temp && o.level === 'pro' && near(f, o) && !forBelt(f, o) ? o : null; };
