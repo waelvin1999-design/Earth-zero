@@ -70,7 +70,7 @@ window.BELT = (() => {
   function fix(o) {
     if (o.type !== 'fight' || o.opp == null) return; const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid), q = getF(o.opp); if (!f || !p || !q) return;
     const was = o.title, db = o.db, half = () => { o.title = o.defense = false; o.show = r25((o.show || 0) / 2); o.win = r25((o.win || 0) / 2); };
-    if (was && !db && !o.sf && (p.roster || p.belt) && !beltOf(f, p)) { const c = champ(p, f.wc, 1); if (c && c !== q && !mineF(c)) { if (q.temp) delete G.npc[q.id]; o.opp = c.id; } else if (c && c !== q && !held(f, p)) return half(); }
+    if (was && !db && !o.sf && (p.roster || p.belt) && !beltOf(f, p)) { const c = champ(p, f.wc, 1); if (c && c !== q && !mineF(c)) { dropTemp(q.id, o); o.opp = c.id; } else if (c && c !== q && !held(f, p)) return half(); }
     if (stake(o, f, p, getF(o.opp))) { if (!was && !o.sf) { o.show = (o.show || 0) * 2; o.win = (o.win || 0) * 2; } o.rounds = 5; return; }
     if (was && o.sf) o.title = o.defense = false; else if (was && db) { half(); o.rounds = p.lvl === 'pro' ? 5 : 3; } // he has lost that belt since
   }

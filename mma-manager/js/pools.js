@@ -15,7 +15,7 @@
           const P = poolOf(key(t.level, f.wc)), want = ovr(t), ch = !!BELT.held(f, p); // a champion only meets the top 10, a new man gets such a place in ranks.js seedOpp
           const c = P.map(id => G.npc[id]).filter(x => x && !booked(x.id) && x.id !== f.rival && (ch ? x.drkL === f.level && x.drk <= 10 : Math.abs(ovr(x) - want) <= 7)).sort((a, b) => Math.abs(ovr(a) - want) - Math.abs(ovr(b) - want));
           if (c.length && (P.length >= MAX || Math.random() < P.length / MAX)) { // reuse a familiar face
-            const x = c[Math.floor(Math.random() * Math.min(3, c.length))]; delete G.npc[o.opp]; o.opp = x.id;
+            const x = c[Math.floor(Math.random() * Math.min(3, c.length))]; dropTemp(o.opp, o); o.opp = x.id;
           } else { t.temp = false; t.pool = 1; P.push(t.id); } // a new name joins the circuit
         }
       } catch (e) { console.error(e); }

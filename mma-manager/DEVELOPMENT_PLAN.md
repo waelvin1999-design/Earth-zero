@@ -529,6 +529,12 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.15 (149): rare and legendary permanent bonuses (2026-12-30)
+
+- keep.js `BP`: 17 new bonuses next to the 14 usual ones. `RK` 1 = rare (13), 2 = legendary (4), `PGO` = only offered after a prestige (head, cheap). `deal()`: each card is rare 15% and legendary 3% after a prestige, 6% and 1% for a belt (44% and 20% of the choices show at least one).
+- Effects: injure, trainNow, negChance, fightStats and the weekly part in keep.js, `ageing` and wear in engine.js, viral odds in social.js, PPV cut in contracts.js (and `SF.gym`), `gap()` in superfight.js, `PRESTIGE_COST` in branches.js. `KEEP.start(k)` = what is handed over at once, also after every prestige.
+- BUG fixed: in the big leagues a contender was booked for a title fight against his own team-mate when the team-mate was champion (2 to 41 bookings and offers in a career of 70 years); if that man retired first, the opponent was gone. `titleShots` now keeps the shot until the belt changes hands, bookings like that in old saves are called off. `dropTemp()` (world.js) is the only way a stand-in opponent is removed, and never while another of your men has him booked or offered.
+
 ## v5.14 (148): prestige gives up everything (2026-12-30)
 
 - branches.js `PREST`: at 100 million (doubles every time) the whole gym starts again from week 1 like a new career. Kept: 25% faster training and limits +5 for each prestige (`prestPct`, `prestLift`), the bonuses picked with a prestige (`G.pgk`), achievements, league names, all-time points (`G.pp`, `G.kid`), `G.past` (card "Gyms you gave up" on Legacy). `G.pgo` = prestiges bought before v5.14, they stay at 5% and +2.

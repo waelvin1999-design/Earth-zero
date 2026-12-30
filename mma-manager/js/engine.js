@@ -272,8 +272,9 @@ function injure(f, sev = 1, forced) {
 const PRIME = 35, MAXAGE = 45, toStop = f => Math.max(0, f.born + MAXAGE * 52 - G.t); // weeks until then
 function ageing(f, npc) {
   const ag = age(f);
-  if (ag > PRIME) {
-    const d = (ag - PRIME) * 0.018 * (has(f, 'late') ? .6 : 1) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
+  const pr = PRIME + (!npc && G.bk && G.bk.young ? 4 : 0);
+  if (ag > pr) {
+    const d = (ag - pr) * 0.018 * (has(f, 'late') ? .6 : 1) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
     for (const k of ['spd', 'car', 'chn', 'pow']) f.a[k] = Math.max(10, f.a[k] - d * rf(.5, 1.5) * (k === 'chn' ? 1 + f.wear / 60 : 1));
     for (const k of ['spd', 'car', 'chn']) f.pot[k] = Math.max(f.a[k], f.pot[k] - d * .6);
     for (const k of ['str', 'grp', 'wre', 'def']) f.a[k] = Math.max(10, f.a[k] - d * .35 * rf(.5, 1.5)); // skill goes more slowly than the body, and fight IQ stays
@@ -364,6 +365,7 @@ function advanceWeek() {
   for (const f of G.fighters) if (f.inj && f.fight && f.fight.wk <= G.t) { // nobody fights hurt, or while he is at home with his family
     if (f.fight.type === 'tourney') { log(`${fname(f)} has to sit out the ${promoById(f.fight.pid).n}.`, 'bad'); f.fight = null; }
     else { f.fight.wk = G.t + f.inj.wk + 1; const q = getF(f.fight.opp); log(`📅 ${fname(f)} is not ready (${f.inj.n.toLowerCase()}), so the fight with ${q ? q.last : 'his opponent'} moves back ${f.inj.wk + 1} weeks.`, 'info'); } }
+  for (const f of G.fighters) if (f.fight && f.fight.type !== 'tourney' && f.fight.opp != null && (!getF(f.fight.opp) || isMine(f.fight.opp))) { const q = getF(f.fight.opp); f.fight = null; log(q ? `📅 ${fname(f)} will not fight his own team-mate ${fname(q)}. That fight is off.` : `📅 ${fname(f)}'s opponent has left the sport. That fight is off.`, 'info'); }
   const due = G.fighters.filter(f => f.fight && f.fight.wk <= G.t);
   // running bills scale with members/facilities; profit is taxed (keeps cash meaningful)
   F.bills = -Math.round(G.members * 2.7 + facLvlSum() * 23); G.money += F.bills;
@@ -625,7 +627,7 @@ function applyResult(f, res) {
   }
   // damage / injuries / suspensions
   const dmg = 100 - res.hp[0];
-  f.wear += dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0);
+  f.wear += (dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0)) * (G.bk && G.bk.wear ? .67 : 1);
   if (res.method.includes('KO') && !win) { f.pot.chn = Math.max(10, f.pot.chn - 2); f.a.chn = Math.min(f.a.chn, f.pot.chn); }
   f.susp = res.method.includes('KO') && !win ? (circuit(f) ? 4 : 8) : circuit(f) ? (dmg > 65 ? 1 : 0) : dmg > 55 ? 5 : 2;
   f.fatigue = clamp(f.fatigue + (circuit(f) ? 16 : 30), 0, 100);
@@ -645,7 +647,7 @@ function applyResult(f, res) {
     setTimeout(() => {}, 0); f.titleShot = p.id;
   }
   f.lastDepth = depthResult(f, res, fi, p, opp, win, draw, finish);
-  if (opp && opp.temp && !G.fighters.some(x => x !== f && x.fight && x.fight.opp === opp.id) && !G.offers.some(x => x.opp === opp.id)) delete G.npc[opp.id]; // somebody else of yours may still have to fight him
+  if (opp) dropTemp(opp.id, null, f); // somebody else of yours may still have to fight him
   f.fight = null; f.lastFight = G.t;
   // title offers for roster promos
   if (f.promo) {
@@ -659,7 +661,9 @@ function applyResult(f, res) {
 // offers for title shots get priority each week
 function titleShots() {
   for (const f of G.fighters) if (f.titleShot && available(f) && !G.offers.some(o => o.fid === f.id && o.title && !o.defense)) {
-    const p = promoById(f.titleShot); f.titleShot = null;
+    const p = promoById(f.titleShot), tm = p && p.roster && f.promo && f.promo.id === p.id && G.ranks[p.id][f.wc] && G.fighters.find(x => x !== f && x.id === G.ranks[p.id][f.wc][0]);
+    if (tm) { if (f._tmw !== tm.id) { f._tmw = tm.id; log(`🤝 ${fname(f)} has earned a title shot, but his team-mate ${fname(tm)} holds the belt. He gets it when the belt changes hands.`, 'info'); } continue; } // team-mates do not fight each other
+    f.titleShot = null;
     if (!p) continue;
     if (p.roster && (!f.promo || f.promo.id !== p.id)) continue;
     if (p.roster && G.ranks[p.id][f.wc][0] === f.id) continue;

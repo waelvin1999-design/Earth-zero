@@ -1,6 +1,6 @@
 // superfight.js: rare, big pay-per-view fights. A champion puts his belt on the line here too (belts.js). Rivals first, then champions of other leagues and divisions.
 window.SF = (() => {
-  const GAP = 22, PPV = 1.75, /* a bigger part of the pay-per-view than in a normal fight */ alive = o => o && !(o.retired) && age(o) < MAXAGE, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
+  const GAP = 22, gap = () => G.bk && G.bk.sf ? GAP / 2 : GAP, PPV = 1.75, /* a bigger part of the pay-per-view than in a normal fight */ alive = o => o && !(o.retired) && age(o) < MAXAGE, mine = o => G.fighters.some(x => x.id === o.id), wi = w => WCS.findIndex(x => x.id === w), near = (a, b) => Math.abs(wi(a.wc) - wi(b.wc)) <= 1;
   const free = f => f.level === 'pro' && !f.fight && !f.inj && !(f.susp > 0) && !G.offers.some(o => o.fid === f.id && o.sf);
   const forBelt = (f, o) => { const L = f.promo && ((G.ranks || {})[f.promo.id] || {})[f.wc]; return !!L && L.includes(o.id) && (L[0] === o.id || L[0] === f.id); }; // same league, one of them champion: that is a title fight
   const rival = f => { const o = f.rival != null && getF(f.rival); return alive(o) && !mine(o) && !o.temp && o.level === 'pro' && near(f, o) && !forBelt(f, o) ? o : null; };
@@ -24,16 +24,16 @@ window.SF = (() => {
   const whyR = (f, o) => { const l = (f.hist || []).find(h => h.opp === fname(o)); return l ? (l.res === 'L' ? `${o.last} beat him last time, and has never stopped talking about it.` : `They have fought before. The fans want it again.`) : `Bad blood. The fans have asked for this for months.`; };
   function week() {
     if (!G || G.over) return; G.offers = G.offers.filter(o => !o.sf || getF(o.opp)); // the other man may have retired
-    if (G.t < 40 || G.t - (G.sfT == null ? -99 : G.sfT) < GAP) return;
+    if (G.t < 40 || G.t - (G.sfT == null ? -99 : G.sfT) < gap()) return;
     const L = G.fighters.filter(ready).sort(() => R() - .5).sort((a, b) => !!rival(b) - !!rival(a));
     for (const f of L) { const r = rival(f); if (R() > (r ? .14 : .05)) continue; const x = r ? [r, null, whyR(f, r)] : pick(foes(f)); if (!x) continue;
       if (make(f, x[0], x[2], r) && window.HOOK) HOOK.banner('⭐', 'Superfight offer', `${f.last} v ${x[0].last}`, 1); return; }
   }
   // what the gym may expect if he wins on an average night: its cut of the purse and of the pay-per-view
-  const gym = (o, f) => { const p = promoById(o.pid), q = getF(o.opp); return Math.round((o.show + o.win + ppvEst(f, o) * 1.7 * (1 + Math.min(80, (q && q.hype) || 0) / 160) * (o.grudge ? 1.5 : 1) * metMul(metN(f, q)) * PPV_PRICE(p) * PPV_SHARE.pro * PPV) * f.contract.cut / 100); };
+  const gym = (o, f) => { const p = promoById(o.pid), q = getF(o.opp); return Math.round((o.show + o.win + ppvEst(f, o) * 1.7 * (1 + Math.min(80, (q && q.hype) || 0) / 160) * (o.grudge ? 1.5 : 1) * metMul(metN(f, q)) * PPV_PRICE(p) * PPV_SHARE.pro * PPV * (G.bk && G.bk.ppv ? 1.2 : 1)) * f.contract.cut / 100); };
   // the button in Offers: ask for one against a rival
   const cand = () => G.fighters.filter(f => ready(f) && rival(f)).sort((a, b) => (b.hype || 0) - (a.hype || 0))[0];
-  function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + 8 - G.t, (G.sfT == null ? -99 : G.sfT) + GAP - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight in ${w}w` : "Superfight"}</button>`; }
+  function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + (gap() < GAP ? 4 : 8) - G.t, (G.sfT == null ? -99 : G.sfT) + gap() - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight in ${w}w` : "Superfight"}</button>`; }
   function ask(id) {
     const f = G.fighters.find(x => String(x.id) === String(id)), o = f && ready(f) && rival(f); if (!o) return; G.sfAsk = G.t;
     if (R() < Math.min(.85, .35 + (f.hype || 0) / 150 + (f.fans || 0) / 200000)) { make(f, o, whyR(f, o), o); toast(`⭐ ${o.last} said yes. It is in Offers`); }

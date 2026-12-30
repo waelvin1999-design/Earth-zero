@@ -129,7 +129,7 @@ function champWeek() { // belts change hands without you now and then: champions
     if (n && G.fighters.some(f => f.wc === o.wc && f.level === p.lvl)) log(`🏆 ${old} gives up the ${p.n} ${wcById(o.wc).name} title${p.lvl === 'semipro' ? ' and turns pro' : ' and moves up'}. ${fname(n)} is the new champion.`, 'info'); }
 }
 function crownNew(o, p, wc) { G.pch = G.pch || {}; const k = p.id + '|' + wc, old = getF(G.pch[k]); if (old && old !== o) { delete old.champP; if (!mineF(old)) old.temp = true; } o.level = p.lvl; o.wc = wc; o.temp = false; o.champP = p.id; G.npc[o.id] = o; G.pch[k] = o.id; unplace(o); placeAt(o, rankFor(p.lvl, ovr(o))); }
-function crownOpp(f, op, o) { const p = o && promoById(o.pid); if (!p || !CHAMPO[p.id]) return; const c = pChamp(p, f.wc, 1); if (c && c !== op && !mineF(c)) { if (op && op.temp) delete G.npc[op.id]; o.opp = c.id; } }
+function crownOpp(f, op, o) { const p = o && promoById(o.pid); if (!p || !CHAMPO[p.id]) return; const c = pChamp(p, f.wc, 1); if (c && c !== op && !mineF(c)) { if (op) dropTemp(op.id, o); o.opp = c.id; } }
 // rank and record speak the same language. rq: how good a rank is, 0 (last) to 1 (first). cq: the same for a record. fairR: the rank a record deserves
 const rq = (lv, r) => { const S = (DIV[lv] || DIV.amateur).S; return .5 * (1 - Math.log(Math.max(1, r)) / Math.log(S)) + .5 * (1 - r / S); };
 const cq = (w, l) => { const n = w + l; return clamp(((w + 2) / (n + 4) - .33) / .52, 0, 1) * (.35 + .65 * Math.min(1, n / 12)); };

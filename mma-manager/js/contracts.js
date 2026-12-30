@@ -151,10 +151,10 @@ if (!applyResult._ppv) {
         // buys swing with both fighters' hype, grudges, titles, how it ends, and luck
         const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title && !fi.sf ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1) * metMul(met) * (window.SOC && SOC.hot(f) ? 1.25 : 1) * (fi.camp && fi.camp.media === 'trash' ? 1.15 : 1), luck = ppvLuck();
         const buys = Math.max(20, Math.round(ppvEst(f, fi) * mult * luck.m * wait)), sales = buys * PPV_PRICE(p), tot = Math.round(sales * PPV_SHARE[p.lvl] * (fi.sf ? SF.PPV : 1));
-        const cut = Math.round(tot * f.contract.cut / 100); if (f.lastDepth) Object.assign(f.lastDepth, { ppv: cut, buys, sales, ppvw: luck.w }); if (buys > ((G.ppvR || {}).n || 0)) G.ppvR = { n: buys, f: fname(f), t: G.t };
+        const cut = Math.round(tot * f.contract.cut / 100 * (G.bk && G.bk.ppv ? 1.2 : 1)); if (f.lastDepth) Object.assign(f.lastDepth, { ppv: cut, buys, sales, ppvw: luck.w }); if (buys > ((G.ppvR || {}).n || 0)) G.ppvR = { n: buys, f: fname(f), t: G.t };
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
         f.morale = clamp(f.morale + 4, 0, 100);
-        log(`📺 PPV: ${fname(f)} headlined ${p.n}: ${buys.toLocaleString('en-GB')} buys, ${money(sales)} in sales${luck.w ? ` (${luck.w.slice(3)})` : met ? ` (${met === 1 ? 'the rematch' : met === 2 ? 'the third fight' : 'another rematch'} sold ${met < 3 ? 'big' : 'well'})` : grudge ? ' (the grudge match sold big)' : fi.title ? ' (title fight boost)' : ''}, ${f.last} is paid ${money(tot)}, the gym's ${f.contract.cut}% is ${money(cut)}.`, 'good');
+        log(`📺 PPV: ${fname(f)} headlined ${p.n}: ${buys.toLocaleString('en-GB')} buys, ${money(sales)} in sales${luck.w ? ` (${luck.w.slice(3)})` : met ? ` (${met === 1 ? 'the rematch' : met === 2 ? 'the third fight' : 'another rematch'} sold ${met < 3 ? 'big' : 'well'})` : grudge ? ' (the grudge match sold big)' : fi.title ? ' (title fight boost)' : ''}, ${f.last} is paid ${money(tot)}, the gym's ${f.contract.cut}%${G.bk && G.bk.ppv ? ' plus a fifth' : ''} is ${money(cut)}.`, 'good');
       }
     } catch (e) { console.error(e); }
     return out;

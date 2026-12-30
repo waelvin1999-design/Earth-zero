@@ -2,7 +2,7 @@
 // Going viral: 1% under 10k followers, 4% under 50k, 8% from 50k. Hype from posts mostly fades once the fight is over.
 window.SOC = (() => {
   const can = f => f && f.level !== 'youth' && age(f) >= 16, E = s => UIH.esc(s), n0 = f => Math.max(0, Math.round(f.fans || 0)), num = n => Math.round(n).toLocaleString('en-GB');
-  const odds = f => n0(f) < 1e4 ? .01 : n0(f) < 5e4 ? .04 : .08, weeks = f => f.fight && f.fight.type !== 'tourney' ? Math.max(1, f.fight.wk - G.t) : 0;
+  const odds = f => (n0(f) < 1e4 ? .01 : n0(f) < 5e4 ? .04 : .08) * (G.bk && G.bk.viral ? 2 : 1), weeks = f => f.fight && f.fight.type !== 'tourney' ? Math.max(1, f.fight.wk - G.t) : 0;
   const near = f => { const w = weeks(f); return !w ? .25 : w <= 1 ? 3 : w === 2 ? 2.2 : w === 3 ? 1.6 : w === 4 ? 1.2 : .8; };
   const big = n => Math.max(0, n - 1e5); // from 100,000 followers the account grows by itself: every post reaches people who tell others
   const CAP = 20, circ = f => typeof circuit === 'function' && circuit(f) ? .5 : 1;

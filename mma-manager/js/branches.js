@@ -37,7 +37,7 @@
 })();
 // gym prestige: at £100M (then twice as much every time) you give up the whole gym and start again from nothing. What stays for good:
 // 25% faster training, limits 5 points higher and one permanent bonus each time. G.pgo = how many were bought before v5.14, when nothing was lost: 5% and 2 points each.
-const PRESTIGE_COST = () => 1e8 * Math.pow(2, G.pg || 0);
+const PRESTIGE_COST = () => 1e8 * Math.pow(2, G.pg || 0) * (G.bk && G.bk.cheap ? .5 : 1);
 const pgOld = () => G.pgo == null ? G.pg || 0 : G.pgo, prestPct = (n = 0) => typeof G !== 'undefined' && G && (G.pg || n) ? 5 * pgOld() + 25 * ((G.pg || 0) + n - pgOld()) : 0;
 const prestMul = () => 1 + prestPct() / 100, prestLift = (n = 0) => typeof G !== 'undefined' && G && (G.pg || n) ? 2 * pgOld() + 5 * ((G.pg || 0) + n - pgOld()) : 0; // without the higher limits faster training is lost on anyone near his limit
 window.PREST = (() => {
@@ -71,7 +71,7 @@ window.PREST = (() => {
     const pp = Math.round(ATG.pts() - 250 * (o.pg || 0)), kid = ATG.key(), kept = o.pgk || [];
     try {
       NOSAVE = true; G = { nextId: 1, t: 1, fac: {}, coaches: {} }; newGame(o.gymName, o.country); Object.assign(G, { slot: o.slot, diff: o.diff, iron: o.iron, pnames: o.pnames, htp: 1, tut: 99, ach: o.ach || {}, hka: o.hka, pg: n, pgo: o.pgo == null ? o.pg || 0 : o.pgo, pgk: kept.slice(), past: [old, ...(o.past || [])].slice(0, 12), pp, kid });
-      if (window.orgNamesApply) orgNamesApply(); G.money = (DIFF[G.diff] || DIFF.normal).cash; careerFix(); genPicks(); refreshRecruits(); HOOK.born(''); KEEP.init(); for (const k of kept) G.bk[k] = 1; if (G.bk.bank) G.grace = (G.grace || 0) + 3; for (let i = kept.length; i < n; i++) G.bq.push('pg');
+      if (window.orgNamesApply) orgNamesApply(); G.money = (DIFF[G.diff] || DIFF.normal).cash; careerFix(); genPicks(); refreshRecruits(); HOOK.born(''); KEEP.init(); for (const k of kept) { G.bk[k] = 1; KEEP.start(k); } for (let i = kept.length; i < n; i++) G.bq.push('pg');
       G.log = []; log(`⭐ Prestige ${n}. ${G.gymName} starts again from nothing. Training is ${prestPct()}% faster and fighters can grow ${prestLift()} points past their limit.`, 'good');
       const now = R3.filter(f => age0(f, o.t) < 36 && (f.wear || 0) < 90).map(f => moveOn(f, o.t - 1)).filter(Boolean).slice(0, 2); if (now.length) log(`📰 Your old fighters have moved on. ${now.join(', and ')}.`, 'info');
       G.goals = GOALS.filter(g => { try { return g.c(); } catch (e) { return false; } }).map(g => g.id); // goals he has met already pay nothing the second time

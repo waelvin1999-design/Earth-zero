@@ -44,7 +44,7 @@
       const p = PROMOS.find(q => eligibleLevel(f, q) && !q.roster && q.lvl !== 'bk' && q.lvl !== 'youth' && (!f.promo || f.promo.id === q.id)) || (f.promo && promoById(f.promo.id));
       if (!p) continue;
       const n0 = G.offers.length; fightOffer(f, p); const o = G.offers[n0]; if (!o) continue;
-      const tmp = G.npc[o.opp]; if (tmp && tmp.temp && tmp !== x) delete G.npc[o.opp];
+      const tmp = G.npc[o.opp]; if (tmp && tmp !== x) dropTemp(o.opp, o);
       o.opp = x.id; o.ex = 1; o.grudge = 1; o._sd = 1; o.exp = 4; o.ppv = o.ppv || (Math.random() < .35 ? 1 : 0);
       f.rival = x.id; x.rival = f.id;
       log(`⚔️ GRUDGE MATCH: ${fname(x)} (now at ${x.ex.gym}) wants ${fname(f)}. Old teammates, bad blood. Check Offers.`, 'bad');
