@@ -529,6 +529,19 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## Review of v5.13 after 115 years (2026-12-30): findings, nothing changed yet (waiting for the user)
+
+Played: 3 gym careers of 115 years and 3 of 100 years without the screen, 54 weeks on the real screens (years 20 and 115), 5 careless careers of 15 years, 2 Legacy lives to the end (57 and 63). Tools: `stat115.js`, `stat116.js` (plays the World Gym Cup too), `an115.py`, `cu.py`, `cup115.js`.
+1. BUG: a booked opponent can disappear (3 times in 15,600 weeks, all pro). If the fighter gets hurt in training that week, `injure` (engine.js:269, `fname(getF(f.fight.opp))`) throws and the week stops halfway. Seen once.
+2. BUG: own league is #1 for about 100-130 weeks around year 30 and never again (top rival stays 1.3 to 1.5 times as big, both pass 1 billion followers). Story chapter 12 "Nobody Left" needs #1, so a gym that gets there late is stuck for good (1 career of 3 with the cup played).
+3. Content ends: last chapter at year 37-44, 57 of 64 goals by year 30, 63 by about year 70, no new events after year 30.
+4. Money: 1.1 to 1.9 billion at year 115 with only prestige to buy (6th at 6.4 billion).
+5. Whole team rated 96-99 from about year 40, opponents 86, 73% wins, World Gym Cup won about 96% at year 115 when fresh (33% at year 20).
+6. PPV: about 1.5 nights a year above 10M buys, highest 77M (real record is under 5M). Followers: 5 or 6 men of 100M+ per career, about 2% of fighter-years above 90M.
+7. 82% of the pop-ups are the tape and the result of a fight, 2.7 pop-ups a week.
+8. Legacy: 53 taps a year at 20-42, 14 to 19 after 43. Two lives shared 4 of about 58 events. Best rank #62 and #87.
+9. Good: 0 errors in the first three careers, 3 ms a week, save size steady at 1.3 MB (0.65 MB packed), 2 of 5 careless careers went broke (years 3 and 5).
+
 ## v5.13 (147): titles never end a contract, wilder PPV, 101 million followers (2026-12-30)
 
 - belts.js: a champion rated far above his league keeps belt and contract. Bigger leagues send offers instead (`goBig`, at most twice a year). A title won in the last fight of a deal adds two fights.
