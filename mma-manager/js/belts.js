@@ -24,16 +24,16 @@ window.BELT = (() => {
   }
   // his deal is up while he is champion: the league pays to keep its belt
   const bigger = (f, p) => PROMOS.filter(q => q.roster && q.opp[1] > p.opp[1] && (!q.req || q.req(f))).sort((a, b) => b.opp[1] - a.opp[1]);
-  function clause(f, p) {
-    if (outgrown(f, p, 5)) { f.gb = p.id; f.promo.fightsLeft = Math.max(1, f.promo.fightsLeft); return; } DEALS.clause(f, p);
+  function clause(f, p, fresh) {
+    if (fresh) { f.promo.fightsLeft = 2; f.promo.end = Math.max(f.promo.end || 0, G.t + 52); log(`📄 ${fname(f)} won the belt in the last fight of his deal, so ${p.n} adds two fights to it.`, 'info'); return; } // winning a title never ends a contract
+    if (outgrown(f, p, 5)) call(f, p); DEALS.clause(f, p);
   }
-  // a champion who is far better than anybody in his league has nobody left to fight there: the league lets him go, and bigger ones call.
-  // Without this a man rated 93 defended the smallest belt in the country for ten years, against men rated 72.
+  // a champion who is far better than anybody in his league: bigger leagues send him offers, but he keeps his contract and his belt until you sign one
   const above = p => PROMOS.filter(q => q.roster && q.opp[1] > p.opp[1]).sort((a, b) => a.opp[1] - b.opp[1]), outgrown = (f, p, n) => ovr(f) >= p.opp[1] + n && above(p).length > 0;
-  function goBig(f, p) { // called by the week after his win (f.gb), so the night itself still ends with "and still champion"
-    const Q = above(p), i = Q.findIndex(q => q.opp[1] + 3 >= ovr(f)), L = Q.slice(i < 0 ? -1 : i).slice(0, 2); f.upTo = Math.max(f.upTo || 0, ...L.map(q => q.opp[1])); vacate(f, 'has nobody left to beat and hands back');
-    for (const q of L) { G.offers = G.offers.filter(o => !(o.type === 'contract' && o.fid === f.id && o.pid === q.id)); contractOffer(f, q); G.offers[G.offers.length - 1].exp = 9; }
-    (G.events = G.events || []).push({ type: 'story', key: 'goBig', fid: f.id, from: p.id, q: L.map(q => q.id) });
+  function call(f, p) { const Q = above(p), i = Q.findIndex(q => q.opp[1] + 3 >= ovr(f)), L = Q.slice(i < 0 ? -1 : i).slice(0, 2); f.upTo = Math.max(f.upTo || 0, ...L.map(q => q.opp[1])); return L; }
+  function goBig(f, p) { // the week after his win (f.gb), at most twice a year
+    if (G.t - (f.gbT == null ? -99 : f.gbT) < 26) return; f.gbT = G.t; const L = call(f, p).filter(q => !G.offers.some(o => o.type === 'contract' && o.fid === f.id && o.pid === q.id));
+    for (const q of L) { contractOffer(f, q); G.offers[G.offers.length - 1].exp = 6; } if (L.length) log(`🏆 ${fname(f)} looks too good for ${p.n}. ${L.map(q => q.n).join(' and ')} ${L.length > 1 ? 'have sent offers' : 'has sent an offer'}. He keeps his contract and his belt unless you sign.`, 'info');
   }
   for (const q of PROMOS) if (q.roster && q.req) { const r = q.req; q.req = f => r(f) || (f.upTo || 0) >= q.opp[1]; } // the league that called him does not ask for more wins first
   const bigOf = (f, e, i) => { const q = e && (e.q || [])[i]; return q ? G.offers.find(o => o.type === 'contract' && o.fid === f.id && o.pid === q) : null; };
@@ -57,7 +57,7 @@ window.BELT = (() => {
   // what is on the line in x (an offer or a booked fight). x.db: his belt from another league. With x.defense off, it is champion against champion, for both belts
   function stake(x, f, p, q) {
     delete x.db; const L = held(f, p), him = !x.sf && !!(p.roster || p.belt) && !!q && champ(p, f.wc) === q; if (!L && !him) return false;
-    x.title = true; x.defense = !!L && !him; if (L && L !== p) x.db = L.id; return true;
+    x.title = true; x.defense = !!L && !him; if (L) x.ppv = 1; /* a champion always fights on pay-per-view */ if (L && L !== p) x.db = L.id; return true;
   }
   const lg = x => promoById(x.defense && x.db || x.pid); // the league whose belt is shown
   const mark = f => { const fi = f && f.fight, p = fi && fi.type !== 'tourney' && fi.pid !== 'own' && promoById(fi.pid), q = p && getF(fi.opp); if (q && held(f, p)) stake(fi, f, p, q); };

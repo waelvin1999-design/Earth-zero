@@ -529,6 +529,15 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.13 (147): titles never end a contract, wilder PPV, 101 million followers (2026-12-30)
+
+- belts.js: a champion rated far above his league keeps belt and contract. Bigger leagues send offers instead (`goBig`, at most twice a year). A title won in the last fight of a deal adds two fights.
+- engine.js `growUpdate`: a fighter with a belt or a contract no longer changes weight class by himself (that also took the belt away), unless he is two classes too heavy. News tells you when he has outgrown it.
+- contracts.js: `ppvEst` uses real followers, league only x1 / 1.15 / 1.3 (was 1 / 1.6 / 2.2). Famous pros get on pay-per-view in any league. `ppvLuck`: 5% of nights below 0.2x, 5% above 2.9x, 1.5% at 3.5 to 6x, average 1.
+- belts.js `stake()`: every fight a champion takes is on pay-per-view, in every league, bare knuckle and your own league too. Amateurs and semi-pros who fight every week sell fewer each time (`BUSY.part`).
+- pools.js: semi-pro and amateur champions only meet the top 10 too (known opponents could be ranked anywhere).
+- depth.js: `FANMAX` 101 million, then 0.6 to 2% lost a week until below 90 million (`f.fpk`). Below that no more weekly loss if he posts; `fanReach` now slows growth (`fanK`) instead of taking followers away.
+
 ## v5.12 (146): best until 35, stops at 45 (2026-12-30)
 
 - engine.js `PRIME = 35`, `MAXAGE = 45`, `toStop(f)` = weeks left. `ageing()` starts at 36: speed, cardio, chin and power fall fastest, striking, wrestling, BJJ and defence at about a third of that, fight IQ stays. A man rated 85 at 35 is about 81 at 40 and 67 at 45.

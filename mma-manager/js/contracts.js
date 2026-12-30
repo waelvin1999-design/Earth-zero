@@ -119,27 +119,30 @@ document.addEventListener('click', e => {
 function contractTxt(f) { amateurize(f); return f.contract.am ? (f.level === 'youth' ? 'Youth member — no contract' : 'Amateur — unpaid, no contract. Only earns from bare knuckle or PPV once a champion (gym takes 15%)') : `${f.contract.weeks}w left · ${money(f.contract.stip)}/wk · gym takes ${f.contract.cut}%`; }
 
 // ===== PPV: champions headline pay-per-view cards (amateur streams pay pennies, pros pay big) =====
-const PPV_PRICE = p => p.lvl === 'amateur' ? 2.99 : p.lvl === 'semipro' ? 4.99 : p.tier === 5 ? 19.99 : p.tier >= 4 ? 14.99 : 9.99;
-const PPV_SHARE = { amateur: .8, semipro: .6, pro: .2 }; // the fighter's part of the sales. The gym takes its cut of that
+const PPV_PRICE = p => p.lvl === 'amateur' ? 2.99 : p.lvl === 'semipro' || p.lvl === 'bk' ? 4.99 : p.tier === 5 ? 19.99 : p.tier >= 4 ? 14.99 : 9.99;
+const PPV_SHARE = { amateur: .8, semipro: .6, bk: .6, pro: .2 }; // the fighter's part of the sales. The gym takes its cut of that
 // how often these two have met, and what that does for the sales: people pay to see it settled, but nobody needs a fourth one
 const metN = (f, o) => o ? (f.hist || []).filter(h => h.opp === fname(o)).length : 0, metMul = n => n === 1 ? 1.4 : n === 2 ? 1.6 : n > 2 ? 1.2 : 1;
 function isChamp(f) { return (f.belts || []).length > 0; }
 function ppvEst(f, fi) { // buys on an average night
-  const p = fi && promoById(fi.pid), lv = p ? p.lvl : f.level, n = fanV(f.fans); if (!PPV_SHARE[lv]) return 0;
-  const base = lv === 'amateur' ? 150 + Math.min(n, 2e4) * .12 : lv === 'semipro' ? 500 + Math.min(n, 1e5) * .16 : 2500 + (n < 1e5 ? n * .4 : 4e4 * Math.pow(n / 1e5, .7));
-  return base * (p && p.tier === 5 ? 2.2 : p && p.tier >= 4 ? 1.6 : 1) * (.75 + Math.min(80, f.hype || 0) / 130);
+  const p = fi && promoById(fi.pid), lv = p && p.lvl !== 'bk' ? p.lvl : f.level, n = f.fans || 0; if (!PPV_SHARE[lv]) return 0;
+  // people pay to see the man, not the league: a star sells anywhere, a big league only helps a little
+  const base = lv === 'amateur' ? 150 + Math.min(n, 2e4) * .12 + Math.max(0, n - 2e4) * .04 : lv === 'semipro' ? 500 + Math.min(n, 1e5) * .16 + Math.max(0, n - 1e5) * .05 : 1500 + (n < 1e5 ? n * .3 : 3e4 * Math.pow(n / 1e5, .62));
+  return base * (p && p.tier === 5 ? 1.3 : p && p.tier >= 4 ? 1.15 : 1) * (.75 + Math.min(80, f.hype || 0) / 130);
 }
-// every card sells differently: mostly near what you expect, now and then a flop or a hit. Average about 1.
+// nobody knows how a card will sell: anything from a third to three times the guess, and now and then a flop, a hit or a night for the history books. Average about 1.
 function ppvLuck() {
   const r = R(), z = () => (Math.random() + Math.random() + Math.random() - 1.5) / .5;
-  if (r < .09) return { m: rf(.2, .5), w: pick(['📉 A big football match was on', '📉 The stream kept freezing', '📉 Nobody liked the undercard', '📉 Half the country watched a pirate stream']) };
-  if (r < .18) return { m: rf(1.8, 3.4), w: pick(['📈 The face-off went viral', '📈 A celebrity posted about it', '📈 The undercard was stacked', '📈 Everybody was talking about it']) };
-  return { m: Math.max(.45, Math.min(1.8, Math.exp(z() * .32) * .9)), w: '' };
+  if (r > .985) return { m: rf(3.5, 6), w: pick(['📈 The whole world was watching', '📈 It was on every front page', '📈 The biggest night anyone can remember']) };
+  if (r < .12) return { m: rf(.08, .35), w: pick(['📉 A big football match was on', '📉 The stream kept freezing', '📉 Nobody liked the undercard', '📉 Half the country watched a pirate stream']) };
+  if (r < .22) return { m: rf(1.8, 3.5), w: pick(['📈 The face-off went viral', '📈 A celebrity posted about it', '📈 The undercard was stacked', '📈 Everybody was talking about it']) };
+  return { m: clamp(Math.exp(z() * .55) * .73, .25, 3), w: '' };
 }
 if (!applyResult._ppv) {
   const _ar2 = applyResult;
   applyResult = function (f, res) {
     const fi = f.fight ? { ...f.fight } : null, champ = isChamp(f), met = fi ? metN(f, getF(fi.opp)) : 0;
+    const wait = f && circuit(f) && window.BUSY ? BUSY.part(f) : 1; // nobody pays for the same man every week
     const out = _ar2.apply(this, arguments);
     try {
       const p = fi && promoById(fi.pid);
@@ -147,7 +150,7 @@ if (!applyResult._ppv) {
         const win = res.winner === 0, op = getF(fi.opp), grudge = f.rival === fi.opp || (op && op.rival === f.id), fin = res.method && res.method !== 'Decision';
         // buys swing with both fighters' hype, grudges, titles, how it ends, and luck
         const mult = (win ? 1 : .6) * (1 + Math.min(80, (op && op.hype) || 0) / 160) * (grudge ? 1.5 : 1) * (fi.title && !fi.sf ? 1.35 : 1) * (fi.card ? 1.2 : 1) * (fin ? 1.15 : 1) * (fi.sf ? 1.7 : 1) * metMul(met) * (window.SOC && SOC.hot(f) ? 1.25 : 1) * (fi.camp && fi.camp.media === 'trash' ? 1.15 : 1), luck = ppvLuck();
-        const buys = Math.max(20, Math.round(ppvEst(f, fi) * mult * luck.m)), sales = buys * PPV_PRICE(p), tot = Math.round(sales * PPV_SHARE[p.lvl] * (fi.sf ? SF.PPV : 1));
+        const buys = Math.max(20, Math.round(ppvEst(f, fi) * mult * luck.m * wait)), sales = buys * PPV_PRICE(p), tot = Math.round(sales * PPV_SHARE[p.lvl] * (fi.sf ? SF.PPV : 1));
         const cut = Math.round(tot * f.contract.cut / 100); if (f.lastDepth) Object.assign(f.lastDepth, { ppv: cut, buys, sales, ppvw: luck.w }); if (buys > ((G.ppvR || {}).n || 0)) G.ppvR = { n: buys, f: fname(f), t: G.t };
         G.money += cut; if (G.weekFin) G.weekFin.ppv = (G.weekFin.ppv || 0) + cut;
         f.morale = clamp(f.morale + 4, 0, 100);
@@ -166,8 +169,8 @@ function ppvMark() {
     const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid); if (!f || !p || p.tier < 1 || p.lvl === 'bk') continue;
     const r = divRank(f), top = r && r.r > 0 && r.r <= 10, ch = isChamp(f);
     const n = p.lvl === 'youth' ? 0 : metN(f, getF(o.opp)); if (n) o.rematch = true;
-    const odds = Math.min(.95, ((o.title || o.defense) && (ch || top) ? .9 : ch ? .45 : top ? .2 : 0) + (n ? .3 : 0)); // rematches get on pay-per-view more often
-    if (R() < odds * (circuit(f) ? .3 : 1)) o.ppv = 1;
+    const odds = Math.min(.95, ((o.title || o.defense) && (ch || top) ? .9 : ch ? .45 : top ? .2 : 0) + (n ? .3 : 0)), star = f.level === 'pro' ? clamp(Math.log10(Math.max(1, (f.fans || 0) / 1e5)) * .32, 0, .95) : 0; // rematches get on pay-per-view more often, and so does a famous man in any league
+    if (R() < Math.max(odds, star) * (circuit(f) ? .3 : 1)) o.ppv = 1;
   }
 }
 const _acc = acceptOffer;

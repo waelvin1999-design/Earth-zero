@@ -7,8 +7,8 @@ android {
         applicationId "com.oelvo.ironwill"
         minSdk 24
         targetSdk 36
-        versionCode 146
-        versionName "5.12"
+        versionCode 147
+        versionName "5.13"
     }
     // upload key lives OUTSIDE git: android/keystore.properties + the .jks it points to (both gitignored)
     def kp = new Properties(); def kf = rootProject.file('keystore.properties'); if (kf.exists()) kf.withInputStream { kp.load(it) }

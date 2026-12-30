@@ -56,8 +56,13 @@ const GOALS = [
 ];
 // what followers are worth in money: above 2 million every new one buys less, so 50 million do not break the bank (or the game)
 const fanV = n => n > 2e6 ? 2e6 * Math.pow(n / 2e6, .3) : n || 0;
-// how big a name he can be: wins, belts, defences and superfights. He can get to about twice this, 50 million is for the biggest stars. A quiet account stays half as big
+// how big a name he is: wins, belts, defences and superfights. His account grows freely up to this size and slower and slower above it. A quiet account counts half
 const fanReach = f => f.level === 'pro' ? (m => m > 2.5e7 ? Math.sqrt(m * 2.5e7) : m)(1e6 + ((f.rec.pro && f.rec.pro.w) || 0) * 2e5 + (f.belts || []).length * 3e6 + (f.defs || 0) * 1.2e6 + (f.sfw || 0) * 3e6) * (f.smT && G.t - f.smT <= 4 ? 1 : .5) : f.level === 'semipro' ? 4e5 : 1.5e5;
+const fanK = f => { const m = fanReach(f), n = f.fans || 0; return n > m ? Math.pow(m / n, 1.15) : 1; }; // how much of a gain he keeps
+// 101 million is the most anybody gets. After that the world moves on: he loses followers every week until he is under 90 million, then he can climb again
+const FANMAX = 101e6;
+function fanTop(f) { if (f.fw != null && f.fans > f.fw) f.fans = Math.round(f.fw + (f.fans - f.fw) * fanK(f)); f.fw = f.fans; if (!((f.fans || 0) >= FANMAX)) return; f.fw = f.fans = FANMAX; if (f.fpk) return; f.fpk = 1; log(`📱 ${fname(f)} has 101 million followers. Nobody has ever had more. From here he loses some every week.`, 'good'); if (window.HOOK) HOOK.banner('📱', `${f.last}: 101M followers`, 'The most anybody gets', 2); }
+{ const _sv = save; save = function () { try { if (G && G.fighters) G.fighters.forEach(fanTop); } catch (e) { console.error(e); } return _sv.apply(this, arguments); }; }
 const fansTxt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(Math.round(n || 0));
 const champOf = f => f.promo && G.ranks[f.promo.id]?.[f.wc]?.[0] === f.id;
 
@@ -72,8 +77,8 @@ function sponsorWeek(F) {
     });
     for (const s of f.spons) F.sponsors += Math.round(s.pay * f.contract.cut / 100);
     // fans drift
-    f.fans = Math.max(0, Math.round((f.fans || 0) * .996 + f.hype * (f.level === 'pro' ? 1.5 : .4)));
-    { const m = fanReach(f); if (f.fans > m) f.fans = Math.round(f.fans - (f.fans - m) * Math.min(.1, .02 * Math.log2(f.fans / m))); } // past that the casual fans drift off again
+    fanTop(f); f.fans = Math.max(0, Math.round((f.fans || 0) * (f.smT && G.t - f.smT <= 4 ? 1 : .996) + f.hype * (f.level === 'pro' ? 1.5 : .4))); // an account that is quiet for a month loses a few
+    if (f.fpk) { f.fans = Math.round(f.fans * (1 - rf(.006, .02))); if (f.fans < 9e7) delete f.fpk; } f.fw = f.fans;
   }
   if (G.gymSp) {
     F.sponsors += G.gymSp.pay; G.gymSp.wk--;
@@ -248,7 +253,7 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   let fg = (win ? 300 : 60) * tierM * (finish && win ? 1.8 : 1) * (fi.title ? 2.5 : 1) * (camp.media === 'trash' ? 1.4 : 1) * (has(f, 'showman') ? 1.4 : 1), cf = win && (f.perks || []).includes('crowd');
   if (cf) { fg *= 1.5; f.hype = (f.hype || 0) + 2; }
   if (!win && !draw) fg = -((f.fans || 0) * .04);
-  f.fans = Math.max(0, Math.round((f.fans || 0) + fg + (win ? (f.fans || 0) * (cf ? .045 : .03) : 0)));
+  if (win) { fg = (fg + (f.fans || 0) * (cf ? .045 : .03)) * fanK(f); } f.fw = f.fans = Math.max(0, Math.round((f.fans || 0) + fg));
   // media
   if (camp.media === 'respectful') { f.morale = clamp(f.morale + 5, 0, 100); f.hype += 1; }
   if (camp.media === 'confident') f.hype += 3;

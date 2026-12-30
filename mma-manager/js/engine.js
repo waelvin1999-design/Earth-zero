@@ -116,7 +116,9 @@ function growUpdate(f) {
   f.h = Math.round(f.adultH * hg * 2) / 2;
   f.reach = Math.round((f.h + f.ape) * 2) / 2;
   f.wt = Math.round(f.adultW * wg * bodyW(f));
-  if (!f.wcLocked || WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === wcForWeight(f.wt)) - 1) { const w = wcForWeight(f.wt); if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight
+  const w0 = wcForWeight(f.wt), keep = f.wcLocked || f.promo || (f.belts || []).length, two = WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === w0) - 1; // a man with a belt or a contract stays in his class, unless he is two classes too heavy
+  if (keep && !two && !f.wcLocked && w0 !== f.wc && f.wcT !== w0 && G && G.fighters && G.fighters.includes(f)) { f.wcT = w0; log(`⚖️ ${fname(f)} weighs ${f.wt} lb now, enough for ${wcById(w0).name}. He stays at ${wcById(f.wc).name}, unless you change his weight class.`, 'info'); }
+  if (!keep || two) { const w = w0; if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight
 }
 
 function signCost(f) {
@@ -616,7 +618,7 @@ function applyResult(f, res) {
     else if (fi.title && win) { const ci = L.indexOf(f.id); if (ci >= 0) L.splice(ci, 1); L.unshift(f.id); f.belts.push(`${p.n} ${wcById(f.wc).name} Champion`); G.titles++; summary = ' 🏆 AND NEW CHAMPION!'; }
     f.promo.fightsLeft--;
     if (f.streak <= (p.tier >= 4 ? -3 : -4)) { log(`✂️ ${p.n} cut ${fname(f)} after three straight losses.`, 'bad'); removeFromRanks(f.id); f.promo = null; }
-    else if (f.promo.fightsLeft <= 0 && L[0] === f.id) BELT.clause(f, p);
+    else if (f.promo.fightsLeft <= 0 && L[0] === f.id) BELT.clause(f, p, fi.title && !fi.defense);
     else if (f.promo.fightsLeft <= 0) { log(`📄 ${fname(f)}'s ${p.n} contract is complete — he is a free agent.`, 'info'); removeFromRanks(f.id); f.promo = null; }
   } else if ((p.belt || fi.db) && win) {
     if (fi.title && fi.defense) summary = ' 🏆 AND STILL CHAMPION!';
