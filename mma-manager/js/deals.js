@@ -4,6 +4,15 @@ window.DEALS = (() => {
   const $q = s => document.querySelector(s), E = s => UIH.esc(String(s)), mine = o => typeof o === 'string' ? G.fighters.find(x => String(x.id) === o) : o;
   const len = n => n * 18 + 16, lg = f => f.promo && promoById(f.promo.id), isC = f => { const p = lg(f); return !!p && p.roster && BELT.champ(p, f.wc) === f; };
   const newDeal = (f, p) => G.offers.find(o => o.type === 'contract' && o.fid === f.id && o.pid === p.id);
+  // another league wants a man who is under contract: it has to pay about what he is on now, or more. cur(f, p) = his deal, if he is signed somewhere else than p
+  const NEAR = .95, cur = (f, p) => { const q = lg(f); return q && q.roster && q.id !== p.id ? f.promo : null; }, floor = v => Math.ceil(v * NEAR / 50) * 50;
+  const poor = (f, p) => { const P = cur(f, p); return !!P && (floor(P.show || 0) > p.show * 6 || floor(P.win || 0) > p.win * 6); }; // no league pays more than six times its basic purse
+  { const _co = contractOffer; contractOffer = function (f, p) {
+    const n = G.offers.length, out = _co.apply(this, arguments), o = G.offers[n], P = o && cur(f, p); if (!P) return out;
+    const a = window.agOf && agOf(f), up = rf(NEAR, 1.3), v = (x, c) => Math.max(a ? Math.round(x * a.con / 50) * 50 : x, floor(c), Math.round(c * up / 50) * 50); // some only match it, some really want him
+    o.show = v(o.show, P.show || 0); o.win = v(o.win, P.win || 0); o._ag = 1; if (a) o.agent = a.k; return out; }; }
+  function fair() { for (const o of G.offers || []) { const f = o.type === 'contract' && !o.keep && mine(String(o.fid)), p = f && promoById(o.pid), P = p && cur(f, p); if (P) { o.show = Math.max(o.show, floor(P.show || 0)); o.win = Math.max(o.win, floor(P.win || 0)); } } } // offers from before v5.17
+  { const _lc = loadCareer; loadCareer = function () { const out = _lc.apply(this, arguments); try { if (G && G.fighters) fair(); } catch (e) { console.error('deals', e); } return out; }; }
   // his deal is up while he holds the belt: he gets an offer, it is not signed for him any more
   function clause(f, p) {
     const P = f.promo, up = v => Math.max(v, Math.min(p.show * 6, Math.round(v * 1.4 / 25) * 25)); if (P.ask || newDeal(f, p)) return; P.ask = 1; P.fightsLeft = 0;
@@ -46,5 +55,5 @@ window.DEALS = (() => {
     const b = e.target.closest && e.target.closest('[data-wco],[data-wcgo],[data-wcx]'); if (!b || b.disabled) return; e.stopPropagation(); e.preventDefault(); const d = b.dataset;
     if (d.wco) return open(mine(d.wco)); $q('#modal').classList.remove('on'); if (d.wcgo) { move(mine(d.wcf), d.wcgo); render(); }
   }, true);
-  return { clause, week, left, move, open, can };
+  return { clause, week, left, move, open, can, cur, floor, poor, champ: isC };
 })();

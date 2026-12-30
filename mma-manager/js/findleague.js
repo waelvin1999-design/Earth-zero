@@ -9,7 +9,7 @@ window.FINDL = (() => {
   const streak = f => { let n = 0; for (const h of f.hist || []) { if (h.res !== 'W') break; n++; } return n; };
   // what they would pay without any haggling: as in contractOffer, with his agent's work already in it
   const terms = (f, p, m) => { const z = price(f, p), q = v => rd(v * m), top = (v, b) => Math.min(q(v), Math.max(b * 6, v)); return { show: top(z.show, p.show), win: top(z.win, p.win) }; }; // a new deal in the same league cannot climb for ever
-  function price(f, p) { const h = 1 + f.hype / 60 + Math.max(0, ovr(f) - p.opp[0]) / 40, a = window.agOf && agOf(f), P = same(f, p) ? f.promo : null, v = (x, y) => Math.max(rd(x * h * (a ? a.con : 1)), P ? y : 0); return { show: v(p.show, P && P.show), win: v(p.win, P && P.win) }; }
+  function price(f, p) { const h = 1 + f.hype / 60 + Math.max(0, ovr(f) - p.opp[0]) / 40, a = window.agOf && agOf(f), P = same(f, p) ? f.promo : null, C = DEALS.cur(f, p), v = (x, y, c) => Math.max(rd(x * h * (a ? a.con : 1)), P ? y : 0, C && !DEALS.poor(f, p) ? DEALS.floor(c || 0) : 0); return { show: v(p.show, P && P.show, C && C.show), win: v(p.win, P && P.win, C && C.win) }; }
   function odds(f, p, n, k) { const x = (ovr(f) - p.opp[0]) / (p.opp[1] - p.opp[0]), l = (f.hist || [])[0]; return clamp(.3 + x * .5 + Math.min(100, f.hype) / 350 + Math.min(5, streak(f)) * .025 - (l && l.res === 'L' ? .08 : 0) + (window.agOdds ? agOdds(f) : 0) + (same(f, p) ? .15 : 0) - ASK[k][2] - (n > 4 ? .06 : 0), .03, .94); }
   // why not, in a few words. Empty: they will talk
   function why(f, p) {
@@ -17,6 +17,7 @@ window.FINDL = (() => {
     if (!same(f, p) && p.req && !p.req(f)) return `Needs ${p.reqT}`;
     if (p.lvl !== 'pro') { const w = (f._co || -99) + 1 - G.t, r = (f.lastFight || -99) + restWk(f) - G.t; return f.inj ? 'Injured' : f.fight ? 'Already booked' : f.susp > 0 ? 'Suspended' : r > 0 ? `Resting, ${pl(r, 'week')}` : w > 0 ? 'Ask again next week' : ''; }
     const P = f.promo, q = P && promoById(P.id); if (P && q && q.roster) { const wk = P.end == null ? 99 : P.end - G.t; if (same(f, p) ? P.fightsLeft > 2 && wk > 20 : P.fightsLeft > 1 && wk > 12) return same(f, p) ? `${pl(P.fightsLeft, 'fight')} left` : 'Under contract'; }
+    if (DEALS.poor(f, p)) return 'Cannot pay him';
     if (G.offers.some(o => o.type === 'contract' && o.fid === f.id && o.pid === p.id && !(o.keep && !o.neg))) return 'Offer on the table';
     if (f.fight && !same(f, p)) return 'After his fight'; const w = ((f._lgn || {})[p.id] || -99) + WAIT - G.t; return w > 0 ? `Ask again in ${pl(w, 'week')}` : '';
   }
@@ -27,7 +28,7 @@ window.FINDL = (() => {
     const L = all().sort((a, b) => (b.lvl === f.level) - (a.lvl === f.level) || (a.lvl === f.level ? same(f, b) - same(f, a) || b.opp[1] - a.opp[1] : ord[a.lvl] - ord[b.lvl] || a.opp[1] - b.opp[1])).filter(p => ord[p.lvl] >= ord[f.level]);
     const rows = L.map(p => { const w = why(f, p), z = p.lvl === 'pro' ? price(f, p) : null, o = Math.round((p.lvl === 'pro' ? odds(f, p, 3, 0) : .92) * 100), on = p.lvl === f.level;
       return `<div class="cor flr${same(f, p) ? ' c' : ''}${on ? '' : ' flx'}" style="--c:${p.col}"><img class="flb" src="${beltImg(p)}" alt=""><div data-flv="${p.id}"><b>${E(p.n)}</b><span>Rated ${p.opp[0]} to ${p.opp[1]}${on && z ? ` · about ${money(z.show)} + ${money(z.win)}` : p.show ? ` · from ${money(p.show)} + ${money(p.win)}` : ' · no pay'}</span><span>${on ? same(f, p) ? `His league, ${DEALS.left(f)}` : champT(f, p) : p.reqT ? `Needs ${p.reqT}` : ''}</span></div><em class="${w ? '' : o >= 60 ? 'g' : o >= 35 ? 'y' : 'r'}">${w ? '' : o + '%'}</em><button class="sm${w ? '' : ' gold'}" data-flt="${f.id}|${p.id}" ${w ? 'disabled' : ''}>${w || (pro ? same(f, p) ? 'New deal' : 'Negotiate' : 'Ask for a fight')}</button></div>`; }).join('');
-    CO.show(`Leagues for ${E(f.last)}`, `${ovr(f)} overall, ${rec(pro ? f.rec.pro : allRec(f))}. ${pro ? P && P.roster ? `Signed with ${E(P.n)}. Other leagues talk to him from his last fight there.` : 'No contract right now. Pick a league and talk money.' : 'Pick a show and ask for a place on it.'} Tap a league to see its fighters.`, rows); dress();
+    CO.show(`Leagues for ${E(f.last)}`, `${ovr(f)} overall, ${rec(pro ? f.rec.pro : allRec(f))}. ${pro ? P && P.roster ? `Signed with ${E(P.n)} for ${money(f.promo.show)} + ${money(f.promo.win)}. From his last fight there, other leagues can offer about the same or more.` : 'No contract right now. Pick a league and talk money.' : 'Pick a show and ask for a place on it.'} Tap a league to see its fighters.`, rows); dress();
   }
   function pickF() {
     const fs = G.fighters.filter(f => f.level in ord).sort((a, b) => (b.level === 'pro' && !b.promo) - (a.level === 'pro' && !a.promo) || ord[b.level] - ord[a.level] || ovr(b) - ovr(a)); if (fs.length === 1) return open(fs[0]); if (!fs.length) return toast('Nobody is old enough. Juniors join a league at 16');
@@ -35,7 +36,7 @@ window.FINDL = (() => {
   }
   function talk() { // the table: fights and money, with the chance they say yes
     const { f, p, n, k } = cur, z = terms(f, p, 1 + ASK[k][1]), o = Math.round(odds(f, p, n, k) * 100), chip = (a, v, on, t) => `<button class="flc ${on ? 'on' : ''}" data-fls="${a}${v}">${t}</button>`;
-    modal(`<h2>${E(p.n)}</h2><p>They sign fighters rated ${p.opp[0]} to ${p.opp[1]}. ${E(f.last)} is ${ovr(f)}${streak(f) > 1 ? ` and has won ${streak(f)} in a row` : ''}.${isC(f) && !same(f, p) ? ' <b class="flw">If he signs, he gives up his belt.</b>' : ''}</p>
+    modal(`<h2>${E(p.n)}</h2><p>They sign fighters rated ${p.opp[0]} to ${p.opp[1]}. ${E(f.last)} is ${ovr(f)}${streak(f) > 1 ? ` and has won ${streak(f)} in a row` : ''}.${DEALS.cur(f, p) ? ` He is on ${money(f.promo.show)} + ${money(f.promo.win)} now.` : ''}${isC(f) && !same(f, p) ? ' <b class="flw">If he signs, he gives up his belt.</b>' : ''}</p>
       <div class="flk"><span>Fights</span><div>${[2, 3, 4, 5, 6].map(v => chip('n', v, v === n, v)).join('')}</div><span>Pay</span><div>${ASK.map((a, i) => chip('k', i, i === k, a[0])).join('')}</div></div>
       <div class="flq"><div><b>${money(z.show)}</b><small>to show</small></div><div><b>${money(z.win)}</b><small>extra to win</small></div><div class="${o >= 60 ? 'g' : o >= 35 ? 'y' : 'r'}"><b>${o}%</b><small>they say yes</small></div></div>
       <div class="byeb"><button data-flo="${f.id}">Back</button><button class="pri" data-fld>Make the offer</button></div>`); dress();
