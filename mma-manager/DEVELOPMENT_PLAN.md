@@ -529,6 +529,15 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.14 (148): prestige gives up everything (2026-12-30)
+
+- branches.js `PREST`: at 100 million (doubles every time) the whole gym starts again from week 1 like a new career. Kept: 25% faster training and limits +5 for each prestige (`prestPct`, `prestLift`), the bonuses picked with a prestige (`G.pgk`), achievements, league names, all-time points (`G.pp`, `G.kid`), `G.past` (card "Gyms you gave up" on Legacy). `G.pgo` = prestiges bought before v5.14, they stay at 5% and +2.
+- Old fighters under 36 live on in the new world (`moveOn`), pros in the biggest league that suits them, `x.ex.pg`. They only call out men within 10 points of them.
+- late.js: story chapters 12 and 15 ask for 100 and 250 million in the bank instead of a prestige (that would restart the story). Goals pg1 and pg3 pay nothing. Goals already met after a reset are ticked without pay.
+- Measured: with the old bonus (5%, +2) a second run was no faster than the first (24.5 v 23.3 years to 100 million). Now 3 careers prestiged 3 times each, 23 to 26 years a run although the price doubles.
+- engine.js: BUG fixed, an opponent two of your men had booked was deleted after the first fight, training then crashed when the second man got hurt.
+- Not done yet, waiting for a yes: random rival gym, random goals, own league that cannot stay number one, PPV top end (see the review below).
+
 ## Review of v5.13 after 115 years (2026-12-30): findings, nothing changed yet (waiting for the user)
 
 Played: 3 gym careers of 115 years and 3 of 100 years without the screen, 54 weeks on the real screens (years 20 and 115), 5 careless careers of 15 years, 2 Legacy lives to the end (57 and 63). Tools: `stat115.js`, `stat116.js` (plays the World Gym Cup too), `an115.py`, `cu.py`, `cup115.js`.

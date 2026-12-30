@@ -38,7 +38,7 @@
       const x = G.npc[id];
       if (age(x) < 30) for (const [k] of ATTRS) if (x.a[k] < (x.pot[k] || 60)) x.a[k] = Math.min(x.pot[k], x.a[k] + .04);
       if (G.t - x.ex.wk < 10 || Math.random() > .06) continue; // cool-off, then occasional callouts
-      const mine = G.fighters.filter(f => f.level === x.level && f.wc === x.wc && typeof available === 'function' && available(f) && !G.offers.some(o => o.fid === f.id && o.ex));
+      const mine = G.fighters.filter(f => f.level === x.level && f.wc === x.wc && typeof available === 'function' && available(f) && !(x.ex.pg && ovr(x) > ovr(f) + 10) && !G.offers.some(o => o.fid === f.id && o.ex)); // your old stars from before a prestige wait until you have somebody near their level
       if (!mine.length) continue;
       const f = mine[Math.floor(Math.random() * mine.length)];
       const p = PROMOS.find(q => eligibleLevel(f, q) && !q.roster && q.lvl !== 'bk' && q.lvl !== 'youth' && (!f.promo || f.promo.id === q.id)) || (f.promo && promoById(f.promo.id));
