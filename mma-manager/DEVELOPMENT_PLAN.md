@@ -529,6 +529,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.16 (150): diet in plain sight (2026-12-30)
+- Player could not find the diet (it was only in Fighters > fighter > Plan) and lost four in a row with a heavyweight at 333 lb.
+- `js/diet.js` (`DIET.btn/warn/open/heavy`): Diet button on every Training card and on the profile Overview; pick screen shows price, what each diet does and how fight night would go; red line when `cutInfo(f).pen > 0`. Juniors (`level === 'youth'`) have no diet button or warning. CSS in `css/worldcup.css` (`.dim`, `.dib`, `.diw`).
+- Balance not touched. Offered, not built: realistic limit on body fat; opponents' real strength on offers.
+
 ## v5.15 (149): rare and legendary permanent bonuses (2026-12-30)
 
 - keep.js `BP`: 17 new bonuses next to the 14 usual ones. `RK` 1 = rare (13), 2 = legendary (4), `PGO` = only offered after a prestige (head, cheap). `deal()`: each card is rare 15% and legendary 3% after a prestige, 6% and 1% for a belt (44% and 20% of the choices show at least one).
