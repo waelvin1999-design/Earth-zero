@@ -471,7 +471,7 @@ function openEvent(then) { // the first event in the queue, then carry on
 }
 function showPicker() {
   if (!G.picks) return; if (G.fighters.length) { G.picks = null; save(); render(); return; } if (window.liftPicks) liftPicks(); // a gym starts with one fighter, adult or junior
-  modal(`<div id="fs" class="pks"><div class="pkh1"><h2>Choose your first fighter</h2><p>You start with one. Some have real talent, some never will. You find out in the cage.</p></div>
+  modal(`<div id="fs" class="pks"><div class="pkh1"><h2>Choose your first fighter</h2><p>${window.FATE && FATE.intro() || 'You start with one. Some have real talent, some never will. You find out in the cage.'}</p></div>
   <div class="grid ogrid pickr">${G.picks.map(f => prospect(f, `<button class="ne" data-pick="${f.id}">Sign ${esc(f.first)}</button>`, '')).join('')}
   <div class="card off own"><div class="po one"><div class="bgc"><b>Create<br>your own</b></div></div><div class="tx"><p>Pick his name, face, country and style. From 12 years old: a junior only fights other juniors until he is 16.</p></div><div class="bt"><button class="ne" id="mkf">Fighter creator</button></div></div></div></div>`, true);
   $('#mkf').onclick = () => { closeModal(); showCreator(); };

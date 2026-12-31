@@ -62,6 +62,6 @@ window.YEAR = (() => {
 
   { const _aw = advanceWeek; advanceWeek = function () {
     let r = null; try { if (G && !G.over) { if (!G.yb) fresh(); else { tally(); if (G.t % 52 === 0) { legacyInit(); if (G.yr.fights.length) { yearAwards(); G.events = G.events.filter(e => e.kind !== 'awards'); } if (G.t - G.yb.t0 >= 8) r = close(); fresh(); } } } } catch (e) { console.error('year', e); }
-    const out = _aw.apply(this, arguments); try { if (r && !G.over) { G.events.unshift({ type: 'legacy', kind: 'report', year: r.y, pop: 1 }); G.popT = G.t; log(`📊 Year ${r.y}: ${r.p < 0 ? 'a loss' : 'a profit'} of ${money(Math.abs(r.p))}, ${r.w} wins and ${r.l} losses.`, r.p < 0 ? 'bad' : 'good'); } } catch (e) { console.error('year', e); } return out; }; }
+    const out = _aw.apply(this, arguments); try { if (r && !G.over) { G.events.unshift({ type: 'legacy', kind: 'report', year: r.y, pop: 1 }); G.popT = G.t; log(`📊 Year ${r.y}: ${r.p < 0 ? 'a loss' : 'a profit'} of ${money(Math.abs(r.p))}, ${r.w} win${r.w === 1 ? '' : 's'} and ${r.l} loss${r.l === 1 ? '' : 'es'}.`, r.p < 0 ? 'bad' : 'good'); } } catch (e) { console.error('year', e); } return out; }; }
   return { html, show, list, word, close, fresh, tally, of: y => { const x = G.yb && G.yb.h.find(z => z.y === y); return x && x.r; } };
 })();

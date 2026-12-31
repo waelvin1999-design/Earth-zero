@@ -70,8 +70,10 @@ const STRIKES = {
 };
 const MISS = ['swings and misses', 'is just short', 'has it blocked', 'misses wild', 'throws and hits air'];
 
+// how fights end: d damage, c clean knockouts, s submissions, h how badly hurt before the referee steps in. Set so that about 4 in 10 pro fights reach the judges
+const FTS = { 5: { d: .61, c: 1, s: .54, h: .9 }, 3: { d: .95, c: 1, s: .75, h: 1 } };
 function makeFight(A, B, opt) {
-  const F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)], X = cardFx(F, S, opt), bh = [0, 0]; // X: what the newer cards do (cards.js), bh: behind on the scorecards
+  const FT = { ...FTS[opt.rounds > 3 ? 5 : 3] }, F = [A, B], S = [fightStats(A, opt.mine[0], opt.title), fightStats(B, opt.mine[1], opt.title)], X = cardFx(F, S, opt), bh = [0, 0]; // X: what the newer cards do (cards.js), bh: behind on the scorecards
   const HEADS = { jab: 1, cross: 1, hook: 1, upper: 1, head: 1, shk: 1, sbf: 1 }, BODYS = { body: 1, sbk: 1, knee: 1 };
   const xa = (a, d, k) => (X[a]['a_' + k] + (r === 1 ? X[a].r1a : 0) + (st[d] < 55 ? X[a].tiA : 0) + (bh[a] ? X[a].bhA : 0) - (HEADS[k] ? X[d].dh : 0)) / 100;
   const xd = (a, d, k) => (1 + (X[a]['d_' + k] + (r === 1 ? X[a].r1p : 0) + (r >= 3 ? X[a].r3p : 0) + (hp[a] < 40 ? X[a].lowP : 0)) / 100) * (1 - ((BODYS[k] ? X[d].rb : 0) + (k === 'leg' ? X[d].rl : 0) + (r >= 3 ? X[d].r3r : 0)) / 100);
@@ -112,7 +114,7 @@ function makeFight(A, B, opt) {
   function volume(tick) {
     for (let i = 0; i < 2; i++) { const sa = S[i], sd = S[1 - i]; const n = binom(3, clamp((.25 + sa.spd / 260 + sa.str / 400) * (.6 + st[i] / 250) * (plans[i] === 'pressure' ? 1.2 : plans[i] === 'counter' ? .85 : 1) * (1 + X[i].vol / 100), .1, .92));
       if (!n) continue; const lp = clamp(.36 + (sa.str - sd.def) / 190 + (i === 0 ? reachD : -reachD) * .004, .15, .7), k = binom(n, lp);
-      tot[i].sa += n; tot[i].ss += k; if (k) { const dm = k * .22 * (.45 + sa.pow / 95) * (1.4 - sd.chn / 100 * .75); hp[1 - i] -= dm; sc[i] += k * .55; } }
+      tot[i].sa += n; tot[i].ss += k; if (k) { const dm = k * .22 * (.45 + sa.pow / 95) * (1.4 - sd.chn / 100 * .75); hp[1 - i] -= dm * FT.d; sc[i] += k * .55; } }
   }
   let r = 0, tk = 0; const h0 = [100, 100], took = [0, 0]; // damage adds up: half of it is still there after the break
   function runRound() { const g = roundG(); while (!g.next().done); }
@@ -166,12 +168,12 @@ function makeFight(A, B, opt) {
             if (['cross', 'hook', 'upper', 'head', 'knee', 'shk', 'sbf'].includes(kind) && R() < (.065 + sa.pow / 1000 + sa.pk.t_koPower / 100) * (1 + .06 * (sa.tt.headhunter || 0)) * (.75 + st[a] / 250) * (r === 1 ? 2.3 : r === 2 ? 1.3 : 1) * (on(a, 'ko') ? 3.2 : 1) * (on(d, 'ko') ? 1.7 : 1) * (1 - X[d].cr / 100)) { dmg *= 2.4; crit = true; }
             if (kind === 'body' || kind === 'sbk') st[d] -= dmg * 1.2 * (1 + sa.pk.liver / 125) * (1 + [0, .1, .17, .25][sa.tt.bodysnatcher || 0]);
             if (kind === 'leg') { const lk = (1 + sa.pk.legs / 40) * (1 - X[d].rl / 100); sd.spd = Math.max(10, sd.spd - .6 * lk); st[d] -= lk; }
-            hp[d] -= dmg; sc[a] += dmg + (crit ? 6 : 0);
+            hp[d] -= dmg * FT.d; sc[a] += dmg + (crit ? 6 : 0);
             if (dmg > 7 && ['cross', 'hook', 'upper', 'knee', 'head', 'shk', 'sbf'].includes(kind) && R() < (opt.bk ? .18 : crit ? .12 : .045) * (1 - sd.pk.skin * .04) * (1 + X[a].cut / 100)) { cuts[d]++; push({ k: 'strike', a, kind, land: true, dmg: 0, txt: `${ln[d]} is CUT${cuts[d] > 1 ? ' again' : ''} — blood everywhere!` }, r, tick);
               if (cuts[d] >= 3 && R() < .45) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind, txt: `The doctor stops it — ${ln[d]} can't see out of that cut!` }, r, tick); break; } }
             let kd = false;
             if (crit || hp[d] < 30) {
-              const koP = clamp((crit ? .38 : .05) + refK + (40 - hp[d]) / 85 + sa.pk.killer * .01 - (sd.chn - 50) / 220 - sd.pk.t_ironChin * .02 - X[d].koR / 100 + (on(a, 'ko') ? .16 : 0) + (on(d, 'ko') ? .17 : 0), 0, .95);
+              const koP = clamp((crit ? .38 : .05) + refK + (40 - hp[d]) / 85 + sa.pk.killer * .01 - (sd.chn - 50) / 220 - sd.pk.t_ironChin * .02 - X[d].koR / 100 + (on(a, 'ko') ? .16 : 0) + (on(d, 'ko') ? .17 : 0), 0, .95) * FT.c;
               if (hp[d] <= 0 || R() < koP) { winner = a; tot[a].kd++; method = crit && R() < .6 ? 'KO' : 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind, txt: `${ln[a]} ${pick(K.txt)} — ${ln[d]} IS DOWN! The referee waves it off!`, dmg }, r, tick); break; }
               if (crit) { kd = true; sc[a] += 10; tot[a].kd++; }
             }
@@ -182,7 +184,7 @@ function makeFight(A, B, opt) {
             // counter
             if (R() < .12 + (plans[d] === 'counter' ? .2 : 0) + (on(d, 'counter') ? .18 : 0) + sd.pk.counter / 100 + (sd.iq - sa.iq) / 300 - X[a].noC / 100) {
               const dmg = 5 * (.45 + sd.pow / 95) * rf(.7, 1.3) * (1.4 - sa.chn / 100 * .75) * (1 + X[d].ctrD / 100);
-              hp[a] -= dmg; sc[d] += dmg + 1; tot[d].ss++; tot[d].sa++;
+              hp[a] -= dmg * FT.d; sc[d] += dmg + 1; tot[d].ss++; tot[d].sa++;
               push({ k: 'strike', a: d, kind: 'cross', land: true, dmg, txt: `${ln[d]} makes him pay with a counter!` }, r, tick);
               if (hp[a] <= 0) { winner = d; tot[d].kd++; method = 'KO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a: d, kind: 'hook', txt: `Counter-shot lands flush — ${ln[a]} is OUT!` }, r, tick); break; }
             }
@@ -201,8 +203,8 @@ function makeFight(A, B, opt) {
           const kind = c === 'k' ? 'knee' : pick(['upper', 'hook']), K = STRIKES[kind]; tot[a].t++; tot[a].sa += 2;
           if (R() < clamp(.48 + (sa.str - sd.def) / 170 + (st[a] - st[d]) / 400 + X[a].clA / 100, .2, .88)) {
             const dmg = (1 + sa.pk.cage / 100) * (c === 'k' ? (1 + X[a].clK / 100) * (1 - X[d].rb / 100) : 1) * (c === 'k' ? .75 : .55) * K.d * (.45 + sa.pow / 95) * rf(.7, 1.3) * (1.4 - sd.chn / 100 * .75) * stf(a) * (1 + mvB(sa, kind) + (sa.ck.dmg || 0));
-            tot[a].l++; tot[a].ss += 1 + binom(1, .5); hp[d] -= dmg; sc[a] += dmg + .5; if (c === 'k' && R() < .4) st[d] -= dmg * .8;
-            if (hp[d] <= 0 || hp[d] < 18 && R() < .25 + refK) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind, txt: `${ln[a]} ${c === 'k' ? 'drives knee after knee' : 'unloads in close'} — ${ln[d]} folds against the fence! TKO!`, dmg }, r, tick); break; }
+            tot[a].l++; tot[a].ss += 1 + binom(1, .5); hp[d] -= dmg * FT.d; sc[a] += dmg + .5; if (c === 'k' && R() < .4) st[d] -= dmg * .8;
+            if (hp[d] <= 0 || hp[d] < 18 * FT.h && R() < .25 + refK) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind, txt: `${ln[a]} ${c === 'k' ? 'drives knee after knee' : 'unloads in close'} — ${ln[d]} folds against the fence! TKO!`, dmg }, r, tick); break; }
             push({ k: 'strike', a, kind, land: true, dmg, cl: true, txt: `${ln[a]} ${c === 'k' ? pick(['drives a knee to the body from the clinch', 'lands a knee up the middle', 'digs knees into the thigh']) : pick(['lands short dirty boxing on the break', 'cracks an uppercut inside the clinch', 'hammers short hooks in close'])}.` }, r, tick);
           } else push({ k: 'strike', a, kind, land: false, cl: true, txt: `${ln[d]} ${pick(['controls the wrists and smothers it', 'blocks the knee with his thigh', 'ducks his head and ties up'])}.` }, r, tick);
         } else if (c === 't') {
@@ -224,8 +226,8 @@ function makeFight(A, B, opt) {
             if (R() < clamp((.52 + (sa.grp + sa.wre - sd.grp - sd.wre) / 400) * (.75 + gm.g * .25), .2, .88)) {
               tot[a].ss += 1 + binom(2, .45); tot[a].sa += 3;
               const dmg = gm.g * 5.4 * (1 + (sa.pk.gnp + (gp === 'mount' || gp === 'back' ? X[a].gM : 0)) / 100) * (1 - X[d].rg / 100) * (.45 + sa.pow / 95) * rf(.6, 1.3) * (1.35 - sd.chn / 100 * .6) * stf(a) * (1 + mvB(sa, 'gnp') + (sa.ck.dmg || 0));
-              hp[d] -= dmg; sc[a] += dmg + .5;
-              if (hp[d] < 22 && R() < .4 + refK + (gp === 'mount' ? .15 : 0) || hp[d] <= 0) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind: 'gnp', txt: `${ln[a]} rains down punches — ${ln[d]} can't defend himself. TKO!` }, r, tick); break; }
+              hp[d] -= dmg * FT.d; sc[a] += dmg + .5;
+              if (hp[d] < 22 * FT.h && R() < .4 + refK + (gp === 'mount' ? .15 : 0) || hp[d] <= 0) { winner = a; method = 'TKO'; fr = r; ftm = fmtT(tick * 10); push({ k: 'ko', a, kind: 'gnp', txt: `${ln[a]} rains down punches — ${ln[d]} can't defend himself. TKO!` }, r, tick); break; }
               push({ k: 'gnp', a, land: true, dmg, txt: `${ln[a]} ${pick(['lands heavy ground and pound', 'drops elbows from the top', 'postures up and lands a big shot', 'traps a wrist and punches through', 'lands short shots along the fence', 'slips a hand free and lands twice', 'leans on him and lands a hammerfist'])}.` }, r, tick);
             } else push({ k: 'gnp', a, land: false, txt: `${ln[d]} ${pick(['ties up the arms from the bottom', 'holds on tight and waits for the referee', 'gets a knee in the way', 'covers up well', 'moves his head and it hits the mat'])}.` }, r, tick);
           } else if (c === 's') {
@@ -233,7 +235,7 @@ function makeFight(A, B, opt) {
             tot[a].sub++;
             const p = gm.s * .8 * (1 + (sa.pk.subHunter + (gp === 'back' ? X[a].subB : 0) + (st[d] < 55 ? X[a].subT : 0)) / 100) * (1 - X[d].subR / 100) * (1 + .06 * (sa.tt.choke || 0)) * clamp(.022 + (sa.grp - sd.grp) / 300 + (100 - st[d]) / 1100 + (100 - hp[d]) / 1100, .006, .28) * (1 + mvB(sa, 'sub') + (sa.ck.sub || 0));
             sc[a] += 2; st[a] -= 2;
-            if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `${ln[a]} locks in ${aN(sub)}... ${ln[d]} TAPS!` }, r, tick); break; }
+            if (R() < p * FT.s) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `${ln[a]} locks in ${aN(sub)}... ${ln[d]} TAPS!` }, r, tick); break; }
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} hunts ${aN(sub)} but ${ln[d]} escapes.` }, r, tick);
             if (R() < .25) { pos = 'stand'; top = -1; push({ k: 'up', a: d, txt: `They scramble back to the feet.` }, r, tick); }
           } else {
@@ -249,7 +251,7 @@ function makeFight(A, B, opt) {
             const sub = pick(['Triangle Choke', 'Armbar', 'Guillotine Choke', 'Kimura', 'Heel Hook']);
             const p = clamp(.012 + (sa.grp - sd.grp) / 320, .004, .18) * (1 + (sa.pk.guard + (st[d] < 55 ? X[a].subT : 0)) / 100) * (1 - X[d].subR / 100) * (1 + mvB(sa, 'sub') + (sa.ck.sub || 0));
             sc[a] += 1.5;
-            if (R() < p) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `From his back, ${ln[a]} snatches ${aN(sub)}! TAP! What a reversal!` }, r, tick); break; }
+            if (R() < p * FT.s) { winner = a; method = 'Submission'; fr = r; ftm = fmtT(tick * 10); push({ k: 'sub', a, ok: true, sub, txt: `From his back, ${ln[a]} snatches ${aN(sub)}! TAP! What a reversal!` }, r, tick); break; }
             push({ k: 'sub', a, ok: false, sub, txt: `${ln[a]} throws up ${aN(sub)} off his back — no dice.` }, r, tick);
           } else {
             const p = (1 - sd.pk.hips / 100) * gm.e * clamp(.22 + (on(a, 'survive') ? .15 : 0) + sa.pk.scrambler / 100 + (sa.wre + sa.spd - sd.wre - sd.grp) / 260 + (st[a] - st[d]) / 300, .05, .7);
@@ -300,7 +302,7 @@ function makeFight(A, B, opt) {
     corner(i, { plan, pace: cuts[i] >= 2 ? 'cut' : lead < 0 && r >= opt.rounds - 1 ? 'push' : hp[i] < 45 ? 'calm' : '' });
   }
   function km(o) { // one big moment, answered by the corner (keep.js)
-    if (winner !== null) return;
+    if (winner !== null) return; for (const k of ['d', 'c', 's']) FT[k] *= .94; // a big moment can end it by itself, so the rest of the fight is a little less wild
     for (let i = 0; i < 2; i++) { if (o.hp) hp[i] = clamp(hp[i] + (o.hp[i] || 0), 4, 100); if (o.st) st[i] = clamp(st[i] + (o.st[i] || 0), 3, 100); if (o.sc) sc[i] += o.sc[i] || 0; if (o.cut) cuts[i] = clamp(cuts[i] + (o.cut[i] || 0), 0, 4); }
     if (o.at) { pos = o.at; top = o.top == null ? -1 : o.top; gp = o.gp || 'guard'; }
     if (o.pt) for (const c of cards) { c[0] += o.pt[0]; c[1] += o.pt[1]; }

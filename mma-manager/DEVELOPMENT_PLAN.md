@@ -529,6 +529,14 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.29 (163): 4 in 10 fights go to the judges, every career is different
+- `js/fight.js` `FTS`: how hard fights are to finish, for 5 and for 3 rounds (d damage, c knockouts, s submissions, h stoppages). Measured 40.6% decisions over 13,551 pro fights (was 7%), amateur and semi-pro about 40 to 45%. Watched fights: each big moment calms the rest of the fight by 6%, so they end up at 30 to 45% depending on how boldly you play. Win rate 71% (was 76%).
+- `js/fate.js` + `js/fate_data.js`: `G.fate` is rolled for every new gym and again at prestige: 1 of 12 beginnings (not one of the last 7), 4 rival gyms with a coach, chapters 1 to 6 with their own names and 3 goals out of 8 or 9, later chapters in another order, events that come late or never, "times" (13 kinds, 2.5 to 7 years: pay, members, talent, a dominant champion, a rival gym on the rise) and 10 long stories (2 openings, 2 or 3 of 4 middle parts, 1 of 3 turns, 2 or 3 good and 2 bad endings, new people each time).
+- Old saves keep their gyms and chapters and get the times and the long stories.
+- Chapter card has "Your story so far" (`FATE.book`). The same event takes longer to come back each time (`story.js`), story lines return after 1000 weeks at the earliest.
+- Endings depend on the answers (`h` in the data) plus some luck: sensible answers end well about 60% of the time, random ones about 12%.
+- Legacy was not changed: 65 to 75% of its fights go to the judges.
+
 ## v5.28 (162): every menu tidied (2026-12-31)
 - `css/neat.css` loads last and holds the layout fixes. Walk every menu with `menu.js` (manager) and `lmenu.js` (Legacy) at 640x360, 780x360 and 915x412.
 - Found on the way: How to play was off the bottom of the start menu on small phones; pack 6 was cut off on the right.

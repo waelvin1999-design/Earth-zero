@@ -35,7 +35,7 @@ function storyWeek() {
   // each kind of event can only happen once a year, and every kind has the same chance (not one per fighter)
   for (const [k, S] of Object.entries(STORY)) if (k !== 'press' && !(G.storyCD[k] > G.t)) { const fs = (S.gym ? [G.fighters.find(f => f.level !== 'youth') || G.fighters[0]] : G.fighters.filter(f => (f.level === 'youth') === !!S.youth)).filter(f => S.when(f)); if (fs.length) pool.push([k, pick(fs)]); }
   if (!pool.length) return;
-  const [key, f] = pick(pool); G.storyCD[key] = G.t + 40 + Math.floor(R() * 30);
+  const [key, f] = pick(pool); { const n = G.stN = G.stN || {}; n[key] = (n[key] || 0) + 1; G.storyCD[key] = G.t + 40 + Math.floor(R() * 30) + Math.min(10, n[key] - 1) * 26; } // what you have seen before takes longer to come back
   G.events.push({ type: 'story', key, fid: f.id, amt: STORY[key].amt ? STORY[key].amt(f) : 0 });
 }
 
