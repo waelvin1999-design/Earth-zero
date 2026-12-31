@@ -529,6 +529,17 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.19 (153): card packs (2026-12-31)
+- User: "Add packs, and remove traits from fighters, traits and perks are only found in packs", then "Only one trait and perk comes out, have a perk pack and a trait pack, and 3 different types guaranteed level 1 level 2 level 3".
+- New `js/packs.js`, `js/packart.js` (icons, game-icons.net, CC BY 3.0, credit at the bottom of the Album), `css/packs.css`. Six packs: perk or trait, level 1, 2 or 3. One card each, level guaranteed, every card of that kind has the same chance. Never sold.
+- 24 perks + 29 traits, all with three levels. The worth of a level is in `CV` (data.js), read with `cv(f, key)`; the card text uses the same numbers. Traits in the engine have keys `t_...`. The older 16 traits (`TT`, career.js) keep `f.tt`.
+- `f.cards` (max 3) is the truth, `PACKS.sync(f)` builds `f.cl`, `f.perks`, `f.traits`, `f.tt`. A higher level of the same card takes its place. Cards from age 16. Good opponents get 0 to 3 cards by rating (`PACKS.npc`); a man who leaves keeps his cards.
+- Gone: random traits at birth, bad traits, the perk shop (points now only lift limits), trait rewards in breakthroughs.
+- Earned: pro title 3, semi-pro 2, amateur 1; superfight 3; World Gym Cup 3 (both kinds); season 1st 3, 2nd-3rd 2, else 1; goals 1-3 by size; rival 2 (every 26 weeks at most); 3 title defences 1; 25 gym wins 1; prestige 3 (both). New gym: two level 1 packs. About 8 to 18 a year.
+- Old saves: perks and good traits become level 2 cards, best three stay on the man, the rest go to My cards, plus two level 3 packs. Prestige resets cards and packs, the album stays.
+- Balance (3 careers of 30 years each): pro win rate 63/73/71% (years 4-10, 11-20, 21-30) against 60/66/67% in v5.18, same money; a gym that uses no cards 54/67/69%.
+- Ideas not built: trade three equal cards for the next level, keep one card at prestige.
+
 ## v5.18 (152): bugs from the 200-year play test (2026-12-31)
 Played without the screen: about 1,270 years in 13 careers (two of them 200 years long, 414 years after the fixes). On the real screens: saves of year 1, 18, 20, 50 and 200 at 640, 780 and 915 wide, and three Legacy lives. No JavaScript errors.
 Fixed:

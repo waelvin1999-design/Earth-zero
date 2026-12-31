@@ -192,6 +192,7 @@
     // quick actions
     const nOff = (G.offers || []).length;
     const qa = [[`data-trainall`, IC.train, un.length ? 'Train' : 'Trained', `<sup>${tr}/${fs.length}</sup>`, un.length ? 'hot' : 'done'], [`data-restall`, IC.bed, un.length ? 'Rest' : 'Rested', '', un.length ? 'rest' : 'done'], [`data-sheet="offers"`, IC.mail, 'Offers', nOff ? `<sup class="n">${nOff}</sup>` : '', ''], [`data-sheet="roster"`, IC.users, 'Squad', '', ''], [`data-sheet="social"`, IC.phone, 'Social', window.SOC && SOC.due() ? `<sup class="n">${SOC.due()}</sup>` : '', ''],
+      [`data-sheet="packs"`, IC.trophy, 'Packs', PACKS.n() ? `<sup class="n">${PACKS.n()}</sup>` : '', ''],
       [`data-sheet="scout"`, IC.scout, 'Scout', '', ''], [`data-sheet="fac"`, IC.bar, 'Gym', '', ''], [`data-sheet="menu"`, IC.menu, 'More', '', '']];
     const fcs = (un.length ? un : fs).slice(0, 2), rest = (un.length || fs.length) - fcs.length, foc = `<div class="hq-foc">${fcs.length ? `<span>${IC.aim}Focus</span>${fcs.map(f => `<button data-qtf="${f.id}"><b>${E(f.last)}</b> ${E((FOCUS[f.focus] || FOCUS.balanced).n)} ▾</button>`).join('')}${rest > 0 ? `<button data-sheet="train" class="mo">+${rest} more</button>` : ''}` : ''}</div>`;
     const qaH = `${foc}<div class="hq-qa">${qa.map(([a, ic, l, x, c]) => `<button class="${c}" ${a}${/all$/.test(a) && !un.length ? ' disabled' : ''}>${ic}<span>${l}</span>${x}</button>`).join('')}</div>`;

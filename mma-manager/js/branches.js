@@ -51,7 +51,7 @@ window.PREST = (() => {
   function ask() {
     const c = PRESTIGE_COST(), n = (G.pg || 0) + 1; if (G.money < c) { toast(`You need ${M(c - G.money)} more`); return; }
     const row = (t, L) => `<div class="pgx-c ${t}"><b>${t === 'lose' ? 'You lose' : 'You keep for good'}</b><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></div>`, g = (G.branches || []).length, lg = G.lg;
-    modal(`<h2>Prestige ${n}</h2><p>${E(G.gymName)} starts again from week 1. This cannot be undone.</p><div class="pgx">${row('lose', [`All your money (${M(G.money)})`, `All ${G.fighters.length} fighters. The best ones will fight against you`, `Every room and coach${g ? `, and your ${g} other gym${g === 1 ? '' : 's'}` : ''}`, `Your belts, ${lg ? 'fight league, ' : ''}reputation, story and goals`])}${row('keep', [`Training ${prestPct(1)}% faster`, `Limits ${prestLift(1)} points higher`, `A new permanent bonus${G.pg ? ', plus the ones from before' : ''}`, 'Achievements, all-time points and your old gyms in the history'])}</div>
+    modal(`<h2>Prestige ${n}</h2><p>${E(G.gymName)} starts again from week 1. This cannot be undone.</p><div class="pgx">${row('lose', [`All your money (${M(G.money)})`, `All ${G.fighters.length} fighters. The best ones will fight against you`, `Every room and coach${g ? `, and your ${g} other gym${g === 1 ? '' : 's'}` : ''}`, 'Every card and pack', `Your belts, ${lg ? 'fight league, ' : ''}reputation, story and goals`])}${row('keep', [`Training ${prestPct(1)}% faster`, `Limits ${prestLift(1)} points higher`, `A new permanent bonus${G.pg ? ', plus the ones from before' : ''}`, 'Two level 3 packs to start with', 'Achievements, your card album and your old gyms in the history'])}</div>
       <div class="row"><button id="pgno" class="sp">Keep my gym</button><button id="pgyes" class="red sp">Give it all up</button></div>`);
     bare('.mfew'); const q = s => document.querySelector(s);
     q('#pgno').onclick = closeModal; q('#pgyes').onclick = () => { confirmBox(`Really give up ${G.fighters.length} fighters, ${M(G.money)} and ${years()} year${years() === 1 ? '' : 's'} of work?`, () => { if (G.money < c || PRESTIGE_COST() !== c) return; go(); }); bare('.mfew'); };
@@ -71,10 +71,10 @@ window.PREST = (() => {
     const pp = Math.round(ATG.pts() - 250 * (o.pg || 0)), kid = ATG.key(), kept = o.pgk || [];
     try {
       NOSAVE = true; G = { nextId: 1, t: 1, fac: {}, coaches: {} }; newGame(o.gymName, o.country); Object.assign(G, { slot: o.slot, diff: o.diff, iron: o.iron, pnames: o.pnames, htp: 1, tut: 99, ach: o.ach || {}, hka: o.hka, pg: n, pgo: o.pgo == null ? o.pg || 0 : o.pgo, pgk: kept.slice(), past: [old, ...(o.past || [])].slice(0, 12), pp, kid });
-      if (window.orgNamesApply) orgNamesApply(); G.money = (DIFF[G.diff] || DIFF.normal).cash; careerFix(); genPicks(); refreshRecruits(); HOOK.born(''); KEEP.init(); for (const k of kept) { G.bk[k] = 1; KEEP.start(k); } for (let i = kept.length; i < n; i++) G.bq.push('pg');
+      if (window.orgNamesApply) orgNamesApply(); G.money = (DIFF[G.diff] || DIFF.normal).cash; careerFix(); PACKS.again(o.cd && o.cd.s); genPicks(); refreshRecruits(); HOOK.born(''); KEEP.init(); for (const k of kept) { G.bk[k] = 1; KEEP.start(k); } for (let i = kept.length; i < n; i++) G.bq.push('pg');
       G.log = []; log(`⭐ Prestige ${n}. ${G.gymName} starts again from nothing. Training is ${prestPct()}% faster and fighters can grow ${prestLift()} points past their limit.`, 'good');
       const now = R3.filter(f => age0(f, o.t) < 36 && (f.wear || 0) < 90).map(f => moveOn(f, o.t - 1)).filter(Boolean).slice(0, 2); if (now.length) log(`📰 Your old fighters have moved on. ${now.join(', and ')}.`, 'info');
-      G.goals = GOALS.filter(g => { try { return g.c(); } catch (e) { return false; } }).map(g => g.id); // goals he has met already pay nothing the second time
+      G.goals = GOALS.filter(g => { try { return g.c(); } catch (e) { return false; } }).map(g => g.id); if (G.cd) G.cd.gl = G.goals.length; // goals he has met already pay nothing the second time
     } catch (e) { G = o; if (window.orgNamesApply) orgNamesApply(); NOSAVE = hold; throw e; }
     NOSAVE = hold; save(); return n;
   }

@@ -59,20 +59,11 @@ function genFighter(opts = {}) {
   const ape = gauss() * 2.2 + 1.5;
   const adultW = Math.round(W.lim * rf(1.06, 1.16) * (wc === 'HW' ? rf(.86, .97) : 1));
   const traits = [];
-  const tpool = Object.keys(TRAITS);
-  const nt = R() < .25 ? 0 : R() < .6 ? 1 : R() < .85 ? 2 : 3;
-  while (traits.length < nt) {
-    const t = pick(tpool);
-    const clash = { ironChin: 'glassJaw', glassJaw: 'ironChin', hardWorker: 'lazy', lazy: 'hardWorker', injuryProne: 'durable', durable: 'injuryProne' };
-    if (!traits.includes(t) && !traits.includes(clash[t])) traits.push(t);
-  }
   const pot = {}, a = {};
   for (const [k] of ATTRS) {
     let cap = 36 + talent * 56 + gauss() * 12;
     pot[k] = cap;
   }
-  const tb = { ironChin: ['chn', 14], glassJaw: ['chn', -18], koPower: ['pow', 12], wrestler: ['wre', 12], bjj: ['grp', 12], gasTank: ['car', 12], quick: ['spd', 12], cerebral: ['iq', 12] };
-  for (const t of traits) if (tb[t]) pot[tb[t][0]] += tb[t][1];
   // body-type influence: long reach -> striking, short & stocky -> wrestling
   pot.str += ape * 0.8; pot.wre -= ape * 0.4;
   for (const [k] of ATTRS) pot[k] = Math.round(clamp(pot[k], 25, 99));
@@ -103,7 +94,7 @@ function genFighter(opts = {}) {
     f.hype = clamp(Math.round((opts.target - 45) * 1.4 + gauss() * 8), 0, 100);
   }
   if (opts.target) f.wcLocked = true;
-  f.tt = genTT(q);
+  f.tt = [];
   genBody(f);
   growUpdate(f); if (opts.target) fitClass(f);
   return f;
@@ -215,7 +206,7 @@ function facMul(k) {
 function ageMul(f) {
   const ag = age(f);
   let m = ag < 14 ? 1.3 : ag < 18 ? 1.25 : ag < 22 ? 1.12 : ag < 27 ? 1 : ag < 30 ? .7 : ag < 33 ? .4 : .15;
-  if (has(f, 'late') && ag >= 27 && ag < 34) m += .3;
+  if (ag >= 27 && ag < 34) m += cv(f, 't_late') * .0075;
   return m;
 }
 // a body that is still growing holds him back: at 12 he can use less than half of what he may become, at 24 all of it
@@ -230,13 +221,12 @@ function trainWeek(f) {
   const diet = DIETS.find(d => d.id === f.diet);
   const cp = f.fight && f.fight.camp ? f.fight.camp.int : 'normal';
   let mul = (cp === 'hard' ? 1.1 : 1) * (typeof persTrain === 'function' ? persTrain(f) : 1) * (typeof prestMul === 'function' ? prestMul() : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02 + eqLvl('kitchen') * .01) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
-  if (has(f, 'hardWorker')) mul *= 1.15; if (has(f, 'lazy')) mul *= .85;
+  mul *= 1 + cv(f, 't_hardWorker') / 100;
   if (f.level !== 'youth') mul *= 1 + clamp((58 - ovr(f)) / 22, 0, .7); // a beginner learns something every week
-  const wtrait = { wrestler: 'wre', bjj: 'grp' };
   for (const [k] of ATTRS) {
     const w = fo.w[k] || 0; if (!w) continue;
     let g = 0.44 * w * mul * facMul(k) * ttTrainMul(f, k);
-    if (wtrait.wrestler === k && has(f, 'wrestler') || wtrait.bjj === k && has(f, 'bjj')) g *= 1.2;
+    g *= 1 + (k === 'wre' ? cv(f, 't_wrestler') : k === 'grp' ? cv(f, 't_bjj') : 0) * .05;
     const room = canReach(f, k) - f.a[k];
     g *= room > 0 ? clamp(room / 11, .12, 1) : .15 / (1 - room * .12); // past potential: tiny gains, never zero
     if (ag < 16 && (k === 'pow' || k === 'chn')) g *= .4; // kids don't build power fast
@@ -244,12 +234,12 @@ function trainWeek(f) {
   }
   // fatigue
   // training builds fatigue; ice baths / sauna / S&C coach / recovery trait cut how much each session adds, plus a small weekly bounce-back
-  const cut = Math.min(.6, ((f.perks || []).includes('fresh') ? .15 : 0) + facLvl('ice') * .10 + facLvl('sauna') * .05 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .03 + .1 * ttT(f, 'recovery'));
+  const cut = Math.min(.6, cv(f, 'fresh') / 100 + facLvl('ice') * .10 + facLvl('sauna') * .05 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .03 + .1 * ttT(f, 'recovery'));
   const recov = 5 + facLvl('ice') + facLvl('sauna') * .5 + diet.rec * .3;
   f.fatigue = clamp(f.fatigue + fo.fat * (1 - cut) - recov + ({ hard: 7, light: -5 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
-  if (has(f, 'injuryProne')) ir *= 1.7; if (has(f, 'durable')) ir *= .55;
+  ir *= 1 - cv(f, 't_durable') / 100;
   ir *= (1 - facEf('medical') * .1) * (1 - eqLvl('medical') * .01);
   if (ag < 16) ir *= .5;
   ir *= { hard: 1.4, light: .6 }[cp] || 1;
@@ -259,7 +249,7 @@ function trainWeek(f) {
 function injure(f, sev = 1, forced) {
   const ij = forced || wpick(INJURIES, i => i.p);
   let wk = ri(ij.w[0], ij.w[1]) * sev;
-  if (has(f, 'fastHealer')) wk *= .7;
+  wk *= 1 - cv(f, 't_fastHealer') / 100;
   wk *= 1 - facEf('medical') * .07;
   wk = Math.max(1, Math.round(wk));
   if (f.inj && f.inj.wk >= wk) return;
@@ -278,7 +268,7 @@ function ageing(f, npc) {
   const ag = age(f);
   const pr = PRIME + (!npc && G.bk && G.bk.young ? 4 : 0);
   if (ag > pr) {
-    const d = (ag - pr) * 0.018 * (has(f, 'late') ? .6 : 1) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
+    const d = (ag - pr) * 0.018 * (1 - cv(f, 't_late') / 100) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
     for (const k of ['spd', 'car', 'chn', 'pow']) f.a[k] = Math.max(10, f.a[k] - d * rf(.5, 1.5) * (k === 'chn' ? 1 + f.wear / 60 : 1));
     for (const k of ['spd', 'car', 'chn']) f.pot[k] = Math.max(f.a[k], f.pot[k] - d * .6);
     for (const k of ['str', 'grp', 'wre', 'def']) f.a[k] = Math.max(10, f.a[k] - d * .35 * rf(.5, 1.5)); // skill goes more slowly than the body, and fight IQ stays
@@ -602,7 +592,7 @@ function applyResult(f, res) {
   // rep, hype, morale
   if (win) {
     G.rep += p.rep * (finish ? 1.3 : 1) * (fi.title ? 3 : 1);
-    f.hype += (2 + p.tier * 1.5 + (finish ? 3 : 0)) * (has(f, 'showman') ? 1.5 : 1) * (fi.title ? 2 : 1);
+    f.hype += (2 + p.tier * 1.5 + (finish ? 3 : 0)) * (1 + cv(f, 't_showman') / 100) * (fi.title ? 2 : 1);
     f.morale = clamp(f.morale + 15, 0, 100); f.streak = Math.max(1, f.streak + 1);
     f.promoWins[p.id] = (f.promoWins[p.id] || 0) + 1;
   } else if (!draw) {

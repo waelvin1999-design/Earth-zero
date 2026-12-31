@@ -160,7 +160,7 @@
     pow: ['👊', 'Heavy bags', '+3 power on fight night'], car: ['🫁', 'The hill run', '+3 cardio on fight night'], eye: ['🔎', 'Eye for talent', 'New free agents have more potential'], loyal: ['🤝', 'Loyal gym', 'Fighters ask for 7% less pay'], bank: ['🏦', 'Patient bank', '3 more weeks in debt before the bank acts'],
     // rare: now and then one of these is on a card
     wear: ['🛡️', 'Iron bodies', 'Fights wear bodies out a third less'], luck: ['🩹', 'Lucky gym', 'One injury in three never happens'], viral: ['📱', 'Phone generation', 'Posts go viral twice as often'], ppv: ['📺', 'Prime time', 'The gym earns 20% more from pay-per-view'],
-    giant: ['⚔️', 'Giant killers', '+4 to everything against a higher-rated man'], heart: ['❤️', 'One family', 'Morale never stays below 50'], gift: ['🧬', 'Hidden gifts', 'Every fighter gets one extra good trait'], kids: ['🧒', 'Golden generation', "Juniors' limits are 6 points higher"],
+    giant: ['⚔️', 'Giant killers', '+4 to everything against a higher-rated man'], heart: ['❤️', 'One family', 'Morale never stays below 50'], gift: ['🧬', 'Hidden gifts', 'Every new fighter brings a level 1 card pack with him'], kids: ['🧒', 'Golden generation', "Juniors' limits are 6 points higher"],
     talk: ['🗣', 'Silver tongue', 'Fight deals work out 15% more often'], posh: ['💷', 'Posh members', 'Memberships bring in 25% more'], free: ['📋', 'For the love of it', 'Your trainers work for free'], sf: ['⭐', 'The big ones', 'Half the wait between superfights'],
     head: ['💰', 'Head start', '£60,000 and 40 members now, and after every prestige'],
     // legendary: most careers never see one
@@ -213,7 +213,7 @@
     const back = v => { v = Math.round(v); if (v > 0) { G.money += v; F.other = (F.other || 0) + v; } }; if (has1('posh')) back((F.members || 0) * .25); if (has1('free')) back(-(F.staff || 0));
     if (has1('heart')) for (const f of G.fighters) f.morale = Math.max(50, f.morale);
     if (has1('kids')) for (const f of G.fighters) if (f.level === 'youth' && !f._gk) { f._gk = 1; for (const [k] of ATTRS) f.pot[k] = Math.min(97, f.pot[k] + 6); }
-    if (has1('gift')) for (const f of G.fighters) if (!f._gf) { f._gf = 1; const L = Object.keys(TRAITS).filter(t => TRAITS[t].good && !f.traits.includes(t) && !f.traits.includes({ ironChin: 'glassJaw', hardWorker: 'lazy', durable: 'injuryProne' }[t])); if (L.length) { const t = pick(L); f.traits.push(t); log(`🧬 A hidden gift: ${fname(f)} turns out to be a ${TRAITS[t].n}.`, 'good'); } }
+    if (has1('gift')) for (const f of G.fighters) if (!f._gf) { f._gf = 1; PACKS.award(1, `${f.last} did not come empty-handed`); }
     if (has1('rent') && F.rent < 0) { const v = Math.round(-F.rent * .12); G.money += v; F.other = (F.other || 0) + v; } if (has1('eye')) for (const f of G.recruits || []) if (!f._ey) { f._ey = 1; for (const k of ['str', 'wre', 'grp', 'car', 'def', 'iq']) f.pot[k] = Math.min(97, f.pot[k] + 4); if (f.scoutPot != null) f.scoutPot = Math.min(99, f.scoutPot + 3); }
   }
 

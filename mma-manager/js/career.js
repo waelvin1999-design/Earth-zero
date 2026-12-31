@@ -121,7 +121,7 @@ function bodyWeek(f, trained) {
   const fd = { strength: [.012, -.003], cardio: [.001, -.015], rest: [-.002, .004], film: [-.002, .003] }[trained ? f.focus : 'rest'] || [.004, -.006];
   const dd = { basic: [0, .003], plan: [.001, -.002], nutri: [.002, -.004], elite: [.003, -.006] }[f.diet] || [0, 0];
   b.mus = clamp(b.mus + fd[0] + dd[0] + (ag < 20 ? .003 : 0) - (ag > PRIME ? .002 : 0) + gauss() * .002, .1, .95);
-  b.fat = clamp(b.fat + fd[1] + dd[1] + (has(f, 'lazy') ? .002 : 0) + gauss() * .002, .03, .7);
+  b.fat = clamp(b.fat + fd[1] + dd[1] + gauss() * .002, .03, .7);
   growUpdate(f);
 }
 
@@ -164,10 +164,10 @@ function careerFix() {
   G.scouts = G.scouts || []; G.leads = G.leads || []; G.events = G.events || [];
   if (!G.scoutPool) G.scoutPool = [genScout(), genScout(), genScout()];
   for (const c of [...Object.values(G.coaches), ...G.coachPool]) if (!c.st) c.st = starsOf(c.q);
-  for (const f of G.fighters) { if (!f.body) genBody(f); if (!f.tt) f.tt = genTT(f.talent); }
+  for (const f of G.fighters) { if (!f.body) genBody(f); if (!f.tt) f.tt = []; }
 }
 
-// ---- Tiered signature traits (Bronze / Silver / Gold) ----
+// ---- Traits with three levels (cards, see packs.js) ----
 const TIERS = ['', 'Bronze', 'Silver', 'Gold'];
 const TT = {
   workhorse: { n: 'Workhorse', d: t => `Cardio training ${15 * t}% more effective` },
@@ -187,14 +187,7 @@ const TT = {
   blitz: { n: 'Blitz', d: t => `+${3 * t} speed & aggression in round 1` },
   recovery: { n: 'Quick Recovery', d: t => `${10 * t}% less fatigue from training` },
 };
-function genTT(q = .3) {
-  const out = [], n = R() < .3 ? 0 : R() < .65 ? 1 : R() < .9 ? 2 : 3, ks = Object.keys(TT);
-  while (out.length < n) { const id = pick(ks); if (out.some(x => x.id === id)) continue; const r = R() + q * .35; out.push({ id, t: r > .95 ? 3 : r > .7 ? 2 : 1 }); }
-  return out;
-}
 const ttT = (f, id) => { const x = (f.tt || []).find(y => y.id === id); return x ? x.t : 0; };
-const ttChip = x => `<span class="chip tt t${x.t}" title="${TT[x.id].d(x.t)}">${['', '🥉', '🥈', '🥇'][x.t]} ${TT[x.id].n}</span>`;
-const ttList = f => (f.tt || []).map(x => `<div class="ttrow">${ttChip(x)}<span>${TT[x.id].d(x.t)}</span></div>`).join('');
 function ttTrainMul(f, k) {
   let m = 1;
   if (k === 'car') m += .15 * ttT(f, 'workhorse');

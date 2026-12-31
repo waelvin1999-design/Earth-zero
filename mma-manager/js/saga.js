@@ -16,7 +16,7 @@ function sgProfile(o) {
   let weak = Object.entries(W).sort((x, y) => x[1] - y[1])[0][0]; const gap = m - W[weak]; if (gap < 3) weak = 'none';
   const S = { strike: a.str * .6 + a.pow * .4, wre: a.wre, grp: a.grp, car: a.car, chn: a.chn };
   let strong = Object.entries(S).sort((x, y) => y[1] - x[1])[0][0]; const top = S[strong] - m; if (top < 3 || S[strong] < 40) strong = 'none';
-  const aggressive = (typeof autoPlan === 'function' && autoPlan(o) === 'pressure') || (o.traits || []).includes('hothead');
+  const aggressive = (typeof autoPlan === 'function' && autoPlan(o) === 'pressure');
   return { weak, strong, aggressive, gap, top };
 }
 // how well plan p fits against opponent o: >0 exploits, <0 plays into his hands

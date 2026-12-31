@@ -128,7 +128,7 @@
     }
     try { if (typeof divRankTxt === 'function') { const ra = divRankTxt(A), rb = divRankTxt(B); if (ra !== 'UR' && rb !== 'UR') out.push(`In the rankings, ${A.last} comes in ${ra === 'Champion' ? 'as champion' : 'at ' + ra} and ${B.last} ${rb === 'Champion' ? 'is the champion' : 'at ' + rb}. A win here moves the ladder.`); } } catch (e) { }
     try { if (A.fight && A.fight.ppv) out.push(`This one's on pay-per-view tonight — a lot of people paid to see ${A.last}.`); } catch (e) { }
-    for (const F of [A, B]) { if ((F.belts || []).length) out.push(`${F.last} carries ${F.belts.length > 1 ? F.belts.length + ' belts' : 'a belt'} into this cage — everyone wants a piece of him.`); if (F.traits && F.traits.includes && F.traits.includes('glassJaw')) out.push(`Questions about ${F.last}'s chin — he's been hurt before.`); if (F.traits && F.traits.includes && F.traits.includes('gasTank')) out.push(`${F.last} has a famous gas tank. If this goes long, it favours him.`); }
+    for (const F of [A, B]) { if ((F.belts || []).length) out.push(`${F.last} carries ${F.belts.length > 1 ? F.belts.length + ' belts' : 'a belt'} into this cage — everyone wants a piece of him.`); if (F.traits && F.traits.includes && F.traits.includes('gasTank')) out.push(`${F.last} has a famous gas tank. If this goes long, it favours him.`); }
     if (A.c && B.c && A.c !== B.c) out.push(`${COUNTRY_N[A.c] || A.c} versus ${COUNTRY_N[B.c] || B.c}. Both sets of fans make themselves heard.`);
     const ag = (typeof age === 'function' ? age(A) - age(B) : 0); if (Math.abs(ag) >= 7) out.push(`Big age gap tonight — ${ag > 0 ? A.last : B.last} is the veteran, ${ag > 0 ? B.last : A.last} the young gun.`);
     return out.sort(() => R() - .5);

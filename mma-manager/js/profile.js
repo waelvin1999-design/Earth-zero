@@ -114,11 +114,10 @@ const PF = (() => {
     return `<div class="pf-ov">
       <div class="card"><h3>Condition</h3>${window.DIET ? DIET.warn(f) + DIET.btn(f) : ''}<button class="sm wcb" data-wco="${f.id}">Change weight class</button><div class="pf-cond">${cond}</div><div class="pf-phys"><span>${ft(f.h)}</span><span>${f.reach}" reach</span><span>${f.wt} lb</span><span>${esc(f.stance)}</span></div><div class="pf-chips">${st}</div></div>
       <div class="card"><h3>Personality</h3><div class="pf-pers"><b>${pk.n}</b><span>${esc(pk.d)}</span></div>
-        <div class="pf-chips">${f.traits.map(t => `<span class="chip ${TRAITS[t].good ? 'g' : 'b'}" title="${esc(TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('') || '<span class="mut">No notable traits</span>'}</div>
-        ${(f.tt || []).length ? `<div class="pf-tt">${ttList(f)}</div>` : ''}${lifeCard(f)}</div>
+        ${PACKS.slots(f)}${lifeCard(f)}</div>
       ${window.GROW ? GROW.chip(f) : ''}<div class="card pf-biz"><div class="pf-kv">
         ${f.contract.am || (typeof amateurize === 'function' && (amateurize(f), f.contract.am)) ? `<div><span>Contract</span><b>Amateur</b></div><div><span>Wage</span><b>Unpaid</b></div><div><span>PPV/BK cut</span><b>${f.contract.cut}%</b></div>` : `<div><span>Contract</span><b>${f.contract.weeks}w</b></div>${f.level === 'pro' && typeof fanMerch === 'function' ? `<div><span>Merch</span><b>${money(Math.round(fanMerch(f)))}</b></div>` : ''}<div><span>Stipend</span><b>${money(f.contract.stip)}</b></div><div><span>Gym cut</span><b>${f.contract.cut}%</b></div>`}
-        <div><span>Hype</span><b>${Math.round(f.hype)}</b></div><div data-sheet="social"><span>Followers</span><b>${fansTxt(f.fans)} 📱</b></div><div><span>Evo pts</span><b>${f.ep || 0}</b></div></div>
+        <div><span>Hype</span><b>${Math.round(f.hype)}</b></div><div data-sheet="social"><span>Followers</span><b>${fansTxt(f.fans)} 📱</b></div><div><span>Limit pts</span><b>${f.ep || 0}</b></div></div>
         <div class="pf-act">${pr.to ? `<button class="gold sm" data-promote="${f.id}">Turn ${pr.to === 'pro' ? 'Pro' : 'Semi-Pro'}</button>` : `<span class="mut" title="${esc(pr.no)}">Next level: ${esc(pr.no)}</span>`}${f.level === 'youth' ? '' : `<button class="sm" data-flo="${f.id}">Find a league</button>`}${f.contract.am ? '' : `<button class="sm" data-reneg="${f.id}">Renegotiate</button>`}${typeof dropBtn === 'function' ? dropBtn(f) : ''}${typeof agentBtn === 'function' ? agentBtn(f) : ''}<button class="sm" data-release="${f.id}">Release</button></div></div>
     </div>`;
   }

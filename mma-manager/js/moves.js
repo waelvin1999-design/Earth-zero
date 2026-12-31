@@ -50,7 +50,7 @@ const MV_FOCUS = {
   trainNow = function (f) {
     const was = f.trained, r = _tn.apply(this, arguments);
     if (!r && f.trained === G.t && was !== G.t) {
-      const m = MV_FOCUS[f.focus] || {}, cm = 1 + (has(f, 'hardWorker') ? .25 : 0) - (has(f, 'lazy') ? .25 : 0);
+      const m = MV_FOCUS[f.focus] || {}, cm = 1 + cv(f, 't_hardWorker') / 60;
       for (const [k, x] of Object.entries(m)) mvGain(f, k, x * cm);
     }
     return r;

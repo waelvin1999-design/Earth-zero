@@ -63,9 +63,9 @@ window.JUN = (() => {
   }
 
   // ---------- 16: what he takes with him ----------
-  const CL = { ironChin: 'glassJaw', hardWorker: 'lazy', durable: 'injuryProne' }, gene = f => { const m = mentor(f), t = m && (m.traits || []).find(t => TRAITS[t] && TRAITS[t].good && !f.traits.includes(t) && !f.traits.includes(CL[t])); return t ? [m, t] : null; };
+  const gene = f => { const m = mentor(f); return m ? [m] : null; };
   const GI = {
-    ment: ['🧬', f => `Just like ${gene(f)[0].last}`, f => `He has his mentor's gift: ${TRAITS[gene(f)[1]].n}`, f => { f.traits.push(gene(f)[1]); }],
+    ment: ['🧬', f => `Just like ${gene(f)[0].last}`, () => 'His mentor hands him two level 2 packs, a perk and a trait', f => { PACKS.award(2, `${gene(f)[0].last} hands ${f.last} something for his first day as an adult`, 1); }],
     craft: ['📘', () => 'Ring craft', () => '+4 defence, +3 fight IQ', f => { both(f, 'def', 4); both(f, 'iq', 3); }], eng: ['🫁', () => 'A big engine', () => '+5 cardio, +2 speed', f => { both(f, 'car', 5); both(f, 'spd', 2); }],
     base: ['🤼', () => 'A strong base', () => '+4 wrestling, +3 grappling', f => { both(f, 'wre', 4); both(f, 'grp', 3); }], hands: ['🥊', () => 'Heavy hands', () => '+4 power, +3 striking', f => { both(f, 'pow', 4); both(f, 'str', 3); }],
     star: ['📣', () => 'Local hero', () => '+10 hype, +8 gym members', f => { f.hype = (f.hype || 0) + 10; G.members = (G.members || 0) + 8; }],

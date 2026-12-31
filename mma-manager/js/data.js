@@ -37,24 +37,29 @@ const ATTRS = [
 ];
 const OVR_W = { str: .16, pow: .10, grp: .13, wre: .13, car: .12, chn: .09, spd: .10, iq: .08, def: .09 };
 
+// Perks and traits only come out of packs (packs.js), each in level 1, 2 or 3. CV holds what a level is worth, and the card text reads the same numbers.
+// cv(f, key): the worth of the level this fighter has, 0 without the card. Keys of the traits below start with t_
+const CV = {
+  heavyHands: [5, 8, 12], ironLungs: [6, 11, 16], granite: [6, 11, 16], tdMachine: [3, 5, 8], champHeart: [2, 4, 6], late: [3, 5, 8],
+  subHunter: [40, 70, 100], counter: [12, 20, 28], killer: [8, 14, 20], scrambler: [9, 15, 21], gnp: [30, 55, 80], fastStart: [8, 14, 20], jab: [8, 14, 20], liver: [30, 50, 75], legs: [60, 110, 160], brawl: [4, 6, 9],
+  chain: [3, 5, 8], hips: [22, 35, 48], guard: [60, 110, 160], cage: [30, 50, 75], skin: [5, 8, 12], wind: [4, 7, 10], fresh: [10, 15, 22], crowd: [25, 50, 75],
+  t_ironChin: [4, 6, 9], t_koPower: [3, 5, 7], t_wrestler: [2, 4, 6], t_bjj: [2, 4, 6], t_gasTank: [5, 8, 12], t_quick: [4, 6, 9], t_cerebral: [4, 6, 9], t_hardWorker: [8, 15, 22], t_durable: [25, 40, 55], t_fastHealer: [15, 30, 45], t_showman: [25, 50, 75], t_cutter: [3, 5, 8], t_late: [20, 40, 55],
+};
+const cv = (f, k) => { const l = f.cl && f.cl[k]; return l ? CV[k][l - 1] : 0; };
 const TRAITS = {
-  ironChin:   { n: 'Iron Chin', d: 'Absorbs shots that would sleep others.', good: 1 },
-  glassJaw:   { n: 'Glass Jaw', d: 'Chin is a real weakness.', good: 0 },
-  koPower:    { n: 'KO Power', d: 'One-punch finishing power.', good: 1 },
-  wrestler:   { n: 'Natural Wrestler', d: 'Learns wrestling fast, higher ceiling.', good: 1 },
-  bjj:        { n: 'BJJ Savant', d: 'Born for the ground game.', good: 1 },
-  gasTank:    { n: 'Gas Tank', d: 'Never seems to tire.', good: 1 },
-  quick:      { n: 'Fast Twitch', d: 'Elite hand speed and reactions.', good: 1 },
-  cerebral:   { n: 'Cerebral', d: 'Reads fights and adapts mid-round.', good: 1 },
-  hardWorker: { n: 'Hard Worker', d: '+15% training gains.', good: 1 },
-  lazy:       { n: 'Lazy', d: '-15% training gains.', good: 0 },
-  injuryProne:{ n: 'Injury Prone', d: 'Gets hurt far more often.', good: 0 },
-  durable:    { n: 'Durable', d: 'Rarely injured.', good: 1 },
-  fastHealer: { n: 'Fast Healer', d: 'Recovers from injury quickly.', good: 1 },
-  showman:    { n: 'Showman', d: 'Crowds love him. Hype builds faster.', good: 1 },
-  hothead:    { n: 'Hothead', d: 'Abandons the gameplan and brawls.', good: 0 },
-  cutter:     { n: 'Weight Bully', d: 'Cuts weight with little penalty.', good: 1 },
-  late:       { n: 'Late Bloomer', d: 'Keeps improving into his 30s.', good: 1 },
+  ironChin:   { n: 'Iron Chin', d: v => `+${v} chin in fights and much harder to knock out` },
+  koPower:    { n: 'KO Power', d: v => `Clean head shots: ${v}% extra chance to drop him` },
+  wrestler:   { n: 'Natural Wrestler', d: v => `+${v} wrestling in fights, learns it ${v * 5}% faster` },
+  bjj:        { n: 'BJJ Savant', d: v => `+${v} grappling in fights, learns it ${v * 5}% faster` },
+  gasTank:    { n: 'Gas Tank', d: v => `+${v} cardio in fights` },
+  quick:      { n: 'Fast Twitch', d: v => `+${v} speed in fights` },
+  cerebral:   { n: 'Cerebral', d: v => `+${v} fight IQ in fights` },
+  hardWorker: { n: 'Hard Worker', d: v => `Learns ${v}% more from training` },
+  durable:    { n: 'Durable', d: v => `Gets injured ${v}% less in training` },
+  fastHealer: { n: 'Fast Healer', d: v => `Injuries heal ${v}% faster` },
+  showman:    { n: 'Showman', d: v => `Wins bring ${v}% more hype and fans` },
+  cutter:     { n: 'Weight Bully', d: v => `Can cut ${v}% more weight without paying for it` },
+  late:       { n: 'Late Bloomer', d: v => `Learns more from 27 to 33 and slows down ${v}% less after 35` },
 };
 
 // Facilities: level 0..5. cost[l] = price to reach level l. up = weekly upkeep per level.
