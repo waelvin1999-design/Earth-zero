@@ -110,7 +110,7 @@ function growUpdate(f) {
   const wg = ag >= 21 ? 1 : clamp(.58 + (ag - 12) * .047, .55, 1);
   f.h = Math.round(f.adultH * hg * 2) / 2;
   f.reach = Math.round((f.h + f.ape) * 2) / 2;
-  f.wt = Math.round(f.adultW * wg * bodyW(f));
+  f.wt = Math.min(Math.round(wcById('HW').lim * 1.11), Math.round(f.adultW * wg * bodyW(f))); // nothing above heavyweight, so nobody grows too big for it
   const w0 = wcForWeight(f.wt), keep = f.wcLocked || f.promo || (f.belts || []).length, two = WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === w0) - 1; // a man with a belt or a contract stays in his class, unless he is two classes too heavy
   if (keep && !two && !f.wcLocked && w0 !== f.wc && f.wcT !== w0 && G && G.fighters && G.fighters.includes(f)) { f.wcT = w0; log(`⚖️ ${fname(f)} weighs ${f.wt} lb now, enough for ${wcById(w0).name}. He stays at ${wcById(f.wc).name}, unless you change his weight class.`, 'info'); }
   if (!keep || (two && (!f.wcLocked || (G && G.fighters && G.fighters.includes(f))))) { const w = w0; if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight

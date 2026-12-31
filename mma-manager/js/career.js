@@ -103,13 +103,13 @@ function seekBareKnuckle(f) {
 // ---- Body types ----
 function genBody(f) {
   const heavy = ['LHW', 'HW'].includes(f.wc) ? .12 : 0;
-  f.body = { mus: clamp(rf(.15, .75) + heavy * .5, .1, .9), fat: clamp(Math.pow(R(), 1.6) * .55 + .04 + heavy, .03, .7) };
+  f.body = { mus: clamp(rf(.15, .75) + heavy * .5, .1, .9), fat: clamp(Math.pow(R(), 1.6) * .55 + .04 + heavy, .03, .42) };
 }
 const bodyW = f => f.body ? 1 + (f.body.mus - .45) * .12 + (f.body.fat - .25) * .22 : 1;
 function bodyType(f) {
   const b = f.body; if (!b) return 'Average';
-  if (b.fat > .45) return b.mus > .55 ? 'Powerhouse' : 'Heavyset';
-  if (b.fat > .32) return b.mus > .55 ? 'Stocky' : 'Soft';
+  if (b.fat > .36) return b.mus > .55 ? 'Powerhouse' : 'Heavyset';
+  if (b.fat > .27) return b.mus > .55 ? 'Stocky' : 'Soft';
   if (b.mus > .7) return b.fat < .15 ? 'Shredded' : 'Muscular';
   if (f.ape >= 3 && b.mus < .5) return 'Lanky';
   if (b.mus < .28) return 'Skinny';
@@ -121,7 +121,8 @@ function bodyWeek(f, trained) {
   const fd = { strength: [.012, -.003], cardio: [.001, -.015], rest: [-.002, .004], film: [-.002, .003] }[trained ? f.focus : 'rest'] || [.004, -.006];
   const dd = { basic: [0, .003], plan: [.001, -.002], nutri: [.002, -.004], elite: [.003, -.006] }[f.diet] || [0, 0];
   b.mus = clamp(b.mus + fd[0] + dd[0] + (ag < 20 ? .003 : 0) - (ag > PRIME ? .002 : 0) + gauss() * .002, .1, .95);
-  b.fat = clamp(b.fat + fd[1] + dd[1] + gauss() * .002, .03, .7);
+  let df = fd[1] + dd[1] + gauss() * .002; if (df > 0) df *= clamp((.4 - b.fat) / .12, 0, 1); if (b.fat > .4) df -= .004; // a man in training never gets really fat, whatever he eats
+  b.fat = clamp(b.fat + df, .03, .7);
   growUpdate(f);
 }
 

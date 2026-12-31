@@ -529,6 +529,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.23 (157): 1000 years played, fixes (2026-12-31)
+- 1000 simulated years (400 + 200 + 200 + 200): 0 page errors, 0 bankruptcies, save about 600k characters after 200 years.
+- Fixed: body fat could climb to 55% on the free diet (now fades out near 40%) and fighters could grow too heavy for heavyweight and miss weight for years (capped at the class limit + 11%).
+- Reported, NOT changed (waiting for the user): membership price at 40 every second week doubles that income, and 40 all the time is best with extra gyms; offering 2x pay buys a gym cut of 33-41%; "Look for the KO"/strike plan wins most; without packs a career reaches about 1bn in 35-40 years; with packs the money is spent on them and prestige is hardly ever affordable; today's bout follows the phone's date.
+
 ## v5.22 (156): gym perks, rarity, fewer repeats (2026-12-31)
 - Third kind of card: 40 gym perks in js/gymcards.js (`GYMP`). They hang in the gym (`G.cd.g`, five places, on the Gym page and under the packs) and work for everybody. Read with `gc('g_id')` (data.js). `G.cd.p` has nine places now; an old save gets one level 1 gym pack, a new gym starts with one.
 - Rarity for every card (`RAR` in js/packs.js): common 55%, rare 28%, epic 13%, legendary 4% per pack, the same for all three levels. Stronger cards are rarer. Shown on the card, in the opening and on the new Rarity page.
