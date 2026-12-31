@@ -28,7 +28,7 @@ window.SOC = (() => {
     } else if (k === 'talk' && R() < 1 / 8) {
       f.fans = Math.round(n * .98); f.hype = Math.max(0, h0 - 1); f.morale = clamp(f.morale - 3, 0, 100); Object.assign(e, { b: 1, x: at(pick(BAD)), l: Math.round(n * rf(.01, .03)) });
     } else {
-      f.fans = n + Math.max(1, Math.round((6 + Math.pow(n, .6) * .3 + big(n) * .002 * fanK(f)) * D[4] * (1 + cv(f, 't_camera') / 100) * rf(.6, 1.5) * (weeks(f) && weeks(f) <= 2 ? 1.3 : 1))); hype(D[5] * near(f) * hm); Object.assign(e, { x: at(pick(D[6])), s: '“' + pick(COM) + '”', l: Math.round(4 + f.fans * rf(.04, .14)) });
+      f.fans = n + Math.max(1, Math.round((6 + Math.pow(n, .6) * .3 + big(n) * .002 * fanK(f)) * D[4] * (1 + (cv(f, 't_camera') + gc('g_posts')) / 100) * rf(.6, 1.5) * (weeks(f) && weeks(f) <= 2 ? 1.3 : 1))); hype(D[5] * near(f) * hm); Object.assign(e, { x: at(pick(D[6])), s: '“' + pick(COM) + '”', l: Math.round(4 + f.fans * rf(.04, .14)) });
     }
     f.fw = f.fans; fanTop(f);
     if (n0(f) > n) f.smr = ((f.smr || 0) * n + n0(f) - n) / n0(f); // which part of his followers came from posts

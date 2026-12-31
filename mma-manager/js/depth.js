@@ -74,13 +74,13 @@ function sponsorWeek(F) {
       if (s.cl === 'active' && G.t - f.lastFight > 20 && f.lastFight > 0) { log(`💔 ${s.b} dropped ${fname(f)} for inactivity.`, 'bad'); return false; }
       return true;
     });
-    for (const s of f.spons) F.sponsors += Math.round(s.pay * (1 + cv(f, 't_brand') / 100) * f.contract.cut / 100);
+    for (const s of f.spons) F.sponsors += Math.round(s.pay * (1 + (cv(f, 't_brand') + gc('g_spons')) / 100) * f.contract.cut / 100);
     // fans drift
     fanTop(f); f.fans = Math.max(0, Math.round((f.fans || 0) * (f.smT && G.t - f.smT <= 4 ? 1 : .996) + f.hype * (f.level === 'pro' ? 1.5 : .4))); // an account that is quiet for a month loses a few
     if (f.fpk) { f.fans = Math.round(f.fans * (1 - rf(.006, .02))); if (f.fans < 9e7) delete f.fpk; } f.fw = f.fans;
   }
   if (G.gymSp) {
-    F.sponsors += G.gymSp.pay; G.gymSp.wk--;
+    F.sponsors += Math.round(G.gymSp.pay * (1 + gc('g_spons') / 100)); G.gymSp.wk--;
     if (G.gymSp.wk <= 0 || G.rep < G.gymSp.min) { log(`📄 Gym sponsor ${G.gymSp.b} ${G.gymSp.wk <= 0 ? 'deal ended' : 'pulled out — rep too low'}.`, G.gymSp.wk <= 0 ? 'info' : 'bad'); G.gymSp = null; }
   }
 }
@@ -244,7 +244,7 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   const camp = fi.camp || {};
   const tierM = [.2, .4, .7, 1, 2, 4][p.tier] || 1;
   // fans
-  let fg = (win ? 300 : 60) * tierM * (finish && win ? 1.8 : 1) * (fi.title ? 2.5 : 1) * (camp.media === 'trash' ? 1.4 : 1) * (1 + cv(f, 't_showman') / 100), cf = win ? cv(f, 'crowd') / 100 : 0;
+  let fg = (win ? 300 : 60) * tierM * (finish && win ? 1.8 : 1) * (fi.title ? 2.5 : 1) * (camp.media === 'trash' ? 1.4 : 1) * (1 + (cv(f, 't_showman') + (win ? gc('g_fame') : 0)) / 100), cf = win ? cv(f, 'crowd') / 100 : 0;
   if (cf) { fg *= 1 + cf; f.hype = (f.hype || 0) + 2; }
   if (!win && !draw) fg = -((f.fans || 0) * .04 * (1 - cv(f, 't_cult') / 100));
   if (win) { fg = (fg + (f.fans || 0) * (.03 + .03 * cf)) * fanK(f); } f.fw = f.fans = Math.max(0, Math.round((f.fans || 0) + fg));

@@ -46,6 +46,8 @@ const CV = {
   t_ironChin: [3, 5, 8], t_koPower: [2, 3, 4], t_wrestler: [2, 4, 6], t_bjj: [2, 4, 6], t_gasTank: [4, 7, 10], t_quick: [3, 5, 8], t_cerebral: [3, 5, 8], t_hardWorker: [6, 10, 15], t_durable: [12, 20, 30], t_fastHealer: [12, 20, 30], t_showman: [10, 18, 28], t_cutter: [2, 4, 6], t_late: [12, 20, 30],
 };
 const cv = (f, k) => { const l = f.cl && f.cl[k]; return l ? CV[k][l - 1] : 0; };
+// gym perks (gymcards.js): what the card on the gym's wall is worth, 0 when it is not there
+const GV = {}, gc = k => { for (const id of (G && G.cd && G.cd.g) || []) if (id.slice(0, -1) === k) return GV[k][id.slice(-1) - 1]; return 0; };
 const TRAITS = {
   ironChin:   { n: 'Iron Chin', d: v => `+${v} chin in fights and much harder to knock out` },
   koPower:    { n: 'KO Power', d: v => `Clean head shots: ${v}% extra chance to drop him` },

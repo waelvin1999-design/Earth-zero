@@ -529,6 +529,12 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.22 (156): gym perks, rarity, fewer repeats (2026-12-31)
+- Third kind of card: 40 gym perks in js/gymcards.js (`GYMP`). They hang in the gym (`G.cd.g`, five places, on the Gym page and under the packs) and work for everybody. Read with `gc('g_id')` (data.js). `G.cd.p` has nine places now; an old save gets one level 1 gym pack, a new gym starts with one.
+- Rarity for every card (`RAR` in js/packs.js): common 55%, rare 28%, epic 13%, legendary 4% per pack, the same for all three levels. Stronger cards are rarer. Shown on the card, in the opening and on the new Rarity page.
+- Repeats: `draw` takes the rarity first, then a card you have had least often at that level, so none comes twice before you have had them all. `G.cd.s` counts how often a card was found, `G.cd.r` the last five. First repeat now after about 25 to 60 packs of one kind and level (v5.21: about 10).
+- 6 careers of 30 years: win rate 61/74/75%, money as before, no gym went bust.
+
 ## v5.21 (155): weaker cards, 40 more perks and 40 more traits (2026-12-31)
 - All old cards toned down (table `CV` in js/data.js, `TT`/`TTR` in js/career.js). Nothing is above 35% at level 3 any more: Submission Hunter 100 → 25%, Dangerous Guard and Leg Kicker 160 → 30%, Ground & Pound 80 → 25%, Heart of a Champion +6 → +3.
 - New file js/cards.js: 40 perks and 40 traits as one table (name, three numbers, text, effects, condition). `cardFx` turns the effects into numbers the fight reads (`CFX0` lists them), `cardTrain` is the training part. Gym effects are read with `cv(f, 't_…')` in engine.js, career.js, depth.js, contracts.js, social.js. `own: 1` = opponents never have it.

@@ -137,7 +137,7 @@ function trainNow(f) {
 }
 function restWeek(f) {
   bodyWeek(f, false);
-  f.fatigue = Math.max(0, f.fatigue - 15 - facLvl('ice') * 2 - cv(f, 't_sleeper'));
+  f.fatigue = Math.max(0, f.fatigue - 15 - facLvl('ice') * 2 - cv(f, 't_sleeper') - gc('g_rest'));
   if (!f.inj && f.level !== 'youth') f.morale = clamp(f.morale - .5, 0, 100);
 }
 function restNow(f) { restWeek(f); f.fatigue = Math.max(0, f.fatigue - 8); f.morale = clamp(f.morale + 2, 0, 100); f.trained = G.t; f.restWk = G.t; }
@@ -196,5 +196,6 @@ function ttTrainMul(f, k) {
   if (k === 'iq' || k === 'def') m += TTR[ttT(f, 'student')] / 100;
   if (k === 'grp' || k === 'wre') m += TTR[ttT(f, 'prodigy')] / 100;
   if (k === 'def') m += cv(f, 't_defSchool') / 100; if (k === 'spd') m += cv(f, 't_runner') / 100;
+  m += gc(k === 'str' || k === 'pow' || k === 'spd' ? 'g_strike' : k === 'wre' || k === 'grp' ? 'g_wrest' : k === 'car' || k === 'chn' ? 'g_condi' : 'g_brain') / 100;
   return m;
 }

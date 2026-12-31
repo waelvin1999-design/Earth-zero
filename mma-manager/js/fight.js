@@ -11,7 +11,7 @@ function cutInfo(f) {
   const lim = wcById(f.wc).lim;
   const over = (f.wt - lim) / lim * 100;
   const diet = DIETS.find(d => d.id === f.diet) || DIETS[0];
-  const allow = 8 + diet.cut + facLvl('kitchen') * 2 + facLvl('sauna') * 2 + cv(f, 't_cutter');
+  const allow = 8 + diet.cut + facLvl('kitchen') * 2 + facLvl('sauna') * 2 + cv(f, 't_cutter') + (isMine(f.id) ? gc('g_cut') : 0);
   const pen = Math.max(0, over - allow) * 2.5 * (1 - cv(f, 't_smoothCut') / 100);
   return { over, allow, pen, miss: over > allow + 6 };
 }

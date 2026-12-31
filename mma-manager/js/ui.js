@@ -276,7 +276,7 @@ function eqRow(fc) {
 }
 const sizeTx = (l, max) => { const S = SIZE[l], N = l < max && SIZE[l + 1], c = memberCap(); return `Now: ${S.n}, up to ${c} members and ${S.roster} fighters, rent ${money(S.rent)} a week.${N ? ` <b>Next: ${N.n}, up to ${Math.round(c * N.spots / S.spots)} members and ${N.roster} fighters, rent ${money(N.rent)} a week.</b>` : ''}`; };
 function vFac() {
-  return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p><div class="grid">${FACS.map(fc => {
+  return `<p class="mut">Upkeep ${money(weeklyUpkeep())}/wk + rent ${money(rent())}/wk (${gymSize().n}: ${gymSize().spots} training spots). Better facilities speed up training and attract members.</p>${window.PACKS ? PACKS.gslots() : ''}<div class="grid">${FACS.map(fc => {
     const l = facLvl(fc.id), max = facTop(fc), c = fc.cost[l + 1], big = max > 5;
     return `<div class="card"><div class="row"><h3 class="sp">${fc.n}</h3><span class="pips ${big ? 'big' : ''}">${[...Array(max)].map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span></div><p class="mut" style="margin:2px 0 6px">${fc.id === 'size' ? sizeTx(l, max) : big && l < max && window.LATE ? LATE.what(fc) : fc.d}</p><div class="row"><span class="mut sp">Upkeep ${money(fc.up * l)}/wk${l < max ? ` → ${money(fc.up * (l + 1))}` : ''}</span>${l < max ? `<button class="sm ${G.money >= c ? 'pri' : ''}" data-up="${fc.id}">Build ${short(c)}</button>` : '<span class="chip y">MAX</span>'}</div>${eqRow(fc)}</div>`;
   }).join('')}</div>${window.LATE ? LATE.first() : ''}${typeof branchCard === 'function' ? `<div style="margin-top:12px">${branchCard()}${prestCard()}</div>` : ''}`;

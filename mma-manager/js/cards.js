@@ -109,5 +109,5 @@ function cardFx(F, S, opt) {
 // training: everything a card adds to one week, 1 = nothing
 function cardTrain(f, ag) {
   let c = 0; if (G.fighters.length > 1) for (const x of G.fighters) if (x !== f) c += cv(x, 't_captain');
-  return 1 + ((ag <= 21 ? cv(f, 't_sponge') : 0) + (f.morale >= 75 ? cv(f, 't_happy') : 0) + (f.cl && f.cl.t_hardWay && (f.hist || []).some(h => h.res === 'L' && G.t - h.t <= 10) ? cv(f, 't_hardWay') : 0) + Math.min(6, c)) / 100;
+  return 1 + ((ag <= 21 ? cv(f, 't_sponge') : 0) + (f.morale >= 75 ? cv(f, 't_happy') : 0) + (f.cl && f.cl.t_hardWay && (f.hist || []).some(h => h.res === 'L' && G.t - h.t <= 10) ? cv(f, 't_hardWay') : 0) + Math.min(6, c) + gc('g_all') + (f.level === 'youth' ? gc('g_junior') : ag > 30 ? gc('g_vets') : 0)) / 100;
 }

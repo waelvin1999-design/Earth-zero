@@ -239,7 +239,7 @@ function trainWeek(f) {
   f.fatigue = clamp(f.fatigue + fo.fat * (1 - cut) - recov + ({ hard: 7 - cv(f, 't_campAnimal'), light: -5 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
-  ir *= 1 - cv(f, 't_durable') / 100;
+  ir *= (1 - cv(f, 't_durable') / 100) * (1 - gc('g_safe') / 100);
   ir *= (1 - facEf('medical') * .1) * (1 - eqLvl('medical') * .01);
   if (ag < 16) ir *= .5;
   ir *= { hard: 1.4, light: .6 }[cp] || 1;
@@ -249,13 +249,13 @@ function trainWeek(f) {
 function injure(f, sev = 1, forced) {
   const ij = forced || wpick(INJURIES, i => i.p);
   let wk = ri(ij.w[0], ij.w[1]) * sev;
-  wk *= 1 - cv(f, 't_fastHealer') / 100;
+  wk *= (1 - cv(f, 't_fastHealer') / 100) * (1 - gc('g_heal') / 100);
   wk *= 1 - facEf('medical') * .07;
   wk = Math.max(1, Math.round(wk));
   if (f.inj && f.inj.wk >= wk) return;
   f.inj = { n: ij.n, wk };
   f.morale = clamp(f.morale - 8, 0, 100);
-  const bill = Math.round(wk * (60 + 40 * (f.level === 'pro' ? 2 : 1)) * (1 - facEf('medical') * .1));
+  const bill = Math.round(wk * (60 + 40 * (f.level === 'pro' ? 2 : 1)) * (1 - facEf('medical') * .1) * (1 - gc('g_medic') / 100));
   G.money -= bill; if (G.weekFin) G.weekFin.medical = (G.weekFin.medical || 0) - bill;
   log(`🚑 ${fname(f)} suffered ${/(ribs|cuts)$/i.test(ij.n) ? '' : /^[aeiou]/i.test(ij.n) ? 'an ' : 'a '}${ij.n.replace(/^[A-Z](?![A-Z])/, c => c.toLowerCase())}, out ${wk} week${wk === 1 ? '' : 's'} (medical ${money(bill)}).`, 'bad');
   surgeryOffer(f, wk);
@@ -268,7 +268,7 @@ function ageing(f, npc) {
   const ag = age(f);
   const pr = PRIME + (!npc && G.bk && G.bk.young ? 4 : 0);
   if (ag > pr) {
-    const d = (ag - pr) * 0.018 * (1 - cv(f, 't_late') / 100) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
+    const d = (ag - pr) * 0.018 * (1 - cv(f, 't_late') / 100) * (npc ? 1 : 1 - gc('g_old') / 100) * (f.a.pow - f.a.def > 10 ? 1.3 : f.a.iq > 70 && f.a.def >= f.a.pow ? .8 : 1); // brawlers age faster than technicians
     for (const k of ['spd', 'car', 'chn', 'pow']) f.a[k] = Math.max(10, f.a[k] - d * rf(.5, 1.5) * (k === 'chn' ? 1 + f.wear / 60 : 1));
     for (const k of ['spd', 'car', 'chn']) f.pot[k] = Math.max(f.a[k], f.pot[k] - d * .6);
     for (const k of ['str', 'grp', 'wre', 'def']) f.a[k] = Math.max(10, f.a[k] - d * .35 * rf(.5, 1.5)); // skill goes more slowly than the body, and fight IQ stays
@@ -276,18 +276,18 @@ function ageing(f, npc) {
 }
 
 // ---------- Weekly economy ----------
-function weeklyUpkeep() { return FACS.reduce((s, fc) => s + facLvl(fc.id) * fc.up, 0); }
+function weeklyUpkeep() { return Math.round(FACS.reduce((s, fc) => s + facLvl(fc.id) * fc.up, 0) * (1 - gc('g_upkeep') / 100)); }
 const SIZE = [null, { n: 'Lock-up unit', spots: 6, roster: 3, rent: 250 }, { n: 'Small unit', spots: 12, roster: 5, rent: 420 }, { n: 'Warehouse', spots: 20, roster: 8, rent: 700 }, { n: 'Training centre', spots: 32, roster: 12, rent: 1100 }, { n: 'Performance institute', spots: 50, roster: 16, rent: 1800 }];
 const gymSize = () => SIZE[facLvl('size') || 1];
 const bigC = n => Math.round(n * (1 + Math.max(0, facLvl('size') - 2) * .9) * (1 + ((G.branches || []).length || 0) * .7) / 50) * 50; // a roof, a machine or a coach costs a big gym more
 const starC = (n, f) => Math.round(n * (1 + Math.max(0, ovr(f) - 58) / 11) / 50) * 50; // and a star does not learn from just anybody
-function memberCap() { return Math.round(gymSize().spots * 8 * (1 + facLvl('amen') * .12 + facLvl('cardio') * .04 + facLvl('bags') * .04) * (1 + (G.rep || 0) / 160)); } // a famous gym packs more people in (classes, waiting lists)
+function memberCap() { return Math.round(gymSize().spots * 8 * (1 + facLvl('amen') * .12 + facLvl('cardio') * .04 + facLvl('bags') * .04) * (1 + (G.rep || 0) / 160) * (1 + gc('g_space') / 100)); } // a famous gym packs more people in (classes, waiting lists)
 function memberTarget() {
   const facQ = FACS.reduce((s, fc) => s + facLvl(fc.id), 0);
   const priceMul = Math.pow(12 / G.fee, 1.1);
-  return Math.min(memberCap(), Math.round((18 + G.rep * 2.5 + facQ * 4.5 + facLvl('amen') * 10) * 1.6 * priceMul));
+  return Math.min(memberCap(), Math.round((18 + G.rep * 2.5 + facQ * 4.5 + facLvl('amen') * 10) * 1.6 * priceMul * (1 + gc('g_buzz') / 100)));
 }
-const rent = () => gymSize().rent;
+const rent = () => Math.round(gymSize().rent * (1 - gc('g_rent') / 100));
 const facLvlSum = () => Object.keys(G.fac || {}).filter(k => k !== 'size').reduce((s, k) => s + (G.fac[k] || 0), 0);
 
 function advanceWeek() {
@@ -302,9 +302,9 @@ function advanceWeek() {
   // members
   const tgt = memberTarget();
   G.members = Math.max(0, Math.round(G.members + (tgt - G.members) * .07 + gauss() * 1.2));
-  F.members = G.members * G.fee;
+  F.members = Math.round(G.members * G.fee * (1 + gc('g_fees') / 100));
   F.rent = -rent(); F.upkeep = -weeklyUpkeep();
-  F.staff = -Object.values(G.coaches).reduce((s, c) => s + c.wage, 0);
+  F.staff = -Math.round(Object.values(G.coaches).reduce((s, c) => s + c.wage, 0) * (1 - gc('g_wage') / 100));
   for (const f of G.fighters) { F.stipends -= f.contract.stip; F.diets -= DIETS.find(d => d.id === f.diet).cost; }
   // sponsorships for pros
   sponsorWeek(F);
@@ -327,7 +327,7 @@ function advanceWeek() {
     // morale drift
     const idle = G.t - f.lastFight;
     if (idle > 14 && f.level !== 'youth') f.morale -= .6;
-    f.morale += (65 + cv(f, 't_sunny') - f.morale) * .03;
+    f.morale += (65 + cv(f, 't_sunny') + gc('g_mood') - f.morale) * .03;
     f.morale = clamp(f.morale, 0, 100);
     f.hype = Math.max(0, f.hype - (idle > 20 ? .25 : .05) * (1 - cv(f, 't_loud') / 100));
     // contract
@@ -350,8 +350,8 @@ function advanceWeek() {
   titleShots(); genOffers(); depthWeek(F); careerWeek();
   if (G.t % 4 === 0) refreshRecruits();
   if (G.t % 8 === 0) refreshCoaches();
-  F.staff -= G.scouts.reduce((s, x) => s + x.wage, 0);
-  G.money -= G.scouts.reduce((s, x) => s + x.wage, 0);
+  F.staff -= Math.round(G.scouts.reduce((s, x) => s + x.wage, 0) * (1 - gc('g_wage') / 100));
+  G.money -= Math.round(G.scouts.reduce((s, x) => s + x.wage, 0) * (1 - gc('g_wage') / 100));
   // bankruptcy
   if (G.money < 0) { G.debtWeeks++; if (G.debtWeeks === 1) log(`⚠️ You are in the red. ${8 + (G.grace || 0)} weeks in debt and the bank closes the gym.`, 'bad'); if (G.debtWeeks >= 8 + (G.grace || 0)) { G.over = true; log('💀 The bank has foreclosed on the gym. Game over.', 'bad'); } }
   else G.debtWeeks = 0;
@@ -585,13 +585,14 @@ function applyResult(f, res) {
   G.clubRec = G.clubRec || { w: 0, l: 0, d: 0 }; G.clubRec[win ? 'w' : draw ? 'd' : 'l']++;
   const finish = /KO|Sub/.test(res.method);
   // money
-  const purse = Math.round((fi.show + (win ? fi.win : 0)) * (1 + cv(f, 't_bargain') / 100));
+  const purse = Math.round((fi.show + (win ? fi.win : 0)) * (1 + (cv(f, 't_bargain') + gc('g_purse')) / 100));
   const bonus = win && finish && p.tier >= 3 ? Math.round(fi.show * .5) : 0;
   const gymCut = Math.round((purse + bonus) * f.contract.cut / 100);
   G.money += gymCut; if (G.weekFin) G.weekFin.purses += gymCut;
   // rep, hype, morale
   if (win) {
-    G.rep += p.rep * (finish ? 1.3 : 1) * (fi.title ? 3 : 1);
+    G.rep += p.rep * (finish ? 1.3 : 1) * (fi.title ? 3 : 1) * (1 + gc('g_rep') / 100);
+    { const v = Math.round(gc('g_shirt') * G.rep), m = gc('g_dinner'); if (v) { G.money += v; if (G.weekFin) G.weekFin.merch = (G.weekFin.merch || 0) + v; } if (m) for (const x of G.fighters) x.morale = clamp(x.morale + m, 0, 100); }
     f.hype += (2 + p.tier * 1.5 + (finish ? 3 : 0)) * (1 + cv(f, 't_showman') / 100) * (fi.title ? 2 : 1);
     f.morale = clamp(f.morale + 15, 0, 100); f.streak = Math.max(1, f.streak + 1); if (cv(f, 't_local')) G.members = Math.min(Math.max(G.members, memberCap()), G.members + cv(f, 't_local'));
     f.promoWins[p.id] = (f.promoWins[p.id] || 0) + 1;
@@ -621,7 +622,7 @@ function applyResult(f, res) {
   }
   // damage / injuries / suspensions
   const dmg = 100 - res.hp[0];
-  f.wear += (dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0)) * (1 - cv(f, 't_mileage') / 100) * (G.bk && G.bk.wear ? .67 : 1);
+  f.wear += (dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0)) * (1 - cv(f, 't_mileage') / 100) * (1 - gc('g_wear') / 100) * (G.bk && G.bk.wear ? .67 : 1);
   if (res.method.includes('KO') && !win) { f.pot.chn = Math.max(10, f.pot.chn - 2); f.a.chn = Math.min(f.a.chn, f.pot.chn); }
   f.susp = res.method.includes('KO') && !win ? (circuit(f) ? 4 : 8) : circuit(f) ? (dmg > 65 ? 1 : 0) : dmg > 55 ? 5 : 2;
   f.fatigue = clamp(f.fatigue + (circuit(f) ? 16 : 30), 0, 100);
@@ -629,7 +630,7 @@ function applyResult(f, res) {
   if (p.lvl === 'bk' && R() < .35 * rub) injure(f, 1, { n: pick(['Deep cut over the eye', 'Broken hand', 'Fractured orbital', 'Split lip & cuts']), w: [2, 6] });
   else if (R() < (circuit(f) ? dmg / 420 + .02 : dmg / 220 + .05) * rub) injure(f, 1);
   // experience bonus
-  for (const k of ['iq', 'def']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < Math.min(f.pot[k], canReach(f, k) + 6) ? .6 + (win ? .2 : .4) : .03));
+  for (const k of ['iq', 'def']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < Math.min(f.pot[k], canReach(f, k) + 6) ? .6 + (win ? .2 : .4) : .03) * (1 + gc('g_lessons') / 100));
   if (win && age(f) < 32) { // breakthrough: wins raise the ceiling (more for finishes)
     const ks = ATTRS.map(x => x[0]).sort(() => R() - .5).slice(0, res.method === 'Decision' ? 2 : 3);
     for (const k of ks) f.pot[k] = Math.min(99, f.pot[k] + (1 + (res.method !== 'Decision' && R() < .5 ? 1 : 0)) * harder(f.pot[k]));
