@@ -25,7 +25,7 @@ window.DEALS = (() => {
       const P = f.promo, p = lg(f); if (!P || !p || !p.roster) continue; if (P.end == null) P.end = G.t + len(Math.max(1, P.fightsLeft)); // careers from before v5.05
       if (f.fight || P.fightsLeft > 0 && G.t < P.end) continue; // a booked fight still happens
       if (isC(f)) { if (!P.ask) clause(f, p); else if (!newDeal(f, p)) BELT.vacate(f, 'has no contract any more and gives back'); continue; }
-      log(`📄 ${fname(f)}'s ${p.n} contract has run out. He is a free agent.`, 'info'); removeFromRanks(f.id); f.promo = null; G.offers = G.offers.filter(o => !(o.fid === f.id && o.pid === p.id && o.type === 'fight')); BELT.sync(f);
+      log(`📄 ${fname(f)}'s ${p.n} contract has run out. He is a free agent.`, 'info'); removeFromRanks(f.id); f.promo = null; G.offers = G.offers.filter(o => !(o.fid === f.id && o.pid === p.id && o.type === 'fight' && !o.mega)); BELT.sync(f);
     }
   }
   { const _aw = advanceWeek; advanceWeek = function () { const t = G.t, out = _aw.apply(this, arguments); try { if (G.t !== t) week(); } catch (e) { console.error('deals', e); } return out; }; }

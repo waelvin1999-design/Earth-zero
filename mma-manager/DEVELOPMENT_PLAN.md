@@ -529,6 +529,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.26 (160): mega fights (2026-12-31)
+- `js/mega.js`: once per fighter each. 10/15/20/25/30 wins in a row in the top league = about 15/50/70/90/100M to show and the same to win (a fifth of that in gws, 8% in tfa); top league only: 5 and 10 title defences, a decider at one win each, two champions of the same league, 50M followers.
+- A superfight with `mega: 1`; no knock-out bonus; the other man is about as good as yours. The gym gets its normal cut. 30-year careers: 2 to 6 of them, 0.3M to 7M each for the gym, final money unchanged in size.
+
 ## v5.25 (159): one fighter at the start, the record survives a prestige (2026-12-31)
 - A new gym (and a gym after a prestige) starts with exactly one fighter. A junior used to bring a second one, an adult, with him.
 - Prestige keeps the club record and titles (`atRec()` in data.js = this gym + `G.past`), the record book (`G.recs`), the Hall of Fame (`G.hof0`) and, as before, achievements. Goals, story and tiers still count from the last prestige (`G.clubRec`, `G.titles`, `G.hof`).

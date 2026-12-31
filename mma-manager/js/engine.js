@@ -586,7 +586,7 @@ function applyResult(f, res) {
   const finish = /KO|Sub/.test(res.method);
   // money
   const purse = Math.round((fi.show + (win ? fi.win : 0)) * (1 + (cv(f, 't_bargain') + gc('g_purse')) / 100));
-  const bonus = win && finish && p.tier >= 3 ? Math.round(fi.show * .5) : 0;
+  const bonus = win && finish && p.tier >= 3 && !fi.mega ? Math.round(fi.show * .5) : 0;
   const gymCut = Math.round((purse + bonus) * f.contract.cut / 100);
   G.money += gymCut; if (G.weekFin) G.weekFin.purses += gymCut;
   // rep, hype, morale

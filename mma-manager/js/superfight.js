@@ -46,7 +46,7 @@ window.SF = (() => {
     const fi = f && f.fight ? { ...f.fight } : null, o = fi && fi.sf && getF(fi.opp), out = _ar.apply(this, arguments);
     if (o) try { const w = res.winner === 0; if (w) { f.hype = clamp((f.hype || 0) + 10, 0, 100); f.fans = Math.round((f.fans || 0) * 1.12 + 1000); G.rep = clamp(G.rep + 1, 0, 100); f.sfw = (f.sfw || 0) + 1; }
       else if (res.winner === 1) { f.hype = clamp((f.hype || 0) - 5, 0, 100); f.morale = clamp(f.morale - 6, 0, 100); }
-      log(w ? `⭐ ${fname(f)} wins the superfight. New fans everywhere.` : res.winner === 1 ? `⭐ ${fname(o)} wins the superfight. That one will hurt for a while.` : `⭐ The superfight ends in a draw. Everybody wants to see it again.`, w ? 'good' : 'bad'); save(); } catch (e) { console.error(e); }
+      if (!fi.mega) log(w ? `⭐ ${fname(f)} wins the superfight. New fans everywhere.` : res.winner === 1 ? `⭐ ${fname(o)} wins the superfight. That one will hurt for a while.` : `⭐ The superfight ends in a draw. Everybody wants to see it again.`, w ? 'good' : 'bad'); save(); } catch (e) { console.error(e); }
     return out; }; }
   { const _aw = advanceWeek; advanceWeek = function () { const t = G.t, out = _aw.apply(this, arguments); try { if (G.t !== t) week(); } catch (e) { console.error(e); } return out; }; }
   return { PPV, gym, week, make, rival, foes, ready, btn, ask, whyR, tags: h => h ? `<div class="otags">${h}</div>` : '' };

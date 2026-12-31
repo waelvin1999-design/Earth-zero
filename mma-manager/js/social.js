@@ -50,6 +50,7 @@ window.SOC = (() => {
   // on the main screen: a button under the fighter's name opens his posts right there
   const btn = f => can(f) ? `<button class="hpost ${done(f) ? 'dn' : ''}" data-smq="${f.id}">${UIH.ICON.social}${done(f) ? 'Posted' : 'Post'}</button>` : '';
   function quick(f) {
+    if (!f) return UIH.render(); // he left while his button was still on the screen
     const l = left().filter(x => x !== f).length;
     modal(`<h2>Social media</h2><div class="smqk">${card(f, feed())}</div><div class="byeb"><button data-smo>Open social</button><button data-small ${l ? '' : 'disabled'}>${l ? `Post for the other ${l}` : 'Everyone has posted'}</button><button class="pri" data-smx>Done</button></div>`); modal.f = f.id;
   }
