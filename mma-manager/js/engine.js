@@ -221,7 +221,7 @@ function trainWeek(f) {
   const diet = DIETS.find(d => d.id === f.diet);
   const cp = f.fight && f.fight.camp ? f.fight.camp.int : 'normal';
   let mul = (cp === 'hard' ? 1.1 : 1) * (typeof persTrain === 'function' ? persTrain(f) : 1) * (typeof prestMul === 'function' ? prestMul() : 1) * ageMul(f) * diet.gain * (1 + facLvl('kitchen') * .02 + eqLvl('kitchen') * .01) * (1 - f.fatigue / 140) * (.75 + f.morale / 280) * (.7 + f.talent * .6);
-  mul *= 1 + cv(f, 't_hardWorker') / 100;
+  mul *= (1 + cv(f, 't_hardWorker') / 100) * cardTrain(f, ag);
   if (f.level !== 'youth') mul *= 1 + clamp((58 - ovr(f)) / 22, 0, .7); // a beginner learns something every week
   for (const [k] of ATTRS) {
     const w = fo.w[k] || 0; if (!w) continue;
@@ -234,9 +234,9 @@ function trainWeek(f) {
   }
   // fatigue
   // training builds fatigue; ice baths / sauna / S&C coach / recovery trait cut how much each session adds, plus a small weekly bounce-back
-  const cut = Math.min(.6, cv(f, 'fresh') / 100 + facLvl('ice') * .10 + facLvl('sauna') * .05 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .03 + .1 * ttT(f, 'recovery'));
+  const cut = Math.min(.6, cv(f, 'fresh') / 100 + facLvl('ice') * .10 + facLvl('sauna') * .05 + (eqLvl('ice') + eqLvl('sauna')) * .01 + coachSt('sc') * .03 + .06 * ttT(f, 'recovery'));
   const recov = 5 + facLvl('ice') + facLvl('sauna') * .5 + diet.rec * .3;
-  f.fatigue = clamp(f.fatigue + fo.fat * (1 - cut) - recov + ({ hard: 7, light: -5 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
+  f.fatigue = clamp(f.fatigue + fo.fat * (1 - cut) - recov + ({ hard: 7 - cv(f, 't_campAnimal'), light: -5 }[cp] || 0) + (f.fight && f.fight.wk - G.t <= 1 ? -8 : 0), 0, 100);
   // injury roll
   let ir = 0.012 * fo.inj * (1 + f.fatigue / 45) * (1 + f.wear / 120);
   ir *= 1 - cv(f, 't_durable') / 100;
@@ -327,9 +327,9 @@ function advanceWeek() {
     // morale drift
     const idle = G.t - f.lastFight;
     if (idle > 14 && f.level !== 'youth') f.morale -= .6;
-    f.morale += (65 - f.morale) * .03;
+    f.morale += (65 + cv(f, 't_sunny') - f.morale) * .03;
     f.morale = clamp(f.morale, 0, 100);
-    f.hype = Math.max(0, f.hype - (idle > 20 ? .25 : .05));
+    f.hype = Math.max(0, f.hype - (idle > 20 ? .25 : .05) * (1 - cv(f, 't_loud') / 100));
     // contract
     f.contract.weeks--;
     if (f.contract.weeks === 4) renewalOffer(f);
@@ -585,7 +585,7 @@ function applyResult(f, res) {
   G.clubRec = G.clubRec || { w: 0, l: 0, d: 0 }; G.clubRec[win ? 'w' : draw ? 'd' : 'l']++;
   const finish = /KO|Sub/.test(res.method);
   // money
-  const purse = fi.show + (win ? fi.win : 0);
+  const purse = Math.round((fi.show + (win ? fi.win : 0)) * (1 + cv(f, 't_bargain') / 100));
   const bonus = win && finish && p.tier >= 3 ? Math.round(fi.show * .5) : 0;
   const gymCut = Math.round((purse + bonus) * f.contract.cut / 100);
   G.money += gymCut; if (G.weekFin) G.weekFin.purses += gymCut;
@@ -593,11 +593,11 @@ function applyResult(f, res) {
   if (win) {
     G.rep += p.rep * (finish ? 1.3 : 1) * (fi.title ? 3 : 1);
     f.hype += (2 + p.tier * 1.5 + (finish ? 3 : 0)) * (1 + cv(f, 't_showman') / 100) * (fi.title ? 2 : 1);
-    f.morale = clamp(f.morale + 15, 0, 100); f.streak = Math.max(1, f.streak + 1);
+    f.morale = clamp(f.morale + 15, 0, 100); f.streak = Math.max(1, f.streak + 1); if (cv(f, 't_local')) G.members = Math.min(Math.max(G.members, memberCap()), G.members + cv(f, 't_local'));
     f.promoWins[p.id] = (f.promoWins[p.id] || 0) + 1;
   } else if (!draw) {
     G.rep = Math.max(0, G.rep - p.rep * .3);
-    f.hype = Math.max(0, f.hype - 4 - p.tier); f.morale = clamp(f.morale - 14, 0, 100); f.streak = Math.min(-1, f.streak - 1);
+    f.hype = Math.max(0, f.hype - 4 - p.tier); f.morale = clamp(f.morale - 14 * (1 - cv(f, 't_memory') / 100), 0, 100); f.streak = Math.min(-1, f.streak - 1);
   }
   f.hype = clamp(f.hype, 0, 100); G.rep = clamp(G.rep, 0, 100);
   // ranking movement
@@ -621,12 +621,13 @@ function applyResult(f, res) {
   }
   // damage / injuries / suspensions
   const dmg = 100 - res.hp[0];
-  f.wear += (dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0)) * (G.bk && G.bk.wear ? .67 : 1);
+  f.wear += (dmg / 25 + (res.method.includes('KO') && !win ? 6 : 0)) * (1 - cv(f, 't_mileage') / 100) * (G.bk && G.bk.wear ? .67 : 1);
   if (res.method.includes('KO') && !win) { f.pot.chn = Math.max(10, f.pot.chn - 2); f.a.chn = Math.min(f.a.chn, f.pot.chn); }
   f.susp = res.method.includes('KO') && !win ? (circuit(f) ? 4 : 8) : circuit(f) ? (dmg > 65 ? 1 : 0) : dmg > 55 ? 5 : 2;
   f.fatigue = clamp(f.fatigue + (circuit(f) ? 16 : 30), 0, 100);
-  if (p.lvl === 'bk' && R() < .35) injure(f, 1, { n: pick(['Deep cut over the eye', 'Broken hand', 'Fractured orbital', 'Split lip & cuts']), w: [2, 6] });
-  else if (R() < (circuit(f) ? dmg / 420 + .02 : dmg / 220 + .05)) injure(f, 1);
+  const rub = 1 - cv(f, 't_rubber') / 100;
+  if (p.lvl === 'bk' && R() < .35 * rub) injure(f, 1, { n: pick(['Deep cut over the eye', 'Broken hand', 'Fractured orbital', 'Split lip & cuts']), w: [2, 6] });
+  else if (R() < (circuit(f) ? dmg / 420 + .02 : dmg / 220 + .05) * rub) injure(f, 1);
   // experience bonus
   for (const k of ['iq', 'def']) f.a[k] = Math.min(99, f.a[k] + (f.a[k] < Math.min(f.pot[k], canReach(f, k) + 6) ? .6 + (win ? .2 : .4) : .03));
   if (win && age(f) < 32) { // breakthrough: wins raise the ceiling (more for finishes)

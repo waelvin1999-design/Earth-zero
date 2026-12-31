@@ -529,6 +529,13 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.21 (155): weaker cards, 40 more perks and 40 more traits (2026-12-31)
+- All old cards toned down (table `CV` in js/data.js, `TT`/`TTR` in js/career.js). Nothing is above 35% at level 3 any more: Submission Hunter 100 → 25%, Dangerous Guard and Leg Kicker 160 → 30%, Ground & Pound 80 → 25%, Heart of a Champion +6 → +3.
+- New file js/cards.js: 40 perks and 40 traits as one table (name, three numbers, text, effects, condition). `cardFx` turns the effects into numbers the fight reads (`CFX0` lists them), `cardTrain` is the training part. Gym effects are read with `cv(f, 't_…')` in engine.js, career.js, depth.js, contracts.js, social.js. `own: 1` = opponents never have it.
+- 64 perks and 69 traits now, 399 cards in the album; icons in js/packart.js.
+- Measured with equal fighters at level 3: most cards are worth 0 to 6 points of win chance; the ones that need a special night (title fight, rival, southpaw, after a loss) 8 to 11. "+1 to everything" is worth about 3.5 points, so keep those numbers small.
+- 6 careers of 30 years: win rate 62/75/75% (v5.20: 62/72/74%).
+
 ## v5.20 (154): packs are bought with gym money (2026-12-31)
 - User: "Packs must be brought with ingame money, eventually real money option later what do you think".
 - Then: "Make the prices of packs in correlation with how much your highest earning fighter is making". Price = base (£1,500 / £7,500 / £30,000) + 0.2% / 1% / 4% of what the top earner's fights paid him in the last 52 weeks (purses and PPV, `f.mk`, `PACKS.made(f)`). When a star leaves, prices come down 2% a week (`G.cd.e`). Every pack of a level bought in the last 52 weeks adds 10% (`G.cd.b`), otherwise a rich gym could buy 200 a year.

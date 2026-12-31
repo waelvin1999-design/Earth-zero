@@ -7,13 +7,13 @@ const PERKS = { // d: text for the worth of a level, see CV in data.js. own: onl
   tdMachine: { n: 'Takedown Machine', d: v => `+${v} wrestling in fights` },
   subHunter: { n: 'Submission Hunter', d: v => `Submissions ${v}% more likely to finish` },
   counter: { n: 'Counter Striker', d: v => `${v}% extra chance to punish every miss` },
-  killer: { n: 'Killer Instinct', d: v => `Hits a hurt opponent ${v}% harder and finishes him more often` },
+  killer: { n: 'Killer Instinct', d: v => `Hits a hurt opponent ${v}% harder and finishes more` },
   scrambler: { n: 'Scrambler', d: v => `${v}% extra chance to escape from the bottom` },
   gnp: { n: 'Ground & Pound', d: v => `Shots from the top hurt ${v}% more, and he throws more` },
   fastStart: { n: 'Fast Starter', d: v => `+${v} work rate in round 1` },
   champHeart: { n: 'Heart of a Champion', d: v => `+${v} to everything in title fights` },
   jab: { n: 'Long Jab', d: v => `Jabs and straight punches land ${v}% more often` },
-  liver: { n: 'Liver Hunter', d: v => `Body shots hurt ${v}% more, drain more gas, and he looks for them` },
+  liver: { n: 'Liver Hunter', d: v => `More body shots. They hurt ${v}% more and drain gas` },
   legs: { n: 'Leg Kicker', d: v => `Leg kicks hurt ${v}% more and slow him down` },
   brawl: { n: 'Born Brawler', d: v => `On the Pressure & brawl plan: hits ${v}% harder, tires less` },
   chain: { n: 'Chain Wrestler', d: v => `Takedowns ${v}% more likely, and a stuffed one costs less gas` },
@@ -21,7 +21,7 @@ const PERKS = { // d: text for the worth of a level, see CV in data.js. own: onl
   guard: { n: 'Dangerous Guard', d: v => `Submissions from his back work ${v}% better` },
   cage: { n: 'Cage Worker', d: v => `Hits ${v}% harder in the clinch and wins it more` },
   skin: { n: 'Thick Skin', d: v => `Takes ${v}% less from strikes and cuts open less often` },
-  wind: { n: 'Second Wind', d: v => `Gets ${v} more gas back between rounds, and some health` },
+  wind: { n: 'Second Wind', d: v => `+${v} gas and some health back between rounds` },
   fresh: { n: 'Fresh Legs', d: v => `Training tires him ${v}% less`, own: 1 },
   late: { n: 'Strong Finisher', d: v => `+${v} striking, power, wrestling and BJJ from round 3` },
   crowd: { n: 'Crowd Favourite', d: v => `Wins bring ${v}% more fans and extra hype`, own: 1 },
@@ -74,7 +74,7 @@ function sponsorWeek(F) {
       if (s.cl === 'active' && G.t - f.lastFight > 20 && f.lastFight > 0) { log(`💔 ${s.b} dropped ${fname(f)} for inactivity.`, 'bad'); return false; }
       return true;
     });
-    for (const s of f.spons) F.sponsors += Math.round(s.pay * f.contract.cut / 100);
+    for (const s of f.spons) F.sponsors += Math.round(s.pay * (1 + cv(f, 't_brand') / 100) * f.contract.cut / 100);
     // fans drift
     fanTop(f); f.fans = Math.max(0, Math.round((f.fans || 0) * (f.smT && G.t - f.smT <= 4 ? 1 : .996) + f.hype * (f.level === 'pro' ? 1.5 : .4))); // an account that is quiet for a month loses a few
     if (f.fpk) { f.fans = Math.round(f.fans * (1 - rf(.006, .02))); if (f.fans < 9e7) delete f.fpk; } f.fw = f.fans;
@@ -246,7 +246,7 @@ function depthResult(f, res, fi, p, opp, win, draw, finish) {
   // fans
   let fg = (win ? 300 : 60) * tierM * (finish && win ? 1.8 : 1) * (fi.title ? 2.5 : 1) * (camp.media === 'trash' ? 1.4 : 1) * (1 + cv(f, 't_showman') / 100), cf = win ? cv(f, 'crowd') / 100 : 0;
   if (cf) { fg *= 1 + cf; f.hype = (f.hype || 0) + 2; }
-  if (!win && !draw) fg = -((f.fans || 0) * .04);
+  if (!win && !draw) fg = -((f.fans || 0) * .04 * (1 - cv(f, 't_cult') / 100));
   if (win) { fg = (fg + (f.fans || 0) * (.03 + .03 * cf)) * fanK(f); } f.fw = f.fans = Math.max(0, Math.round((f.fans || 0) + fg));
   // media
   if (camp.media === 'respectful') { f.morale = clamp(f.morale + 5, 0, 100); f.hype += 1; }

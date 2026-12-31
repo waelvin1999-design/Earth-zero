@@ -40,10 +40,10 @@ const OVR_W = { str: .16, pow: .10, grp: .13, wre: .13, car: .12, chn: .09, spd:
 // Perks and traits only come out of packs (packs.js), each in level 1, 2 or 3. CV holds what a level is worth, and the card text reads the same numbers.
 // cv(f, key): the worth of the level this fighter has, 0 without the card. Keys of the traits below start with t_
 const CV = {
-  heavyHands: [5, 8, 12], ironLungs: [6, 11, 16], granite: [6, 11, 16], tdMachine: [3, 5, 8], champHeart: [2, 4, 6], late: [3, 5, 8],
-  subHunter: [40, 70, 100], counter: [12, 20, 28], killer: [8, 14, 20], scrambler: [9, 15, 21], gnp: [30, 55, 80], fastStart: [8, 14, 20], jab: [8, 14, 20], liver: [30, 50, 75], legs: [60, 110, 160], brawl: [4, 6, 9],
-  chain: [3, 5, 8], hips: [22, 35, 48], guard: [60, 110, 160], cage: [30, 50, 75], skin: [5, 8, 12], wind: [4, 7, 10], fresh: [10, 15, 22], crowd: [25, 50, 75],
-  t_ironChin: [4, 6, 9], t_koPower: [3, 5, 7], t_wrestler: [2, 4, 6], t_bjj: [2, 4, 6], t_gasTank: [5, 8, 12], t_quick: [4, 6, 9], t_cerebral: [4, 6, 9], t_hardWorker: [8, 15, 22], t_durable: [25, 40, 55], t_fastHealer: [15, 30, 45], t_showman: [25, 50, 75], t_cutter: [3, 5, 8], t_late: [20, 40, 55],
+  heavyHands: [3, 5, 8], ironLungs: [4, 7, 10], granite: [4, 7, 10], tdMachine: [2, 4, 6], champHeart: [1, 2, 3], late: [2, 4, 6],
+  subHunter: [8, 15, 25], counter: [6, 10, 15], killer: [6, 10, 15], scrambler: [5, 9, 14], gnp: [10, 17, 25], fastStart: [6, 10, 15], jab: [3, 5, 8], liver: [10, 18, 28], legs: [12, 20, 30], brawl: [4, 6, 9],
+  chain: [3, 5, 8], hips: [8, 14, 22], guard: [12, 20, 30], cage: [10, 17, 25], skin: [4, 7, 10], wind: [3, 6, 9], fresh: [8, 13, 20], crowd: [10, 18, 28],
+  t_ironChin: [3, 5, 8], t_koPower: [2, 3, 4], t_wrestler: [2, 4, 6], t_bjj: [2, 4, 6], t_gasTank: [4, 7, 10], t_quick: [3, 5, 8], t_cerebral: [3, 5, 8], t_hardWorker: [6, 10, 15], t_durable: [12, 20, 30], t_fastHealer: [12, 20, 30], t_showman: [10, 18, 28], t_cutter: [2, 4, 6], t_late: [12, 20, 30],
 };
 const cv = (f, k) => { const l = f.cl && f.cl[k]; return l ? CV[k][l - 1] : 0; };
 const TRAITS = {
@@ -59,7 +59,7 @@ const TRAITS = {
   fastHealer: { n: 'Fast Healer', d: v => `Injuries heal ${v}% faster` },
   showman:    { n: 'Showman', d: v => `Wins bring ${v}% more hype and fans` },
   cutter:     { n: 'Weight Bully', d: v => `Can cut ${v}% more weight without paying for it` },
-  late:       { n: 'Late Bloomer', d: v => `Learns more from 27 to 33 and slows down ${v}% less after 35` },
+  late:       { n: 'Late Bloomer', d: v => `Learns more from 27 to 33, fades ${v}% slower after 35` },
 };
 
 // Facilities: level 0..5. cost[l] = price to reach level l. up = weekly upkeep per level.

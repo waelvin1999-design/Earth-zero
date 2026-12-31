@@ -18,7 +18,7 @@ window.PACKS = (() => {
     for (const [b, l] of L) if (b.startsWith('s_')) f.tt.push({ id: b.slice(2), t: l }); else { f.cl[b] = l; if (b.startsWith('t_')) f.traits.push(b.slice(2)); else f.perks.push(b); }
   }
   function sync(f) { f.cards = (f.cards || []).filter(id => C[id]).slice(0, SLOTS); put(f, f.cards.map(id => [C[id].b, C[id].l])); }
-  const NB = BASE.filter(b => !/^(fresh|crowd|t_(hardWorker|durable|fastHealer|showman|cutter|late)|s_(workhorse|acrobat|powerhouse|student|prodigy|recovery))$/.test(b));
+  const NB = BASE.filter(b => !(PERKS[b] || TRAITS[b.replace(/^t_/, '')] || {}).own && !/^(t_(hardWorker|durable|fastHealer|showman|cutter|late)|s_(workhorse|acrobat|powerhouse|student|prodigy|recovery))$/.test(b));
   function npc(f) { // a good man from another gym has one, two or three cards as well
     const o = f.co = ovr(f), n = cl(Math.floor((o - 44) / 11), 0, SLOTS), L = []; while (L.length < n) { const b = pick(NB); if (!L.some(x => x[0] === b)) L.push([b, cl((o >= 82 ? 3 : o >= 68 ? 2 : 1) - (R() < .25 ? 1 : 0), 1, 3)]); } put(f, L);
   }

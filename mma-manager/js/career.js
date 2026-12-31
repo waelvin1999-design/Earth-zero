@@ -137,7 +137,7 @@ function trainNow(f) {
 }
 function restWeek(f) {
   bodyWeek(f, false);
-  f.fatigue = Math.max(0, f.fatigue - 15 - facLvl('ice') * 2);
+  f.fatigue = Math.max(0, f.fatigue - 15 - facLvl('ice') * 2 - cv(f, 't_sleeper'));
   if (!f.inj && f.level !== 'youth') f.morale = clamp(f.morale - .5, 0, 100);
 }
 function restNow(f) { restWeek(f); f.fatigue = Math.max(0, f.fatigue - 8); f.morale = clamp(f.morale + 2, 0, 100); f.trained = G.t; f.restWk = G.t; }
@@ -169,30 +169,32 @@ function careerFix() {
 
 // ---- Traits with three levels (cards, see packs.js) ----
 const TIERS = ['', 'Bronze', 'Silver', 'Gold'];
+const TTR = [0, 8, 15, 25]; // training: how much more one kind of work brings
 const TT = {
-  workhorse: { n: 'Workhorse', d: t => `Cardio training ${15 * t}% more effective` },
-  sniper: { n: 'Sniper', d: t => `Punches & kicks ${[0, 3, 5, 8][t]}% more likely to land` },
-  acrobat: { n: 'Acrobat', d: t => `Kicks ${[0, 3, 5, 8][t]}% faster, unlocks spinning attacks` },
-  powerhouse: { n: 'Powerhouse', d: t => `Power & strength training ${15 * t}% more effective` },
-  student: { n: 'Student of the Game', d: t => `Fight IQ & defense training ${15 * t}% more effective` },
-  prodigy: { n: 'Grappling Prodigy', d: t => `BJJ & wrestling training ${15 * t}% more effective` },
-  headhunter: { n: 'Headhunter', d: t => `${[0, 10, 20, 30][t]}% more likely to land a knockdown shot` },
-  bulldozer: { n: 'Bulldozer', d: t => `Takedowns ${[0, 3, 5, 8][t]}% more likely to succeed` },
-  sprawl: { n: 'Sprawl King', d: t => `Opponent takedowns ${[0, 3, 5, 8][t]}% less likely` },
-  slick: { n: 'Slick', d: t => `Opponent strikes ${[0, 2, 4, 6][t]}% less likely to land` },
-  marathon: { n: 'Marathoner', d: t => `Burns ${[0, 6, 12, 18][t]}% less stamina in fights` },
-  bodysnatcher: { n: 'Body Snatcher', d: t => `Body shots drain ${[0, 20, 35, 50][t]}% more stamina` },
-  choke: { n: 'Choke Artist', d: t => `Submissions ${[0, 10, 20, 30][t]}% more likely to finish` },
+  workhorse: { n: 'Workhorse', d: t => `Cardio training ${TTR[t]}% more effective` },
+  sniper: { n: 'Sniper', d: t => `Punches & kicks ${[0, 2, 4, 6][t]}% more likely to land` },
+  acrobat: { n: 'Acrobat', d: t => `Kicks ${[0, 2, 4, 6][t]}% more likely to land, unlocks spinning attacks` },
+  powerhouse: { n: 'Powerhouse', d: t => `Power & strength training ${TTR[t]}% more effective` },
+  student: { n: 'Student of the Game', d: t => `Fight IQ & defense training ${TTR[t]}% more effective` },
+  prodigy: { n: 'Grappling Prodigy', d: t => `BJJ & wrestling training ${TTR[t]}% more effective` },
+  headhunter: { n: 'Headhunter', d: t => `${6 * t}% more likely to land a knockdown shot` },
+  bulldozer: { n: 'Bulldozer', d: t => `Takedowns ${[0, 2, 4, 6][t]}% more likely to succeed` },
+  sprawl: { n: 'Sprawl King', d: t => `Opponent takedowns ${[0, 2, 4, 6][t]}% less likely` },
+  slick: { n: 'Slick', d: t => `Opponent strikes ${[0, 2, 3, 5][t]}% less likely to land` },
+  marathon: { n: 'Marathoner', d: t => `Burns ${4 * t}% less stamina in fights` },
+  bodysnatcher: { n: 'Body Snatcher', d: t => `Body shots drain ${[0, 10, 17, 25][t]}% more stamina` },
+  choke: { n: 'Choke Artist', d: t => `Submissions ${6 * t}% more likely to finish` },
   ironwill: { n: 'Iron Will', d: t => `Recovers ${2 * t} extra health between rounds` },
   blitz: { n: 'Blitz', d: t => `+${3 * t} speed & aggression in round 1` },
-  recovery: { n: 'Quick Recovery', d: t => `${10 * t}% less fatigue from training` },
+  recovery: { n: 'Quick Recovery', d: t => `${6 * t}% less fatigue from training` },
 };
 const ttT = (f, id) => { const x = (f.tt || []).find(y => y.id === id); return x ? x.t : 0; };
 function ttTrainMul(f, k) {
   let m = 1;
-  if (k === 'car') m += .15 * ttT(f, 'workhorse');
-  if (k === 'pow' || k === 'str') m += .15 * ttT(f, 'powerhouse');
-  if (k === 'iq' || k === 'def') m += .15 * ttT(f, 'student');
-  if (k === 'grp' || k === 'wre') m += .15 * ttT(f, 'prodigy');
+  if (k === 'car') m += TTR[ttT(f, 'workhorse')] / 100;
+  if (k === 'pow' || k === 'str') m += TTR[ttT(f, 'powerhouse')] / 100;
+  if (k === 'iq' || k === 'def') m += TTR[ttT(f, 'student')] / 100;
+  if (k === 'grp' || k === 'wre') m += TTR[ttT(f, 'prodigy')] / 100;
+  if (k === 'def') m += cv(f, 't_defSchool') / 100; if (k === 'spd') m += cv(f, 't_runner') / 100;
   return m;
 }
