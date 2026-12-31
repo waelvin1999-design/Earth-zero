@@ -6,7 +6,7 @@ window.SF = (() => {
   const rival = f => { const o = f.rival != null && getF(f.rival); return alive(o) && !mine(o) && !o.temp && o.level === 'pro' && near(f, o) && !forBelt(f, o) ? o : null; };
   const wins = f => (f.rec.pro && f.rec.pro.w) || 0;
   function star(f) { const r = divRank(f); return isChamp(f) || (r && r.r > 0 && r.r <= 10 && wins(f) >= 5) || (f.hype || 0) >= 45 && wins(f) >= 6; }
-  const ready = f => free(f) && (star(f) || rival(f) && wins(f) >= 5);
+  const FANS = 1e6, known = f => (f.fans || 0) >= FANS, fit = f => free(f) && (star(f) || rival(f) && wins(f) >= 5), ready = f => known(f) && fit(f); // nobody pays millions for a man the world does not know
   function foes(f) { // champions a fan would like to see him fight
     const out = [], me = ovr(f), my = f.promo && f.promo.id;
     for (const p of PROMOS) { if (!p.roster) continue; for (const w of WCS) { if (Math.abs(wi(w.id) - wi(f.wc)) > 1 || my === p.id && w.id === f.wc) continue;
@@ -15,8 +15,8 @@ window.SF = (() => {
   }
   const venue = f => { const p = f.promo && promoById(f.promo.id); return p || [...PROMOS].filter(q => q.roster && (!q.req || q.req(f))).sort((a, b) => b.tier - a.tier)[0] || PROMOS.find(q => q.roster); };
   function make(f, o, why, riv) {
-    const p = venue(f); if (!p) return null; const base = Math.max(p.show || 0, (f.promo && f.promo.show) || 0, 1200), m = (riv ? 1.25 : 1) * rf(7, 14) * (1 + (f.hype || 0) / 250), fame = fanV(f.fans) * .18 * (1 + (o.hype || 0) / 200), r5 = v => Math.round(v / 25) * 25;
-    const of = { id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: o.id, wkIn: ri(6, 10), show: r5(base * m + fame * rf(.7, 1.3)), win: r5(base * m * rf(.6, 1.5) + fame * rf(.7, 1.3)), title: false, defense: false, rounds: 5, exp: 4, sf: 1, sfw: why, ppv: 1, rematch: metN(f, o) > 0, _pc: 1, _sd: 1, grudge: riv ? 1 : 0 };
+    const p = venue(f); if (!p) return null; const m = 1e6 * Math.pow(Math.max(1, (f.fans || 0) / 1e6), .45) * (riv ? 1.25 : 1) * (1 + (f.hype || 0) / 300) * (1 + (o.hype || 0) / 400), r5 = v => clamp(Math.round(v / 1e5) * 1e5, 1e6, 15e6); // always millions, and more with every follower
+    const of = { id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: o.id, wkIn: ri(6, 10), show: r5(m * rf(.9, 1.5)), win: r5(m * rf(.7, 1.8)), title: false, defense: false, rounds: 5, exp: 4, sf: 1, sfw: why, ppv: 1, rematch: metN(f, o) > 0, _pc: 1, _sd: 1, grudge: riv ? 1 : 0 };
     G.offers.push(of); G.sfT = G.t; BELT.fix(of);
     log(`⭐ SUPERFIGHT: ${fname(f)} vs ${fname(o)}. ${why} ${money(of.show)} to show, ${money(of.win)} to win, plus pay-per-view. Check Offers.`, 'good');
     return of;
@@ -33,7 +33,7 @@ window.SF = (() => {
   const gym = (o, f) => { const p = promoById(o.pid), q = getF(o.opp); return Math.round((o.show + o.win + ppvEst(f, o) * 1.7 * (1 + Math.min(80, (q && q.hype) || 0) / 160) * (o.grudge ? 1.5 : 1) * metMul(metN(f, q)) * PPV_PRICE(p) * PPV_SHARE.pro * PPV * (G.bk && G.bk.ppv ? 1.2 : 1)) * f.contract.cut / 100); };
   // the button in Offers: ask for one against a rival
   const cand = () => G.fighters.filter(f => ready(f) && rival(f)).sort((a, b) => (b.hype || 0) - (a.hype || 0))[0];
-  function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + (gap() < GAP ? 4 : 8) - G.t, (G.sfT == null ? -99 : G.sfT) + gap() - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight ${w}w` : "Superfight"}</button>`; }
+  function btn() { const f = cand(); if (!f) return G.fighters.some(x => !known(x) && fit(x) && rival(x)) ? '<button class="sfb" disabled>⭐ At 1M fans</button>' : ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + (gap() < GAP ? 4 : 8) - G.t, (G.sfT == null ? -99 : G.sfT) + gap() - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight ${w}w` : "Superfight"}</button>`; }
   function ask(id) {
     const f = G.fighters.find(x => String(x.id) === String(id)), o = f && ready(f) && rival(f); if (!o) return; G.sfAsk = G.t;
     if (R() < Math.min(.85, .35 + (f.hype || 0) / 150 + (f.fans || 0) / 200000)) { make(f, o, whyR(f, o), o); toast(`⭐ ${o.last} said yes. It is in Offers`); }
