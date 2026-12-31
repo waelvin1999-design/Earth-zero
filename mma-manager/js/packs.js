@@ -1,6 +1,6 @@
 // packs.js: card packs. Perks and traits only come from here, nobody is born with one and there is no other way to get one.
 // Six packs: a perk pack and a trait pack, each in level 1, 2 and 3. One card comes out, and its level is the level on the pack. They are bought with the gym's money, never with real money.
-// G.cd = { p: unopened packs [perk 1, 2, 3, trait 1, 2, 3], b: [bought of level 1, 2, 3], o: { card: how many }, s: { card: 1 } album, n: opened }
+// G.cd = { p: unopened packs [perk 1, 2, 3, trait 1, 2, 3], o: { card: how many }, s: { card: 1 } album, n: opened, b: [weeks in which a level 1, 2, 3 pack was bought], e: top yearly pay, see ref() }
 // f.cards = up to three card ids. sync() works out f.cl (level of each perk and trait, read by cv() in data.js), f.perks, f.traits and f.tt from it
 window.PACKS = (() => {
   const E = s => UIH.esc(String(s)), cl = clamp, SLOTS = 3, KN = ['Perk', 'Trait'], pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -25,8 +25,10 @@ window.PACKS = (() => {
 
   // ================= the first time =================
   function init() {
-    if (!G || !G.fighters) return null; if (G.cd) return G.cd;
-    const D = G.cd = { p: [0, 0, 0, 0, 0, 0], o: {}, s: {}, n: 0, b: [0, 0, 0] };
+    if (!G || !G.fighters) return null; if (G.cd && G.cd.e != null) return G.cd;
+    for (const f of G.fighters) if (!f.mk && f.inc && f.contract) f.mk = f.inc.map(x => [x[0], Math.round(x[1] / (Math.max(5, f.contract.cut) / 100))]); // what the gym got from his fights gives what he got
+    if (G.cd) { G.cd.e = 0; return G.cd; }
+    const D = G.cd = { p: [0, 0, 0, 0, 0, 0], o: {}, s: {}, n: 0, e: 0 };
     for (const L of [G.recruits, G.picks, (G.leads || []).map(l => l.f)]) for (const f of L || []) put(f, []);
     if (G.t <= 1) { D.p[0] = D.p[3] = 1; if (G.pg) D.p[2] = D.p[5] = 1; return D; } // a new gym starts with two level 1 packs, after a prestige with two of level 3 on top
     // a career from before the packs: what your men could do turns into cards. The best three stay on each man, the others go to your collection. Bad traits are gone
@@ -40,13 +42,17 @@ window.PACKS = (() => {
 
   const again = s => { delete G.cd; const D = init(); if (s) D.s = s; }; // after a prestige: only the album stays
 
-  // ================= buying them ================= every pack bought makes its level 5% dearer, for this gym for good. That keeps a pack worth something to a rich gym
-  const BASE_P = [1500, 7500, 30000], UP = 1.05, nameOf = (k, l) => `Level ${l} ${KN[k].toLowerCase()} pack`;
-  const price = l => { const D = init(), v = BASE_P[l - 1] * Math.pow(UP, (D.b || [0, 0, 0])[l - 1]), q = Math.pow(10, Math.max(1, Math.floor(Math.log10(v)) - 2)); return Math.round(v / q) * q; };
-  function buy(i) { const D = init(), l = i % 3 + 1, c = price(l); if (G.money < c) return 0; G.money -= c; if (G.weekFin) G.weekFin.packs = (G.weekFin.packs || 0) - c; D.b = D.b || [0, 0, 0]; D.b[l - 1]++; D.p[i]++; return c; }
+  // ================= buying them ================= the price follows the man who earns the most: a base plus a part of what his fights paid him in the last 52 weeks (purses and PPV). Every pack of a level bought in the last 52 weeks adds 10%, so a rich gym cannot clear the shop
+  const BASE_P = [1500, 7500, 30000], PART = [.002, .01, .04], nameOf = (k, l) => `Level ${l} ${KN[k].toLowerCase()} pack`;
+  function paid(f, v) { if (f && v > 0) (f.mk = (f.mk || []).filter(x => G.t - x[0] < 52)).push([G.t, Math.round(v)]); } // f.mk = [[week, pay]]
+  const made = f => (f.mk || []).reduce((s, x) => s + (G.t - x[0] < 52 ? x[1] : 0), 0), top = () => G.fighters.reduce((a, f) => made(f) > made(a || {}) ? f : a, null), ref = () => Math.max(top() ? made(top()) : 0, init().e || 0); // e: when a star goes, prices come down slowly
+  const got = l => { const D = init(); if (!D.b || !Array.isArray(D.b[0])) D.b = [[], [], []]; return D.b[l - 1] = D.b[l - 1].filter(t => G.t - t < 52); };
+  const price = l => { const v = (BASE_P[l - 1] + ref() * PART[l - 1]) * Math.pow(1.1, got(l).length), q = Math.pow(10, Math.max(1, Math.floor(Math.log10(v)) - 1)); return Math.round(v / q) * q; };
+  { const _ar = applyResult; applyResult = function (f, res) { const x = f && f.fight, a = x ? x.show || 0 : 0, b = x ? x.win || 0 : 0, out = _ar.apply(this, arguments); if (x && res) paid(f, a + (res.winner === 0 ? b : 0)); return out; }; }
+  function buy(i) { const D = init(), l = i % 3 + 1, c = price(l); if (G.money < c) return 0; G.money -= c; if (G.weekFin) G.weekFin.packs = (G.weekFin.packs || 0) - c; got(l).push(G.t); D.p[i]++; return c; }
   function award(l, why, both) { const D = init(); if (!D) return; for (const k of both ? [0, 1] : [ri(0, 1)]) { D.p[k * 3 + l - 1]++; log(`🎴 ${nameOf(k, l)}: ${why}.`, 'good'); } } // the few free ones: a mentor's gift and the belt wall
   const n = () => { const D = G && G.cd; return D ? D.p.reduce((a, b) => a + b, 0) : 0; };
-  { const _aw = advanceWeek; advanceWeek = function () { const out = _aw.apply(this, arguments); try { if (init()) for (const f of G.fighters) sync(f); } catch (e) { console.error('packs', e); } return out; }; } // a man who joins from another gym leaves his old cards there
+  { const _aw = advanceWeek; advanceWeek = function () { const out = _aw.apply(this, arguments); try { const D = init(); if (D) { D.e = Math.round(Math.max(top() ? made(top()) : 0, (D.e || 0) * .98)); for (const f of G.fighters) sync(f); } } catch (e) { console.error('packs', e); } return out; }; } // a man who joins from another gym leaves his old cards there
   { const _cf = careerFix; careerFix = function () { try { init(); for (const f of G.fighters || []) sync(f); } catch (e) { console.error('packs', e); } return _cf.apply(this, arguments); }; }
 
   // ================= opening and using =================
@@ -72,7 +78,7 @@ window.PACKS = (() => {
   function view() {
     const D = init();
     if (tab === 'packs') return `<div class="cxp">${D.p.map((q, i) => { const c = price(i % 3 + 1), no = !q && G.money < c; return `<button class="cxt l${i % 3 + 1} ${no ? 'off' : ''}" ${no ? 'disabled' : `data-cx="${q ? 'open' : 'buy'}|${i}"`}>${wrap(i)}${q ? `<u>${q}</u>` : ''}<strong>${q ? 'Open' : money(c)}</strong></button>`; }).join('')}</div>
-      <p class="mut cxn">One card in every pack. The level on the pack is guaranteed. Every pack you buy makes that level 5% dearer.</p>
+      <p class="mut cxn">One card in every pack. The level on the pack is guaranteed. ${top() && made(top()) ? `Prices follow your highest earner: ${E(top().last)} made ${money(made(top()))} from fights in the last year.` : 'Prices go up with what your highest earner makes from fights.'} Every pack you buy adds 10% to its level for a year.</p>
       <div class="grid"><div class="card"><h3>Perk packs</h3><p>One of ${BASE.filter(b => C[b + 1].k === 0).length} perks, all with the same chance. Most of them work on fight night.</p></div><div class="card"><h3>Trait packs</h3><p>One of ${BASE.filter(b => C[b + 1].k === 1).length} traits, all with the same chance. Traits help in fights, in training and with fans.</p></div></div>`;
     if (tab === 'cards') { const L = owned(), F = L.filter(c => flt === '' || c.k === +flt); return `<div class="cxf">${[['', 'All'], ['0', 'Perks'], ['1', 'Traits']].map(([k, t]) => `<button data-cx="flt|${k}" class="${flt === k ? 'on' : ''}">${t} <small>${L.filter(c => k === '' || c.k === +k).reduce((s, c) => s + have(c.id), 0)}</small></button>`).join('')}</div>${F.length ? `<div class="cxg">${F.map(c => card(c.id, { act: `see|${c.id}`, n: have(c.id) })).join('')}</div>` : UIH.emptyB('packs', 'No cards here', n() ? 'You have a pack to open.' : 'Buy a pack to get one.')}`; }
     return `<div class="bar cxbar"><i style="width:${seen() / ALL.length * 100}%"></i></div>${[0, 1].map(k => { const L = BASE.filter(b => C[b + 1].k === k).map(b => [b, [3, 2, 1].find(l => D.s[b + l]) || 0]).sort((a, b) => b[1] - a[1]); return `<h3 class="cxa">${KN[k]}s <small>${ALL.filter(c => c.k === k && D.s[c.id]).length} of ${L.length * 3}</small></h3><div class="cxg sm">${L.map(([b, l]) => card(b + (l || 1), { hide: !l, act: `see|${b + (l || 1)}`, lv: 1 })).join('')}</div>`; }).join('')}<p class="mut">Card icons: game-icons.net by Lorc, Delapouite and others, CC BY 3.0.</p>`;
@@ -120,5 +126,5 @@ window.PACKS = (() => {
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cx]'); if (!b || b.disabled) return; e.stopPropagation(); e.preventDefault(); act(...b.dataset.cx.split('|')); }, true);
   { const _b = window.androidBack; window.androidBack = () => { if (!ov) return _b ? _b() : false; if (!O.st) tear(); else if (O.st === 1) turn(); else if (O.st === 2) shut(); return true; }; }
-  return { C, ALL, init, again, sync, npc, award, n, price, buy, open, give, why, have, owned, view, bar, sub, slots, see, show, shut };
+  return { C, ALL, init, again, sync, npc, award, n, price, paid, made, top, buy, open, give, why, have, owned, view, bar, sub, slots, see, show, shut };
 })();

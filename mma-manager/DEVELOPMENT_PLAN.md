@@ -531,9 +531,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 
 ## v5.20 (154): packs are bought with gym money (2026-12-31)
 - User: "Packs must be brought with ingame money, eventually real money option later what do you think".
-- `PACKS.buy(i)`, `PACKS.price(level)`: level 1 £1,500, level 2 £7,500, level 3 £30,000. Every pack bought makes that level 5% dearer (`G.cd.b`), for this gym for good; a prestige starts the prices again. A pack that costs more than 40% of the cash asks first. Spending is in Finances and the year report as "Card packs".
+- Then: "Make the prices of packs in correlation with how much your highest earning fighter is making". Price = base (£1,500 / £7,500 / £30,000) + 0.2% / 1% / 4% of what the top earner's fights paid him in the last 52 weeks (purses and PPV, `f.mk`, `PACKS.made(f)`). When a star leaves, prices come down 2% a week (`G.cd.e`). Every pack of a level bought in the last 52 weeks adds 10% (`G.cd.b`), otherwise a rich gym could buy 200 a year.
+- A pack that costs more than 40% of the cash asks first. Spending is in Finances and the year report as "Card packs".
 - Packs for winning (v5.19 list below) are gone. Still free: two level 1 packs for a new gym, two level 3 after a prestige, a mentor's gift, the belt-wall bonus.
-- Balance (3 careers of 30 years, buying whatever costs under 10% of the cash): about 12 packs a year, first level 3 in year 6 to 10, pro win rate 64/72/74%, no gym broke, £23M to £44M in year 30 (before £215M to £350M).
+- Balance (6 careers of 30 years, buying every week what they can): 25 to 35 packs a year, 1 to 8 of them level 3, level 3 costs about £30k early and £1M to £2M by year 30, pro win rate 62/72/74% (v5.18: 60/66/67%), no gym broke, £3M to £22M in year 30 (v5.18: £215M to £350M).
 - Real money: not built. Advice given: no random packs for real money. PEGI 16 since June 2026 for paid random items, Google Play wants the odds shown, Belgium treats them as gambling, and selling game money counts too. Better: ad-free pack, a card you choose yourself, one free pack for watching an ad.
 
 ## v5.19 (153): card packs (2026-12-31)
