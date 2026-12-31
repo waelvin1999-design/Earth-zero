@@ -41,7 +41,7 @@ window.SOC = (() => {
   function view() {
     const L = G.fighters.filter(can).sort((a, b) => (weeks(a) || 99) - (weeks(b) || 99) || n0(b) - n0(a)), F = feed(), l = left().length;
     if (!L.length) return UIH.emptyB('roster', 'Nobody to post', 'Fighters can post from the age of 16.');
-    return `<div class="row smt"><button class="pri" data-small ${l ? '' : 'disabled'}>${l ? `Post for everyone (${l})` : 'Everyone has posted this week'}</button><span class="mut">One post a week each. Hype grows as the fight gets closer. Going viral before a fight sells more pay-per-views. Wins, belts and superfights decide how fast an account grows. 101 million is the most anybody gets, and after that he loses some every week.</span></div>
+    return `<div class="row smt"><button class="pri" data-small ${l ? '' : 'disabled'}>${l ? `Post for everyone (${l})` : 'Everyone has posted this week'}</button><span class="mut">One post a week each. Hype grows as the fight gets closer, and going viral before it sells more pay-per-views. Wins and belts grow an account fastest. 101 million is the most, then he loses some every week.</span></div>
     <div class="smg"><div class="sml">${L.map(f => card(f, F)).join('')}</div>${feedH(F)}</div>`;
   }
   const feedH = F => `<div class="card smf"><h3>Feed</h3>${F.length ? F.map(e => `<div class="sme ${e.v ? 'v' : e.b ? 'b' : ''}"><b>${E(e.n)} <span>${K[e.k][0]} ${e.t === G.t ? 'this week' : `${G.t - e.t}w ago`}</span></b><p>${E(e.x)}</p>${e.s ? `<small>${E(e.s)}</small>` : ''}<u>♥ ${fansTxt(e.l)} ${sg(e.f, 'followers')}</u></div>`).join('') : '<p class="mut">Nothing posted yet.</p>'}</div>`;

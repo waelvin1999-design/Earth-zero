@@ -529,6 +529,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.28 (162): every menu tidied (2026-12-31)
+- `css/neat.css` loads last and holds the layout fixes. Walk every menu with `menu.js` (manager) and `lmenu.js` (Legacy) at 640x360, 780x360 and 915x412.
+- Found on the way: How to play was off the bottom of the start menu on small phones; pack 6 was cut off on the right.
+
 ## v5.27 (161): superfights pay millions (2026-12-31)
 - Superfights only come for a man with 1M followers or more, and always pay 1M or more to show and to win (up to 15M each, grows with followers, hype and rivalry). Mega fights keep their own rules.
 
