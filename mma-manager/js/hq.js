@@ -315,7 +315,7 @@
       const champs = fs.filter(f => (f.belts || []).length).length, belts = fs.reduce((a, f) => a + (f.belts || []).length, 0);
       const best = fs.slice().sort((a, b) => ovr(b) - ovr(a))[0];
       v = { gym: g.gymName || 'Gym', cty: g.country, t: g.t || 1, money: g.money || 0, rep: g.rep || 0, tier: (() => { try { return GYM_TIERS[g.tier || 0].n; } catch (e) { return ''; } })(), tierI: g.tier || 0,
-        n: fs.length, champs, belts, titles: g.titles || 0, ach: Object.keys(g.ach || {}).length, iron: !!g.iron, diff: g.diff || 'normal', over: !!g.over, rec: g.clubRec || { w: 0, l: 0, d: 0 },
+        n: fs.length, champs, belts, titles: atRec(g).ti, ach: Object.keys(g.ach || {}).length, iron: !!g.iron, diff: g.diff || 'normal', over: !!g.over, rec: atRec(g),
         best: best ? best.first + ' ' + best.last : '', bestO: best ? ovr(best) : 0 };
     } catch (e) { v = null; }
     slotCache[n] = { len: s.length, h: s.slice(-64), v }; return v;

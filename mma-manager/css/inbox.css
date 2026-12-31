@@ -22,7 +22,6 @@
 @media(max-width:700px){.ycg>div,.ycg>div:nth-child(-n+3){grid-column:span 6}.yv{gap:8px}.yb i{padding:3px 6px;font-size:10px}}
 #modal .dlg:has(.ycr){width:min(760px,95vw)}#modal .dlg:has(.yw){width:min(640px,94vw)}#modal .dlg:has(.y16){width:min(560px,94vw)}
 #modal .ycg .pick{min-height:40px;padding:0 9px;gap:5px}#modal .ycg .pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;font-size:13px}#modal .ycg input{min-height:40px}
-#modal button[data-jonly]{background:rgba(130,172,255,.145)!important;border:1px solid rgba(130,172,255,.29)!important;color:#fff!important;box-shadow:none!important}
 .qall{display:grid;gap:6px;margin:4px 0 8px}.qall>div{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 6px;border-radius:3px;background:rgba(130,172,255,.072);border-left:4px solid #93a2c1}.qall>div.w{border-left-color:#3ddc84}.qall>div.l{border-left-color:#ff465d}.qall canvas{border-radius:3px;flex:none}.qall span{flex:1;min-width:0;font:700 14.5px/1.2 var(--cond)}.qall span b{display:inline-block;min-width:44px;margin-right:7px;color:#93a2c1}.qall .w span b{color:#7ee2a8}.qall .l span b{color:#ff8f9d}.qall small{display:block;font:500 12px/1.25 var(--cond);color:#a9b7d2}.qall em{font-style:normal;color:#ffd77a}.qall u{text-decoration:none;font:700 14px var(--cond);color:#7ee2a8;flex:none}
 #modal .prego .row:has(#qall) button{font-size:11.5px!important;padding-left:3px!important;padding-right:3px!important}#modal .prego .row:has(#qall) #kmb{flex:1.35}
 .lf-pic canvas.kid{object-position:50% 52%}

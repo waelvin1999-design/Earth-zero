@@ -165,3 +165,5 @@ const SHORTS = ['#d2453a', '#2c6fd6', '#1f1f1f', '#e8c547', '#3fae6b', '#ffffff'
   SWE: ['Anton Axel Emil Filip Gustav Hugo Isak Johan Lukas Nils Viktor Albin', 'Johansson Karlsson Larsson Olsson Persson Svensson Eriksson Lindberg Sandberg Wallin Ekstrom Nyberg'],
   CHN: ['Bo Chen Feng Gang Jian Jun Kai Lei Ming Peng Qiang Tao', 'Li Yang Zhou Wu Xu Sun Ma Zhu Hu Guo Lin He'],
 }; for (const [c, [f, l]] of Object.entries(X)) if (NAMES[c]) { for (const n of f.split(' ')) if (!NAMES[c].f.includes(n)) NAMES[c].f.push(n); for (const n of l.split(' ')) if (!NAMES[c].l.includes(n)) NAMES[c].l.push(n); } })();
+// the record that never goes away: this gym and every gym you gave up. The game itself (goals, story, tiers) counts from the last prestige
+const atRec = (g = G) => { const c = g.clubRec || {}, r = { w: c.w || 0, l: c.l || 0, d: c.d || 0, ti: g.titles || 0 }; for (const x of g.past || []) for (const k in r) r[k] += x[k] || 0; return r; };

@@ -100,7 +100,7 @@ window.YOUTH = (() => {
   const card = () => { const w = wait(); return `<div class="card yc"><canvas data-ydemo width="112" height="112"></canvas><div class="sp"><h3>Create a junior</h3><p class="mut">Your own fighter, aged 12 to 15. The younger he starts, the better his odds of real talent. He joins the adults at 16. One a year.</p></div><button class="pri sm" data-mkjr ${w ? 'disabled' : ''}>${w ? `In ${pl(w, 'week')}` : money(cost())}</button></div>`; };
   const demo = () => { JUN.paint(); document.querySelectorAll('canvas[data-ydemo]:not([data-ok])').forEach(c => { c.dataset.ok = 1; KID.draw(c.getContext('2d'), 112, 112, { id: 'demo' + (G.jrN || 0), kid: 13, look: { skin: SKIN[(G.jrN || 0) % 5], hair: HAIR[(1 + (G.jrN || 0)) % 7], shorts: '#ff7a1a' } }); }); };
   showCreator = function (mid) {
-    mid = mid === true; const had = G.fighters.some(kid), AG = mid ? [12, 13, 14, 15] : [...(had ? [] : [12, 13, 14, 15]), 16, 17, 18, 19, 20, 21, 22, 24, 26], c0 = G.country || 'ENG', fee = cost();
+    mid = mid === true; const AG = mid ? [12, 13, 14, 15] : [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26], c0 = G.country || 'ENG', fee = cost();
     const opt = Object.entries(COUNTRY_N).map(([k, n]) => `<option value="${k}" ${k === c0 ? 'selected' : ''}>${n}</option>`).join('');
     let d = null; const V = id => ($q(id).value || '').trim().replace(/[<>]/g, ''), A = () => parseInt($q('#cfa').value, 10);
     const roll = () => { if (!$q('#cfc')) return; d = genFighter({ age: 18, quality: .5 }); d.c = V('#cfc'); d.look.skin = skinFor(d.c); show(); };
@@ -118,13 +118,12 @@ window.YOUTH = (() => {
       if (mid) { G.money -= fee; if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) - fee; G.jrN = (G.jrN || 0) + 1; }
       addFighter(f, signCost(f).stip); if (a < 16) { G.jrT = G.t; JUN.start(f, a, mid); }
       log(a < 16 ? `🧒 ${fname(f)}, ${a}, joins the juniors at ${G.gymName}.` : `🧬 ${fname(f)} is the first fighter of ${G.gymName}.`, 'good'); closeModal();
-      if (!mid && a < 16) { save(); UIH.render(); return UIH.picker(); } // now an adult who can fight while he grows up
       G.picks = null; adultFirst(f); save(); UIH.render(); let s = mid; try { s = s || localStorage.getItem('mmaHtp'); } catch (e) { } if (s) UIH.toast(mid ? `${f.last} has joined the juniors` : 'Choose his training, then advance the week');
     };
   };
   function adultFirst(f) { if (kid(f) || !kid(G.fighters[0])) return; G.fighters = [f, ...G.fighters.filter(x => x !== f)]; }
   { const _cp = choosePick; choosePick = function (id) { const out = _cp.apply(this, arguments), f = G.fighters.find(x => x.id === id); if (f) { adultFirst(f); save(); } return out; }; }
-  document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-mkjr],[data-jonly]'); if (!x || x.disabled) return; e.stopPropagation(); if ('mkjr' in x.dataset) return showCreator(true); G.picks = null; save(); closeModal(); UIH.render(); UIH.toast('Adults can join any time, from Scouting'); }, true);
+  document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-mkjr]'); if (!x || x.disabled) return; e.stopPropagation(); showCreator(true); }, true);
 
   // ---------- a few stories of their own ----------
   const mor = (f, n) => f.morale = clamp(f.morale + n, 0, 100), fat = (f, n) => f.fatigue = clamp(f.fatigue + n, 0, 100), up = (f, k, n) => f.a[k] = Math.min(f.pot[k], f.a[k] + n), bond = (f, n) => f.bond = clamp((f.bond == null ? 50 : f.bond) + n, 0, 100), pay = n => { G.money -= n; if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) - n; };

@@ -79,7 +79,7 @@ function hud() {
   const gw = esc(G.gymName || 'My Gym').split(' '), gl = gw.length > 1 ? gw.pop() : '';
   $('#top').innerHTML = `<div class="logo" style="--n:${(G.gymName || 'My Gym').length}">${gw.join(' ')}${gl ? ` <span>${gl}</span>` : ''}</div>
   ${window.HOOK && G.sea && G.fighters.length ? HOOK.top() : '<div class="tl"></div>'}
-  <div class="stats"><div class="st"><span>Week</span><b>${((G.t - 1) % 52) + 1}<small> Y${Math.floor((G.t - 1) / 52) + 1}</small></b></div><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Record</span><b>${G.clubRec.w}-${G.clubRec.l}</b></div><div class="st"><span>Rep</span><b>${G.rep >= 100 ? 100 : G.rep.toFixed(1)}${typeof prestTxt === 'function' ? prestTxt() : ''}</b></div><div class="st"><span>Members</span><b>${G.members}</b></div></div>`;
+  <div class="stats"><div class="st"><span>Week</span><b>${((G.t - 1) % 52) + 1}<small> Y${Math.floor((G.t - 1) / 52) + 1}</small></b></div><div class="st"><span>Cash</span><b class="${G.money < 0 ? 'neg' : ''}">${short(G.money)}</b></div><div class="st"><span>Weekly</span><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${short(net)}</b></div><div class="st"><span>Record</span><b>${atRec().w}-${atRec().l}</b></div><div class="st"><span>Rep</span><b>${G.rep >= 100 ? 100 : G.rep.toFixed(1)}${typeof prestTxt === 'function' ? prestTxt() : ''}</b></div><div class="st"><span>Members</span><b>${G.members}</b></div></div>`;
   window.KEEP && KEEP.cash();
   $('#crumb').innerHTML = `<button data-mode="home" class="${mode === 'home' ? 'on' : ''}">Home</button><button data-mode="gym" class="${mode === 'gym' ? 'on' : ''}">Gym view</button>${mode === 'gym' ? '<span class="mut" style="text-shadow:0 1px 3px #000">Tap a fighter to open him</span>' : ''}`;
   if (mode === 'home') {
@@ -328,16 +328,16 @@ function evoCard(f) {
 }
 function vLegacy() {
   legacyInit();
-  const ti = G.tier, nx = GYM_TIERS[ti + 1], R0 = G.recs;
+  const ti = G.tier, nx = GYM_TIERS[ti + 1], R0 = G.recs, HF = [...G.hof, ...(G.hof0 || [])];
   const RN = { fastKO: 'Fastest knockout', fastSub: 'Fastest submission', streak: 'Longest win streak', wins: 'Most career wins', belts: 'Most belts', purse: 'Biggest purse', fans: 'Biggest fanbase' };
-  const gyms = [{ n: G.gymName, rep: G.rep, w: G.clubRec.w, l: G.clubRec.l, me: 1 }, ...G.gyms].sort((a, b) => b.rep - a.rep);
+  const gyms = [{ n: G.gymName, rep: G.rep, w: atRec().w, l: atRec().l, me: 1 }, ...G.gyms].sort((a, b) => b.rep - a.rep);
   return `<div class="grid">${typeof rivalsCard === 'function' ? rivalsCard() : ''}
   <div class="card"><h3>Gym prestige</h3><p style="font:900 italic 26px var(--cond);margin:4px 0;text-transform:uppercase">${GYM_TIERS[ti].n}</p>
   ${nx ? `<p class="mut">Next: <b>${nx.n}</b> — reputation ${nx.rep}${nx.t ? ` and ${nx.t} title${nx.t > 1 ? 's' : ''}` : ''} (you: ${G.rep.toFixed(1)} rep, ${G.titles || 0} titles)</p><div class="bar" style="height:6px;border-radius:4px;background:rgba(130,172,255,.145)"><i style="display:block;height:100%;border-radius:4px;width:${clamp(G.rep / nx.rep * 100, 0, 100)}%;background:linear-gradient(90deg,#ff3b2b,#ffc93c)"></i></div>` : '<p class="mut">The top of the sport. A true legend.</p>'}</div>
   <div class="card"><h3>Gym standings</h3><table><tr><th>Gym</th><th>Rep</th><th>W-L</th></tr>${gyms.map(g => `<tr class="${g.me ? 'me' : ''}"><td>${g.me ? '<b>' + esc(g.n) + '</b>' : `<span style="color:${g.c}">●</span> ${esc(g.n)}`}</td><td>${g.rep.toFixed(1)}</td><td>${g.w}-${g.l}</td></tr>`).join('')}</table></div>
   <div class="card"><h3>Records book</h3>${Object.keys(RN).filter(k => R0[k]).map(k => `<div class="row" style="padding:5px 0;border-bottom:1px solid rgba(130,172,255,.087)"><span class="mut sp">${RN[k]}</span><b>${esc(R0[k].name)}</b><span class="mut" style="margin-left:8px">${esc(R0[k].txt)}</span></div>`).join('') || '<p class="mut">Win fights to set the first gym records.</p>'}</div>
   ${PREST.past()}
-  <div class="card"><h3>Hall of Fame${G.hof.length > 9 ? ` <small class="mut">${G.hof.length} fighters</small>` : ''}</h3>${G.hof.slice(0, 40).map(h => `<div style="padding:6px 0;border-bottom:1px solid rgba(130,172,255,.087)"><b>🏛️ ${esc(h.n)}</b>${h.nick ? ` <span class="mut">"${esc(h.nick)}"</span>` : ''}<div class="mut" style="font-size:12px">${h.rec} · ${esc(h.wc)} · inducted year ${h.yr}${h.belts.length ? ' · ' + h.belts.map(esc).join(', ') : ''}</div></div>`).join('') || '<p class="mut">Retired greats are enshrined here: a belt, 8 pro wins or 15 career wins earns a place.</p>'}${G.hof.length > 40 ? `<p class="mut">And ${G.hof.length - 40} more from earlier years.</p>` : ''}</div>
+  <div class="card"><h3>Hall of Fame${HF.length > 9 ? ` <small class="mut">${HF.length} fighters</small>` : ''}</h3>${HF.slice(0, 40).map(h => `<div style="padding:6px 0;border-bottom:1px solid rgba(130,172,255,.087)"><b>🏛️ ${esc(h.n)}</b>${h.nick ? ` <span class="mut">"${esc(h.nick)}"</span>` : ''}<div class="mut" style="font-size:12px">${h.rec} · ${esc(h.wc)} · inducted year ${h.yr}${h.belts.length ? ' · ' + h.belts.map(esc).join(', ') : ''}</div></div>`).join('') || '<p class="mut">Retired greats are enshrined here: a belt, 8 pro wins or 15 career wins earns a place.</p>'}${HF.length > 40 ? `<p class="mut">And ${HF.length - 40} more from earlier years.</p>` : ''}</div>
   <div class="card"><h3>Year-end awards</h3>${G.awards.slice(0, 5).map(y => `<div style="padding:6px 0;border-bottom:1px solid rgba(130,172,255,.087)"><b>Year ${y.year}</b>${y.aw.map(a => `<div class="mut" style="font-size:12px">${a.rival ? '✗' : '🏆'} ${esc(a.k)}: <b style="color:${a.rival ? '#9eadcf' : '#fff'}">${esc(a.n)}</b> — ${esc(a.d)}</div>`).join('')}</div>`).join('') || '<p class="mut">Awards are handed out at the end of every year.</p>'}</div>
   </div>`;
 }
@@ -470,10 +470,10 @@ function openEvent(then) { // the first event in the queue, then carry on
   $('#eyes').onclick = () => { const m = memberAnswer(true); if (m) toast(m); closeModal(); render(); then(); };
 }
 function showPicker() {
-  if (!G.picks) return; if (window.liftPicks) liftPicks(); const jr = G.fighters.find(f => f.level === 'youth');
-  modal(`<div id="fs" class="pks"><div class="pkh1"><h2>${jr ? `${esc(jr.first)} is in. Now an adult` : 'Choose your first fighter'}</h2><p>${jr ? `${esc(jr.first)} can fight at 16. Sign somebody who can fight now. <button class="sm" data-jonly>Start with just ${esc(jr.first)}</button>` : 'Six hopefuls walked in this week. Some have real talent, some never will. You find out in the cage.'}</p></div>
+  if (!G.picks) return; if (G.fighters.length) { G.picks = null; save(); render(); return; } if (window.liftPicks) liftPicks(); // a gym starts with one fighter, adult or junior
+  modal(`<div id="fs" class="pks"><div class="pkh1"><h2>Choose your first fighter</h2><p>You start with one. Some have real talent, some never will. You find out in the cage.</p></div>
   <div class="grid ogrid pickr">${G.picks.map(f => prospect(f, `<button class="ne" data-pick="${f.id}">Sign ${esc(f.first)}</button>`, '')).join('')}
-  <div class="card off own"><div class="po one"><div class="bgc"><b>Create<br>your own</b></div></div><div class="tx"><p>${jr ? 'Name, country, weight class, style and age.' : 'Pick his name, face, country and style. From 12 years old: a junior grows up in your gym and fights at 16.'}</p></div><div class="bt"><button class="ne" id="mkf">Fighter creator</button></div></div></div></div>`, true);
+  <div class="card off own"><div class="po one"><div class="bgc"><b>Create<br>your own</b></div></div><div class="tx"><p>Pick his name, face, country and style. From 12 years old: a junior only fights other juniors until he is 16.</p></div><div class="bt"><button class="ne" id="mkf">Fighter creator</button></div></div></div></div>`, true);
   $('#mkf').onclick = () => { closeModal(); showCreator(); };
   document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { choosePick(b.dataset.pick); closeModal(); heroIdx = 0; render(); let s = 0; try { s = localStorage.getItem('mmaHtp'); } catch (e) { } if (s) toast('Choose his training, then advance the week'); }); // a new player gets the guide instead
 }
