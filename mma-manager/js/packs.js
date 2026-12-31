@@ -1,6 +1,6 @@
-// packs.js: card packs. Perks and traits only come from here, nobody is born with one and nobody can buy one.
-// Six packs: a perk pack and a trait pack, each in level 1, 2 and 3. One card comes out, and its level is the level on the pack. Packs are earned by playing, never sold.
-// G.cd = { p: unopened packs [perk 1, 2, 3, trait 1, 2, 3], o: { card: how many }, s: { card: 1 } album, n: opened, cw/gl/sn/wc: what was already paid out, df: title defences since the last pack, rv: last pack for a rival, nf: packs won in the last fight }
+// packs.js: card packs. Perks and traits only come from here, nobody is born with one and there is no other way to get one.
+// Six packs: a perk pack and a trait pack, each in level 1, 2 and 3. One card comes out, and its level is the level on the pack. They are bought with the gym's money, never with real money.
+// G.cd = { p: unopened packs [perk 1, 2, 3, trait 1, 2, 3], b: [bought of level 1, 2, 3], o: { card: how many }, s: { card: 1 } album, n: opened }
 // f.cards = up to three card ids. sync() works out f.cl (level of each perk and trait, read by cv() in data.js), f.perks, f.traits and f.tt from it
 window.PACKS = (() => {
   const E = s => UIH.esc(String(s)), cl = clamp, SLOTS = 3, KN = ['Perk', 'Trait'], pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -26,7 +26,7 @@ window.PACKS = (() => {
   // ================= the first time =================
   function init() {
     if (!G || !G.fighters) return null; if (G.cd) return G.cd;
-    const D = G.cd = { p: [0, 0, 0, 0, 0, 0], o: {}, s: {}, n: 0, cw: Math.floor(((G.clubRec || {}).w || 0) / 25), gl: (G.goals || []).length, sn: G.sea ? G.sea.n : 1, wc: (G.wc && G.wc.w) || 0 };
+    const D = G.cd = { p: [0, 0, 0, 0, 0, 0], o: {}, s: {}, n: 0, b: [0, 0, 0] };
     for (const L of [G.recruits, G.picks, (G.leads || []).map(l => l.f)]) for (const f of L || []) put(f, []);
     if (G.t <= 1) { D.p[0] = D.p[3] = 1; if (G.pg) D.p[2] = D.p[5] = 1; return D; } // a new gym starts with two level 1 packs, after a prestige with two of level 3 on top
     // a career from before the packs: what your men could do turns into cards. The best three stay on each man, the others go to your collection. Bad traits are gone
@@ -40,28 +40,14 @@ window.PACKS = (() => {
 
   const again = s => { delete G.cd; const D = init(); if (s) D.s = s; }; // after a prestige: only the album stays
 
-  // ================= earning them =================
-  const nameOf = (k, l) => `Level ${l} ${KN[k].toLowerCase()} pack`;
-  function award(l, why, both) { const D = init(); if (!D) return []; const K = both ? [0, 1] : [ri(0, 1)]; for (const k of K) { D.p[k * 3 + l - 1]++; log(`🎴 ${nameOf(k, l)}: ${why}.`, 'good'); } return K.map(k => [k, l, why]); }
+  // ================= buying them ================= every pack bought makes its level 5% dearer, for this gym for good. That keeps a pack worth something to a rich gym
+  const BASE_P = [1500, 7500, 30000], UP = 1.05, nameOf = (k, l) => `Level ${l} ${KN[k].toLowerCase()} pack`;
+  const price = l => { const D = init(), v = BASE_P[l - 1] * Math.pow(UP, (D.b || [0, 0, 0])[l - 1]), q = Math.pow(10, Math.max(1, Math.floor(Math.log10(v)) - 2)); return Math.round(v / q) * q; };
+  function buy(i) { const D = init(), l = i % 3 + 1, c = price(l); if (G.money < c) return 0; G.money -= c; if (G.weekFin) G.weekFin.packs = (G.weekFin.packs || 0) - c; D.b = D.b || [0, 0, 0]; D.b[l - 1]++; D.p[i]++; return c; }
+  function award(l, why, both) { const D = init(); if (!D) return; for (const k of both ? [0, 1] : [ri(0, 1)]) { D.p[k * 3 + l - 1]++; log(`🎴 ${nameOf(k, l)}: ${why}.`, 'good'); } } // the few free ones: a mentor's gift and the belt wall
   const n = () => { const D = G && G.cd; return D ? D.p.reduce((a, b) => a + b, 0) : 0; };
-  function week() {
-    const D = init(); if (!D) return; const g = G.goals || [];
-    if (g.length > D.gl) for (const id of g.slice(D.gl)) { const q = GOALS.find(x => x.id === id); if (q) award(q.cash >= 1e5 ? 3 : q.cash >= 1e4 ? 2 : 1, `goal reached, ${q.n}`); } D.gl = g.length;
-    if (G.sea && G.sea.n > D.sn) { D.sn = G.sea.n; const p = (G.sea.h || []).slice(-1)[0]; if (p) award(p === 1 ? 3 : p <= 3 ? 2 : 1, `season finished in place ${p}`); }
-    const w = (G.wc && G.wc.w) || 0; if (w > D.wc) award(3, 'World Gym Cup won', 1); D.wc = w;
-    for (const f of G.fighters) sync(f); // a man who joins from another gym leaves his old cards there
-  }
-  { const _aw = advanceWeek; advanceWeek = function () { const out = _aw.apply(this, arguments); try { week(); } catch (e) { console.error('packs', e); } return out; }; }
-  { const _ar = applyResult; applyResult = function (f, res) {
-    const fi = f && f.fight ? { ...f.fight } : null, riv = fi && fi.opp != null && f.rival === fi.opp, out = _ar.apply(this, arguments);
-    try { const D = init(); if (D && fi && fi.type !== 'tourney' && res && res.winner === 0 && G.fighters.includes(f)) {
-      const W = [], cw = Math.floor(((G.clubRec || {}).w || 0) / 25);
-      if (fi.sf) W.push(...award(3, 'superfight won')); if (fi.title && !fi.defense) W.push(...award(f.level === 'pro' ? (fi.pid === 'own' || fi.pid === 'ckr' ? 2 : 3) : f.level === 'semipro' ? 2 : 1, `${f.last} wins a title`)); else if (fi.title && fi.pid !== 'own' && !(D.df = ((D.df || 0) + 1) % 3)) W.push(...award(1, `three titles defended, the last by ${f.last}`));
-      if (riv && G.t - (D.rv || -99) >= 26) { D.rv = G.t; W.push(...award(2, `${f.last} beats his rival`)); } if (cw > D.cw) W.push(...award(1, `${cw * 25} wins for the gym`)); D.cw = Math.max(D.cw, cw);
-      if (W.length) D.nf = { t: G.t, f: f.id, w: W };
-    } } catch (e) { console.error('packs', e); } return out; }; }
+  { const _aw = advanceWeek; advanceWeek = function () { const out = _aw.apply(this, arguments); try { if (init()) for (const f of G.fighters) sync(f); } catch (e) { console.error('packs', e); } return out; }; } // a man who joins from another gym leaves his old cards there
   { const _cf = careerFix; careerFix = function () { try { init(); for (const f of G.fighters || []) sync(f); } catch (e) { console.error('packs', e); } return _cf.apply(this, arguments); }; }
-  if (window.HOOK) { const _a = HOOK.after; HOOK.after = f => { const q = G.cd && G.cd.nf; return (q && q.t === G.t && q.f === f.id ? `<div class="hk-a">${q.w.map(([k, l, t]) => `<div class="g cxw-l"><i class="l${l}">${ic('pack')}</i><span><b>${nameOf(k, l)}:</b> ${E(t)}</span></div>`).join('')}</div>` : '') + _a(f); }; }
 
   // ================= opening and using =================
   function open(i) { // one card: any perk (or trait) of that level, all with the same chance
@@ -82,14 +68,13 @@ window.PACKS = (() => {
   const wrap = i => { const k = Math.floor(i / 3), l = i % 3 + 1; return `<div class="cxw l${l} k${k}"><i class="cr"></i><small>IRON WILL</small><i class="em">${ic(k ? 't_cerebral' : 'pack')}</i><b>${KN[k]}</b><strong>Level ${l}</strong><i class="cr bo"></i></div>`; };
   const bar = () => `<div class="nbar cxb">${[['packs', 'Packs'], ['cards', 'My cards'], ['album', 'Album']].map(([k, t]) => `<button data-cx="tab|${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const owned = () => ALL.filter(c => have(c.id)).sort((a, b) => b.l - a.l || a.k - b.k || (a.n < b.n ? -1 : 1)), seen = () => ALL.filter(c => G.cd && G.cd.s[c.id]).length, total = () => owned().reduce((s, c) => s + have(c.id), 0);
-  const sub = () => { init(); const k = n(); return tab === 'album' ? `${seen()} of ${ALL.length} found` : tab === 'cards' ? `${pl(total(), 'card')} to give` : k ? `${pl(k, 'pack')} to open` : 'Win things to earn packs'; };
-  const HOW = [['Pro title won', '3'], ['Semi-pro title won', '2'], ['Amateur title won', '1'], ['Superfight won', '3'], ['World Gym Cup won', '3', 1], ['Season 1st', '3'], ['Season 2nd or 3rd', '2'], ['Any other season', '1'], ['Goal reached', '1, 2 or 3'], ['Rival beaten, twice a year', '2'], ['Every 3 title defences', '1'], ['Every 25 gym wins', '1'], ['Prestige', '3', 1]];
+  const sub = () => { init(); const k = n(); return tab === 'album' ? `${seen()} of ${ALL.length} found` : tab === 'cards' ? `${pl(total(), 'card')} to give` : k ? `${pl(k, 'pack')} to open` : `${money(G.money)} to spend`; };
   function view() {
     const D = init();
-    if (tab === 'packs') return `<div class="cxp">${D.p.map((q, i) => `<button class="cxt l${i % 3 + 1} ${q ? '' : 'off'}" ${q ? `data-cx="open|${i}"` : 'disabled'}>${wrap(i)}${q ? `<u>${q}</u>` : ''}<strong>${q ? 'Open' : 'None'}</strong></button>`).join('')}</div>
-      <p class="mut cxn">One card in every pack. The level on the pack is guaranteed. Packs are only won, never sold.</p>
-      <div class="card"><h3>How to earn packs</h3><div class="cxh">${HOW.map(([a, b, c]) => `<div><span>${a}</span><b>Level ${b}</b><small>${c ? 'one of each' : 'perk or trait'}</small></div>`).join('')}</div></div>`;
-    if (tab === 'cards') { const L = owned(), F = L.filter(c => flt === '' || c.k === +flt); return `<div class="cxf">${[['', 'All'], ['0', 'Perks'], ['1', 'Traits']].map(([k, t]) => `<button data-cx="flt|${k}" class="${flt === k ? 'on' : ''}">${t} <small>${L.filter(c => k === '' || c.k === +k).reduce((s, c) => s + have(c.id), 0)}</small></button>`).join('')}</div>${F.length ? `<div class="cxg">${F.map(c => card(c.id, { act: `see|${c.id}`, n: have(c.id) })).join('')}</div>` : UIH.emptyB('packs', 'No cards here', n() ? 'You have a pack to open.' : 'Win titles, seasons and goals to earn packs.')}`; }
+    if (tab === 'packs') return `<div class="cxp">${D.p.map((q, i) => { const c = price(i % 3 + 1), no = !q && G.money < c; return `<button class="cxt l${i % 3 + 1} ${no ? 'off' : ''}" ${no ? 'disabled' : `data-cx="${q ? 'open' : 'buy'}|${i}"`}>${wrap(i)}${q ? `<u>${q}</u>` : ''}<strong>${q ? 'Open' : money(c)}</strong></button>`; }).join('')}</div>
+      <p class="mut cxn">One card in every pack. The level on the pack is guaranteed. Every pack you buy makes that level 5% dearer.</p>
+      <div class="grid"><div class="card"><h3>Perk packs</h3><p>One of ${BASE.filter(b => C[b + 1].k === 0).length} perks, all with the same chance. Most of them work on fight night.</p></div><div class="card"><h3>Trait packs</h3><p>One of ${BASE.filter(b => C[b + 1].k === 1).length} traits, all with the same chance. Traits help in fights, in training and with fans.</p></div></div>`;
+    if (tab === 'cards') { const L = owned(), F = L.filter(c => flt === '' || c.k === +flt); return `<div class="cxf">${[['', 'All'], ['0', 'Perks'], ['1', 'Traits']].map(([k, t]) => `<button data-cx="flt|${k}" class="${flt === k ? 'on' : ''}">${t} <small>${L.filter(c => k === '' || c.k === +k).reduce((s, c) => s + have(c.id), 0)}</small></button>`).join('')}</div>${F.length ? `<div class="cxg">${F.map(c => card(c.id, { act: `see|${c.id}`, n: have(c.id) })).join('')}</div>` : UIH.emptyB('packs', 'No cards here', n() ? 'You have a pack to open.' : 'Buy a pack to get one.')}`; }
     return `<div class="bar cxbar"><i style="width:${seen() / ALL.length * 100}%"></i></div>${[0, 1].map(k => { const L = BASE.filter(b => C[b + 1].k === k).map(b => [b, [3, 2, 1].find(l => D.s[b + l]) || 0]).sort((a, b) => b[1] - a[1]); return `<h3 class="cxa">${KN[k]}s <small>${ALL.filter(c => c.k === k && D.s[c.id]).length} of ${L.length * 3}</small></h3><div class="cxg sm">${L.map(([b, l]) => card(b + (l || 1), { hide: !l, act: `see|${b + (l || 1)}`, lv: 1 })).join('')}</div>`; }).join('')}<p class="mut">Card icons: game-icons.net by Lorc, Delapouite and others, CC BY 3.0.</p>`;
   }
   // three places on every fighter, on his page
@@ -111,8 +96,9 @@ window.PACKS = (() => {
   function shut() { tm.forEach(clearTimeout); tm = []; if (ov) ov.remove(); ov = O = null; UIH.render(); }
   function show(i) {
     if (ov) return; O = open(i); if (!O) return; const l = i % 3 + 1; ov = document.createElement('div'); ov.id = 'cxo'; ov.className = `l${l} k${Math.floor(i / 3)}`; ov.innerHTML = `<div class="cxo-bg"></div><div class="cxo-p">${wrap(i)}</div><div class="cxo-f"></div><p class="cxo-t">Tap the pack</p>`; document.body.appendChild(ov);
-    ov.addEventListener('click', e => { e.stopPropagation(); if (!O) return; if (!O.st) return tear(); const b = e.target.closest('[data-o]'); if (!b) return O.st === 1 ? turn() : 0; const id = O.id, a = b.dataset.o; shut(); if (a === 'more') show(next(i)); else if (a === 'give') { tab = 'cards'; UIH.render(); see(id); } });
+    ov.addEventListener('click', e => { e.stopPropagation(); if (!O) return; if (!O.st) return tear(); const b = e.target.closest('[data-o]'); if (!b) return O.st === 1 ? turn() : 0; const id = O.id, a = b.dataset.o; shut(); if (a === 'more') show(next(i)); else if (a === 'buy') shop(i); else if (a === 'give') { tab = 'cards'; UIH.render(); see(id); } });
   }
+  function shop(i) { const c = price(i % 3 + 1), go = () => { if (buy(i)) show(i); }; if (G.money < c) return; if (c > G.money * .4) { confirmBox(`Spend ${money(c)} on one pack? That leaves the gym with ${money(G.money - c)}.`, go); document.querySelectorAll('#modal .mfew').forEach(x => x.remove()); } else go(); } // a big part of the money asks first
   const next = i => G.cd.p[i] ? i : [5, 2, 4, 1, 3, 0].find(j => G.cd.p[j]);
   function tear() {
     O.st = .5; ov.classList.add('sh'); sfx('hit', 'body', .5); buzz(30); ov.querySelector('.cxo-t').textContent = '';
@@ -121,18 +107,18 @@ window.PACKS = (() => {
   }
   function turn() {
     if (!O || O.st !== 1) return; O.st = 2; const l = C[O.id].l; ov.classList.add('up'); if (l === 3) { sfx('roar'); buzz([60, 40, 60, 40, 220]); } else if (l === 2) { sfx('crowd', 1); buzz([40, 40, 90]); } else sfx('hit', 'body', .3);
-    later(() => { if (ov) ov.querySelector('.cxo-a').innerHTML = `<button class="ne" data-o="give">Give it to a fighter</button>${n() ? `<button data-o="more">Open another (${n()})</button>` : ''}<button data-o="done">Done</button>`; }, 450);
+    later(() => { if (ov) ov.querySelector('.cxo-a').innerHTML = `<button class="ne" data-o="give">Give it to a fighter</button>${n() ? `<button data-o="more">Open another (${n()})</button>` : G.money >= price(O.i % 3 + 1) ? `<button data-o="buy">Another for ${money(price(O.i % 3 + 1))}</button>` : ''}<button data-o="done">Done</button>`; }, 450);
   }
 
   // ================= taps =================
   function act(a, x, y, z) {
     const f = id => G.fighters.find(q => String(q.id) === String(id)), done = t => { closeModal(); UIH.render(); if (t) UIH.toast(`🎴 ${t}`); };
-    if (a === 'tab') { tab = x; UIH.render(); const b = document.querySelector('#sbody'); if (b) b.scrollTop = 0; } else if (a === 'flt') { flt = x; UIH.render(); } else if (a === 'open') show(+x); else if (a === 'x') closeModal(); else if (a === 'see') see(x);
+    if (a === 'tab') { tab = x; UIH.render(); const b = document.querySelector('#sbody'); if (b) b.scrollTop = 0; } else if (a === 'flt') { flt = x; UIH.render(); } else if (a === 'open') show(+x); else if (a === 'buy') shop(+x); else if (a === 'x') closeModal(); else if (a === 'see') see(x);
     else if (a === 'go') { closeModal(); tab = 'packs'; UIH.go('packs'); }
     else if (a === 'give') { const q = f(y); if (!q) return; if ((q.cards || []).length >= SLOTS && same(q, x) < 0) return swap(x, q); done(give(q, x)); }
     else if (a === 'drop') { const q = f(y); if (q) done(give(q, x, +z)); } else if (a === 'slot') { const q = f(x); if (q) slot(q, Math.min(+y, (q.cards || []).length)); }
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cx]'); if (!b || b.disabled) return; e.stopPropagation(); e.preventDefault(); act(...b.dataset.cx.split('|')); }, true);
   { const _b = window.androidBack; window.androidBack = () => { if (!ov) return _b ? _b() : false; if (!O.st) tear(); else if (O.st === 1) turn(); else if (O.st === 2) shut(); return true; }; }
-  return { C, ALL, init, again, sync, npc, award, n, open, give, why, have, owned, view, bar, sub, slots, see, show, shut };
+  return { C, ALL, init, again, sync, npc, award, n, price, buy, open, give, why, have, owned, view, bar, sub, slots, see, show, shut };
 })();

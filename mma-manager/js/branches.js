@@ -74,7 +74,7 @@ window.PREST = (() => {
       if (window.orgNamesApply) orgNamesApply(); G.money = (DIFF[G.diff] || DIFF.normal).cash; careerFix(); PACKS.again(o.cd && o.cd.s); genPicks(); refreshRecruits(); HOOK.born(''); KEEP.init(); for (const k of kept) { G.bk[k] = 1; KEEP.start(k); } for (let i = kept.length; i < n; i++) G.bq.push('pg');
       G.log = []; log(`⭐ Prestige ${n}. ${G.gymName} starts again from nothing. Training is ${prestPct()}% faster and fighters can grow ${prestLift()} points past their limit.`, 'good');
       const now = R3.filter(f => age0(f, o.t) < 36 && (f.wear || 0) < 90).map(f => moveOn(f, o.t - 1)).filter(Boolean).slice(0, 2); if (now.length) log(`📰 Your old fighters have moved on. ${now.join(', and ')}.`, 'info');
-      G.goals = GOALS.filter(g => { try { return g.c(); } catch (e) { return false; } }).map(g => g.id); if (G.cd) G.cd.gl = G.goals.length; // goals he has met already pay nothing the second time
+      G.goals = GOALS.filter(g => { try { return g.c(); } catch (e) { return false; } }).map(g => g.id); // goals he has met already pay nothing the second time
     } catch (e) { G = o; if (window.orgNamesApply) orgNamesApply(); NOSAVE = hold; throw e; }
     NOSAVE = hold; save(); return n;
   }

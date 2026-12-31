@@ -3,7 +3,7 @@
 // G.yb = { t0, m, rep, mem, F: { money by kind }, q: { fighter id: how he started }, f: [fights], h: [finished years] }
 window.YEAR = (() => {
   const E = s => UIH.esc(String(s)), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, yr = t => Math.floor((t - 1) / 52) + 1, AK = ATTRS.map(a => a[0]), AN = Object.fromEntries(ATTRS), meds = f => f.jr ? f.jr.g + f.jr.s + f.jr.b : 0;
-  const NAME = { members: 'Memberships', purses: 'Fight purses', sponsors: 'Sponsors', merch: 'Merch and seminars', ppv: 'Pay-per-view', rent: 'Rent', upkeep: 'Equipment upkeep', staff: 'Staff wages', stipends: 'Fighter pay', diets: 'Diets', medical: 'Medical bills', fights: 'Fight costs', loan: 'Loan', signing: 'Signings', bills: 'Utilities', tax: 'Tax', gyms: 'Your other gyms', league: 'Your own league', other: 'Prizes and deals' };
+  const NAME = { members: 'Memberships', purses: 'Fight purses', sponsors: 'Sponsors', merch: 'Merch and seminars', ppv: 'Pay-per-view', rent: 'Rent', upkeep: 'Equipment upkeep', staff: 'Staff wages', stipends: 'Fighter pay', diets: 'Diets', medical: 'Medical bills', fights: 'Fight costs', loan: 'Loan', signing: 'Signings', bills: 'Utilities', tax: 'Tax', gyms: 'Your other gyms', league: 'Your own league', packs: 'Card packs', other: 'Prizes and deals' };
   const snap = f => ({ n: f.last, o: ovr(f), a: AK.map(k => Math.round(f.a[k])), md: meds(f), t: G.t });
   function fresh() { const h = G.yb ? G.yb.h : [], q = {}; for (const f of G.fighters) q[f.id] = snap(f); G.yb = { t0: G.t, lt: G.t, m: G.money, rep: G.rep, mem: G.members, F: {}, q, f: [], h }; }
   function tally() { // the week is over: every fight is done, every bill is paid

@@ -529,6 +529,13 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.20 (154): packs are bought with gym money (2026-12-31)
+- User: "Packs must be brought with ingame money, eventually real money option later what do you think".
+- `PACKS.buy(i)`, `PACKS.price(level)`: level 1 £1,500, level 2 £7,500, level 3 £30,000. Every pack bought makes that level 5% dearer (`G.cd.b`), for this gym for good; a prestige starts the prices again. A pack that costs more than 40% of the cash asks first. Spending is in Finances and the year report as "Card packs".
+- Packs for winning (v5.19 list below) are gone. Still free: two level 1 packs for a new gym, two level 3 after a prestige, a mentor's gift, the belt-wall bonus.
+- Balance (3 careers of 30 years, buying whatever costs under 10% of the cash): about 12 packs a year, first level 3 in year 6 to 10, pro win rate 64/72/74%, no gym broke, £23M to £44M in year 30 (before £215M to £350M).
+- Real money: not built. Advice given: no random packs for real money. PEGI 16 since June 2026 for paid random items, Google Play wants the odds shown, Belgium treats them as gambling, and selling game money counts too. Better: ad-free pack, a card you choose yourself, one free pack for watching an ad.
+
 ## v5.19 (153): card packs (2026-12-31)
 - User: "Add packs, and remove traits from fighters, traits and perks are only found in packs", then "Only one trait and perk comes out, have a perk pack and a trait pack, and 3 different types guaranteed level 1 level 2 level 3".
 - New `js/packs.js`, `js/packart.js` (icons, game-icons.net, CC BY 3.0, credit at the bottom of the Album), `css/packs.css`. Six packs: perk or trait, level 1, 2 or 3. One card each, level guaranteed, every card of that kind has the same chance. Never sold.
