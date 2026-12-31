@@ -13,7 +13,7 @@
   const HMAX = 26;
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const M = n => { try { return money(n); } catch (e) { return '£' + Math.round(n); } };
-  const SM = n => { const a = Math.abs(n); if (a < 10000) return M(n); try { if (a >= 999500) return (n < 0 ? '-' : '') + cur() + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'm'; return (n < 0 ? '-' : '') + cur() + (a / 1000).toFixed(a >= 100000 ? 0 : 1) + 'k'; } catch (e) { return M(n); } };
+  const SM = n => { const a = Math.abs(n); if (a < 10000) return M(n); try { if (a >= 999.5e6) return (n < 0 ? '-' : '') + cur() + (a / 1e9).toFixed(a >= 1e10 ? 1 : 2).replace(/\.?0+$/, '') + 'bn'; if (a >= 999500) return (n < 0 ? '-' : '') + cur() + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'm'; return (n < 0 ? '-' : '') + cur() + (a / 1000).toFixed(a >= 100000 ? 0 : 1) + 'k'; } catch (e) { return M(n); } };
   const wkOf = t => ((t - 1) % 52) + 1, yrOf = t => Math.floor((t - 1) / 52) + 1;
   const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const IC = {
@@ -73,8 +73,8 @@
     const U = [], fs = fighters(), net = weeklyNet();
     const add = (pri, sev, ic, head, txt, act, lab) => U.push({ pri, sev, ic, head, txt, act, lab });
     if (G.over) add(100, 'crit', 'warn', 'Gym closed', 'The bank foreclosed on the gym', 'data-sheet="menu"', 'Menu');
-    if (G.money < 0) add(95, 'crit', 'cash', 'In the red', `${8 + (G.grace || 0) - (G.debtWeeks || 0)} weeks before the bank closes the gym`, 'data-sheet="money"', 'Fix');
-    else if (net < 0 && G.money / -net < 26) add(G.money / -net < 8 ? 70 : 62, 'warn', 'cash', 'Losing money', `About ${Math.max(1, Math.floor(G.money / -net))} weeks of runway at ${SM(net)}/wk`, 'data-sheet="money"', 'Review');
+    if (G.money < 0) add(95, 'crit', 'cash', 'In the red', `${wks(8 + (G.grace || 0) - (G.debtWeeks || 0))} before the bank closes the gym`, 'data-sheet="money"', 'Fix');
+    else if (net < 0 && G.money / -net < 26) add(G.money / -net < 8 ? 70 : 62, 'warn', 'cash', 'Losing money', `About ${wks(Math.max(1, Math.floor(G.money / -net)))} of runway at ${SM(net)}/wk`, 'data-sheet="money"', 'Review');
     try { if (memberTarget() > memberCap() && G.members >= memberCap() - 3) add(57, 'warn', 'warn', 'Gym full', `${memberCap()} members, no room for more`, 'data-sheet="fac"', 'Upgrade'); } catch (e) { }
     const offs = G.offers || [];
     for (const o of offs) if (o.type === 'renew') { const f = fs.find(x => x.id === o.fid); if (f) add(88, 'crit', 'doc', `${offTxt(f)} contract`, `Renewal on the table · ${f.contract ? f.contract.weeks : '?'} wks left`, 'data-sheet="offers"', 'Renew'); }

@@ -214,7 +214,7 @@ function checkGoals() {
   for (const g of GOALS) if (!G.goals.includes(g.id) && g.c()) {
     G.goals.push(g.id); G.money += g.cash; G.rep = clamp(G.rep + g.rep, 0, 100);
     if (G.weekFin) G.weekFin.other = (G.weekFin.other || 0) + g.cash;
-    log(`🎯 Milestone: ${g.n}! ${g.cash ? '+' + money(g.cash) : ''}${g.rep ? ' +' + g.rep + ' rep' : ''}`, 'good');
+    log(`🎯 Milestone: ${g.n}!${g.cash ? ' +' + money(g.cash) : ''}${g.rep ? ' +' + g.rep + ' rep' : ''}`, 'good');
   }
 }
 
@@ -236,7 +236,7 @@ function depthAccept(o, f) {
     if (G.money < o.cost) { typeof toast === 'function' && toast('Not enough cash'); return 'keep'; }
     G.money -= o.cost; if (G.weekFin) G.weekFin.medical -= o.cost;
     f.inj.wk = Math.max(1, f.inj.wk - o.save);
-    log(`🏥 ${fname(f)} had surgery (${money(o.cost)}) — back ${o.save} weeks sooner, no lingering damage.`, 'good');
+    log(`🏥 ${fname(f)} had surgery (${money(o.cost)}) — back ${wks(o.save)} sooner, no lingering damage.`, 'good');
   } else return false;
   return true;
 }

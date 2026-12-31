@@ -33,7 +33,7 @@ window.SF = (() => {
   const gym = (o, f) => { const p = promoById(o.pid), q = getF(o.opp); return Math.round((o.show + o.win + ppvEst(f, o) * 1.7 * (1 + Math.min(80, (q && q.hype) || 0) / 160) * (o.grudge ? 1.5 : 1) * metMul(metN(f, q)) * PPV_PRICE(p) * PPV_SHARE.pro * PPV * (G.bk && G.bk.ppv ? 1.2 : 1)) * f.contract.cut / 100); };
   // the button in Offers: ask for one against a rival
   const cand = () => G.fighters.filter(f => ready(f) && rival(f)).sort((a, b) => (b.hype || 0) - (a.hype || 0))[0];
-  function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + (gap() < GAP ? 4 : 8) - G.t, (G.sfT == null ? -99 : G.sfT) + gap() - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight in ${w}w` : "Superfight"}</button>`; }
+  function btn() { const f = cand(); if (!f) return ''; const o = rival(f), w = Math.max((G.sfAsk == null ? -99 : G.sfAsk) + (gap() < GAP ? 4 : 8) - G.t, (G.sfT == null ? -99 : G.sfT) + gap() - G.t); return `<button class="sfb" data-sfask="${f.id}" ${w > 0 ? 'disabled' : ''}>⭐ ${w > 0 ? `Superfight ${w}w` : "Superfight"}</button>`; }
   function ask(id) {
     const f = G.fighters.find(x => String(x.id) === String(id)), o = f && ready(f) && rival(f); if (!o) return; G.sfAsk = G.t;
     if (R() < Math.min(.85, .35 + (f.hype || 0) / 150 + (f.fans || 0) / 200000)) { make(f, o, whyR(f, o), o); toast(`⭐ ${o.last} said yes. It is in Offers`); }

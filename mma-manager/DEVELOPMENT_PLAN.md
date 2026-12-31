@@ -529,6 +529,17 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.18 (152): bugs from the 200-year play test (2026-12-31)
+Played without the screen: about 1,270 years in 13 careers (two of them 200 years long, 414 years after the fixes). On the real screens: saves of year 1, 18, 20, 50 and 200 at 640, 780 and 915 wide, and three Legacy lives. No JavaScript errors.
+Fixed:
+- `js/tidy.js` (new, loaded last): champions who gave up a belt never left (`champWeek` in ranks.js forgot to mark them), so by year 200 the semi-pro number one was 222 years old and rated 15. They go now, old saves are cleaned on load and every 13 weeks. Hype ends at 100, skills at 99, members at the capacity.
+- League fighters ranked in the wrong weight class: `growUpdate` moved strangers who were two classes too heavy. They stay in their class and get a weight that fits (`fitClass`). Old saves are put right on load.
+- Own league: rivals grew for ever (10 billion followers) while yours stopped at 300 million, so number 1 could never be won back and the last story chapters were locked. Yours ends at 500 million (`TOP`), a rival above 260 million (`FADE`) sinks back after a craze. In tests number 1 comes back about every 5 to 10 years and the story ends (chapter 16) around year 65 to 80.
+- Watchdog: fights waiting with nothing on the screen start again by themselves after 4.5 seconds.
+- Text: "1 weeks", "a Elite Academy", two spaces in milestones, billions as "bn", the player's own currency in the year report and contract talks, the Offers title next to three buttons, only the 40 newest in the Hall of Fame list, no real company name among league names.
+Left as they are (balance, ask first): free diet lets body fat pass 45%, a star who stays in a small league meets men 25+ points weaker.
+Tests: `y200.js` + `yrep.py`, `uiw.js <save> <out> <w> <h> <seconds>` (every screen, then random taps), `occ.js`, `loose.js`, `late200.js`.
+
 ## v5.17 (151): other leagues must match a signed fighter's pay (2026-12-30)
 - User rule: a league that wants a man who is under contract with another league has to offer about what he is on now, or more.
 - `js/deals.js`: `cur(f, p)` (his deal, if signed elsewhere), `floor` (95%), `poor(f, p)` (more than six times that league's basic purse: it cannot pay him). `contractOffer` is wrapped: 95% to 130% of his pay, or the league's own price if that is higher. `fair()` lifts old low offers when a save is loaded.

@@ -121,7 +121,7 @@ function gymCardWeek() {
     const bonus = { amateur: 150, semipro: 600, pro: 2500 }[f.level] * (g === nemesis() ? 2 : 1);
     G.offers.push({ id: 'o' + G.nextId++, type: 'fight', fid: f.id, pid: p.id, opp: opp.id, wkIn: wk, show: p.show || 0, win: p.win || 0, title: false, defense: false, rounds: p.lvl === 'pro' ? 5 : 3, exp: 3, card: gi, cardB: bonus });
   }
-  log(`⚔️ ${g.n} has challenged ${G.gymName} to a gym-vs-gym card: ${picks.map(f => f.last).join(', ')} vs their fighters in ${wk} weeks. Winner's bonus ${money({ amateur: 150, semipro: 600, pro: 2500 }[picks[0].level])}+ per win — check Offers.`, 'info');
+  log(`⚔️ ${g.n} has challenged ${G.gymName} to a gym-vs-gym card: ${picks.map(f => f.last).join(', ')} vs their fighters in ${wks(wk)}. Winner's bonus ${money({ amateur: 150, semipro: 600, pro: 2500 }[picks[0].level])}+ per win — check Offers.`, 'info');
 }
 if (!advanceWeek._gc) { const _aw = advanceWeek; advanceWeek = function () { const o = _aw.apply(this, arguments); try { gymCardWeek(); } catch (e) { console.error(e); } return o; }; advanceWeek._gc = 1; }
 if (!applyResult._gc) {

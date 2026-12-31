@@ -15,3 +15,5 @@
 /* a layer that takes taps is always visible: no fade-in from nothing, and no blur over the 3D canvas (very slow on phones) */
 #modal,#negm,#negm.on,#htp,.sg-card,#picker,#picker.on,.toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #modal:not(:has(#fs)),#negm.on,#htp{background:rgba(7,11,30,.86)!important}.sg-card{opacity:1!important;transition:none!important}#picker .pk{opacity:1!important}.bccard.out{pointer-events:none!important}
+
+@media (max-width:720px){.hk-top .lab span{display:none}}

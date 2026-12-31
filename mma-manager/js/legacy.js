@@ -52,7 +52,7 @@ function legacyWeek() {
   for (const g of G.gyms) { const yw = R() < .25 + busyN * .07 ? 1 : 0; g.yw += yw; g.w += yw; if (R() < .12) g.l++; g.rep = clamp(g.rep + rf(-.15, .25), 0, 100); }
   // prestige
   const ti = tierIdx();
-  if (ti > G.tier) { G.tier = ti; const cash = 2000 * ti; G.money += cash; G.events.push({ type: 'legacy', kind: 'tier', tier: ti, cash }); log(`🏛️ Your gym is now a ${GYM_TIERS[ti].n}! (+${money(cash)})`, 'good'); }
+  if (ti > G.tier) { G.tier = ti; const cash = 2000 * ti; G.money += cash; G.events.push({ type: 'legacy', kind: 'tier', tier: ti, cash }); log(`🏛️ Your gym is now ${/^[AEIOU]/.test(GYM_TIERS[ti].n) ? 'an' : 'a'} ${GYM_TIERS[ti].n}! (+${money(cash)})`, 'good'); }
   // bidding war over a top prospect
   const top = (G.recruits || []).filter(r => (r.scoutPot || 0) >= 72 && !r.bid)[0];
   if (top && R() < .12) { top.bid = 1; G.events.push({ type: 'story', key: 'bid', fid: top.id, gym: pick(G.gyms).n }); }

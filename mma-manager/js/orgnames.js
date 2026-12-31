@@ -16,7 +16,7 @@
     vcl: [['Vanguard', 'Sentinel', 'Spartan', 'Valiant', 'Outlaw', 'Renegade', 'Stormfront'], ['Combat League', 'Fight League', 'Combat Series', 'Fighting Championship', 'MMA']],
     tfa: [['Titan', 'Colossus', 'Dominion', 'Juggernaut', 'Goliath', 'Behemoth'], ['Fighting Alliance', 'Combat Alliance', 'Fight Federation', 'Fighting League', 'Championships']],
     gws: [['Global', 'World', 'Worldwide', 'International', 'Continental', 'Meridian'], ['Warrior Series', 'Combat Series', 'Fight Series', 'Fighting Tour', 'Gladiator Series']],
-    afc: [['Apex', 'Summit', 'Zenith', 'Pinnacle', 'Olympus', 'Paramount', 'Sovereign'], ['Fighting Championship', 'Combat Championship', 'Fighting Championships', 'Elite Fighting', 'World Championship']],
+    afc: [['Apex', 'Summit', 'Zenith', 'Pinnacle', 'Olympus', 'Monument', 'Sovereign'], ['Fighting Championship', 'Combat Championship', 'Fighting Championships', 'Elite Fighting', 'World Championship']],
   };
   const pk = a => a[Math.floor(Math.random() * a.length)];
   function roll() { const used = new Set(), out = {}; for (const p of PROMOS) { const pr = P[p.id]; if (!pr) { out[p.id] = DEF[p.id]; continue; }

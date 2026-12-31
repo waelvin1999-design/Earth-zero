@@ -44,7 +44,7 @@ function negDraw() {
 }
 function negTxt() { // the words next to the sliders
   const { f, d, s, c, w } = NG, p = signOdds(f, d, s, c, w), lbl = p > .75 ? ['Very likely', '#3fae6b'] : p > .45 ? ['Possible', '#e8c25a'] : p > .15 ? ['Unlikely', '#e8873a'] : ['No chance', '#d2453a'], net = Math.round(s * 52 / 1000 * 10) / 10;
-  return { s: `Stipend <b>${money(s)}/wk</b> <small class="mut">(~£${net}k/yr)</small>`, c: `Gym cut of purses & sponsors <b>${c}%</b>`, w: `Length <b>${w / 52} year${w > 52 ? 's' : ''}</b>`, p: `Chance he signs: <b style="color:${lbl[1]}">${lbl[0]} (${Math.round(p * 100)}%)</b> · patience ${'●'.repeat(NG.pat)}${'○'.repeat(Math.max(0, 3 - NG.pat))}` };
+  return { s: `Stipend <b>${money(s)}/wk</b> <small class="mut">(~${cur()}${net}k/yr)</small>`, c: `Gym cut of purses & sponsors <b>${c}%</b>`, w: `Length <b>${w / 52} year${w > 52 ? 's' : ''}</b>`, p: `Chance he signs: <b style="color:${lbl[1]}">${lbl[0]} (${Math.round(p * 100)}%)</b> · patience ${'●'.repeat(NG.pat)}${'○'.repeat(Math.max(0, 3 - NG.pat))}` };
 }
 // only the words change while a finger is on a slider: drawing the window again would drop the drag
 function negInput(e) { const k = e.target.dataset && e.target.dataset.ng; if (!k || !NG) return; NG[k] = +e.target.value; const T = negTxt(); for (const x of document.querySelectorAll('#negm [data-ngt]')) x.innerHTML = T[x.dataset.ngt]; }

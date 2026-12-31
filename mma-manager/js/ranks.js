@@ -125,7 +125,7 @@ function champWeek() { // belts change hands without you now and then: champions
   if (G.t % 13 || !G.pch) return;
   for (const k in G.pch) { const o = getF(G.pch[k]), [pid, wc] = k.split('|'), p = promoById(pid); if (!o || mineF(o) || !p) { delete G.pch[k]; continue; }
     if (G.fighters.some(f => f.fight && f.fight.opp === o.id) || G.offers.some(x => x.opp === o.id)) continue;
-    if (age(o) < 40 && R() > .12) continue; const old = fname(o); delete o.champP; delete G.pch[k]; const n = pChamp(p, o.wc, 1);
+    if (age(o) < 40 && R() > .12) continue; const old = fname(o); delete o.champP; delete G.pch[k]; o.temp = true; unplace(o); const n = pChamp(p, o.wc, 1);
     if (n && G.fighters.some(f => f.wc === o.wc && f.level === p.lvl)) log(`🏆 ${old} gives up the ${p.n} ${wcById(o.wc).name} title${p.lvl === 'semipro' ? ' and turns pro' : ' and moves up'}. ${fname(n)} is the new champion.`, 'info'); }
 }
 function crownNew(o, p, wc) { G.pch = G.pch || {}; const k = p.id + '|' + wc, old = getF(G.pch[k]); if (old && old !== o) { delete old.champP; if (!mineF(old)) old.temp = true; } o.level = p.lvl; o.wc = wc; o.temp = false; o.champP = p.id; G.npc[o.id] = o; G.pch[k] = o.id; unplace(o); placeAt(o, rankFor(p.lvl, ovr(o))); }

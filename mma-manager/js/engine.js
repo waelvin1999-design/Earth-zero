@@ -25,6 +25,7 @@ const isMine = id => G.fighters.some(f => f.id === id);
 const rec = r => `${r.w}-${r.l}${r.d ? '-' + r.d : ''}`;
 const allRec = f => ({ w: f.rec.am.w + f.rec.semi.w + f.rec.pro.w, l: f.rec.am.l + f.rec.semi.l + f.rec.pro.l, d: f.rec.am.d + f.rec.semi.d + f.rec.pro.d });
 
+const wks = n => `${n} week${n === 1 ? '' : 's'}`;
 function log(text, type = 'info') { G.log.unshift({ t: G.t, text, type }); if (G.log.length > 120) G.log.length = 120; }
 
 // ---------- Generation ----------
@@ -104,11 +105,14 @@ function genFighter(opts = {}) {
   if (opts.target) f.wcLocked = true;
   f.tt = genTT(q);
   genBody(f);
-  growUpdate(f);
+  growUpdate(f); if (opts.target) fitClass(f);
   return f;
 }
 
 // height & weight follow age for youth
+function fitClass(f) { // a stranger who fights in a class can also make its weight
+  const lim = wcById(f.wc).lim; if (f.wc !== 'HW' && f.wt > lim * 1.16) { f.adultW = Math.round(f.adultW * lim * 1.13 / f.wt); growUpdate(f); }
+}
 function growUpdate(f) {
   const ag = age(f);
   const hg = ag >= 18 ? 1 : clamp(.82 + (ag - 12) * .03, .8, 1);
@@ -118,7 +122,7 @@ function growUpdate(f) {
   f.wt = Math.round(f.adultW * wg * bodyW(f));
   const w0 = wcForWeight(f.wt), keep = f.wcLocked || f.promo || (f.belts || []).length, two = WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === w0) - 1; // a man with a belt or a contract stays in his class, unless he is two classes too heavy
   if (keep && !two && !f.wcLocked && w0 !== f.wc && f.wcT !== w0 && G && G.fighters && G.fighters.includes(f)) { f.wcT = w0; log(`⚖️ ${fname(f)} weighs ${f.wt} lb now, enough for ${wcById(w0).name}. He stays at ${wcById(f.wc).name}, unless you change his weight class.`, 'info'); }
-  if (!keep || two) { const w = w0; if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight
+  if (!keep || (two && (!f.wcLocked || (G && G.fighters && G.fighters.includes(f))))) { const w = w0; if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight
 }
 
 function signCost(f) {
@@ -317,7 +321,7 @@ function advanceWeek() {
   if (G.loan) { F.loan = -G.loan.pay; G.loan.left--; if (G.loan.left <= 0) { log('Bank loan fully repaid.', 'good'); G.loan = null; } }
   G.money += F.members + F.rent + F.upkeep + F.staff + F.stipends + F.diets + F.sponsors + F.loan;
   { const net = F.members + F.rent + F.upkeep + F.staff + F.stipends + F.diets + F.sponsors + F.loan;
-    if (net < 0 && G.money < -net * 12 && G.t - (G._warnCash || -99) >= 8) { G._warnCash = G.t; log(`⚠️ Cash warning: you're losing ${money(-net)}/wk in running costs and have about ${Math.max(0, Math.floor(G.money / -net))} weeks left. Raise fees, cut staff or get fighters booked.`, 'bad'); }
+    if (net < 0 && G.money < -net * 12 && G.t - (G._warnCash || -99) >= 8) { G._warnCash = G.t; log(`⚠️ Cash warning: you're losing ${money(-net)}/wk in running costs and have about ${wks(Math.max(0, Math.floor(G.money / -net)))} left. Raise fees, cut staff or get fighters booked.`, 'bad'); }
     if (G.members >= memberCap() * .95 && memberTarget() > memberCap() && G.t - (G._warnCap || -99) >= 26) { G._warnCap = G.t; log(`🏗️ The gym is full (${G.members}/${memberCap()} members) and people are being turned away. A bigger space would bring in more money.`, 'info'); } }
 
   // fighters
@@ -537,7 +541,7 @@ function acceptOffer(oid) {
     if (!available(f)) return;
     f.fight = { opp: o.opp, pid: o.pid, bk: G.t, wk: G.t + o.wkIn, show: o.show, win: o.win, title: o.title, defense: o.defense, rounds: p && p.lvl === 'pro' ? 5 : o.rounds, type: o.type, camp: { int: 'normal', media: '' } };
     G.money -= p.fee; G.weekFin && (G.weekFin.fights = (G.weekFin.fights || 0) - p.fee);
-    log(o.type === 'tourney' ? `🏅 ${fname(f)} is entered in the ${p.n}, in ${o.wkIn} weeks. (Entry ${money(p.fee)})` : `🥊 ${fname(f)} vs ${fname(getF(o.opp))} booked — ${p.n}, in ${o.wkIn} weeks. (Camp/medicals ${money(p.fee)})`, 'good');
+    log(o.type === 'tourney' ? `🏅 ${fname(f)} is entered in the ${p.n}, in ${wks(o.wkIn)}. (Entry ${money(p.fee)})` : `🥊 ${fname(f)} vs ${fname(getF(o.opp))} booked — ${p.n}, in ${wks(o.wkIn)}. (Camp/medicals ${money(p.fee)})`, 'good');
     G.offers = G.offers.filter(x => !(x.fid === f.id && (x.type === 'fight' || x.type === 'tourney')));
   }
   G.offers = G.offers.filter(x => x.id !== oid);
