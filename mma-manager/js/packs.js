@@ -61,9 +61,19 @@ window.PACKS = (() => {
   { const _ar = applyResult; applyResult = function (f, res) { const x = f && f.fight, a = x ? x.show || 0 : 0, b = x ? x.win || 0 : 0, out = _ar.apply(this, arguments); if (x && res) paid(f, a + (res.winner === 0 ? b : 0)); return out; }; }
   function buy(i) { const D = init(), l = i % 3 + 1, c = price(l); if (G.money < c) return 0; G.money -= c; if (G.weekFin) G.weekFin.packs = (G.weekFin.packs || 0) - c; got(l).push(G.t); D.p[i]++; return c; }
   function award(l, why, both) { const D = init(); if (!D) return; for (const k of both ? [0, 1] : [ri(0, 2)]) { D.p[k * 3 + l - 1]++; log(`🎴 ${nameOf(k, l)}: ${why}.`, 'good'); } } // the few free ones: a mentor's gift and the belt wall
+  // one free level 1 pack for every day the game is opened: perk, trait and gym in turn. It goes to the career you play first that day. A clock turned back gives nothing
+  const DK = 'mmaDayPack', today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, last = () => +localStorage.getItem(DK) || 0;
+  function day() {
+    try {
+      const t = document.querySelector('#title.on'), d = today(); if (!G || !G.fighters || G.over || NOSAVE || t || d <= last() || !init()) return 0;
+      localStorage.setItem(DK, d); if (last() !== d) return 0; // the phone could not write it down, so it would come again and again
+      const k = d % 3; G.cd.p[k * 3]++; log(`🎴 Daily pack: a free ${nameOf(k, 1).toLowerCase()}. Open it in Packs.`, 'good'); save(); UIH.render(); UIH.toast(`🎴 Daily pack: ${nameOf(k, 1)}`); return 1;
+    } catch (e) { console.error('day', e); return 0; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(day, 600); });
   const n = () => { const D = G && G.cd; return D ? D.p.reduce((a, b) => a + b, 0) : 0; };
-  { const _aw = advanceWeek; advanceWeek = function () { const out = _aw.apply(this, arguments); try { const D = init(); if (D) { D.e = Math.round(Math.max(top() ? made(top()) : 0, (D.e || 0) * .98)); for (const f of G.fighters) sync(f); } } catch (e) { console.error('packs', e); } return out; }; } // a man who joins from another gym leaves his old cards there
-  { const _cf = careerFix; careerFix = function () { try { init(); for (const f of G.fighters || []) sync(f); } catch (e) { console.error('packs', e); } return _cf.apply(this, arguments); }; }
+  { const _aw = advanceWeek; advanceWeek = function () { const out = _aw.apply(this, arguments); try { const D = init(); if (D) { D.e = Math.round(Math.max(top() ? made(top()) : 0, (D.e || 0) * .98)); for (const f of G.fighters) sync(f); } } catch (e) { console.error('packs', e); } day(); return out; }; } // a man who joins from another gym leaves his old cards there
+  { const _cf = careerFix; careerFix = function () { try { init(); for (const f of G.fighters || []) sync(f); } catch (e) { console.error('packs', e); } setTimeout(day, 600); return _cf.apply(this, arguments); }; }
 
   // ================= opening and using =================
   // first how rare it is (RP), then which card: the ones you have had least often at this level, so none comes twice before you have had them all. Cards you never had at any level come sooner, and none of the last five comes back
@@ -96,7 +106,7 @@ window.PACKS = (() => {
   function view() {
     const D = init();
     if (tab === 'packs') return `<div class="cxp">${D.p.map((q, i) => { const c = price(i % 3 + 1), no = !q && G.money < c; return `<button class="cxt l${i % 3 + 1} ${no ? 'off' : ''}" ${no ? 'disabled' : `data-cx="${q ? 'open' : 'buy'}|${i}"`}>${wrap(i)}${q ? `<u>${q}</u>` : ''}<strong>${q ? 'Open' : money(c)}</strong></button>`; }).join('')}<div class="cxi"><h3>Chance per pack</h3>${[3, 2, 1, 0].map(r => `<p>${rar(r)}<b>${RP[r]}%</b></p>`).join('')}<button class="ne sm" data-cx="tab|odds">See every card</button></div></div>
-      <p class="mut cxn">One card in every pack. The level on the pack is guaranteed. Cards you have not had yet come first. ${top() && made(top()) ? `Prices follow your highest earner: ${E(top().last)} made ${money(made(top()))} from fights in the last year.` : 'Prices go up with what your highest earner makes from fights.'} Every pack you buy adds 10% to its level for a year.</p>
+      <p class="mut cxn">One card in every pack. The level on the pack is guaranteed. Cards you have not had yet come first. ${top() && made(top()) ? `Prices follow your highest earner: ${E(top().last)} made ${money(made(top()))} from fights in the last year.` : 'Prices go up with what your highest earner makes from fights.'} Every pack you buy adds 10% to its level for a year. You get one free level 1 pack every day you play.</p>
       <div class="grid"><div class="card"><h3>Perk packs</h3><p>One of ${BASE.filter(b => C[b + 1].k === 0).length} perks. Most of them work on fight night. Three cards for each fighter.</p></div><div class="card"><h3>Trait packs</h3><p>One of ${BASE.filter(b => C[b + 1].k === 1).length} traits. Traits help in fights, in training and with fans.</p></div><div class="card"><h3>Gym packs</h3><p>One of ${BASE.filter(b => C[b + 1].k === 2).length} gym perks. They work for the whole gym, which has five places.</p></div></div>${gslots()}`;
     if (tab === 'cards') { const L = owned(), F = L.filter(c => flt === '' || c.k === +flt); return `<div class="cxf">${[['', 'All'], ['0', 'Perks'], ['1', 'Traits'], ['2', 'Gym']].map(([k, t]) => `<button data-cx="flt|${k}" class="${flt === k ? 'on' : ''}">${t} <small>${L.filter(c => k === '' || c.k === +k).reduce((s, c) => s + have(c.id), 0)}</small></button>`).join('')}</div>${F.length ? `<div class="cxg">${F.map(c => card(c.id, { act: `see|${c.id}`, n: have(c.id) })).join('')}</div>` : UIH.emptyB('packs', 'No cards here', n() ? 'You have a pack to open.' : 'Buy a pack to get one.')}`; }
     if (tab === 'odds') return `<div class="cxf">${['Perks', 'Traits', 'Gym'].map((t, k) => `<button data-cx="rk|${k}" class="${rk === k ? 'on' : ''}">${t}</button>`).join('')}</div><p class="mut">Better cards are rarer. No card comes twice before you have had every other card of its rarity and level. The numbers are for level 3.</p>${[3, 2, 1, 0].map(r => { const L = BASE.map(b => C[b + 3]).filter(c => c.k === rk && c.r === r).sort((a, b) => a.n < b.n ? -1 : 1); return `<h3 class="cxa">${rar(r)} <small>${RP[r]}% chance per pack, ${L.length} cards</small></h3><div class="cxrl">${L.map(c => `<button class="r${r}" data-cx="see|${[3, 2, 1].map(l => c.b + l).find(have) || c.id}"><i>${ic(c.b)}</i><span><b>${E(c.n)}</b><small>${E(c.d)}</small></span>${pip(c.b)}</button>`).join('')}</div>`; }).join('')}`;
@@ -149,5 +159,5 @@ window.PACKS = (() => {
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cx]'); if (!b || b.disabled) return; e.stopPropagation(); e.preventDefault(); act(...b.dataset.cx.split('|')); }, true);
   { const _b = window.androidBack; window.androidBack = () => { if (!ov) return _b ? _b() : false; if (!O.st) tear(); else if (O.st === 1) turn(); else if (O.st === 2) shut(); return true; }; }
-  return { C, ALL, init, again, sync, npc, award, n, price, paid, made, top, buy, open, give, why, have, owned, view, bar, sub, slots, gslots, GY, RP, RN, see, show, shut };
+  return { C, ALL, day, init, again, sync, npc, award, n, price, paid, made, top, buy, open, give, why, have, owned, view, bar, sub, slots, gslots, GY, RP, RN, see, show, shut };
 })();

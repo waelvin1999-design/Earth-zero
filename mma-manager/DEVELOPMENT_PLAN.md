@@ -529,6 +529,9 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.24 (158): a free pack every day (2026-12-31)
+- packs.js `day()`: one free level 1 pack per calendar day the game is opened (perk, trait, gym in turn), for the career played first that day. Toast and news line, no pop-up. `mmaDayPack` in localStorage holds the last day; a clock turned back gives nothing. Does not raise pack prices.
+
 ## v5.23 (157): 1000 years played, fixes (2026-12-31)
 - 1000 simulated years (400 + 200 + 200 + 200): 0 page errors, 0 bankruptcies, save about 600k characters after 200 years.
 - Fixed: body fat could climb to 55% on the free diet (now fades out near 40%) and fighters could grow too heavy for heavyweight and miss weight for years (capped at the class limit + 11%).
