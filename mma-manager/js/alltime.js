@@ -1,0 +1,20 @@
+// alltime.js: one number for a whole career, and the table of the greatest gyms there have ever been. You start below all of them.
+// G.atg = how many of them you have passed. localStorage mmaBest = { k: career, n: gym, p: points, y: years }, the best career on this phone.
+window.ATG = (() => {
+  const E = s => UIH.esc(String(s)), num = n => Math.round(n).toLocaleString('en-GB'), off = () => typeof NOSAVE !== 'undefined' && NOSAVE;
+  const LIST = [['Garage 19', 'Leeds, 2003 to 2009', 300], ['Canal Street ABC', 'Birmingham, 1958 to 1981', 600], ['Dock Road MMA', 'Cork, 2001 to 2019', 1000], ['Academia Boa Vista', 'Recife, 1979 to 2008', 1500], ['Northern Line Combat', 'London, 1998 to 2021', 2100], ['Steelworks Gym', 'Pittsburgh, 1966 to 2002', 2800], ['Dojo Kitayama', 'Kyoto, 1949 to 1994', 3600], ['Black Creek Wrestling', 'Iowa, 1971 to 2014', 4500], ['The Chapel', 'Dublin, 1984 to 2023', 5600], ['Volga School', 'Samara, 1962 to 2011', 7000], ['Old Harbour Gym', 'Gdansk, 1955 to 2006', 8800], ['Blue Door', 'Detroit, 1938 to 1999', 11000]];
+  const PTS = () => { const S = (G.sea && G.sea.h) || [], L = G.lg; return [['Fights won', (G.clubRec && G.clubRec.w) || 0, 1], ['Titles won', G.titles || 0, 8], ['Belts on the wall', window.KEEP ? KEEP.cnt() : 0, 25], ['Hall of Fame', (G.hof || []).length, 15], ['Seasons won', S.filter(p => p === 1).length, 12], ['World Gym Cups', (G.wc && G.wc.w) || 0, 80], ['Story chapters', (G.saga && G.saga.ch) || 0, 30], ['Your league: places climbed', L ? Math.max(0, 10 - (L.best || 9)) : 0, 20], ['Weeks as the biggest league', (L && L.one) || 0, 2], ['Prestige', G.pg || 0, 250], ['Gyms you gave up', G.pp || 0, 1]]; };
+  const pts = () => Math.round(PTS().reduce((s, x) => s + x[1] * x[2], 0)), key = () => G.kid || `${G.slot || 1}|${G.gymName}|${G.ch1 || ''}`;
+  const best = () => { try { return JSON.parse(localStorage.getItem('mmaBest')) || null; } catch (e) { return null; } };
+  function note() { if (off() || !G || !G.fighters) return; const b = best(), p = pts(); if (!b || p > b.p || b.k === key()) try { localStorage.setItem('mmaBest', JSON.stringify({ k: key(), n: G.gymName, p: b && b.k === key() ? Math.max(p, b.p) : p, y: Math.floor((G.t - 1) / 52) + 1 })); } catch (e) { } }
+  function week() {
+    const p = pts(), n = LIST.filter(x => x[2] <= p).length, was = G.atg == null ? -1 : G.atg; if (was < 0) { G.atg = n; return; } if (n > was) { const x = LIST[n - 1]; G.atg = n; if (window.HOOK) { HOOK.give(5); HOOK.banner('🏛️', `Greater than ${x[0]}`, `Number ${LIST.length + 1 - n} of all time. +5 founder points`, 1); } log(`🏛️ ${G.gymName} are now ranked above ${x[0]} (${x[1]}): number ${LIST.length + 1 - n} in the list of the greatest gyms of all time.`, 'good'); }
+    if (G.t % 26 === 0) note();
+  }
+  function card() {
+    const p = pts(), b = best(), R0 = [...LIST.map(x => ({ n: x[0], s: x[1], p: x[2] })), { n: G.gymName, s: `Year ${Math.floor((G.t - 1) / 52) + 1}`, p, me: 1 }]; if (b && b.k !== key()) R0.push({ n: b.n, s: `Your best career, ${b.y} years`, p: b.p, old: 1 }); R0.sort((x, y) => y.p - x.p || (x.me ? -1 : 1)); const i = R0.findIndex(x => x.me), nx = R0[i - 1];
+    return `<div class="card atg"><h3>🏛️ The greatest gyms of all time <small class="mut">${num(p)} points</small></h3><table>${R0.map((x, j) => Math.abs(j - i) < 4 || j === 0 ? `<tr class="${x.me ? 'me' : x.old ? 'old' : ''}"><td>${j + 1}</td><td><b>${E(x.n)}</b><small>${E(x.s)}</small></td><td>${num(x.p)}</td></tr>` : '').join('')}</table><p class="mut">${nx ? `${num(nx.p - p)} more to pass ${E(nx.n)}.` : 'Nobody has ever done more.'}</p><p class="atp">${PTS().filter(x => x[1]).map(x => `<span>${x[0]} <b>${num(x[1] * x[2])}</b></span>`).join('')}</p></div>`;
+  }
+  { const _aw = advanceWeek; advanceWeek = function () { const t = G.t, out = _aw.apply(this, arguments); try { if (G.t !== t) week(); if (G.over) note(); } catch (e) { console.error('alltime', e); } return out; }; }
+  return { pts, key, card, place: () => LIST.length + 1 - LIST.filter(x => x[2] <= pts()).length, best, note };
+})();

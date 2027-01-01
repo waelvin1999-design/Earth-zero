@@ -1,0 +1,10 @@
+/* home2.css: chips for traits */
+
+/* tiered signature traits */
+.chip.tt{border:0!important;font-weight:800;color:#0a122c!important;text-shadow:none}
+.chip.tt.t1{background:linear-gradient(135deg,#a8683a,#e3c06d)!important}
+.chip.tt.t2{background:linear-gradient(135deg,#9aa3ad,#e8edf2)!important}
+.chip.tt.t3{background:linear-gradient(135deg,#c9961a,#ffe27a)!important}
+/* basic traits */
+.pf-chips .chip.g{background:linear-gradient(135deg,#ff7a1a,#ff2841)!important;color:#fff!important;border:0!important;font-weight:800}
+.pf-chips .chip.b{background:#6e1723!important;color:#ffd0d6!important;border:0!important;font-weight:800}

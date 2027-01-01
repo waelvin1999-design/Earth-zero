@@ -1,0 +1,70 @@
+/* World Gym Cup (js/worldcup.js) */
+#modal .dlg.wcdlg{width:min(94vw,650px)!important;max-width:none!important}
+.wcup .nrow{min-height:44px!important;padding:3px 8px!important}.wcup .nm{display:flex;align-items:center;gap:8px;min-width:0}.wcup .nm.o{justify-content:flex-end;text-align:right}.wcup .nm span{min-width:0}.wcup .nm canvas{flex:none;display:block}
+.wcup .npk em{font:700 10.5px var(--cond);color:#ffb4a8;margin-left:4px;text-transform:none}
+.wcd{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}.wcd>div{display:grid;grid-template-columns:1fr 22px 1fr;align-items:center;gap:4px;min-height:44px;padding:4px 10px;background:linear-gradient(100deg,rgba(224,20,47,.42),rgba(12,24,62,.92) 48%,rgba(31,115,255,.42))}
+.wcd>div.my{box-shadow:inset 0 0 0 2px var(--ye)}.wcd span{min-width:0}.wcd span:last-child{text-align:right}.wcd b{display:block;font:900 italic 14.5px/1.1 var(--cond);text-transform:uppercase;overflow-wrap:anywhere}.wcd b.me{color:var(--ye)}.wcd small{font:600 11px/1.2 var(--cond);color:#cfdaf5}.wcd i{font:900 italic 14px var(--cond);color:#fff;text-align:center}
+.wcp{margin:0 0 6px;font-size:13px;line-height:1.35}
+.wcr{display:flex;align-items:baseline;gap:7px;margin:0 0 5px;padding:7px 12px;background:var(--row);border-left:4px solid #ff4d65;font:600 14px var(--cond)}.wcr.g{border-color:#2fe07f}.wcr b{font:900 italic 15.5px var(--cond);text-transform:uppercase}.wcr small{margin-left:auto;color:#cfdaf5}
+.wcy{display:flex;flex-wrap:wrap;gap:6px}.wcy span{min-width:74px;padding:5px 9px;background:var(--row);text-align:center}.wcy span.w{box-shadow:inset 0 0 0 1.5px var(--ye)}.wcy b{display:block;font:900 italic 14px var(--cond)}.wcy small{font:600 11px var(--cond);color:#cfdaf5}
+/* the greatest gyms of all time (js/alltime.js) */
+.atg table{width:100%;border-collapse:collapse}.atg td{padding:4px 8px;font:700 14px var(--cond);border-top:1px solid rgba(130,172,255,.14)}.atg td:first-child{width:26px;color:#cfdaf5}.atg td:last-child{text-align:right;font:900 italic 16px var(--cond)}.atg td b{font:900 italic 15px var(--cond);text-transform:uppercase}.atg td small{display:block;font:600 11.5px var(--cond);color:#aebfe6}.atg tr.me td{background:rgba(255,210,31,.16)}.atg tr.me b{color:var(--ye)}.atg tr.old b{color:#9fe3ff}
+.atp{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 0;font:600 12px var(--cond);color:#cfdaf5}.atp b{color:#fff}
+/* junior events: something happens between two bouts (js/youth.js) */
+.yv.one{grid-template-columns:auto 1fr}.yp:has(>:nth-child(2):last-child){grid-template-columns:1fr 1fr!important}
+/* free day */
+#modal .ag{padding:8px 14px!important;min-height:58px;align-content:center;row-gap:2px}
+/* messages: under the top bar on home, at the bottom in a sheet, and never on the title of a pop-up (toastAt in js/ui.js) */
+body .toast{top:calc(39px + var(--ty,0px))!important;padding:5px 13px!important;font-size:12.5px!important;line-height:1.25!important;gap:7px!important}
+body.sheet .toast{top:auto!important;bottom:calc(8px + var(--ty,0px))!important}
+body[data-tp="a"] .toast{top:3px!important;bottom:auto!important}body[data-tp="a"] .toast[data-s="1"]{top:auto!important;bottom:3px!important}
+body[data-tp="b"]:not(:has(#fs.rscr)) .toast{top:auto!important;bottom:0!important;padding:1px 12px!important;font-size:11.5px!important;line-height:16px!important;white-space:nowrap;overflow:hidden;max-width:96vw!important}body[data-tp="b"]:not(:has(#fs.rscr)) .toast[data-s="1"]{display:none}
+/* long names and titles get smaller instead of running under the next panel. --n: letters in the longest line (nLen in js/ui.js) */
+.tape .fname b{font-size:min(30px,4.1vw,calc(28.5vw / var(--n,9)))!important;white-space:normal;text-align:center}.rwin .fname b{font-size:min(38px,5vw,calc(48vw / var(--n,9)))!important;white-space:normal}
+.po .bg>b{font-size:min(21px,calc(196px / var(--n,9)))!important;overflow-wrap:normal}@media(max-width:700px){.po .bg>b{font-size:min(19px,calc(160px / var(--n,9)))!important}}
+#hcard .rc b{white-space:nowrap}
+/* watching a fight: the two men in the cage (js/arena.js) */
+#fs.cm #cmtl{height:47px;flex:none;width:calc(100% - 250px);overflow:hidden;mask-image:none;-webkit-mask-image:none;gap:3px}#fs.cm #cmtl div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}#fs.cm #cmtl div:nth-child(n+3){display:none}#fs.cm #cst{margin-left:auto;width:230px}
+#arena{position:absolute;left:0;right:262px;top:50px;bottom:0;max-height:300px;margin:auto 0 0;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}
+#arena .ax{position:absolute;left:50%;bottom:-12%;height:116%;transform:translate3d(calc(-50% + var(--x,0px)),var(--y,0),0) scale(var(--s,1)) rotate(var(--r,0deg));transform-origin:50% 70%;transition:transform .3s cubic-bezier(.3,.8,.4,1),opacity .3s}
+#arena .ax canvas{display:block;height:100%!important;width:auto!important;background:none!important;border:0!important}
+#arena .a{--k:1}#arena .b{--k:-1}
+#arena .ax b{position:absolute;left:50%;bottom:11%;transform:translateX(-50%) skewX(-10deg);font:800 italic 12px/18px var(--cond);text-transform:uppercase;padding:0 9px;background:#1f5fe0;color:#fff;white-space:nowrap}#arena .ax b:empty,#arena .axK b{display:none}#arena .ax b.atR{background:#e0122f}#arena .ax b.atY,#arena .ax b.atW{background:#ffd21f;color:#0a0f24}
+#arena .ap{position:absolute;right:1.5%;top:2px;z-index:3;transform:skewX(-10deg);font:800 italic 12px/18px var(--cond);text-transform:uppercase;padding:0 10px;background:rgba(6,10,30,.88);color:#ffd21f;white-space:nowrap}#arena .ap:empty{display:none}
+#arena .ah{position:absolute;top:28%;z-index:3;width:19%;opacity:0;font:900 italic min(19px,2.5vw)/1.02 var(--cond);text-transform:uppercase;color:#fff;text-shadow:0 2px 0 rgba(3,6,20,.7),0 0 10px rgba(3,6,20,.9)}#arena .ahL{left:1.5%;text-align:right}#arena .ahO{right:1.5%;text-align:left}#arena .ahS{animation:ahit .9s both}#arena .ahR{color:#ff5a72}#arena .ahB{color:#7db4ff}#arena .ahN{color:#aebfe6;font-size:min(15px,2vw)}#arena .ahX{font-size:min(25px,3.1vw);color:#ffd21f}
+@keyframes ahit{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+#arena .axG canvas{animation:axgo .26s}#arena .axH canvas{animation:axhit .32s}#arena .axH::after,#arena .axK::after{content:'';position:absolute;inset:4% 24% 36%;border-radius:50%;background:radial-gradient(circle,rgba(255,40,60,.7),rgba(255,40,60,0) 68%);animation:axred .32s both}
+@keyframes axgo{45%{transform:translateX(calc(var(--k) * 24px)) scale(1.04)}}@keyframes axhit{25%{transform:translateX(calc(var(--k) * -13px)) rotate(calc(var(--k) * -6deg))}60%{transform:translateX(calc(var(--k) * 4px))}}@keyframes axred{0%{opacity:1}100%{opacity:0}}
+#arena .axK canvas{transform:translateY(30%) rotate(calc(var(--k) * -18deg));transition:transform .22s}
+#fs:has(#corner .crn) #arena,#fs:has(.bccard) #arena,#fs:has(#intro *) #arena{visibility:hidden}
+/* a decision: the two men stay in the cage above the card */
+#fs.wf.asking #cmtl,#fs.wf.asking #cst,#fs.wf.asking #calls{visibility:hidden}#fs.wf.asking #arena{right:0;top:5px;bottom:auto;height:112px;margin:0}#fs.wf.asking #arena .ax b{display:none}
+#fs.cm #cmtl .rd:first-child{font:900 italic 19px/1.25 var(--cond);color:#ffd21f}
+@media(max-height:350px){.bctape .bcfoot{margin-top:-8px!important;padding-top:0!important;border:0!important}#fs.wf.asking #arena{height:88px}#fs.cm #cst .cr{padding:0!important}.bctape td,.bctape th{padding:0 4px!important}}#fs.wf #kmo{background:linear-gradient(180deg,rgba(7,12,32,0) 38%,rgba(7,12,32,.86) 62%)}
+#fs.cm #cmtl div{animation:cmix .25s}@keyframes cmix{from{opacity:0;transform:translateX(-10px)}}#fs.cm #cmtl div:first-child{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#fs.cm .stamp{left:calc((100% - 262px)/2);top:76%}#fs.over #calls{visibility:hidden!important}#fs.cm #cmtl .rd{margin-top:0}#arena[data-p=wait],#fs:has(#arena[data-p=wait]) #calls{visibility:hidden}
+@media (prefers-reduced-motion:reduce){#arena *{animation:none!important;transition:none!important}}
+.nw{white-space:nowrap}
+#modal .dlg:has(.gwrap.night){width:min(94vw,650px)!important;max-width:none!important}
+.pf-recs div:has(>.pfn){padding-left:6px!important;padding-right:2px!important}.pf-recs b.pfn{font-size:min(14px,calc(80px/var(--n)))!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
+.wcm{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:10px 0}#modal .wcm button{display:grid;gap:3px;justify-items:center;padding:12px 8px;height:auto}.wcm b{font-size:16px}.wcm small{font-size:12px;color:#cfd9f5;white-space:normal}.wcm small.g{color:#5dec9b}.wcm small.y{color:#ffd21f}.wcm small.r{color:#ff8494}.wcm em{font-weight:800}
+.wcb{margin:0 0 6px;width:100%}
+
+/* somebody leaves the gym, and social media on a fighter's own page */
+.bye1{display:flex;gap:14px;align-items:center;margin:8px 0 10px}.bye1 canvas{flex:none;border-radius:3px;background:linear-gradient(180deg,#1f63e6,#0d1f5c)}.bye1>div{flex:1;min-width:0}.bye1 p{margin:0 0 8px;font-size:15px;line-height:1.35;color:#eaf0ff}.byes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.byes div{padding:6px 4px;text-align:center;background:rgba(120,165,255,.14)}.byes b{display:block;font:900 italic 19px/1 var(--cond);color:#fff;white-space:nowrap}.byes small{display:block;margin-top:3px;font-size:11.5px;color:#b9c6e6}.byec{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.byel{display:grid;gap:6px;margin:8px 0 10px;max-height:190px;overflow-y:auto}.byel>div{display:flex;gap:10px;align-items:center;padding:6px 8px;background:rgba(120,165,255,.12)}.byel canvas{flex:none;border-radius:3px;background:linear-gradient(180deg,#1f63e6,#0d1f5c)}.byel b,.byel small,.byel i{display:block}.byel b{font-size:15px}.byel small{font-size:12.5px;color:#d5def5}.byel i{font-size:12px;font-style:normal;color:#a9b6cc}
+.byeb{display:flex;gap:8px}.byeb button{flex:1;min-height:44px}
+#sbody .byeh{margin-top:10px}.byeh div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.7fr) auto;gap:10px;align-items:baseline;padding:5px 0;border-top:1px solid rgba(150,185,255,.16);font-size:13px}.byeh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.byeh span{color:#d5def5}.byeh i{font-style:normal;color:#a9b6cc;white-space:nowrap}
+#hcard .co .hpost{display:inline-flex;align-items:center;gap:5px;height:23px;min-height:23px;margin:-3px 0 -8px 2px;padding:0 12px;border:0;border-radius:0;font:800 italic 13.5px/1 var(--cond);text-transform:uppercase;color:#fff;background:linear-gradient(105deg,#d4148a,#7a2bf0);transform:skewX(-10deg);box-shadow:0 0 12px rgba(200,40,200,.45)}#hcard .co .hpost svg{width:14px;height:14px}#hcard .co .hpost.dn{background:#2a3a78;box-shadow:none}#hcard .co .hpost:active{filter:brightness(1.2)}
+#modal .smqk{margin:8px 0 10px}#modal .smqk .smc{margin:0}
+@media (max-aspect-ratio:19/10){.pf-tabs button{padding:0 2px!important;font-size:10.6px!important}}
+
+/* Find a league */
+.cor.flr{grid-template-columns:52px minmax(0,1fr) auto 142px;height:58px;border-left-color:var(--c)}.cor.flr.c{border-left-color:var(--ye)}.flr .flb{width:48px;height:48px;object-fit:contain;margin-left:4px}.flr.flx{opacity:.72}.flr.flx .flb{filter:grayscale(.7)}.flr span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.flr em.g{color:#5dec9b!important}.flr em.y{color:#ffd21f!important}.flr em.r{color:#ff7a88!important}#modal .flr button[disabled]{opacity:1!important;background:#26345f!important;color:#c3cdea!important;font-size:12px!important;white-space:normal;line-height:1.1!important}
+.flk{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;align-items:center;margin:10px 0}.flk>span{font:800 italic 14px var(--cond);text-transform:uppercase;color:#cfd9f5}.flk>div{display:flex;gap:6px}#modal .flc{flex:1;min-height:38px;height:38px;padding:0 6px;background:#22397f!important;color:#fff!important;border:0;font-size:14px;white-space:nowrap}#modal .flc.on{background:linear-gradient(180deg,#ff3a55,#c80a2a)!important}
+.flq{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 0 10px}.flq div{padding:7px 4px;text-align:center;background:rgba(120,165,255,.14)}.flq b{display:block;font:900 italic 22px/1 var(--cond);color:#fff}.flq small{display:block;margin-top:3px;font-size:12px;color:#b9c6e6}.flq .g b{color:#5dec9b}.flq .y b{color:#ffd21f}.flq .r b{color:#ff7a88}.flw{color:#ffb84a}
+/* diet picker, diet button and the "too heavy" line */
+.dim{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}#modal .dim button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:11px 7px;height:auto;text-align:center;white-space:normal;text-transform:none}#modal .dim button.on{outline:2px solid var(--ye,#ffd21f);outline-offset:-2px}.dim b{font-size:13.5px;line-height:1.1}.dim em{font-weight:800;font-style:normal;font-size:13px;color:#ffd21f}.dim small{font:500 12px/1.2 var(--cond);color:#cfd9f5;white-space:normal}.dim small:last-child{margin-top:auto;padding-top:3px;font-weight:800}.dim small.g{color:#5dec9b}.dim small.y{color:#ffd21f}.dim small.r{color:#ff8494}
+.diw{display:flex;flex-direction:column;gap:1px;margin:0 0 7px!important;padding:5px 9px;background:linear-gradient(180deg,#e3203e,#a90726);color:#fff!important;font:600 12px/1.25 var(--cond)}.diw b{font-weight:800;font-size:13px}.trc .diw{margin:8px 0 0!important}@media(max-width:700px){.pf-ov .diw{padding:4px 7px;font-size:11px}.pf-ov .diw b{font-size:11.5px}}
+#sbody button.dib.bad{background:linear-gradient(180deg,#ff3a55,#b8082a)!important;color:#fff!important}.pf-ov .dib{width:100%;margin:0 0 7px}
+.trc .dib{width:100%;margin:8px 0 0}#sbody .trc .dib{height:28px;min-height:28px!important;padding:0 8px!important}
