@@ -3,10 +3,11 @@
 window.BELT = (() => {
   const wn = f => wcById(f.wc).name, all = allBelts, r25 = v => Math.round(v / 25) * 25;
   const champ = (p, wc, make) => !p ? null : p.roster ? getF(((G.ranks[p.id] || {})[wc] || [])[0]) || null : pChamp(p, wc, make);
-  const holds = (f, b) => { const p = beltPromo(b); return !!p && p.lvl === f.level && b === `${p.n} ${wn(f)} Champion` && (!p.roster || (!!f.promo && f.promo.id === p.id && champ(p, f.wc) === f)); };
+  const second = (f, b) => { const t = f.tb, p = t && promoById(t.p); return !!p && !!f.promo && f.promo.id === p.id && b === `${p.n} ${wcById(t.w).name} Champion` && champ(p, t.w) === f; }; // the belt of his other division (twobelt.js)
+  const holds = (f, b) => { if (second(f, b)) return true; const p = beltPromo(b); return !!p && p.lvl === f.level && b === `${p.n} ${wn(f)} Champion` && (!p.roster || (!!f.promo && f.promo.id === p.id && champ(p, f.wc) === f)); };
   // a signed man stands on his league's list once, in the division he fights in now (he may have grown out of the old one)
   function seat(f) {
-    const p = f.promo && promoById(f.promo.id), W = p && p.roster && G.ranks[p.id]; if (!W || !W[f.wc]) return; const at = Object.keys(W).filter(w => W[w].includes(f.id)); if (at.length === 1 && at[0] === f.wc) return;
+    const p = f.promo && promoById(f.promo.id), W = p && p.roster && G.ranks[p.id]; if (!W || !W[f.wc]) return; if (f.tb && f.tb.t) return; const at = Object.keys(W).filter(w => W[w].includes(f.id) && !(f.tb && f.tb.w === w)); if (at.length === 1 && at[0] === f.wc) return;
     for (const w of at) if (w !== f.wc) { const top = W[w][0] === f.id; W[w] = W[w].filter(x => x !== f.id); if (top) heir(p, w); } if (!at.includes(f.wc)) seedIn(f, W[f.wc]);
   }
   function sync(f) { // belts he no longer holds go to his record; a champion without his belt gets it (careers from before v5.00)
@@ -19,7 +20,8 @@ window.BELT = (() => {
   // the next man who is not yours moves up when a champion leaves the list
   function heir(p, wc) { const L = (G.ranks[p.id] || {})[wc]; if (!L) return null; const j = L.findIndex(id => !isMine(id) && getF(id)); if (j > 0) L.unshift(L.splice(j, 1)[0]); return getF(L[0]); }
   function vacate(f, why) {
-    const p = f.promo && promoById(f.promo.id); if (!p || !p.roster || champ(p, f.wc) !== f) return; removeFromRanks(f.id); f.promo = null; const n = heir(p, f.wc); sync(f);
+    if (f.tb && window.TWO) TWO.home(f);
+    const p = f.promo && promoById(f.promo.id); if (!p || !p.roster || champ(p, f.wc) !== f) return; removeFromRanks(f.id); f.promo = null; if (f.tb) { heir(p, f.tb.w); delete f.tb; } const n = heir(p, f.wc); sync(f);
     G.offers = G.offers.filter(o => !(o.fid === f.id && o.pid === p.id)); log(`🏆 ${fname(f)} ${why || 'gives back'} the ${p.n} ${wn(f)} belt.${n ? ` ${fname(n)} is the new champion.` : ''}`, 'info');
   }
   // his deal is up while he is champion: the league pays to keep its belt
@@ -68,7 +70,7 @@ window.BELT = (() => {
   }
   // a champion's offer is for his belt, an offer against a champion is for theirs, and a title offer follows the belt if it has moved
   function fix(o) {
-    if (o.type !== 'fight' || o.opp == null) return; const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid), q = getF(o.opp); if (!f || !p || !q) return;
+    if (o.type !== 'fight' || o.opp == null) return; const f = G.fighters.find(x => x.id === o.fid), p = promoById(o.pid), q = getF(o.opp); if (!f || !p || !q) return; if (o.up && o.up !== f.wc && window.TWO) return TWO.as(f, o.up, () => fix(o));
     const was = o.title, db = o.db, half = () => { o.title = o.defense = false; o.show = r25((o.show || 0) / 2); o.win = r25((o.win || 0) / 2); };
     if (was && !db && !o.sf && (p.roster || p.belt) && !beltOf(f, p)) { const c = champ(p, f.wc, 1); if (c && c !== q && !mineF(c)) { dropTemp(q.id, o); o.opp = c.id; } else if (c && c !== q && !held(f, p)) return half(); }
     if (stake(o, f, p, getF(o.opp))) { if (!was && !o.sf) { o.show = (o.show || 0) * 2; o.win = (o.win || 0) * 2; } o.rounds = 5; return; }

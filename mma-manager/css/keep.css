@@ -39,7 +39,7 @@
 .cfl{position:fixed;z-index:60;pointer-events:none;font:900 16px var(--cond);text-shadow:0 2px 7px #000;animation:cfl 1.5s cubic-bezier(.2,.8,.3,1) both}.cfl.u{color:#4fe08f}.cfl.d{color:#ff6c7f}@keyframes cfl{0%{opacity:0;transform:translateY(-8px) scale(.8)}18%{opacity:1;transform:translateY(5px) scale(1.12)}70%{opacity:1;transform:translateY(9px)}100%{opacity:0;transform:translateY(20px)}}
 
 #fs #kmskip{background:#1a2438!important;border:1px solid #4a5b80!important;color:#cdd7ea!important;box-shadow:none!important;font-size:12px}
-body:has(#fs.rscr) .toast{top:4px!important;left:77%!important}
+body:has(#fs.rscr) .toast{top:4px!important;bottom:auto!important;left:77%!important}
 .bw-b{float:none;display:block;margin:0 0 5px}#modal .prego .row button{overflow:hidden}
 @media(max-width:800px){.tape{grid-template-columns:148px 1fr 148px;gap:10px}.tape .side canvas{width:148px!important;height:148px!important}.tape .fname{font-size:19px;line-height:1.1}.tape .mid h2{font-size:19px;margin:0}#modal .prego .row button{font-size:13px;}.bw-t{padding:7px 9px}.bw-t b{font-size:12.5px}}
 /* corner: what you can change comes first, and the chosen button is the orange one */

@@ -59,7 +59,7 @@ window.PREST = (() => {
   // his next life: he fights for somebody else in the new world, the good ones in the biggest league that suits them
   function moveOn(f, dt) {
     const x = { ...f, id: 'f' + G.nextId++, born: f.born - dt, contract: null, promo: null, fight: null, inj: null, susp: 0, spons: [], hist: [], rival: null, belts: [], oldB: [], temp: false, trained: null, lastFight: -99, fatigue: 0 };
-    for (const k of ['drk', 'drkL', '_dwc', 'pool', 'champP', 'jr', 'smT', 'viT', 'gb', 'gbT', 'joined', 'titleShot', 'lastDepth', 'fpk', 'fw', 'cam']) delete x[k];
+    for (const k of ['drk', 'drkL', '_dwc', 'pool', 'champP', 'jr', 'smT', 'viT', 'gb', 'gbT', 'joined', 'titleShot', 'lastDepth', 'fpk', 'fw', 'cam', 'tb', 'tbA']) delete x[k];
     const gi = G.gyms && G.gyms.length ? Math.floor(Math.random() * G.gyms.length) : null; x.gymI = gi; x.ex = { wk: G.t, gym: gi != null ? G.gyms[gi].n : 'a rival gym', pg: 1 }; G.npc[x.id] = x; (G.exes = G.exes || []).push(x.id);
     const p = x.level === 'pro' && PROMOS.filter(p => p.roster && ovr(x) >= p.opp[0]).sort((a, b) => b.opp[1] - a.opp[1])[0], L = p && G.ranks[p.id][x.wc];
     if (L) { let at = L.findIndex(id => ovr(getF(id)) < ovr(x)); if (at < 0) at = L.length; L.splice(at, 0, x.id); const o = L.pop(); if (o !== x.id) delete G.npc[o]; return at === 0 ? `${fname(x)} is ${p.n} champion now` : ''; }

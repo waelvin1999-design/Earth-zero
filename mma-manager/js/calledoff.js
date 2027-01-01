@@ -3,7 +3,7 @@
 (() => {
   const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, wks = f => (f.inj ? f.inj.wk : 0) + 3, foe = e => getF(e.opp), r25 = v => Math.round((v || 0) / 25) * 25;
   const wait = (f, e) => { const w = wks(f); return clamp(Math.round((w <= 6 ? 72 : w <= 10 ? 48 : 22) + (e.fi.title ? 14 : 0) + (f.rival === e.opp ? 14 : 0) + Math.min(10, (f.hype || 0) / 8)), 10, 92); }; // a belt or a grudge is worth waiting for
-  const mate = (f, e) => { const o = foe(e), p = promoById(e.fi.pid); if (!o || !p || e.fi.sf) return null; return G.fighters.filter(x => x !== f && x.wc === f.wc && x.level === f.level && available(x) && x.id !== e.opp && (!x.promo || x.promo.id === e.fi.pid)).sort((a, b) => ovr(b) - ovr(a))[0] || null; };
+  const mate = (f, e) => { const o = foe(e), p = promoById(e.fi.pid); if (!o || !p || e.fi.sf || e.fi.up) return null; return G.fighters.filter(x => x !== f && x.wc === f.wc && x.level === f.level && available(x) && x.id !== e.opp && (!x.promo || x.promo.id === e.fi.pid)).sort((a, b) => ovr(b) - ovr(a))[0] || null; };
   const book = (f, e, wk, x) => { f.fight = { ...e.fi, ...x, wk, bk: G.t }; delete f.fight.mod; G.offers = G.offers.filter(o => !(o.fid === f.id && o.type === 'fight')); };
   function off(f, fi) {
     const o = getF(fi.opp); if (!o || fi.pid === 'own') return; // your own league finds its own replacement

@@ -529,6 +529,10 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.31 (165): two-division champions
+`js/twobelt.js` (`window.TWO`): a league champion with 2 defences can go for the belt one class up or down in the same league (button on his page, or the league offers it). `f.wc` is always the class of his next fight, the other belt waits in `f.tb`. Lose the try: back to his own class. Win: both belts, each to be defended within 60 weeks (warning at 42). Offers and fights in the other class carry `up`. `belts.js` knows the second belt (`second`). Toast on the result screen no longer stretches over the whole height.
+Menu: pictures of a 6-group menu with a Decisions page were sent, NOT built, waiting for a yes.
+
 ## v5.30 (164): bug hunt
 Fixed: ranked men deleted by the clean-up left empty places (even champions) in league lists (`onLadder` in world.js, `holes()` in tidy.js repairs old saves); offers from an old weight class stay no longer, pool and stand-in opponents are always in the right class; no offers against a team-mate who used to be a rival; long stories need a grown man, and cannot break when the story is already over; the talent from a good story waits 8 weeks in Scouting.
 Exploits found, NOT changed (wait for a yes): membership price 8/40 flip every week (+80% membership money), close the app during a fight and fight it again (also in Ironman), phone date forward = a free pack and founder points per day, double wage for a smaller cut, pack price before a payday, save code before opening packs, backups.

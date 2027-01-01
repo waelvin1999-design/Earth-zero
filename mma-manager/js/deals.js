@@ -40,15 +40,15 @@ window.DEALS = (() => {
   const at = id => WCS.findIndex(w => w.id === id), can = f => WCS.filter((w, i) => Math.abs(i - at(wcForWeight(f.wt))) <= 1);
   function move(f, id) {
     if (!f || f.wc === id || !wcById(id)) return ''; if (f.fight) { toast(`${f.last} has a fight booked. Change it after the fight`); return ''; }
-    const old = wcById(f.wc).name, belt = isC(f); f.wc = id; f.wcLocked = true; delete f.wcL; G.offers = G.offers.filter(o => !(o.fid === f.id && (o.type === 'fight' || o.type === 'tourney' || o.keep)));
+    if (f.tb) TWO.drop(f, f.tb.w, 'gives back'); const old = wcById(f.wc).name, belt = isC(f); f.wc = id; f.wcLocked = true; delete f.wcL; G.offers = G.offers.filter(o => !(o.fid === f.id && (o.type === 'fight' || o.type === 'tourney' || o.keep)));
     BELT.sync(f); if (belt && f.promo.fightsLeft <= 0) { f.promo.fightsLeft = 1; delete f.promo.ask; } // the belt is gone, one last fight on the old deal
     log(`⚖️ ${fname(f)} moves from ${old} to ${wcById(id).name}.${belt ? ' He gives up his belt.' : ''}`, 'info'); toast(`${f.last} is now a ${wcById(id).name}`); save(); return 1;
   }
   const cutT = (f, w) => { const c = cutInfo({ ...f, wc: w.id }), kg = Math.round(Math.max(0, f.wt - w.lim)); return c.miss ? ['Likely to miss weight', 'r'] : c.pen > 0 ? [`Hard cut of ${kg} lb, tired on the night`, 'y'] : kg ? [`Cuts ${kg} lb, no problem`, 'g'] : ['No cut. Others will be bigger', 'y']; };
   function open(f) {
     if (!f) return; const b = isC(f);
-    modal(`<h2>Weight class</h2><p>${E(f.last)} weighs ${f.wt} lb and fights at ${E(wcById(f.wc).name)}.${f.fight ? ' He has a fight booked, so he can only change after it.' : b ? ' He is champion here. If he moves, he gives up the belt.' : f.promo ? ' He keeps his contract, but his ranking starts again.' : ''}</p>
-      <div class="wcm">${can(f).map(w => { const c = cutT(f, w), on = w.id === f.wc; return `<button ${on || f.fight ? 'disabled' : ''} data-wcgo="${w.id}" data-wcf="${f.id}"><b>${E(w.name)}</b><small>Up to ${w.lim} lb</small><small class="${c[1]}">${c[0]}</small><em>${on ? 'Now' : 'Move'}</em></button>`; }).join('')}</div>`);
+    modal(`<h2>Weight class</h2><p>${E(f.last)} weighs ${f.wt} lb and fights at ${E(wcById(f.wc).name)}.${f.fight ? ' He has a fight booked, so he can only change after it.' : f.tb ? ' He holds two belts. If he moves, he gives up both.' : b ? ' He is champion here. If he moves, he gives up the belt. To fight for two belts, use “Go for a second belt”.' : f.promo ? ' He keeps his contract, but his ranking starts again.' : ''}</p>
+      <div class="wcm">${can(f).map(w => { const c = cutT(f, w), on = w.id === f.wc || !!f.tb && w.id === f.tb.w; return `<button ${on || f.fight ? 'disabled' : ''} data-wcgo="${w.id}" data-wcf="${f.id}"><b>${E(w.name)}</b><small>Up to ${w.lim} lb</small><small class="${c[1]}">${c[0]}</small><em>${on ? 'Now' : 'Move'}</em></button>`; }).join('')}</div>`);
     const m = $q('#modal .dlg'); if (!m) return; m.querySelectorAll('.mx,.mfew').forEach(x => x.remove()); m.insertAdjacentHTML('beforeend', '<button class="mx" data-wcx aria-label="Close">✕</button>'); // he opened this one himself
   }
   document.addEventListener('click', e => {
