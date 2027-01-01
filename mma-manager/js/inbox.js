@@ -116,5 +116,7 @@
   const soon = () => B().some(m => left(m) <= 0 && !['legacy', 'junior', 'sixteen', 'jplan'].includes(m.e.type) && m.e.kind !== 'plan');
 
   const _aw = advanceWeek; advanceWeek = function () { try { cur = null; if (G && !G.over) for (const m of [...B()]) if (gone(m.e) || left(m) <= 0) { B().splice(B().indexOf(m), 1); if (!gone(m.e)) try { lapse(m); } catch (e) { console.error('inbox lapse', e); } } } catch (e) { console.error('inbox', e); } return _aw.apply(this, arguments); };
-  window.INBOX = { take, put, auto: auto1, open, later, deco, rows, n, soon, now, lvl, lock: () => { if (cur) cur.lock = 1; const x = $q('[data-mlater]'); if (x) x.remove(); }, clear: () => { cur = null; }, weekDone: () => { G._agL = G.t; }, get cur() { return cur; } };
+  // answered on the Decisions page, without a window
+  function answer(id, i) { const m = B().find(z => z.id === id); if (!m || cur || UIH.busy()) return ''; B().splice(B().indexOf(m), 1); const r = gone(m.e) ? '' : auto(m.e, i); save(); return r; }
+  window.INBOX = { answer, left, get: id => B().find(z => z.id === id), take, put, auto: auto1, open, later, deco, rows, n, soon, now, lvl, lock: () => { if (cur) cur.lock = 1; const x = $q('[data-mlater]'); if (x) x.remove(); }, clear: () => { cur = null; }, weekDone: () => { G._agL = G.t; }, get cur() { return cur; } };
 })();

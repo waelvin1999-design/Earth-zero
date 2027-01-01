@@ -529,9 +529,11 @@ Not yet created/unknown: hq.js, profile.js, broadcast.js, gym3d.js, menu3d.js, p
 - Balance: other gyms' fighters +2 on fight night, rival season pace 4 -> 4.6, so win rate and titles match v4.90.
 - Fixes: investor price, tape card after the intro, one set of strike stats, sticky fight/offer buttons, one fair offer for new pros, scouting advice, 10-8 rounds, small text and layout faults.
 
+## v5.32 (166): new menu, Decisions page
+Menu = `GROUPS` in `js/ui.js`: seven groups (Packs has its own button, its tabs come from `PACKS.bar`), the pages of a group are tabs in `#stabs`. Home screen unchanged. `js/decide.js` (`window.DEC`): every offer, story and choice, one at a time, what runs out first on top; stories are answered on the page (`INBOX.answer`), offers use the same poster (`UIH.offer`), the rest opens its own window. Things that are only worth a look come last and do not count in the badge. News holds only what happened. Styles at the end of `css/neat.css`.
+
 ## v5.31 (165): two-division champions
 `js/twobelt.js` (`window.TWO`): a league champion with 2 defences can go for the belt one class up or down in the same league (button on his page, or the league offers it). `f.wc` is always the class of his next fight, the other belt waits in `f.tb`. Lose the try: back to his own class. Win: both belts, each to be defended within 60 weeks (warning at 42). Offers and fights in the other class carry `up`. `belts.js` knows the second belt (`second`). Toast on the result screen no longer stretches over the whole height.
-Menu: pictures of a 6-group menu with a Decisions page were sent, NOT built, waiting for a yes.
 
 ## v5.30 (164): bug hunt
 Fixed: ranked men deleted by the clean-up left empty places (even champions) in league lists (`onLadder` in world.js, `holes()` in tidy.js repairs old saves); offers from an old weight class stay no longer, pool and stand-in opponents are always in the right class; no offers against a team-mate who used to be a rival; long stories need a grown man, and cannot break when the story is already over; the talent from a good story waits 8 weeks in Scouting.

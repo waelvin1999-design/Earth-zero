@@ -30,7 +30,6 @@ const SI = {
   mem: '<svg viewBox="0 0 24 24" fill="#4aa3ff"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M1.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5zM14 20c0-2-.6-3.8-1.8-5 1.3-.9 2.6-1.3 4.3-1.3 3 0 5.5 2.3 5.5 6.3z"/></svg>',
   wk: '<svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
 };
-const TITLES = { packs: 'Packs', social: 'Social Media', league: 'Your League', legacy: 'Legacy', trophies: 'Season & Trophies', roster: 'Fighters', offers: 'Offers', scout: 'Scouting', fac: 'Gym Upgrades', staff: 'Coaching Staff', leagues: 'Rankings & Promotions', money: 'Finances', news: 'Decisions & News', menu: 'Menu', train: 'Training', goals: 'Career Goals', fighter: 'Fighter' };
 let mode = 'home', heroIdx = 0;
 const artCv = document.createElement('canvas'); artCv.className = 'art'; artCv.id = 'art';
 function heroF() { const n = G.fighters.length; if (!n) return null; heroIdx = ((heroIdx % n) + n) % n; return G.fighters[heroIdx]; }
@@ -110,18 +109,23 @@ function heroH(f, nf) {
 }
 
 // ---------- Sheet ----------
-function openSheet(k) { sheet = k; render(); $('#sbody').scrollTop = 0; }
+// the menu: seven groups, the pages of a group are tabs at the top of the panel
+const GROUPS = [{ n: 'Decisions', t: [['dec', '']] }, { n: 'Fighters', ic: 'fighter', t: [['roster', 'Squad'], ['train', 'Training'], ['social', 'Social'], ['fighter', '']] }, { n: 'Fights', ic: 'offers', t: [['offers', 'Offers'], ['leagues', 'Rankings'], ['league', 'My league']] }, { n: 'Gym', ic: 'fac', t: [['fac', 'Rooms'], ['staff', 'Staff'], ['money', 'Finances']] }, { n: 'Recruit', ic: 'scout', t: [['scout', 'Scouting']] }, { n: 'Packs', ic: 'packs', t: [['packs', 'Packs']] }, { n: 'Progress', ic: 'trophies', t: [['goals', 'Goals'], ['trophies', 'Trophies'], ['legacy', 'Legacy'], ['news', 'News']] }];
+function openSheet(k) { if (k === 'dec' && sheet !== 'dec' && window.DEC) DEC.reset(); sheet = k; render(); $('#sbody').scrollTop = 0; }
 function closeSheet() { sheet = null; render(); }
 function render() {
   hud();
   const sh = $('#sheet');
   document.body.classList.toggle('sheet', !!sheet);
-  const NAV = [['home', 'Home'], ['train', 'Training'], ['roster', 'Fighters'], ['social', 'Social'], ['packs', 'Packs'], ['offers', 'Offers'], ['scout', 'Scouting'], ['fac', 'Gym'], ['staff', 'Staff'], ['leagues', 'Rankings'], ...(window.LEAGUE && (G.lg || LEAGUE.near()) ? [['league', 'My league']] : []), ['money', 'Finances'], ['news', 'News'], ['goals', 'Goals'], ['legacy', 'Legacy'], ['trophies', 'Trophies'], ['menu', 'Menu']];
-  $('#snav').innerHTML = NAV.map(([k, n]) => `<button data-nav="${k}" class="${(sheet === k || (sheet === 'fighter' && k === 'roster')) ? 'on' : ''}"><span class="nic">${ICON[k === 'roster' ? 'fighter' : k] || ICON.menu}</span><span class="ntx">${n}</span>${k === 'offers' && G.offers.length ? `<em>${G.offers.length}</em>` : k === 'news' && window.INBOX && INBOX.n() ? `<em>${INBOX.n()}</em>` : k === 'packs' && window.PACKS && PACKS.n() ? `<em>${PACKS.n()}</em>` : k === 'social' && window.SOC && SOC.due() ? `<em>${SOC.due()}</em>` : ''}</button>`).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}><span>Advance week</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg></button>`;
+  const grp = GROUPS.find(g => g.t.some(t => t[0] === sheet)) || GROUPS[1], dn = window.DEC ? DEC.n() : 0, bd = { offers: G.offers.length, packs: window.PACKS ? PACKS.n() : 0, social: window.SOC ? SOC.due() : 0 }, em = n => n ? `<em>${n}</em>` : '';
+  const nb = (k, ic, n, c, b) => `<button data-nav="${k}" class="${c}"><span class="nic">${ICON[ic]}</span><span class="ntx">${n}</span>${em(b)}</button>`;
+  $('#snav').innerHTML = nb('home', 'home', 'Home', 'hf') + nb('menu', 'menu', 'Menu', `hf ${sheet === 'menu' ? 'on' : ''}`) + nb('dec', 'news', 'Decisions', `${dn ? 'dec' : ''} ${sheet === 'dec' ? 'on' : ''}`, dn) + GROUPS.slice(1).map(g => nb(g.t[0][0], g.ic, g.n, sheet !== 'menu' && g === grp && sheet !== 'dec' ? 'on' : '', g.ic === 'offers' ? bd.offers : g.ic === 'packs' ? bd.packs : 0)).join('') + `<button data-next class="nadv" ${G.over ? 'disabled' : ''}><span>Advance week</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l15 9-15 9z"/></svg></button>`;
+  const tabs = sheet && sheet !== 'fighter' && grp.t.length > 1 && grp.t.some(t => t[0] === sheet) ? grp.t.filter(t => t[0] !== 'league' || (window.LEAGUE && (G.lg || LEAGUE.near()))) : [];
+  $('#stabs').innerHTML = sheet === 'packs' ? PACKS.bar() : tabs.map(([k, n]) => `<button data-nav="${k}" class="${sheet === k ? 'on' : ''}">${n}${em(bd[k])}</button>`).join('');
   if (!sheet) { sh.classList.remove('on'); $('#veil').classList.remove('on'); mountHero(); return; }
-  const views = { roster: vRoster, fighter: vFighter, offers: vOffers, scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain, social: () => SOC.view(), packs: () => PACKS.view(), league: () => LEAGUE.view() };
+  const views = { roster: vRoster, fighter: vFighter, offers: () => vOffers(), scout: vScout, fac: vFac, staff: vStaff, leagues: vLeagues, money: vMoney, news: vNews, dec: () => DEC.view(), menu: vMenu, goals: vGoals, legacy: vLegacy, trophies: vTrophies, train: vTrain, social: () => SOC.view(), packs: () => PACKS.view(), league: () => LEAGUE.view() };
   const pff = sheet === 'fighter' && getF(selF);
-  $('#stitle').innerHTML = `${sheet === 'offers' && typeof negBar === 'function' ? negBar() : sheet === 'leagues' ? '<div class="nbar"><button class="ne" data-flf="1">Find a league</button></div>' : sheet === 'league' && G.lg ? LEAGUE.bar() : sheet === 'packs' ? PACKS.bar() : ''}<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : sheet === 'league' && G.lg ? esc(G.lg.n) : TITLES[sheet]}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + (pff.level === 'youth' ? '' : lvlName(pff.level) + ' · ') + wcn(pff) + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
+  $('#stitle').innerHTML = `${sheet === 'offers' && typeof negBar === 'function' ? negBar() : sheet === 'leagues' ? '<div class="nbar"><button class="ne" data-flf="1">Find a league</button></div>' : sheet === 'league' && G.lg ? LEAGUE.bar() : ''}<span class="shic">${ICON[sheet] || ICON.menu}</span><span class="stt"><b>${pff ? esc(fname(pff)) : sheet === 'league' && G.lg ? esc(G.lg.n) : sheet === 'menu' ? 'Menu' : grp.n}</b><small>${pff ? esc((pff.nick ? `"${pff.nick}" · ` : '') + (pff.level === 'youth' ? '' : lvlName(pff.level) + ' · ') + wcn(pff) + ' · ' + pff.c) : esc(subTitle(sheet))}</small></span>`;
   sh.dataset.k = sheet;
   $('#sbody').innerHTML = views[sheet]();
   enhanceSelects(sh);
@@ -143,7 +147,7 @@ function subTitle(k) {
     roster: `${G.fighters.length} fighter${G.fighters.length === 1 ? '' : 's'} signed · no roster limit`, offers: G.offers.length ? `${G.offers.length} offer${G.offers.length > 1 ? 's' : ''} on the table` : 'No offers this week',
     scout: `${(G.scouts || []).length} scout${(G.scouts || []).length === 1 ? '' : 's'} on the road · ${(G.leads || []).length} report${(G.leads || []).length === 1 ? '' : 's'}`,
     fac: `${gymSize().n || 'Gym'} · rent ${money(rent())}/wk`, staff: `${cf} coach${cf === 1 ? '' : 'es'} on the payroll`, leagues: (worldInit(), `${Object.keys(G.npc).length} active · ${G.worldN.toLocaleString()} fighters have competed in this world`),
-    packs: sheet === 'packs' ? PACKS.sub() : '', money: `${money(G.money)} in the bank`, news: window.INBOX && INBOX.n() ? `${INBOX.n()} waiting for you` : 'Nothing is waiting for you', goals: `${(G.goals || []).length} of ${GOALS.length} milestones complete`,
+    packs: sheet === 'packs' ? PACKS.sub() : '', money: `${money(G.money)} in the bank`, news: 'What happened, week by week', dec: window.DEC ? DEC.sub() : '', goals: `${(G.goals || []).length} of ${GOALS.length} milestones complete`,
     menu: `${G.gymName} · save slot ${G.slot || 1}`, trophies: `${Object.keys(G.ach || {}).length}/${ACH.length} achievements · season and goals`, legacy: (legacyInit(), `${GYM_TIERS[G.tier].n} · records, Hall of Fame and awards`), fighter: (getF(selF) ? fname(getF(selF)) : '') })[k] || '';
 }
 // ---- custom picker replaces native <select> dropdowns everywhere ----
@@ -177,7 +181,7 @@ const fig = (f, s = 52) => `<canvas data-fig="${f.id}" width="${s * 2}" height="
 { let bad = 0; setInterval(() => { try { const m = $('#modal'), on = m && m.classList.contains('on');
   const dead = (on && !m.querySelector('button, [data-evi], .bccard, canvas, input, select, [onclick]')) || (!on && fightOn && !fightQueue.length), wait = !on && !fightOn && fightQueue.length && !document.querySelector('#fs.on,#kmo.on,#negm.on,.sg-card');
   bad = dead || wait ? bad + 1 : 0; if (bad >= 3 && wait) { bad = 0; runQueue(); } else if (bad >= 3) { bad = 0; console.warn('watchdog: unstuck'); closeModal(); fightQueue = []; fightOn = false; render(); } } catch (e) { } }, 1500); }
-window.UIH = { league: (p, w) => { selPromo = p; if (w) selWc = w; openSheet('leagues'); }, panel: p => titlePanel(p), event: then => openEvent(then), picker: () => showPicker(), toast: m => toast(m), render: () => render(), go: k => openSheet(k), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potF, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
+window.UIH = { offer: o => vOffers(o), league: (p, w) => { selPromo = p; if (w) selWc = w; openSheet('leagues'); }, panel: p => titlePanel(p), event: then => openEvent(then), picker: () => showPicker(), toast: m => toast(m), render: () => render(), go: k => openSheet(k), busy: () => fightQueue.length || fightOn, afterSkip: due => { fightQueue = due.slice(); render(); showEvents(runQueue); }, esc, ICON, emptyB, formG, mbar, potS, athl, grpl, lvlName, col, stars, potStars, potF, potShown, short, rankTxt, fig, lowG, selF: () => selF, attrRows: (f, p) => attrRows(f, p), statusChips: f => statusChips(f), campCard: f => campCard(f), evoCard: f => evoCard(f), legacy: () => vFighterOld() };
 
 function statusChips(f) {
   let h = `<span class="chip">${lvlName(f.level)}</span>`;
@@ -238,11 +242,11 @@ function vFighterOld() {
 // a fighter you can sign: his face on a poster, his numbers under it
 const prospect = (f, btn, chips, o = {}) => `<div class="card off pk"><div class="po one">${face(f, 'a')}<div class="hd"><b>${wcById(f.wc).name}</b><small>${o.top || `${age(f)}, ${f.c}`}</small></div><div class="big"><b>${o.ovr || ovr(f)}</b><small>${o.ol || 'OVR'}</small></div></div><div class="tx"><div class="nm"><div><b>${esc(fname(f))}</b><small>${ft(f.h)}, ${f.reach}" reach, ${f.wt} lb, ${bodyType(f).toLowerCase()}</small></div></div>${o.bars === 0 ? '' : mbar('Striking', f.a.str) + mbar('Grappling', (f.a.grp + f.a.wre) / 2) + mbar('Athletic', (f.a.car + f.a.spd + f.a.pow) / 3)}${chips ? `<div class="pkc">${chips}</div>` : ''}${o.txt || ''}</div><div class="bt">${btn}</div></div>`;
 const face = (f, c) => `<canvas class="${c}" data-fig="${f.id}" width="300" height="300"></canvas>`;
-function vOffers() {
+function vOffers(one) {
   if (!G.offers.length) return emptyB('offers', 'No offers right now', 'Offers arrive weekly for healthy fighters without a booked fight. Gym rep and fighter hype make promoters call more.');
   const top = o => o.type === 'fight' || o.type === 'rival' ? (o.mega ? -1 : o.title || o.defense ? 0 : o.sf ? 1 : 5) : { renew: 2, surgery: 3, contract: 4, tourney: 6 }[o.type] ?? (o.opp ? 5 : 7);
   const rk = (t, me) => t === 'Champion' ? 'champion' : t === 'UR' || t === 'Unranked' ? (me ? 'unranked' : 'an unranked man') : t, side = (f, o) => `<div><b>${esc(f.last)}</b><small>${rec(f.rec.pro.w + f.rec.pro.l && f.level === 'pro' ? f.rec.pro : allRec(f))}, ${o} OVR</small></div>`;
-  return `<div class="grid ogrid">` + G.offers.slice().sort((a, b) => top(a) - top(b) || a.exp - b.exp).map(o => { // the big ones first, then what runs out first
+  return `<div class="grid ogrid">` + (one ? [one] : G.offers.slice().sort((a, b) => top(a) - top(b) || a.exp - b.exp)).map(o => { // the big ones first, then what runs out first
     const f = G.fighters.find(x => x.id === o.fid); if (!f && o.type !== 'gymsp') return '';
     const p = promoById(o.pid), left = `${o.exp} week${o.exp === 1 ? '' : 's'} left`; let po, tx;
     // deals: one man and a headline. Fights: two men, the belt between them when there is one

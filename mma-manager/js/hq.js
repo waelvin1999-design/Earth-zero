@@ -111,8 +111,8 @@
   if (typeof MutationObserver === 'function' && document.body) new MutationObserver(L => { for (const m of L) { const t = m.target; if (m.type === 'childList' && m.addedNodes.length && !(t.closest && t.closest('#lfm,#lfpick'))) for (const n of m.addedNodes) if (n.isConnected && !(n.id && /^lf/.test(n.id))) deco(n); } }).observe(document.body, { childList: true, subtree: true });
   const icon = (e, ic) => { const k = e && EMI[e.replace(/\ufe0f/g, '')]; return k ? [IC[k], ''] : e ? [e, 'em'] : [IC[ic] || IC.warn, '']; };
   const rowH = u => `<div class="hq-u ${u.sev}" ${u.act}><span class="ui ${icon(u.em, u.ic)[1]}">${icon(u.em, u.ic)[0]}</span><span class="ut"><b>${E(u.head)}</b><small>${u.txt}</small></span><span class="ua">${u.lab}</span></div>`;
-  // the whole list, on the News screen
-  function listH() { const U = urgent(); return `<section class="ib">${U.length ? U.map(rowH).join('') : '<p class="mut">Nothing is waiting for you.</p>'}${lastP && lastP.t === G.t ? '<a class="ib-r" data-wkrep>Last week\'s report ›</a>' : ''}</section>`; }
+  // on the News screen, above what happened
+  function listH() { return lastP && lastP.t === G.t ? '<section class="ib"><a class="ib-r" data-wkrep>Last week\'s report ›</a></section>' : ''; }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-wkrep]') && lastP) { e.stopPropagation(); showWk(lastP); } }, true);
   function calendar(n) {
     const out = [];
@@ -183,8 +183,8 @@
     const finH = `<div class="hq-card hq-fin" data-sheet="money"><div class="hq-k">${IC.cash}<span>Bank</span><small>${hist.length > 1 ? 'last ' + Math.min(HMAX, hist.length) + ' weeks' : 'this week'}</small></div><div class="hq-cash ${G.money < 0 ? 'neg' : ''}">${SM(G.money)}</div>
       <div class="hq-fl"><b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : ''}${SM(net)}</b> a week${wl != null && wl < 60 ? `, <b class="${wl < 12 ? 'neg' : ''}">${wl} week${wl === 1 ? '' : 's'} left</b>` : ''}</div>${spark(hist.slice(-HMAX), 200, 40)}</div>`;
     // urgent
-    const U = urgent();
-    const urgH = `<div class="hq-card hq-urg"><div class="hq-k" data-sheet="news">${IC.warn}<span>Decisions</span><small>${U.length ? U.length + ' waiting ›' : 'All clear ›'}</small></div><div class="hq-ul">${U.length ? U.map(rowH).join('') : window.HOOK && G.gl && G.gl.length ? '' : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}${window.HOOK ? HOOK.hqRows() : ''}</div></div>`;
+    const U = urgent(), nD = window.DEC ? DEC.n() : U.length;
+    const urgH = `<div class="hq-card hq-urg"><div class="hq-k" data-sheet="dec">${IC.warn}<span>Decisions</span><small>${nD ? nD + ' waiting ›' : 'All clear ›'}</small></div><div class="hq-ul">${U.length ? U.map(rowH).join('') : window.HOOK && G.gl && G.gl.length ? '' : '<div class="hq-ok">Nothing urgent. Train, scout or advance the week.</div>'}${window.HOOK ? HOOK.hqRows() : ''}</div></div>`;
     // roster condition
     let un = []; try { un = untrained(); } catch (e) { }
     const tr = fs.length ? fs.length - un.length : 0;
