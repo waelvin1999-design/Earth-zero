@@ -136,7 +136,7 @@ function npcGC() {
   for (const o of G.offers || []) keep.add(o.opp);
   for (const f of G.fighters) { if (f.fight) keep.add(f.fight.opp); if (f.rival) keep.add(f.rival); }
   for (const m of G.box || []) if (m.e.opp != null) keep.add(m.e.opp); // a called-off fight that may still happen
-  for (const id in G.npc) if (G.npc[id].temp && !keep.has(+id) && !keep.has(id)) delete G.npc[id];
+  for (const id in G.npc) { const n = G.npc[id]; if (!n.temp || keep.has(+id) || keep.has(id)) continue; if (onLadder(n)) n.temp = false; else delete G.npc[id]; } // a ranked man stays
 }
 
 {

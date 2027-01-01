@@ -113,7 +113,7 @@ function growUpdate(f) {
   f.wt = Math.min(Math.round(wcById('HW').lim * 1.11), Math.round(f.adultW * wg * bodyW(f))); // nothing above heavyweight, so nobody grows too big for it
   const w0 = wcForWeight(f.wt), keep = f.wcLocked || f.promo || (f.belts || []).length, two = WCS.findIndex(w => w.id === f.wc) < WCS.findIndex(w => w.id === w0) - 1; // a man with a belt or a contract stays in his class, unless he is two classes too heavy
   if (keep && !two && !f.wcLocked && w0 !== f.wc && f.wcT !== w0 && G && G.fighters && G.fighters.includes(f)) { f.wcT = w0; log(`⚖️ ${fname(f)} weighs ${f.wt} lb now, enough for ${wcById(w0).name}. He stays at ${wcById(f.wc).name}, unless you change his weight class.`, 'info'); }
-  if (!keep || (two && (!f.wcLocked || (G && G.fighters && G.fighters.includes(f))))) { const w = w0; if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight
+  if (!keep || (two && (!f.wcLocked || (G && G.fighters && G.fighters.includes(f))))) { const w = w0; if (w !== f.wc && f.fight && f.fight.type !== 'tourney') f.wcL = 1; else { if (w !== f.wc && G && G.fighters && G.fighters.includes(f) && G.offers) G.offers = G.offers.filter(o => !(o.fid === f.id && o.type === 'fight')); f.wc = w; delete f.wcL; } } // not between signing for a fight and the fight. Offers from his old class go
 }
 
 function signCost(f) {
@@ -488,7 +488,7 @@ function fightOffer(f, p, title) {
       if (!cands.length) return;
       opp = getF(pick(cands));
     }
-    if (!opp) return;
+    if (!opp || isMine(opp.id)) return; // team-mates do not fight each other, not even an old rival who has joined the gym
   } else {
     // semi-pro is a lottery: anyone from a raw debutant to a seasoned veteran can turn up
     let sk = p.lvl === 'semipro' && R() < .8 ? rf(p.opp[0], p.opp[1] + 1) : ovr(f) + gauss() * 6;
@@ -496,7 +496,7 @@ function fightOffer(f, p, title) {
     // fighters who outgrow a circuit still meet a spread of opponents (not everyone pinned to the cap)
     if (sk > p.opp[1]) sk = p.opp[1] + 3 - Math.abs(gauss()) * 8; if (sk < p.opp[0]) sk = p.opp[0] + Math.abs(gauss()) * 4; sk = clamp(sk, p.opp[0] - 2, p.opp[1] + 4);
     const oa = p.lvl === 'youth' ? clamp(age(f) + ri(-1, 1), 12, 15) : ri(Math.max(age(f) - 3, p.lvl === 'amateur' ? 16 : 18), age(f) + 6);
-    opp = genFighter({ age: oa, target: Math.round(sk), wc: f.wc });
+    opp = genFighter({ age: oa, target: Math.round(sk), wc: f.wc }); if (opp.wc !== f.wc) { opp.wc = f.wc; opp.wcLocked = true; fitClass(opp); } // a big-boned man can come out one class too heavy
     opp.level = p.lvl === 'bk' ? 'amateur' : p.lvl; const n = ri(0, 4) + p.tier * 2; const w = ri(Math.floor(n * .3), n);
     opp.rec = { am: { w: 0, l: 0, d: 0 }, semi: { w: 0, l: 0, d: 0 }, pro: { w: 0, l: 0, d: 0 } };
     opp.rec[p.lvl === 'pro' ? 'pro' : p.lvl === 'semipro' ? 'semi' : 'am'] = { w, l: n - w, d: 0 };

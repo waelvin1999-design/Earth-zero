@@ -3,7 +3,7 @@
 (function () {
   const MAX = 24;
   const key = (lv, wc) => lv + '|' + wc;
-  function poolOf(k) { G.pools = G.pools || {}; const P = G.pools[k] = (G.pools[k] || []).filter(id => G.npc[id] && !G.fighters.some(f => f.id === id)); return P; }
+  function poolOf(k) { G.pools = G.pools || {}; const P = G.pools[k] = (G.pools[k] || []).filter(id => G.npc[id] && G.npc[id].wc === k.split('|')[1] && !G.fighters.some(f => f.id === id)); return P; }
   function booked(id) { return G.fighters.some(f => f.fight && f.fight.opp === id) || G.offers.some(o => o.opp === id); }
   if (typeof fightOffer === 'function' && !fightOffer._pool) {
     const _fo = fightOffer;

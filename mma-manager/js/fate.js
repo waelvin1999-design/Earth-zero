@@ -74,10 +74,10 @@ window.FATE = (() => {
   { const _f = fightOffer; fightOffer = function (f, p) { const seen = new Set(G.offers), r = _f.apply(this, arguments); try { for (const o of G.offers) if (!seen.has(o) && o.type === 'fight' && !o.sf && o.fid === f.id) times(o, f.promo ? Math.max(1, payOf(f, o.pid)) : payOf(f, o.pid)); } catch (e) { console.error('fate', e); } return r; }; } // a contract still counts in bad times
   function deals() { for (const o of G.offers) if (o.type === 'contract' && !o.fe) { o.fe = 1; const f = G.fighters.find(z => z.id === o.fid); if (f) times(o, f.promo ? Math.max(1, payOf(f, o.pid)) : payOf(f, o.pid)); } }
   { const _m = memberTarget; memberTarget = function () { const t = _m.apply(this, arguments), e = now(); return e && e.mem ? Math.round(t * e.mem) : t; }; }
-  { const _r = refreshRecruits; refreshRecruits = function () { const r = _r.apply(this, arguments), e = now(); try { if (e && e.rec && G.recruits.length) { const n = G.recruits.length; if (e.rec < 1) G.recruits.splice(Math.max(2, Math.round(n * e.rec))); else { const a = G.recruits; _r.apply(this, arguments); G.recruits = [...a, ...G.recruits].sort((x, y) => potOvr(y) - potOvr(x)).slice(0, n).sort(() => R() - .5); } } } catch (x) { console.error('fate', x); } return r; }; }
+  { const _r = refreshRecruits; refreshRecruits = function () { const wait = (G.recruits || []).filter(f => f.stay > G.t), r = _r.apply(this, arguments), e = now(); try { if (e && e.rec && G.recruits.length) { const n = G.recruits.length; if (e.rec < 1) G.recruits.splice(Math.max(2, Math.round(n * e.rec))); else { const a = G.recruits; _r.apply(this, arguments); G.recruits = [...a, ...G.recruits].sort((x, y) => potOvr(y) - potOvr(x)).slice(0, n).sort(() => R() - .5); } } } catch (x) { console.error('fate', x); } G.recruits.unshift(...wait); return r; }; } // the boy from a long story gives you time to think
 
   // ---------- the long stories ----------
-  const PL = D.PL, lead = () => { const L = adult().slice().sort((a, b) => ovr(b) - ovr(a)); return L[Math.min(L.length - 1, rnd(3))] || G.fighters[0]; };
+  const PL = D.PL, lead = () => { const L = adult().slice().sort((a, b) => ovr(b) - ovr(a)); return L[Math.min(L.length - 1, rnd(3))] || null; }; // grown men only
   const steps = (P, p) => [P.o[p.o], ...p.m.map(i => P.m[i]), P.t[p.tw], ...(p.end ? [(p.end === 'g' ? P.g : P.b)[p.e]] : [])];
   const fresh = (F, id, k, n) => { const u = F.us[id] = F.us[id] || {}, s = u[k] = u[k] || []; let L = [...Array(n).keys()].filter(i => !s.includes(i)); if (!L.length) { s.length = 0; L = [...Array(n).keys()]; } const i = one(L); s.push(i); return i; };
   function begin() {
@@ -90,20 +90,20 @@ window.FATE = (() => {
   const own = s => String(s || '').split(' ').filter(z => !/^(h|pct|star|go)[+-]/.test(z)).join(' '), val = (s, k) => { const m = String(s || '').match(new RegExp(`(?:^| )${k}([+-][\\d.]+)`)); return m ? +m[1] : 0; };
   const slice = n => { const v = Math.max(LINE.scale(60) * Math.abs(n), Math.max(0, G.money) * Math.abs(n) / 100), c = Math.min(n < 0 ? 4e6 : 2e6, v), u = c > 1e5 ? 1000 : 50; return Math.round(c / u) * u * Math.sign(n); };
   const tell = s => { const a = [], c = val(s, 'pct'); if (c) { const v = slice(c); a.push(`${v < 0 ? '−' : '+'}${money(Math.abs(v))}`); } const h = LINE.hint(own(s)); if (h) a.push(h); if (val(s, 'star')) a.push('a big talent'); const t = a.join(', '); return t ? t[0].toUpperCase() + t.slice(1) : val(s, 'h') ? 'Changes how it goes on' : 'Costs nothing'; };
-  const step = p => steps(PL[p.id], p)[p.k];
+  const step = p => p && PL[p.id] && steps(PL[p.id], p)[p.k], cur = () => G.fate && step(G.fate.p) ? G.fate.p : null;
   function act(s, p) { const f = fig0(p); p.h += val(s, 'h'); const c = val(s, 'pct'); if (c) { const v = slice(c); G.money += v; const W = G.lastWeek || G.weekFin; if (W) W.other = (W.other || 0) + v; } LINE.run(own(s), { fid: f && f.id });
     if (val(s, 'go') && G.gyms[p.g]) G.gyms[p.g].o = man();
-    if (val(s, 'star')) { const n = genFighter({ age: 18 + rnd(3), quality: .95, local: true }); if (p.id === 'kid') { [n.first, n.last] = [p.a.split(' ')[0], p.a.split(' ').slice(1).join(' ')]; } n.scoutPot = potOvr(n); n.scoutErr = 3; G.recruits.unshift(n); log(`👀 ${fname(n)} is waiting in Scouting. He wants to fight for you.`, 'good'); } }
-  STORY.fate = { icon: '📖', gym: 1, def: 1, pic: () => { const p = G.fate.p, f = fig0(p); return f && /\{f\}/.test(step(p)[0]) ? UIH.fig(f, 90) : `<div class="fpic">${PL[p.id].i}</div>`; }, when: () => false, title: () => G.fate && G.fate.p ? PL[G.fate.p.id].n : '', text: () => { const p = G.fate.p; return fill(step(p)[0], p); },
-    choices: () => { const p = G.fate.p; return step(p).slice(1).map(c => ({ t: fill(c[0], p), d: typeof c[1] === 'number' ? `${c[1]}%: ${tell(c[3])}. Otherwise: ${tell(c[5])}` : tell(c[2]) })); },
-    pick(f, i) { const p = G.fate.p, P = PL[p.id], s = step(p), c = s[i + 1] || s[1]; let t, fx; if (typeof c[1] === 'number') { const w = R() * 100 < c[1]; t = c[w ? 2 : 4]; fx = c[w ? 3 : 5]; } else [, t, fx] = c;
+    if (val(s, 'star')) { const n = genFighter({ age: 18 + rnd(3), quality: .95, local: true }); if (p.id === 'kid') { [n.first, n.last] = [p.a.split(' ')[0], p.a.split(' ').slice(1).join(' ')]; } n.scoutPot = potOvr(n); n.scoutErr = 3; n.stay = G.t + 8; G.recruits.unshift(n); log(`👀 ${fname(n)} is waiting in Scouting. He wants to fight for you.`, 'good'); } }
+  STORY.fate = { icon: '📖', gym: 1, def: 1, pic: () => { const p = cur(); if (!p) return ''; const f = fig0(p); return f && /\{f\}/.test(step(p)[0]) ? UIH.fig(f, 90) : `<div class="fpic">${PL[p.id].i}</div>`; }, when: () => false, title: () => cur() ? PL[cur().id].n : 'An old story', text: () => { const p = cur(); return !p ? 'This one has settled itself.' : fill(step(p)[0], p); },
+    choices: () => { const p = cur(); return !p ? [{ t: 'Fine', d: 'Costs nothing' }] : step(p).slice(1).map(c => ({ t: fill(c[0], p), d: typeof c[1] === 'number' ? `${c[1]}%: ${tell(c[3])}. Otherwise: ${tell(c[5])}` : tell(c[2]) })); },
+    pick(f, i) { const p = cur(); if (!p) return 'Nothing more to do.'; const P = PL[p.id], s = step(p), c = s[i + 1] || s[1]; let t, fx; if (typeof c[1] === 'number') { const w = R() * 100 < c[1]; t = c[w ? 2 : 4]; fx = c[w ? 3 : 5]; } else [, t, fx] = c;
       const q = fill(s[0], p); t = fill(t, p); act(fx, p); log(`${P.i} ${t}`, 'info'); if (!p.k) note(P.i, q); p.k++; p.ask = 0;
       if (p.end) { note(P.i, q + ' ' + t); G.fate.p = null; G.fate.pn = G.t + 12 + rnd(40); return t; }
       if (p.k === p.m.length + 2) { const mx = steps(P, p).reduce((n, z) => n + Math.max(...z.slice(1).flatMap(c => typeof c[1] === 'number' ? [val(c[3], 'h'), val(c[5], 'h')] : [val(c[2], 'h')])), 0), g = p.h / Math.max(1, mx) + (R() - R()) * .35 >= .72, /* how well it was handled, and some luck */ L = [...(g ? P.g : P.b).keys()], ok = (g ? P.gt : P.bt) || [], K = L.filter(z => !ok[z] || ok[z].includes(p.tw)), sn = (G.fate.us[p.id][g ? 'g' : 'b'] = G.fate.us[p.id][g ? 'g' : 'b'] || []), N = K.filter(z => !sn.includes(z)); p.end = g ? 'g' : 'b'; p.e = one(N.length ? N : K); sn.push(p.e); }
       p.at = G.t + 7 + rnd(13); return t; } };
   if (STORY.fate) for (const k in PL) if (!PL[k].t.length) console.warn('fate', k);
   function plot() {
-    const F = G.fate, p = F.p; if (!G.fighters.length || !window.LINE) return;
+    const F = G.fate, p = F.p; if (!adult().length || !window.LINE) return;
     if (!p) { if (G.t >= F.pn && !evHas(e => e.type === 'story')) { begin(); } return; }
     if (!PL[p.id] || !step(p)) { F.p = null; F.pn = G.t + 20; return; }
     if (G.t < p.at || evHas(e => e.key === 'fate') || (p.ask && G.t - p.ask < 2)) return; if (evHas(e => e.type === 'story') && G.t - p.at < 6) return;

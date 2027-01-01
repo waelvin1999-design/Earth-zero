@@ -5,7 +5,8 @@
 function worldInit() { if (G.worldN == null) G.worldN = Object.keys(G.npc || {}).length + (G.fighters || []).length; G.worldRet = G.worldRet || 0; }
 const worldRefs = () => { const k = new Set(); for (const o of G.offers || []) k.add(String(o.opp)); for (const f of G.fighters) { if (f.fight) k.add(String(f.fight.opp)); if (f.rival) k.add(String(f.rival)); } return k; };
 // a stand-in opponent goes, unless somebody else of yours is booked against him or has an offer with him (o = the offer that lets him go, f = the man who just fought him)
-function dropTemp(id, o, f) { const n = G.npc[id], s = String(id); if (n && n.temp && !G.fighters.some(x => x !== f && x.fight && String(x.fight.opp) === s) && !(G.offers || []).some(x => x !== o && String(x.opp) === s)) delete G.npc[id]; }
+const onLadder = n => Object.values((G && G.ranks) || {}).some(R => (R[n.wc] || []).includes(n.id));
+function dropTemp(id, o, f) { const n = G.npc[id], s = String(id); if (n && n.temp && onLadder(n)) { n.temp = false; return; } if (n && n.temp && !G.fighters.some(x => x !== f && x.fight && String(x.fight.opp) === s) && !(G.offers || []).some(x => x !== o && String(x.opp) === s)) delete G.npc[id]; }
 function worldDrop(id, refs) { const n = G.npc[id]; if (!n) return; if (refs.has(String(id))) n.temp = true; else delete G.npc[id]; }
 function worldNew(p, wc) {
   const n = genFighter({ age: ri(20, 27), target: ri(p.opp[0], p.opp[0] + 10), wc });

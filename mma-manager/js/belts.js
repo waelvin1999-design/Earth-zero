@@ -82,7 +82,7 @@ window.BELT = (() => {
     if (fi.sf || db || !(p.roster || p.belt)) { fi.title = fi.defense = false; return; }
     if (!fi.title) return; fi.defense = false;
     if (c && mineF(c)) { fi.title = false; log(`🏆 The ${p.n} belt already belongs to ${c.last}, so tonight it stays at home.`, 'info'); return; }
-    if (p.roster) { const L = G.ranks[p.id][f.wc], i = L.indexOf(q.id); if (i > 0) L.splice(i, 1); if (i) L.unshift(q.id); } else crownNew(q, p, f.wc); // the belt moved before the night: this man took it
+    if (p.roster) { const L = G.ranks[p.id][f.wc], i = L.indexOf(q.id); if (i > 0) L.splice(i, 1); if (i) L.unshift(q.id); q.temp = false; } else crownNew(q, p, f.wc); // the belt moved before the night: this man took it
   }
   const _sd = setDef; setDef = function (f) { try { real(f); } catch (e) { console.error('belt', e); } return _sd.apply(this, arguments); };
   { const _ar = applyResult; applyResult = function (f, res) { const r0 = f && f.fight, id = r0 && r0.opp, out = _ar.apply(this, arguments);
