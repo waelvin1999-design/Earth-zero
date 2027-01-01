@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 BT="$ANDROID_HOME/build-tools/35.0.0"; JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 KEY=android/release.keystore; PASS="${KEYSTORE_PASS:-tradesdev}"
-mkdir -p "$OUT/assets" "$OUT/cls" dist; cp index.html art.js three.min.js "$OUT/assets/"
+mkdir -p "$OUT/assets" "$OUT/cls" dist; cp index.html ./*.js "$OUT/assets/"
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 "$BT/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A "$OUT/assets" -o "$OUT/a.apk" "$OUT/res.zip"
 javac --release 11 -cp "$JAR" -d "$OUT/cls" $(find android/src -name '*.java')
